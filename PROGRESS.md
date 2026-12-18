@@ -5,7 +5,7 @@
 - **Datum:** 2026-12-18 (UTC)
 - **Version:** 0.1.0, lauffähige Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
 - **Branch:** `freebuff/bf7df2327b0d6c551b520f81`
-- **Letzter Code-Commit:** `8a9755e` (Kern + 96 Tests). Iteration 2 (Scope-Optimierung, Reporting, zusätzliche Tests) und diese Dokumentation werden im Abschluss-Commit gesichert; Details mit `git log --oneline`.
+- **Letzte Commits:** `7e6417b` (Iteration 2: Scope-Optimierung, Reporting, Benchmark, Dokumentation), `8a9755e` (Kern + 96 Tests); Details mit `git log --oneline`.
 - **Tests:** 100/100 bestanden, Laufzeit ca. 5,6 s (`python3 -m unittest discover -s tests`)
 - **Benchmark:** finaler Lauf abgeschlossen; Rohdaten `benchmarks/results/benchmark.json`, Bericht `BENCHMARKS.md`
 - **Resumierbarkeit:** keine laufenden Hintergrundprozesse, keine offenen Jobs im Projekt-Home; alle Benchmarks liefen in temporären Verzeichnissen
