@@ -1,7 +1,6 @@
 """Model registry and budget-aware dynamic model router."""
 from __future__ import annotations
 
-import math
 import time
 from dataclasses import dataclass
 

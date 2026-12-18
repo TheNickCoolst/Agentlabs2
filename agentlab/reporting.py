@@ -62,9 +62,9 @@ def render_benchmark_markdown(result: dict[str, Any]) -> str:
     lines.append("## 2. Gesamtergebnisse")
     lines.append("")
     lines.append("| System | Erfolgsquote | Qualität | Tokens/Aufgabe | Tokens/Erfolg | Fehlerquote | "
-                 "Latenz/Aufgabe (ms) | CPU/Aufgabe (ms) | Modellaufrufe/Aufgabe | Agents/Aufgabe | "
-                 "pass^k | Konsistenz |")
-    lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+                 "Latenz Mittel (ms) | Latenz Median (ms) | CPU/Aufgabe (ms) | Modellaufrufe/Aufgabe | "
+                 "Agents/Aufgabe | pass^k | Konsistenz |")
+    lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
     for system in systems:
         name = system["name"]
         row = summaries.get(name, {})
@@ -72,11 +72,16 @@ def render_benchmark_markdown(result: dict[str, Any]) -> str:
             f"| `{name}` | {_pct(row.get('success_rate', 0))} | "
             f"{row.get('mean_quality', 0):.3f} | {row.get('mean_tokens_per_task', 0):.1f} | "
             f"{_cell(row.get('tokens_per_success'))} | {_pct(row.get('error_rate', 0))} | "
-            f"{row.get('mean_wall_ms', 0):.1f} | {row.get('mean_cpu_ms', 0):.1f} | "
+            f"{row.get('mean_wall_ms', 0):.1f} | {row.get('median_wall_ms', 0):.1f} | "
+            f"{row.get('mean_cpu_ms', 0):.1f} | "
             f"{row.get('mean_model_calls', 0):.2f} | {row.get('mean_agents', 0):.2f} | "
             f"{_pct(row.get('pass_all_repeats_rate', 0))} | "
             f"{_pct(row.get('repeat_consistency', 0))} |"
         )
+    lines.append("")
+    lines.append("Hinweis: Die mittlere Latenz wird bei Code-Aufgaben von der Sandbox-Verifikation "
+                 "dominiert (separater Python-Subprozess je Code-Kandidat); der Median zeigt die "
+                 "typische Latenz der übrigen Aufgaben. Der Einzelagent führt keine Code-Checks aus.")
     lines.append("")
     single = summaries.get("single", {})
     if single:
@@ -179,10 +184,33 @@ def render_benchmark_markdown(result: dict[str, Any]) -> str:
                 lines.append(f"| {width} | {parts} | {_pct(item['success_rate'])} | "
                              f"{item['mean_wall_ms']:.1f} | {item['mean_tokens']:.1f} |")
         lines.append("")
-        lines.append("Beobachtung: Die Tokens pro Aufgabe wachsen überlinear, weil jeder Worker-Prompt "
-                     "das vollständige Gesamtziel enthält (O(n²) Prompt-Kontext). Das ist eine "
-                     "bewusste, messbare Schwachstelle; eine Scoping-Optimierung ist in `ROADMAP.md` "
-                     "priorisiert.")
+        width_summaries = scalability["summary"]
+        part_keys = sorted({int(p) for item in width_summaries.values() for p in item["by_parts"]})
+        if len(part_keys) >= 2:
+            first_n, last_n = part_keys[0], part_keys[-1]
+            ref_width = "1" if "1" in width_summaries else next(iter(width_summaries))
+            first_tokens = width_summaries[ref_width]["by_parts"][str(first_n)]["mean_tokens"]
+            last_tokens = width_summaries[ref_width]["by_parts"][str(last_n)]["mean_tokens"]
+            token_ratio = last_tokens / first_tokens if first_tokens else 0.0
+            part_ratio = last_n / first_n
+            growth = "nahezu linear" if token_ratio <= 1.5 * part_ratio else "überlinear"
+            lines.append(
+                f"Beobachtung Tokens: Von n={first_n} auf n={last_n} steigen die Tokens/Aufgabe "
+                f"um Faktor {token_ratio:.1f}, der Teilefaktor ist {part_ratio:.1f} ({growth}). "
+                "Die Scope-Optimierung aus Iteration 2 begrenzt den Worker-Prompt auf die eigene "
+                "Teilaufgabe; das Gesamtziel bleibt nur für Planung und Code-Spezifikation erhalten."
+            )
+            top_width = max(width_summaries, key=lambda w: width_summaries[w]["by_parts"][str(last_n)]["mean_wall_ms"])
+            fastest_width = min(width_summaries, key=lambda w: width_summaries[w]["by_parts"][str(last_n)]["mean_wall_ms"])
+            serial_ms = width_summaries[top_width]["by_parts"][str(last_n)]["mean_wall_ms"]
+            fast_ms = width_summaries[fastest_width]["by_parts"][str(last_n)]["mean_wall_ms"]
+            speedup = serial_ms / fast_ms if fast_ms else 0.0
+            lines.append(
+                f"Beobachtung Latenz: Bei n={last_n} ist Breite {fastest_width} mit {fast_ms:.1f} ms "
+                f"gegenüber Breite {top_width} mit {serial_ms:.1f} ms um Faktor {speedup:.2f} schneller. "
+                "Der Gewinn ist begrenzt, weil das Offline-Backend extrem schnell ist und "
+                "SQLite-Schreibvorgänge sowie der Python-GIL die Parallelität einschränken."
+            )
         lines.append("")
     lines.append("## 6. Rohdaten und Reproduktion")
     lines.append("")

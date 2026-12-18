@@ -15,8 +15,8 @@ from .prompts import PromptRegistry, build_user_prompt, compose_system_prompt
 from .router import ModelRouter
 from .store import Store
 from .types import (
-    AgentSpec, BudgetPaused, ModelError, ModelProfile, ModelRequest, Plan, Policy, Subtask,
-    SubtaskResult, VerificationResult,
+    AgentSpec, BudgetPaused, ModelError, ModelRequest, Plan, Policy, Subtask, SubtaskResult,
+    VerificationResult,
 )
 from .verification import verify_subtask
 
@@ -48,9 +48,11 @@ class Worker:
 
     def __init__(self, *, task_id: str, goal: str, plan: Plan, subtask: Subtask,
                  spec: AgentSpec, router: ModelRouter, prompts: PromptRegistry,
-                 memory: Memory, store: Store, policy: Policy, guard: RunGuard, seed: int):
+                 memory: Memory, store: Store, policy: Policy, guard: RunGuard, seed: int,
+                 prompt_goal: str | None = None):
         self.task_id = task_id
         self.goal = goal
+        self.prompt_goal = prompt_goal if prompt_goal is not None else goal
         self.plan = plan
         self.subtask = subtask
         self.spec = spec
@@ -164,7 +166,7 @@ class Worker:
         request_inputs = copy.deepcopy(self.subtask.inputs)
         system_prompt = compose_system_prompt(self.spec, variant)
         user_prompt = build_user_prompt(
-            goal=self.goal, subtask=self.subtask, context=dep_context,
+            goal=self.prompt_goal, subtask=self.subtask, context=dep_context,
             feedback=feedback, lessons=lessons,
         )
         request = ModelRequest(

@@ -60,6 +60,8 @@ class LoadTests(unittest.TestCase):
                 self.assertIn(f"part{count}={count * 2 + 1}", row["answer"])
                 self.assertEqual(row["usage"]["model_calls"], count)
                 self.assertEqual(row["usage"]["agents"], count + 1)
+                total_tokens = row["usage"]["prompt_tokens"] + row["usage"]["completion_tokens"]
+                self.assertLess(total_tokens, 4500)  # scoped prompts: linear, not O(n^2)
                 self.assertLess(elapsed, 20.0)
                 self.assertEqual(len(app.store.list_subtasks(row["id"])), count + 1)
             finally:

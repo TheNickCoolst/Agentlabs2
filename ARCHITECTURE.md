@@ -1,0 +1,256 @@
+# ARCHITECTURE
+
+## 1. Überblick
+
+AgentLab trennt **Kontrolle**, **Ausführung**, **Verifikation**, **Gedächtnis** und **Optimierung**. Die äußere Schleife ist deterministisch; nur die Worker-Aufrufe an ein Modell-Backend sind potenziell stochastisch.
+
+```text
+                         +------------------------------+
+       Ziel / Auftrag -->| Planner                      |
+                         | strukturiert oder LLM-JSON   |
+                         | + DAG- und Schema-Validierung|
+                         +--------------+---------------+
+                                        | Plan (Teilschritte, Abhängigkeiten)
+                                        v
++------------------+        +--------------------+        +----------------------+
+| Budget-Guard     |<-------| Engine (DAG-Loop)  |------->| SQLite Store         |
+| Tokens/Kosten/   |        | ready-set, Batch,  |        | tasks, subtasks,     |
+| Zeit/Agenten     |        | Checkpoint, Pause  |        | attempts, events,    |
++------------------+        +---------+----------+        | memory, stats, jobs  |
+                                      |                   +----------------------+
+                    +-----------------+------------------+
+                    |                 |                  |
+                    v                 v                  v
+             +-------------+   +-------------+   +----------------+
+             | Worker s1   |   | Worker s2   |   | Worker s3 ...  |
+             | AgentFactory|   | (parallel)  |   | Best-of-k      |
+             | Prompt-Reg. |   |             |   | Verifier-Loop  |
+             | ModelRouter |   |             |   | Reflection     |
+             +------+------+   +------+------+   +--------+-------+
+                    |                 |                   |
+                    +-----------------+-------------------+
+                                      v
+                         +------------------------------+
+                         | Verifier + Sandbox           |
+                         | unabhängige Neuberechnung    |
+                         +--------------+---------------+
+                                        | verified results
+                                        v
+                         +------------------------------+
+                         | Deterministischer Integrator |
+                         | part1=... | part2=...        |
+                         +--------------+---------------+
+                                        v
+                         +------------------------------+
+                         | Finaler Checkpoint + Episode |
+                         | + Queue-Fortsetzung          |
+                         +------------------------------+
+```
+
+## 2. Module
+
+| Modul | Verantwortung |
+|---|---|
+| `agentlab/types.py` | Datenklassen, Fehlertypen, Validierung von Policy und Budget |
+| `agentlab/budget.py` | Thread-sicherer `RunGuard` für Token-, Kosten-, Zeit- und Agentenlimits |
+| `agentlab/store.py` | SQLite-Schema und Zugriffe, Transaktionen, WAL, Job-Queue, Experimente |
+| `agentlab/memory.py` | Fehlersignaturen, Reflexionen, Lehren, Wissensspeicher, Episoden |
+| `agentlab/prompts.py` | Rollenprompts, vier Varianten, UCB1-Auswahl, Prompt-Zusammenbau |
+| `agentlab/models.py` | Offline-Referenzbackend, OpenAI-kompatibler HTTP-Adapter, Token-Schätzung |
+| `agentlab/router.py` | Modellauswahl nach Qualität, beobachtetem Erfolg, Kosten, Latenz; Fallback |
+| `agentlab/tools.py` | sicherer Rechner, Textstatistik, Texttransformation, Datensatzmetriken, Logik, Code-Sandbox, Code-Rezepte |
+| `agentlab/planner.py` | strukturierte Zerlegung, Code-Checks, LLM-Plan-Parsing, Planvalidierung, deterministische Komposition |
+| `agentlab/verification.py` | unabhängige Prüfer je Teilschrittart |
+| `agentlab/agents.py` | `AgentFactory`, `Worker` mit Kandidaten, Feedback-Retries, Reflexion, Votum |
+| `agentlab/engine.py` | DAG-Ausführung, Planung, Batch-Steuerung, Pause/Resume, Abschluss |
+| `agentlab/app.py` | Fassade `AgentLab`, Home-Verwaltung, Router-Aufbau aus Umgebungsvariablen |
+| `agentlab/corpus.py` | 28 Benchmark-Aufgaben mit handgeschriebener Ground Truth (Dev/Test) |
+| `agentlab/benchmarks.py` | Bewertung, Einzelagenten-Baseline, Systemläufe, Kennzahlen, Skalierbarkeit |
+| `agentlab/evolve.py` | Kandidatenbibliothek, isolierte Subprozess-Evaluation, Annahme-Gate, Hill-Climbing |
+| `agentlab/sandbox_worker.py` | vertrauenswürdiger Kindprozess für die isolierte Policy-Evaluation |
+| `agentlab/reporting.py` | automatische Erzeugung von `BENCHMARKS.md` aus Rohdaten |
+| `agentlab/cli.py` | Kommandozeile für Run, Resume, Status, Trace, Wissen, Gedächtnis, Queue, Evolution, Benchmark, Stress, Policy |
+
+## 3. Planung und Aufgabenzerlegung
+
+### 3.1 Strukturierter Planner
+
+`plan_structured(goal)` erkennt drei Fälle:
+
+1. **Code-Spezifikation:** `def name(...)` plus Python/Funktion plus optionaler `Checks:`-Block. Es entsteht ein `code`-Teilschritt mit Funktionsname und Testausdrücken.
+2. **Nummerierte Multi-Part-Aufgabe:** sequenzielle Teile `(1)`, `(2)`, … werden anhand ihrer Präfixe klassifiziert: `Calculate:`, `Analyze the text:`, `Transform the text: … Operation:`, `Data: … Compute:`, `Logic: Next number…`, `Logic: Evaluate the boolean expression…`. Jeder Teil wird ein unabhängiger Teilschritt; ein `synthesize`-Knoten hängt von allen Teilen ab.
+3. **Einzelaufgabe:** genau ein Teilschritt. Nicht erkannte Freitextaufgaben werden `general` und benötigen ein allgemeines Modell-Backend.
+
+Eingaben werden strukturiert geparst (`expression`, `text`, `operations`, `values`, `metrics`, `mode`, `spec`, `assignments`), damit Tools und Verifier unabhängig vom Modell rechnen können.
+
+### 3.2 Optionaler LLM-Planner
+
+Bei `planner=llm` oder `auto` mit allgemeinem Backend und nicht strukturiert erkannter Aufgabe erzeugt ein allgemeines Modell einen JSON-Plan. Dieser wird als **untrusted input** behandelt:
+
+- JSON-Extraktion auch aus Code-Fences;
+- maximal `max_plan_subtasks` Teilschritte (Standard 12 für LLM-Pläne);
+- erlaubte Arten nur `calculate, text_stats, text_transform, dataset, logic, code, general`;
+- ID-Bereinigung, Duplikatbehandlung, Entfernung von Selbstabhängigkeiten;
+- unbekannte Abhängigkeiten, Zyklen, zu lange Instruktionen und unerreichbare Knoten führen zu `PlanValidationError`;
+- Blätter erhalten eindeutige `part_label`s; der Integrator wird immer vom System ergänzt, nie vom Modell;
+- bei ungültigem Plan fällt die Engine auf den strukturierten Plan zurück und protokolliert das Ereignis `planner_result` mit `ok=false`.
+
+### 3.3 Validierung
+
+`validate_plan` prüft:
+- 1..128 Teilschritte (strukturiert), gültige Arten und IDs, existierende Abhängigkeiten, keine Selbstabhängigkeit;
+- Zyklen explizit per Kahn-Toposortierung (nicht nur Erreichbarkeit);
+- Erreichbarkeit aller Teilschritte vom Root.
+
+Ein während der Entwicklung gefundener Fehler: Die erste Fassung prüfte nur Erreichbarkeit und akzeptierte dadurch Zyklen, die vom Root aus erreichbar waren. Der Test `test_plan_validation_errors` deckte das auf; die Prüfung wurde um eine explizite Toposortierung ergänzt (`ERRORS.md`, E-01).
+
+## 4. Dynamische Agenten und Ausführung
+
+### 4.1 AgentFactory
+
+Pro Teilschritt wird eine Spezifikation mit Rolle, Systemprompt und minimaler Tool-Liste erzeugt:
+
+| Art | Rolle | Tools | Verifikation |
+|---|---|---|---|
+| `calculate` | Quantitative Analyst | `calculator` | unabhängige Neuberechnung mit `safe_calc` |
+| `text_stats` | Text Analyst | `text_stats` | Neuberechnung der Wort-/Satz-/Längstwortstatistik |
+| `text_transform` | Text Transformer | `text_transform` | Neuberechnung der Operationskette |
+| `dataset` | Data Analyst | `dataset` | Neuberechnung aller angeforderten Metriken |
+| `logic` | Logical Reasoner | `logic` | Neuberechnung von Sequenz oder Bool-Ausdruck |
+| `code` | Software Engineer | `python_sandbox` | AST-Prüfung + isolierte Check-Ausführung |
+| `synthesize` | Integrator | – | deterministische Komposition, Formatprüfung |
+| `general` | Generalist | – | nur nicht-leere Antwort (kein deterministischer Orakelprüfer) |
+
+### 4.2 Worker-Schleife
+
+1. Kandidatenzahl `k = policy.explore.get(kind, 1)` in der ersten Runde, danach 1.
+2. Prompt-Varianten werden per UCB1 (oder `fixed_base`) gewählt; bei `k > 1` werden unterschiedliche Varianten bevorzugt und die Kandidaten in einem Thread-Pool parallel aufgerufen.
+3. Jeder Kandidat erhält eine deterministische Seed-Ableitung aus Task-ID, Teilschritt-ID und Kandidatenindex.
+4. Jeder Kandidat wird **sofort unabhängig verifiziert**. Erfolg und Teilpunkte werden pro Rolle/Variante und Modell/Rolle gespeichert.
+5. Sind verifizierte Kandidaten vorhanden, gewinnt die Mehrheit gleicher Antworten; bei Gleichstand der zuerst gelistete. Es werden nur verifizierte Kandidaten zugelassen.
+6. Scheitern alle Kandidaten, wird eine Fehlersignatur gespeichert, das Verifier-Feedback in die nächste Runde übernommen und um bekannte Lehren ergänzt. Nicht-wiederholbare Backendfehler beenden die Schleife sofort.
+7. Nach `max_attempts` erfolgt ein endgültiger Teilschrittfehler; die Aufgabe endet als `failed`, bereits abgeschlossene Geschwister bleiben gespeichert.
+
+Der Integrator ist absichtlich **deterministisch** und verbraucht keine Modell-Tokens. Ergebnisse werden als `part1=… | part2=…` zusammengesetzt.
+
+### 4.3 DAG-Steuerung und Nebenläufigkeit
+
+Die Engine bestimmt in jeder Runde alle `pending`-Teilschritte, deren Abhängigkeiten `done` sind. Die Batch-Größe ist begrenzt durch `max_parallel`, verbleibende Schritt-Slots (`max_steps`) und freie Agenten-Slots (`max_agents`). Ein `ThreadPoolExecutor` führt den Batch aus; Ergebnisse werden einzeln und thread-sicher in SQLite gespeichert. Danach wird erneut ausgewertet.
+
+Wichtige Grenzen:
+- SQLite wird mit WAL, `busy_timeout` und einem prozessinternen `RLock` genutzt. Das ist für viele Threads in einem Prozess ausgelegt, nicht für mehrere schreibende Prozesse auf derselben Datenbank.
+- Der Guard reserviert Agenten vor dem Start eines Batches und speichert die Nutzung. Bei einem harten Absturz können verbrauchte Tokens eines laufenden Aufrufs verloren gehen; abgeschlossene Versuche werden beim Resume aus der `attempts`-Tabelle rekonstruiert.
+- Budgets sind auf Aufrufebene weich: Gleichzeitige Aufrufe können das Tokenlimit um bis zu einen Batch überschreiten.
+
+## 5. Verifikation, Tools und Sandbox
+
+### 5.1 Deterministische Verifier
+
+- `calculate`: AST-basierter Rechner ohne `eval`, erlaubt nur Zahlen, `+ - * / // % **`, Klammern und `sqrt, abs, round, min, max, pi, e`; Limits für Länge, Knotenzahl, Tiefe, Exponent und Ergebnisgröße.
+- `text_*`: Wortregex `[A-Za-z0-9]+(?:['-][A-Za-z0-9]+)*`, Satztrennung an `.!?`, längstes Wort mit Erstfund-Tie-Break; Operationen `lower, upper, strip, reverse_words, sort_words, slug` (`slug` ist ASCII-strikt).
+- `dataset`: Summe, Mittelwert, Median, Spannweite, Min, Max, Anzahl; Ausgabe in angeforderter Reihenfolge mit 10 Nachkommastellen (gekürzt).
+- `logic`: Sequenzfortsetzung für arithmetische, geometrische und quadratische Folgen; boolescher Ausdruck mit Präzedenz `NOT > AND > OR` per rekursivem Parser.
+- `code`: AST-Allowlist (keine Klassen, keine privaten Attribute/Zugriffe, keine `format`-Methoden, nur freigegebene Importe, keine verbotenen Builtins) plus Subprozess mit `-I -S`, bereinigtem Environment, temporärem Verzeichnis, CPU-Zeitlimit, 256 MiB Adressraum, 1 MiB Dateilimit und 16 Dateideskriptoren. Testausdrücke werden ebenfalls AST-geprüft und mit einer eingeschränkten Builtin-Menge ausgewertet.
+
+### 5.2 Grenzen der Sandbox
+
+Die Sandbox verhindert die getesteten Angriffsklassen (Import von `os`, `open`, Dunder-Reflexion, `eval/exec`, Format-String-Tricks, Endlosschleifen, Speicherbomben, injizierte Checks). Sie ist dennoch kein Ersatz für Container-/VM-Isolation oder eine dedizierte Security-Review. Das Offline-Backend führt nur bekannte, geprüfte Rezepte aus; für fremde Modelle sollte die Code-Ausführung in einem eigenen Container erfolgen.
+
+### 5.3 Verifikationsgrenze bei `general`
+
+Für freie Aufgaben gibt es keinen deterministischen Orakelprüfer. Der Verifier akzeptiert nur nicht-leere Antworten. Das ist eine bewusste Einschränkung; ein LLM-Richter würde eine neue, selbst wieder fehleranfällige Komponente einführen. Der Benchmark enthält deshalb keine freien `general`-Aufgaben.
+
+## 6. Gedächtnis und Persistenz
+
+SQLite-Datei `agentlab.db` im Home-Verzeichnis (Standard `~/.agentlab`, überschreibbar mit `--home` oder `AGENTLAB_HOME`).
+
+| Tabelle | Inhalt |
+|---|---|
+| `meta` | aktive Policy und Konfiguration |
+| `tasks` | Ziel, Status, Plan-JSON, Konfiguration, Antwort, Fehler, Nutzung, Zeitstempel |
+| `subtasks` | Spezifikation, Status (`pending/done/failed/running`), Ergebnis |
+| `attempts` | jeder Modellaufruf inkl. Rolle, Modell, Variante, Tokens, Kosten, Latenz, Verifikationsergebnis, Fehler |
+| `events` | append-only Ereignisprotokoll für Audit und Trace |
+| `error_patterns` | Fehlersignatur, Art, Häufigkeit, Beispiel, Fix-Hinweis |
+| `reflections` | konkrete Fehlschläge und erfolgreiche Korrekturen |
+| `prompt_stats` | Trials, Erfolge, Reward-Summe pro Rolle/Variante |
+| `model_stats` | Trials, Erfolge, Kosten, Latenz pro Modell/Rolle |
+| `knowledge` | semantische und episodische Einträge mit Quelle, Konfidenz, Nutzung |
+| `experiments` | Kandidaten-Policy, Basis, Metriken, Annahme, Begründung |
+| `jobs` | dauerhafte Queue (`run`/`resume`) mit Status und Fehler |
+
+Fehlersignaturen normalisieren Zahlen und kürzen Text, z. B. `calculate:verification:<sha1[:8]>`. Dadurch werden gleichartige Fehler zusammengeführt. Erfolgreiche Retries setzen einen Fix-Hinweis und erzeugen eine aufgelöste Reflexion. `lessons_for(kind)` liefert höchstens drei kompakte Lehren (bevorzugt aufgelöste) für spätere Prompts.
+
+## 7. Fortsetzbarkeit und Langläufer
+
+- **Statusmaschine:** `running → completed | failed | paused`. `resume` ist für `paused`, `failed` und liegengebliebene `running`-Aufgaben zulässig; abgeschlossene Aufgaben werden unverändert zurückgegeben.
+- **Pause-Gründe:** Step-Slice (`max_steps`), Zeit-Slice (`max_seconds`), Tokenbudget, Kostenbudget, Agentenbudget. Der Zeit-Slice gilt pro Aufruf; Token-, Kosten- und Agentenlimits sind kumulativ über die Aufgabe.
+- **Resume:** lädt Budget und Policy aus der Aufgabe (nicht die aktuelle globale Policy), rekonstruiert die Nutzung aus `attempts`, setzt `running`/`failed`-Teilschritte auf `pending`, lässt `done` unangetastet und setzt die DAG-Schleife fort. Abgeschlossene Teilschritte werden nie erneut ausgeführt.
+- **Queue:** `queue add --goal ...` oder `--resume-task ...`; `queue work --limit N` arbeitet Jobs ab. Pausiert ein Job nur wegen Step- oder Zeit-Slice, wird automatisch ein Resume-Job eingereiht (Duplikate verhindert `has_queued_resume`). Budgetbedingte Pausen werden nicht automatisch wiederholt, damit keine Endlosschleife ohne Budgeterhöhung entsteht.
+- **Trace:** `agentlab trace <id>` zeigt Ereignisse und alle Modellversuche.
+
+## 8. Modell-Router und Prompt-Optimierung
+
+### 8.1 Router
+
+Jeder Eintrag hat ein `ModelProfile` (Qualität, Prompt-/Completion-Kosten pro 1k Tokens, geschätzte Latenz, lokal ja/nein, allgemein tauglich ja/nein). Die Auswahl:
+
+1. Filter: `requires_general` verlangt `general_purpose`; kostenpflichtige Modelle werden bei `remaining_cost <= 0` oder zu geringem Restbudget ausgeschlossen.
+2. Geschätzte Qualität: Laplace-geglättet `(Erfolge + 2·Prior) / (Trials + 2)` aus `model_stats` für die Rolle.
+3. Score: `Qualität − λ_Kosten·geschätzte Kosten − λ_Latenz·Latenz`.
+4. Absteigend sortiert; bei temporären Fehlern wird der nächste Kandidat versucht, bei nicht-wiederholbaren Fehlern sofort abgebrochen.
+
+Standardmäßig ist nur `offline-v1` registriert. Über `AGENTLAB_BASE_URL`, `AGENTLAB_MODEL` und optionale Variablen wird ein OpenAI-kompatibler Endpunkt (z. B. lokales Ollama) ergänzt. Kostenlose lokale Endpunkte sind erlaubt; kostenpflichtige Modelle benötigen ein explizites Kostenbudget.
+
+### 8.2 Prompt-Optimierung
+
+Vier Varianten: `base`, `strict`, `stepwise`, `concise`; ergänzt um rollenspezifische Basisanweisungen und Tool-Hinweise. UCB1 wählt Varianten anhand beobachteter Rewards (1,0 bei Erfolg, Teilpunkte bei Code). `fixed_base` wählt immer `base`. Ein Kandidat aus der Evolution schaltet auf `fixed_base`, um die kürzesten Prompts zu verwenden.
+
+Wichtig: Auf dem deterministischen Offline-Backend ändert der Prompttext nicht die Rechenlogik. Gemessene Tokenunterschiede zwischen Varianten entstehen durch unterschiedliche Promptlängen. Die UCB-Lernfähigkeit wird mit einem skriptgesteuerten Backend getestet (`test_ucb_explores_then_exploits_best`, `test_parallel_candidates_are_compared_and_verified_one_is_selected`). Mit echten stochastischen LLMs muss die Prompt-Optimierung neu gemessen werden.
+
+## 9. Isolierte Selbstoptimierung
+
+`agentlab evolve` (bzw. `run_evolution`) startet für jede Kandidaten-Policy einen frischen Python-Prozess:
+
+```text
+python -I agentlab/sandbox_worker.py --project-root … --policy candidate.json \
+       --split dev --seed … --repeats … --result result.json
+```
+
+- `-I` ignoriert `PYTHONPATH` und Benutzer-Site-Pakete.
+- Environment enthält nur `PATH`, `HOME`, `TMPDIR`, `PYTHONIOENCODING`, `AGENTLAB_ISOLATED`; keine API-Schlüssel.
+- Arbeitsverzeichnis, `HOME`, `TMPDIR` und Ergebnisdateien liegen in einem temporären Verzeichnis.
+- Der Worker importiert ausschließlich das Projekt und nutzt `offline_only=True`.
+- Die Kandidaten-Policy wird im Eltern- und Kindprozess gegen ein striktes Schema validiert (nur `explore` und `prompt_strategy`, Wertebereiche).
+- Isolation ist Prozess-/Umgebungsisolation, **kein** Container. Ein bösartiger Kandidat kann nicht als Code eingeschleust werden, weil nur Daten akzeptiert werden; das Projekt selbst wird als vertrauenswürdig vorausgesetzt.
+
+### Annahme-Gate
+
+Ein Kandidat wird nur übernommen, wenn:
+- Erfolgsquote und mittlere Qualität nicht sinken;
+- bei Qualitätsgewinn die Tokens pro Aufgabe höchstens um 25 % steigen;
+- bei gleicher Qualität mindestens 1 % Tokens eingespart werden und die mittlere Latenz höchstens 10 % schlechter ist.
+
+Kandidatenbibliothek: `lean-exploration` (`explore={}`), `deep-code-exploration` (`code=3`), `broad-two-way`, `fixed-base-prompts`, `lean-fixed-base`, `deep-code-four`. Der Gate ist konservativ, aber die Latenzschwelle ist bei kurzen Läufen rauschempfindlich (siehe `EXPERIMENTS.md`, `ERRORS.md`).
+
+## 10. Benchmark- und Bewertungsarchitektur
+
+- **Korpus:** 28 Aufgaben: 14 `multi_part` (4 Dev, 10 Test), 8 `single_part` (2 Dev, 6 Test), 6 `code` (2 Dev, 4 Test). Ground Truth ist handgeschrieben, nicht aus den Tools generiert.
+- **Bewertung:** Zahlen mit Toleranz `1e-6`; Metrikstrings als Key-Value-Dictionaries unabhängig von der Reihenfolge; Texttransformationen exakt; Code über isolierte Checks mit Teilpunkten. `success` verlangt volle Punktzahl.
+- **Einzelagent:** ein Prompt, ein Aufruf an dasselbe Offline-Backend, kein Planner, keine Verifikation, kein Retry, keine Tools. Mehrteilige Aufgaben werden vom Offline-Backend ehrlich als nicht einpassfähig abgelehnt.
+- **Systeme:** `single`, `agentlab_v0` (Anfangspolicy `explore.code=2`), `agentlab` (evolvierte Policy), `agentlab_serial` (`max_parallel=1`). Jeder Lauf nutzt frische temporäre Homes; drei Wiederholungen mit Seed `20261218`.
+- **Kennzahlen:** Erfolgsquote, mittlere Qualität, Tokens/Aufgabe, Tokens/Erfolg, Fehlerquote, Latenz (Mittel/Median), CPU-Zeit, Modell-/Tool-Aufrufe, Agenten, `pass^k`, Konsistenz über Wiederholungen, Kategorien.
+- **Skalierbarkeit:** synthetische Aufgaben mit 2, 4, 8, 16, 32 unabhängigen Rechen-Teilschritten, Parallelbreiten 1, 4, 8, zwei Wiederholungen.
+- **Grenzen:** Tokens sind für das Offline-Backend aus Zeichenlängen geschätzt; Latenzen sind maschinenabhängig; die Stichprobe ist klein; das Offline-Backend ist kein allgemeines LLM.
+
+## 11. Verworfene oder zurückgestellte Alternativen
+
+| Alternative | Entscheidung | Grund |
+|---|---|---|
+| Freier Mehrparteien-Chat zwischen Agenten | verworfen | teuer, schwer auditierbar, Fehlerpropagation; stattdessen expliziter DAG und strukturierte Artefakte |
+| LLM-as-Judge als alleiniger Verifier | zurückgestellt | korrelierte Fehler und Sycophancy-Risiko; deterministische Verifier bevorzugt |
+| Vollständige Code-Selbstmodifikation | zurückgestellt | ohne OS-Container zu riskant; stattdessen isolierte Policy-Evolution |
+| Vektor-/Embedding-Gedächtnis | zurückgestellt | zusätzliche Abhängigkeit; aktuell lexikalische Suche und Fehlersignaturen ausreichend |
+| Unbegrenzte Retries | verworfen | Kostenexplosion, Endlosschleifen; harte Obergrenze 8, Standard 3 |
+| LLM für die Endintegration | verworfen | Formatdrift und Zusatzkosten; deterministischer Integrator |
+| Sofortige Parallelexploration für alle Arten | verworfen | gemessen hoher Token-Mehrverbrauch ohne Genauigkeitsgewinn im Offline-Regime; per Policy steuerbar |

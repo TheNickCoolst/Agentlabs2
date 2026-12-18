@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from agentlab.agents import Worker
 from agentlab.engine import Engine
 from agentlab.memory import Memory
 from agentlab.models import ModelResponse, OfflineBackend
@@ -123,6 +124,90 @@ class OfflineEngineTests(unittest.TestCase):
         validate_plan(plan)
 
 
+class RecordingStructuredBackend:
+    def __init__(self):
+        self.requests = []
+        self.offline = OfflineBackend()
+
+    def complete(self, request):
+        self.requests.append(request)
+        return self.offline.complete(request)
+
+
+class ScopedPromptTests(unittest.TestCase):
+    def test_structured_multipart_workers_get_scoped_prompt_but_full_goal_for_solving(self):
+        backend = RecordingStructuredBackend()
+        h = EngineHarness(backend=backend,
+                          profile=ModelProfile("recorder", quality=0.8, general_purpose=False),
+                          policy=Policy(explore={}))
+        try:
+            task = h.engine.run(THREE_PART_GOAL)
+            self.assertEqual(task["status"], "completed", task.get("error"))
+            self.assertEqual(len(backend.requests), 3)
+            for request in backend.requests:
+                self.assertEqual(request.goal, THREE_PART_GOAL)
+                self.assertIn("Structured multi-part task with 3 independent parts",
+                              request.user_prompt)
+                self.assertIn(request.instruction, request.user_prompt)
+                self.assertNotIn("OVERALL GOAL:\n" + THREE_PART_GOAL, request.user_prompt)
+            calc_request = next(r for r in backend.requests if r.kind == "calculate")
+            self.assertNotIn("Data: 4, 9, 7, 10", calc_request.user_prompt)
+            self.assertNotIn("Analyze the text", calc_request.user_prompt)
+
+            backend.requests.clear()
+            single = h.engine.run("Calculate: 4 * 4.")
+            self.assertEqual(single["status"], "completed")
+            self.assertEqual(len(backend.requests), 1)
+            self.assertIn("OVERALL GOAL:\nCalculate: 4 * 4.", backend.requests[0].user_prompt)
+        finally:
+            h.close()
+
+
+class VariantAwareBackend:
+    def __init__(self):
+        self.variants = []
+        self.offline = OfflineBackend()
+
+    def complete(self, request):
+        self.variants.append(request.prompt_variant)
+        if request.prompt_variant == "base":
+            return ModelResponse("0", prompt_tokens=10, completion_tokens=2)
+        return self.offline.complete(request)
+
+
+class ExplorationTests(unittest.TestCase):
+    def test_parallel_candidates_are_compared_and_verified_one_is_selected(self):
+        backend = VariantAwareBackend()
+        h = EngineHarness(backend=backend,
+                          profile=ModelProfile("variant-aware", quality=0.8, general_purpose=False),
+                          policy=Policy(explore={"calculate": 2}))
+        try:
+            task = h.engine.run("Calculate: 6 * 7.", budget=Budget(max_attempts=1))
+            self.assertEqual(task["status"], "completed", task.get("error"))
+            self.assertEqual(task["answer"], "42")
+            self.assertEqual(sorted(backend.variants), ["base", "strict"])
+            attempts = h.store.list_attempts(task["id"])
+            self.assertEqual(len(attempts), 2)
+            by_variant = {a["prompt_variant"]: a for a in attempts}
+            self.assertFalse(bool(by_variant["base"]["verified"]))
+            self.assertTrue(bool(by_variant["strict"]["verified"]))
+            result = h.store.list_subtasks(task["id"])[0]["result"]
+            self.assertEqual(result["prompt_variant"], "strict")
+            self.assertEqual(result["attempts"], 1)
+        finally:
+            h.close()
+
+    def test_verified_candidate_vote_and_tie_break(self):
+        outcomes = [
+            {"answer": "wrong-alpha", "variant": "base"},
+            {"answer": "winner", "variant": "strict"},
+            {"answer": "winner", "variant": "stepwise"},
+        ]
+        self.assertEqual(Worker._choose_verified(outcomes)["variant"], "strict")
+        tie = [{"answer": "first", "variant": "base"}, {"answer": "second", "variant": "strict"}]
+        self.assertEqual(Worker._choose_verified(tie)["answer"], "first")
+
+
 class PauseResumeTests(unittest.TestCase):
     def setUp(self):
         self.h = EngineHarness()
@@ -193,6 +278,23 @@ class PauseResumeTests(unittest.TestCase):
     def test_resume_unknown_task(self):
         with self.assertRaises(ValueError):
             self.h.engine.resume("does-not-exist")
+
+    def test_crash_recovery_resets_stale_running_subtask_without_repeating_done(self):
+        task = self.h.engine.run(THREE_PART_GOAL, budget=Budget(max_steps=1, max_parallel=1))
+        tid = task["id"]
+        self.assertEqual(task["status"], "paused")
+        # Simulate a hard crash: task is marked running and s2 was left in running state.
+        self.h.store.update_task(tid, status="running", error=None)
+        self.h.store.update_subtask(tid, "s2", "running", error="interrupted")
+        resumed = self.h.engine.resume(tid, max_steps=10)
+        self.assertEqual(resumed["status"], "completed", resumed.get("error"))
+        self.assertEqual(resumed["answer"], THREE_PART_ANSWER)
+        attempts = self.h.store.list_attempts(tid)
+        self.assertEqual(len(attempts), 3)
+        self.assertEqual(len({a["subtask_id"] for a in attempts}), 3)
+        s1_done = [e for e in self.h.store.list_events(tid)
+                   if e["type"] == "subtask_completed" and e["data"].get("subtask_id") == "s1"]
+        self.assertEqual(len(s1_done), 1)
 
     def test_paused_task_keeps_original_policy_on_resume(self):
         task = self.h.engine.run(THREE_PART_GOAL, budget=Budget(max_steps=1, max_parallel=1))

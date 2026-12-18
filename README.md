@@ -1,1 +1,157 @@
-# Agentlabs2
+# AgentLab
+
+AgentLab ist ein ausführbares, fortsetzbares und selbstoptimierendes Multi-Agenten-System in Python. Es zerlegt Aufgaben in einen Abhängigkeitsgraphen, erzeugt spezialisierte Agenten, verifiziert Ergebnisse unabhängig, lernt aus Fehlern, speichert Erfahrungen dauerhaft und optimiert seine Policy anhand reproduzierbarer Messungen.
+
+- **Version:** 0.1.0
+- **Abhängigkeiten:** nur Python ≥ 3.10 Standardbibliothek
+- **Standard-Backend:** deterministisches Offline-Referenzmodell (kostenlos, lokal, ohne Netzwerk)
+- **Optional:** jedes OpenAI-kompatible Modell (z. B. lokales Ollama) per Umgebungsvariablen
+
+## Schnellstart
+
+Ohne Installation im Projektverzeichnis:
+
+```bash
+python3 -m agentlab init
+python3 -m agentlab run "What is (13 + 7) * 5 - 12 / 4?"
+python3 -m agentlab run "Complete all parts. Report as part1=<answer> | part2=<answer> | part3=<answer> .
+(1) Calculate: (18 + 6) * 3 - 14 / 2.
+(2) Analyze the text: \"Agents plan, verify, and learn.\"
+(3) Data: 4, 9, 7, 10. Compute: total, mean, range."
+```
+
+Beispielausgabe (gekürzt):
+
+```text
+Task:   task_20261218-130109_d896ed
+Status: completed
+Answer: part1=65 | part2=word_count=5; sentence_count=1; longest_word=Agents | part3=total=30; mean=7.5; range=6
+Usage:  tokens=366/21 (prompt/completion), model_calls=3, tool_calls=4, agents=4, cost_usd=0.0, backend_ms=0.47
+```
+
+Die Task-ID und die Token-/Zeitwerte können je nach Lauf variieren.
+
+Installation in einer eigenen virtuellen Umgebung (optional; benötigt ggf. `setuptools` aus einer Paketquelle):
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -e .
+agentlab --help
+```
+
+In dieser Entwicklungs-VM war `pip install -e .` wegen PEP 668 (Systemumgebung) bzw. fehlendem `setuptools` in einer frischen venv nicht ausführbar. Der Wheel-Build wurde verifiziert:
+
+```bash
+python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
+```
+
+## Wichtige Befehle
+
+| Befehl | Zweck |
+|---|---|
+| `agentlab run "<ziel>" [--max-steps N --max-tokens N --max-parallel N ...]` | Aufgabe ausführen; Exit 0 = fertig, 2 = pausiert, 1 = Fehler |
+| `agentlab resume <task_id> [--max-tokens ... --max-steps ...]` | pausierte, unterbrochene oder fehlgeschlagene Aufgabe fortsetzen |
+| `agentlab status [task_id] [--json]` | Aufgabenliste oder Checkpoint mit Teilschritten |
+| `agentlab trace <task_id>` | Ereignis- und Modellversuchsprotokoll |
+| `agentlab knowledge add/list/search ...` | dauerhaftes Wissen verwalten |
+| `agentlab memory errors\|reflections\|lessons\|prompts\|models` | Fehlermuster, Reflexionen, Lehren und Statistiken |
+| `agentlab queue add --goal "<ziel>"` / `--resume-task <id>` | dauerhafte Job-Queue |
+| `agentlab queue work --limit N [--max-steps 1]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht |
+| `agentlab evolve [--candidates N]` | Policy in isolierten Subprozessen gegen Dev-Split verbessern |
+| `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md]` | vollständiger reproduzierbarer Benchmark inkl. Evolution und Skalierbarkeit |
+| `agentlab stress` | Skalierbarkeit über Teilezahl und Parallelbreite |
+| `agentlab policy show\|reset` | aktive Policy und Modell-Statistiken |
+| `agentlab init` | Home-Verzeichnis und Datenbank initialisieren |
+
+Global gilt `--home <verzeichnis>` (vor dem Unterbefehl) oder `AGENTLAB_HOME`; Standard ist `~/.agentlab`. Datenbank: `<home>/agentlab.db`.
+
+### Langläufer und Fortsetzung
+
+```bash
+# Aufgabe in Ein-Schritt-Slices in die Queue geben und unbeaufsichtigt abarbeiten:
+python3 -m agentlab queue add --goal "$(cat aufgabe.txt)"
+python3 -m agentlab queue work --limit 50 --max-steps 1
+# Bei Step-/Zeit-Slice wird automatisch ein Resume-Job eingereiht.
+# Budgetpausen (Token/Kosten/Agenten) werden bewusst nicht automatisch wiederholt.
+python3 -m agentlab resume <task_id> --max-tokens 40000 --max-agents 128
+```
+
+Jeder Teilschritt, jeder Modellversuch und jedes Ereignis ist in SQLite gespeichert. Ein Neustart nach Absturz setzt `running`/`failed`-Teilschritte zurück und verwendet `done`-Ergebnisse weiter.
+
+## AgentLab mit einem echten Modell nutzen (optional)
+
+Das Standard-Backend versteht strukturierte Aufgaben und bekannte Code-Rezepte. Für offene Aufgaben oder echte LLM-Qualität wird ein OpenAI-kompatibler Endpunkt ergänzt:
+
+```bash
+export AGENTLAB_BASE_URL="http://127.0.0.1:11434/v1"   # z. B. lokales Ollama
+export AGENTLAB_MODEL="qwen2.5:7b-instruct"             # tatsächlich installiertes Modell
+export AGENTLAB_API_KEY=""                             # optional, wird nie geloggt
+export AGENTLAB_LOCAL=1                                # 1 = kostenlos/lokal
+# Kostenpflichtige Endpunkte: Preise pro 1k Tokens setzen und Budget erlauben:
+# export AGENTLAB_PROMPT_COST_PER_1K=...
+# export AGENTLAB_COMPLETION_COST_PER_1K=...
+# python3 -m agentlab run --max-cost-usd 0.50 "..."
+```
+
+Der Router wählt zwischen `offline-v1` und dem API-Modell anhand von Qualität, beobachtetem Erfolg, Kosten und Latenz. Bei `--max-cost-usd 0` werden kostenpflichtige Modelle blockiert. **Hinweis:** Der Online-Adapter wurde gegen einen lokalen Test-HTTP-Server geprüft, nicht gegen ein echtes LLM; siehe `BENCHMARKS.md` und `ROADMAP.md`.
+
+## Architektur in Kürze
+
+- **Planner:** strukturierte Zerlegung für Code-Specs, nummerierte Multi-Part-Aufgaben und Einzeloperationen; optionaler LLM-Planner mit strikter JSON-/DAG-Validierung.
+- **AgentFactory:** pro Teilschritt Rolle, Prompt und minimale Tool-Liste (`Quantitative Analyst`, `Text Analyst`, `Text Transformer`, `Data Analyst`, `Logical Reasoner`, `Software Engineer`, `Integrator`, `Generalist`).
+- **Worker:** Best-of-k-Parallelkandidaten, unabhängige Verifikation, Mehrheitsvotum, Feedback-Retries, Reflexionen und Lehren.
+- **Verifier:** sicherer AST-Rechner, Text-/Datensatz-/Logik-Neuberechnung, Code-Sandbox mit AST-Allowlist und Ressourcenlimits; deterministischer Integrator.
+- **Budget-Guard:** Tokens, Kosten, Zeit, Agenten, Schritte; Pause/Resume.
+- **Gedächtnis:** SQLite für Aufgaben, Teilschritte, Versuche, Ereignisse, Fehlermuster, Reflexionen, Wissen, Prompt-/Modellstatistiken, Experimente und Jobs.
+- **Optimierung:** UCB1-Promptwahl, beobachtungsbasierter Modell-Router, isolierte Policy-Evolution mit konservativem Gate.
+
+Details: [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Gemessene Ergebnisse (Offline-Referenzbackend)
+
+Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabellen und Grenzen in [BENCHMARKS.md](BENCHMARKS.md):
+
+| System | Erfolg | Tokens/Aufgabe | Latenz Median (ms) | Fehlerquote |
+|---|---:|---:|---:|---:|
+| Einzelagent (`single`) | 50,0 % | 95,25 | 0,22 | 50,0 % |
+| AgentLab initial (`agentlab_v0`) | 100,0 % | 391,95 | 4,41 | 0,0 % |
+| AgentLab evolviert (`agentlab`) | 100,0 % | 325,48 | 4,07 | 0,0 % |
+
+- Der Einzelagent scheitert nur an den 10 mehrteiligen Aufgaben; Einzel- und Code-Aufgaben löst er vollständig.
+- AgentLab benötigt Faktor 3,42 Tokens pro Aufgabe, aber nur Faktor 1,71 pro erfolgreicher Lösung (325,48 vs. 190,50).
+- Iteration 2 (Prompt-Scoping) senkte die Tokens bei 32 Teilen von 14.787,5 auf 3.967,0 (−73,2 %) und bei `multi_part` um 23 %.
+- **Wichtig:** Das Offline-Backend ist ein begrenztes Referenzmodell. Der Benchmark misst Orchestrierungsmechanik, nicht die Überlegenheit von Multi-Agenten mit Frontier-LLMs.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests
+# 100 Tests, ca. 5,6 s, alle bestanden
+```
+
+Abgedeckt: Werkzeuge/Sandbox, Planung und LLM-Planvalidierung, Store/Gedächtnis, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery, Router/Prompt-UCB/HTTP-Adapter, isolierte Evolution, CLI, Sicherheits- und Lasttests.
+
+## Projektgedächtnis und Berichte
+
+- [MISSION.md](MISSION.md) — Auftrag, Prinzipien, Anforderungsabdeckung, Erfolgskriterien
+- [ARCHITECTURE.md](ARCHITECTURE.md) — Architektur, Datenfluss, Sicherheitsgrenzen, Alternativen
+- [PROGRESS.md](PROGRESS.md) — Iterationsprotokoll, Prüfstand, Wiederaufnahme
+- [EXPERIMENTS.md](EXPERIMENTS.md) — Hypothesen, Experimente, Ablationen, negative Ergebnisse
+- [BENCHMARKS.md](BENCHMARKS.md) — automatisch erzeugter Benchmark-Bericht
+- [KNOWLEDGE.md](KNOWLEDGE.md) — Literaturanalyse mit Quellen, eigene Erkenntnisse, offene Fragen
+- [ERRORS.md](ERRORS.md) — tatsächliche Fehler, Ursachen, Behebungen, bekannte Risiken
+- [ROADMAP.md](ROADMAP.md) — priorisierte nächste Schritte mit Akzeptanzkriterien
+- [REPORT.md](REPORT.md) — vollständiger Abschlussbericht
+- [SOURCE_CODE.md](SOURCE_CODE.md) — vollständige Quellcode-Anlage (automatisch erzeugt)
+
+Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json) und [benchmarks/results/benchmark_iteration1.json](benchmarks/results/benchmark_iteration1.json).
+
+## Grenzen
+
+- Kein Benchmark mit echtem LLM; Online-Adapter nur mit Testserver geprüft.
+- Code-Sandbox ist Prozessisolation, kein Container; nicht für feindlichen Code ohne zusätzliche Härtung geeignet.
+- `general`-Aufgaben haben keinen deterministischen Qualitätsprüfer (nur Nicht-Leer-Prüfung).
+- Kleine Stichprobe (20 Testaufgaben, 3 Wiederholungen); keine Signifikanzaussage.
+- Policy-Evolution optimiert Policy-Daten, nicht beliebigen Quellcode; Gate ist latenzrauschempfindlich.
+- Tokenzahlen des Offline-Backends sind Schätzungen aus Zeichenlängen.

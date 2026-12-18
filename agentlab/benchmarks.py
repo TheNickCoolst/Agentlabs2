@@ -10,12 +10,9 @@ from typing import Any
 
 from .corpus import BenchmarkTask, tasks_for_split
 from .models import OfflineBackend, estimate_tokens
-from .planner import compose_answer, plan_structured
 from .prompts import ROLE_PROMPTS
 from .tools import run_code_tests
-from .types import (
-    Budget, ModelRequest, Plan, Policy, SubtaskResult, UnsupportedError, Usage,
-)
+from .types import Budget, ModelRequest, Policy, UnsupportedError, Usage
 from .verification import metrics_equal, parse_key_values, parse_part_answers
 
 

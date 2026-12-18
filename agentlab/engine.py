@@ -5,14 +5,12 @@ import json
 import random
 import secrets
 import time
-import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
 
 from .agents import AgentFactory, Worker, seed_for
 from .budget import RunGuard
 from .memory import Memory
-from .models import estimate_tokens
 from .planner import (
     build_planner_request_parts, parse_plan_response, plan_structured, validate_plan,
 )
@@ -23,7 +21,6 @@ from .types import (
     Budget, BudgetPaused, ModelError, ModelRequest, Plan, PlanValidationError, Policy, Subtask,
     SubtaskResult, TaskStatus, Usage,
 )
-from .verification import verify_subtask
 
 
 class Engine:
@@ -281,10 +278,21 @@ class Engine:
                     "id": item.id, "kind": item.kind, "part_label": item.part_label,
                     "answer": dep_results[item.id].get("answer", ""),
                 })
+        # Structured multi-part workers receive only their self-contained scope; embedding the
+        # full numbered goal in every prompt makes token use grow as O(n^2) in the part count.
+        if plan.planner == "structured" and len(plan.subtasks) > 1:
+            prompt_goal = (
+                f"Structured multi-part task with {len(plan.subtasks) - 1} independent parts. "
+                f"Solve only subtask {subtask.id}; the deterministic integrator combines verified "
+                "part results."
+            )
+        else:
+            prompt_goal = goal
         worker = Worker(
             task_id=task_id, goal=goal, plan=plan, subtask=subtask, spec=spec,
             router=self.router, prompts=self.prompts, memory=self.memory, store=self.store,
             policy=policy, guard=guard, seed=seed_for(seed, task_id, subtask.id),
+            prompt_goal=prompt_goal,
         )
         return worker.run(dep_results, dep_context)
 
