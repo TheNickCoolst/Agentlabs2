@@ -1,0 +1,596 @@
+"""SQLite persistence for tasks, checkpoints, attempts, memory and experiments."""
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from .types import Plan, Policy, Usage
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tasks (
+    id TEXT PRIMARY KEY,
+    goal TEXT NOT NULL,
+    status TEXT NOT NULL,
+    plan_json TEXT NOT NULL,
+    config_json TEXT NOT NULL,
+    answer TEXT,
+    score REAL,
+    error TEXT,
+    usage_json TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS subtasks (
+    task_id TEXT NOT NULL,
+    subtask_id TEXT NOT NULL,
+    ordinal INTEGER NOT NULL,
+    spec_json TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    result_json TEXT,
+    error TEXT,
+    PRIMARY KEY (task_id, subtask_id)
+);
+CREATE TABLE IF NOT EXISTS attempts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    task_id TEXT NOT NULL,
+    subtask_id TEXT NOT NULL,
+    role TEXT NOT NULL,
+    model TEXT NOT NULL,
+    prompt_variant TEXT NOT NULL,
+    attempt_no INTEGER NOT NULL,
+    prompt_tokens INTEGER NOT NULL DEFAULT 0,
+    completion_tokens INTEGER NOT NULL DEFAULT 0,
+    cost_usd REAL NOT NULL DEFAULT 0,
+    latency_ms REAL NOT NULL DEFAULT 0,
+    verified INTEGER NOT NULL DEFAULT 0,
+    reward REAL NOT NULL DEFAULT 0,
+    error TEXT,
+    output_text TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_attempts_task ON attempts(task_id);
+CREATE TABLE IF NOT EXISTS events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    task_id TEXT NOT NULL,
+    type TEXT NOT NULL,
+    data_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_events_task ON events(task_id);
+CREATE TABLE IF NOT EXISTS reflections (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    task_id TEXT,
+    subtask_kind TEXT NOT NULL,
+    error_signature TEXT NOT NULL,
+    lesson TEXT NOT NULL,
+    resolution TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS error_patterns (
+    signature TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    occurrences INTEGER NOT NULL DEFAULT 1,
+    first_seen TEXT NOT NULL,
+    last_seen TEXT NOT NULL,
+    example TEXT NOT NULL,
+    fix_hint TEXT
+);
+CREATE TABLE IF NOT EXISTS prompt_stats (
+    role TEXT NOT NULL,
+    variant TEXT NOT NULL,
+    trials INTEGER NOT NULL DEFAULT 0,
+    successes INTEGER NOT NULL DEFAULT 0,
+    reward_sum REAL NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (role, variant)
+);
+CREATE TABLE IF NOT EXISTS model_stats (
+    model TEXT NOT NULL,
+    role TEXT NOT NULL,
+    trials INTEGER NOT NULL DEFAULT 0,
+    successes INTEGER NOT NULL DEFAULT 0,
+    total_cost REAL NOT NULL DEFAULT 0,
+    total_latency_ms REAL NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (model, role)
+);
+CREATE TABLE IF NOT EXISTS knowledge (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL,
+    key TEXT NOT NULL,
+    content TEXT NOT NULL,
+    source TEXT NOT NULL,
+    confidence REAL NOT NULL DEFAULT 0.5,
+    uses INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (kind, key)
+);
+CREATE TABLE IF NOT EXISTS experiments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    candidate_json TEXT NOT NULL,
+    baseline_json TEXT NOT NULL,
+    baseline_metrics_json TEXT NOT NULL,
+    candidate_metrics_json TEXT NOT NULL,
+    adopted INTEGER NOT NULL DEFAULT 0,
+    reason TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS jobs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL,
+    payload_json TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'queued',
+    result_task_id TEXT,
+    error TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+"""
+
+
+def utcnow() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+class Store:
+    """Thread-safe SQLite store. One short transaction per method call."""
+
+    def __init__(self, path: str | Path):
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.RLock()
+        self._conn = sqlite3.connect(str(self.path), check_same_thread=False, timeout=30.0)
+        self._conn.row_factory = sqlite3.Row
+        with self._lock:
+            self._conn.execute("PRAGMA journal_mode=WAL")
+            self._conn.execute("PRAGMA synchronous=NORMAL")
+            self._conn.execute("PRAGMA busy_timeout=30000")
+            self._conn.executescript(SCHEMA)
+            self._conn.commit()
+
+    def close(self) -> None:
+        with self._lock:
+            self._conn.close()
+
+    def _commit(self) -> None:
+        self._conn.commit()
+
+    # ------------------------------------------------------------------ meta
+    def get_meta(self, key: str, default: Any = None) -> Any:
+        with self._lock:
+            row = self._conn.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
+        if row is None:
+            return default
+        try:
+            return json.loads(row["value"])
+        except json.JSONDecodeError:
+            return row["value"]
+
+    def set_meta(self, key: str, value: Any) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO meta(key,value) VALUES(?,?) "
+                "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                (key, json.dumps(value)),
+            )
+
+    def get_active_policy(self) -> Policy | None:
+        raw = self.get_meta("active_policy")
+        return Policy.from_dict(raw) if raw is not None else None
+
+    def set_active_policy(self, policy: Policy) -> None:
+        self.set_meta("active_policy", policy.to_dict())
+
+    # ----------------------------------------------------------------- tasks
+    def create_task(self, task_id: str, goal: str, plan: Plan, config: dict[str, Any],
+                    usage: Usage) -> None:
+        now = utcnow()
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO tasks(id,goal,status,plan_json,config_json,answer,score,error,"
+                "usage_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                (task_id, goal, "running", json.dumps(plan.to_dict()), json.dumps(config),
+                 None, None, None, json.dumps(usage.to_dict()), now, now),
+            )
+            for index, sub in enumerate(plan.subtasks):
+                self._conn.execute(
+                    "INSERT INTO subtasks(task_id,subtask_id,ordinal,spec_json,status) "
+                    "VALUES(?,?,?,?,?)",
+                    (task_id, sub.id, sub.ordinal if sub.ordinal else index,
+                     json.dumps(sub.to_dict()), "pending"),
+                )
+
+    def _task_row(self, row: sqlite3.Row) -> dict[str, Any]:
+        data = dict(row)
+        data["plan"] = json.loads(data["plan_json"])
+        data["config"] = json.loads(data["config_json"])
+        data["usage"] = Usage.from_dict(json.loads(data["usage_json"])).to_dict()
+        return data
+
+    def get_task(self, task_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            row = self._conn.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
+        return self._task_row(row) if row else None
+
+    def list_tasks(self, limit: int = 20) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM tasks ORDER BY created_at DESC, rowid DESC LIMIT ?", (limit,)
+            ).fetchall()
+        out = []
+        for row in rows:
+            item = self._task_row(row)
+            item.pop("plan_json", None)
+            out.append(item)
+        return out
+
+    def update_task(self, task_id: str, **fields: Any) -> None:
+        allowed = {"goal", "status", "plan_json", "config_json", "answer", "score", "error",
+                   "usage_json"}
+        clean = {k: v for k, v in fields.items() if k in allowed}
+        if not clean:
+            return
+        clean["updated_at"] = utcnow()
+        pairs = ", ".join(f"{key}=?" for key in clean)
+        values = list(clean.values()) + [task_id]
+        with self._lock, self._conn:
+            self._conn.execute(f"UPDATE tasks SET {pairs} WHERE id=?", values)
+
+    def save_task_usage(self, task_id: str, usage: Usage) -> None:
+        self.update_task(task_id, usage_json=json.dumps(usage.to_dict()))
+
+    def update_subtask(self, task_id: str, subtask_id: str, status: str,
+                       result: dict[str, Any] | None = None,
+                       error: str | None = None) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "UPDATE subtasks SET status=?, result_json=?, error=? "
+                "WHERE task_id=? AND subtask_id=?",
+                (status, json.dumps(result) if result is not None else None,
+                 error, task_id, subtask_id),
+            )
+            self._conn.execute("UPDATE tasks SET updated_at=? WHERE id=?", (utcnow(), task_id))
+
+    def list_subtasks(self, task_id: str) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM subtasks WHERE task_id=? ORDER BY ordinal, subtask_id", (task_id,)
+            ).fetchall()
+        out = []
+        for row in rows:
+            item = dict(row)
+            item["spec"] = json.loads(item["spec_json"])
+            item["result"] = json.loads(item["result_json"]) if item["result_json"] else None
+            out.append(item)
+        return out
+
+    def reset_subtasks(self, task_id: str, from_status: tuple[str, ...],
+                       to_status: str = "pending") -> int:
+        marks = ",".join("?" for _ in from_status)
+        with self._lock, self._conn:
+            cur = self._conn.execute(
+                f"UPDATE subtasks SET status=?, error=NULL WHERE task_id=? "
+                f"AND status IN ({marks})",
+                (to_status, task_id, *from_status),
+            )
+            return cur.rowcount
+
+    # -------------------------------------------------------------- attempts
+    def add_attempt(self, *, task_id: str, subtask_id: str, role: str, model: str,
+                    prompt_variant: str, attempt_no: int, prompt_tokens: int,
+                    completion_tokens: int, cost_usd: float, latency_ms: float,
+                    verified: bool, reward: float, error: str | None = None,
+                    output_text: str | None = None) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO attempts(task_id,subtask_id,role,model,prompt_variant,attempt_no,"
+                "prompt_tokens,completion_tokens,cost_usd,latency_ms,verified,reward,error,"
+                "output_text,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (task_id, subtask_id, role, model, prompt_variant, attempt_no,
+                 int(prompt_tokens), int(completion_tokens), float(cost_usd),
+                 float(latency_ms), int(verified), float(reward),
+                 (error or "")[:1500] or None,
+                 output_text[:4000] if output_text is not None else None, utcnow()),
+            )
+
+    def list_attempts(self, task_id: str) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM attempts WHERE task_id=? ORDER BY id", (task_id,)
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def merge_attempt_usage(self, task_id: str, base: Usage) -> Usage:
+        """Recompute durable usage counters from attempts after a restart."""
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT COUNT(*) AS calls, COALESCE(SUM(prompt_tokens),0) AS pt, "
+                "COALESCE(SUM(completion_tokens),0) AS ct, COALESCE(SUM(cost_usd),0) AS cost, "
+                "COALESCE(SUM(latency_ms),0) AS lat FROM attempts WHERE task_id=?",
+                (task_id,),
+            ).fetchone()
+        merged = base.copy()
+        merged.model_calls = int(row["calls"])
+        merged.prompt_tokens = int(row["pt"])
+        merged.completion_tokens = int(row["ct"])
+        merged.cost_usd = float(row["cost"])
+        merged.latency_ms = float(row["lat"])
+        return merged
+
+    # ---------------------------------------------------------------- events
+    def add_event(self, task_id: str, event_type: str, data: dict[str, Any] | None = None) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO events(task_id,type,data_json,created_at) VALUES(?,?,?,?)",
+                (task_id, event_type, json.dumps(data or {}), utcnow()),
+            )
+
+    def list_events(self, task_id: str, limit: int = 500) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM events WHERE task_id=? ORDER BY id DESC LIMIT ?",
+                (task_id, limit),
+            ).fetchall()
+        out = []
+        for row in reversed(rows):
+            item = dict(row)
+            item["data"] = json.loads(item["data_json"])
+            out.append(item)
+        return out
+
+    # ----------------------------------------------------- prompt/model stats
+    def record_prompt_trial(self, role: str, variant: str, success: bool, reward: float) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO prompt_stats(role,variant,trials,successes,reward_sum,updated_at) "
+                "VALUES(?,?,1,?,?,?) ON CONFLICT(role,variant) DO UPDATE SET "
+                "trials=trials+1, successes=successes+excluded.successes, "
+                "reward_sum=reward_sum+excluded.reward_sum, updated_at=excluded.updated_at",
+                (role, variant, int(success), float(reward), utcnow()),
+            )
+
+    def get_prompt_stats(self, role: str | None = None) -> list[dict[str, Any]]:
+        with self._lock:
+            if role is None:
+                rows = self._conn.execute(
+                    "SELECT * FROM prompt_stats ORDER BY role, variant").fetchall()
+            else:
+                rows = self._conn.execute(
+                    "SELECT * FROM prompt_stats WHERE role=? ORDER BY variant", (role,)).fetchall()
+        return [dict(row) for row in rows]
+
+    def record_model_trial(self, model: str, role: str, success: bool, cost_usd: float,
+                           latency_ms: float) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO model_stats(model,role,trials,successes,total_cost,total_latency_ms,"
+                "updated_at) VALUES(?,?,1,?,?,?,?) ON CONFLICT(model,role) DO UPDATE SET "
+                "trials=trials+1, successes=successes+excluded.successes, "
+                "total_cost=total_cost+excluded.total_cost, "
+                "total_latency_ms=total_latency_ms+excluded.total_latency_ms, "
+                "updated_at=excluded.updated_at",
+                (model, role, int(success), float(cost_usd), float(latency_ms), utcnow()),
+            )
+
+    def get_model_stats(self, role: str | None = None) -> list[dict[str, Any]]:
+        with self._lock:
+            if role is None:
+                rows = self._conn.execute("SELECT * FROM model_stats ORDER BY model, role").fetchall()
+            else:
+                rows = self._conn.execute(
+                    "SELECT * FROM model_stats WHERE role=? ORDER BY model", (role,)).fetchall()
+        return [dict(row) for row in rows]
+
+    # ---------------------------------------------------------------- memory
+    def record_error_pattern(self, signature: str, kind: str, example: str) -> int:
+        now = utcnow()
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO error_patterns(signature,kind,occurrences,first_seen,last_seen,"
+                "example) VALUES(?,?,1,?,?,?) ON CONFLICT(signature) DO UPDATE SET "
+                "occurrences=occurrences+1, last_seen=excluded.last_seen, "
+                "example=excluded.example",
+                (signature, kind, now, now, example[:500]),
+            )
+            row = self._conn.execute(
+                "SELECT occurrences FROM error_patterns WHERE signature=?", (signature,)
+            ).fetchone()
+        return int(row["occurrences"])
+
+    def set_error_fix(self, signature: str, fix_hint: str) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "UPDATE error_patterns SET fix_hint=? WHERE signature=?",
+                (fix_hint[:500], signature),
+            )
+
+    def add_reflection(self, task_id: str | None, kind: str, signature: str, lesson: str,
+                       resolution: str | None = None) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO reflections(task_id,subtask_kind,error_signature,lesson,resolution,"
+                "created_at) VALUES(?,?,?,?,?,?)",
+                (task_id, kind, signature, lesson[:1000], resolution, utcnow()),
+            )
+
+    def list_reflections(self, kind: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+        with self._lock:
+            if kind:
+                rows = self._conn.execute(
+                    "SELECT * FROM reflections WHERE subtask_kind=? ORDER BY id DESC LIMIT ?",
+                    (kind, limit),
+                ).fetchall()
+            else:
+                rows = self._conn.execute(
+                    "SELECT * FROM reflections ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        return [dict(row) for row in rows]
+
+    def list_error_patterns(self, kind: str | None = None) -> list[dict[str, Any]]:
+        with self._lock:
+            if kind:
+                rows = self._conn.execute(
+                    "SELECT * FROM error_patterns WHERE kind=? ORDER BY occurrences DESC, "
+                    "last_seen DESC", (kind,)).fetchall()
+            else:
+                rows = self._conn.execute(
+                    "SELECT * FROM error_patterns ORDER BY occurrences DESC, last_seen DESC"
+                ).fetchall()
+        return [dict(row) for row in rows]
+
+    def lessons_for(self, kind: str, limit: int = 3) -> list[str]:
+        """Return compact, bounded lessons for prompts: verified fixes first."""
+        lessons: list[str] = []
+        with self._lock:
+            resolved = self._conn.execute(
+                "SELECT lesson, resolution FROM reflections WHERE subtask_kind=? "
+                "AND resolution IS NOT NULL ORDER BY id DESC LIMIT ?", (kind, limit),
+            ).fetchall()
+            patterns = self._conn.execute(
+                "SELECT signature, occurrences, example, fix_hint FROM error_patterns "
+                "WHERE kind=? ORDER BY occurrences DESC, last_seen DESC LIMIT ?", (kind, limit + 2),
+            ).fetchall()
+        for row in resolved:
+            text = f"{row['lesson']} Fix: {row['resolution']}"
+            if text not in lessons:
+                lessons.append(text[:400])
+        for row in patterns:
+            if row["fix_hint"]:
+                text = f"Pitfall [{row['signature']}]: {row['example'][:160]} Fix: {row['fix_hint']}"
+            else:
+                text = (f"Pitfall [{row['signature']}] seen {row['occurrences']}x: "
+                        f"{row['example'][:180]}")
+            if len(lessons) < limit and not any(row["signature"] in item for item in lessons):
+                lessons.append(text[:400])
+        return lessons[:limit]
+
+    # ------------------------------------------------------------- knowledge
+    def remember_knowledge(self, kind: str, key: str, content: str, source: str = "agentlab",
+                           confidence: float = 0.5) -> None:
+        now = utcnow()
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO knowledge(kind,key,content,source,confidence,uses,created_at,"
+                "updated_at) VALUES(?,?,?,?,?,0,?,?) ON CONFLICT(kind,key) DO UPDATE SET "
+                "content=excluded.content, source=excluded.source, "
+                "confidence=excluded.confidence, updated_at=excluded.updated_at",
+                (kind, key[:200], content[:6000], source[:200], float(confidence), now, now),
+            )
+
+    def list_knowledge(self, kind: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+        with self._lock:
+            if kind:
+                rows = self._conn.execute(
+                    "SELECT * FROM knowledge WHERE kind=? ORDER BY updated_at DESC, id DESC "
+                    "LIMIT ?", (kind, limit)).fetchall()
+            else:
+                rows = self._conn.execute(
+                    "SELECT * FROM knowledge ORDER BY updated_at DESC, id DESC LIMIT ?",
+                    (limit,)).fetchall()
+        return [dict(row) for row in rows]
+
+    def search_knowledge(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
+        terms = [t for t in "".join(c.lower() if c.isalnum() else " " for c in query).split()
+                 if len(t) >= 2]
+        rows = self.list_knowledge(limit=500)
+        scored: list[tuple[float, dict[str, Any]]] = []
+        for row in rows:
+            haystack = (row["key"] + " " + row["content"]).lower()
+            score = sum(haystack.count(term) for term in terms)
+            if terms and score == 0:
+                continue
+            scored.append((score + 0.01 * float(row["confidence"]), row))
+        scored.sort(key=lambda item: (item[0], item[1]["updated_at"]), reverse=True)
+        hits = [row for _, row in scored[:limit]]
+        if hits:
+            with self._lock, self._conn:
+                for row in hits:
+                    self._conn.execute("UPDATE knowledge SET uses=uses+1 WHERE id=?", (row["id"],))
+        return hits
+
+    # ----------------------------------------------------------- experiments
+    def add_experiment(self, *, name: str, candidate: dict[str, Any],
+                       baseline_policy: dict[str, Any], baseline_metrics: dict[str, Any],
+                       candidate_metrics: dict[str, Any] | None, adopted: bool, reason: str) -> int:
+        with self._lock, self._conn:
+            cur = self._conn.execute(
+                "INSERT INTO experiments(name,candidate_json,baseline_json,"
+                "baseline_metrics_json,candidate_metrics_json,adopted,reason,created_at) "
+                "VALUES(?,?,?,?,?,?,?,?)",
+                (name, json.dumps(candidate), json.dumps(baseline_policy),
+                 json.dumps(baseline_metrics), json.dumps(candidate_metrics or {}),
+                 int(adopted), reason[:500], utcnow()),
+            )
+            return int(cur.lastrowid)
+
+    # ------------------------------------------------------------ job queue
+    def enqueue_job(self, kind: str, payload: dict[str, Any]) -> int:
+        if kind not in ("run", "resume"):
+            raise ValueError("job kind must be 'run' or 'resume'")
+        now = utcnow()
+        with self._lock, self._conn:
+            cur = self._conn.execute(
+                "INSERT INTO jobs(kind,payload_json,status,created_at,updated_at) "
+                "VALUES(?,?,'queued',?,?)", (kind, json.dumps(payload), now, now))
+            return int(cur.lastrowid)
+
+    def _job_row(self, row: sqlite3.Row) -> dict[str, Any]:
+        item = dict(row)
+        item["payload"] = json.loads(item.pop("payload_json"))
+        return item
+
+    def next_queued_job(self) -> dict[str, Any] | None:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT * FROM jobs WHERE status='queued' ORDER BY id LIMIT 1").fetchone()
+        return self._job_row(row) if row else None
+
+    def get_job(self, job_id: int) -> dict[str, Any] | None:
+        with self._lock:
+            row = self._conn.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
+        return self._job_row(row) if row else None
+
+    def update_job(self, job_id: int, status: str, *, result_task_id: str | None = None,
+                   error: str | None = None) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "UPDATE jobs SET status=?, result_task_id=COALESCE(?, result_task_id), "
+                "error=?, updated_at=? WHERE id=?",
+                (status, result_task_id, (error or "")[:1000] or None, utcnow(), job_id),
+            )
+
+    def list_jobs(self, limit: int = 50) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM jobs ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        return [self._job_row(row) for row in rows]
+
+    def has_queued_resume(self, task_id: str) -> bool:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT payload_json FROM jobs WHERE kind='resume' AND status='queued'").fetchall()
+        return any(json.loads(row["payload_json"]).get("task_id") == task_id for row in rows)
+
+    def list_experiments(self) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute("SELECT * FROM experiments ORDER BY id").fetchall()
+        out = []
+        for row in rows:
+            item = dict(row)
+            for key in ("candidate", "baseline_policy"):
+                src = item.pop("candidate_json" if key == "candidate" else "baseline_json")
+                item[key] = json.loads(src)
+            item["baseline_metrics"] = json.loads(item.pop("baseline_metrics_json"))
+            item["candidate_metrics"] = json.loads(item.pop("candidate_metrics_json"))
+            item["adopted"] = bool(item["adopted"])
+            out.append(item)
+        return out

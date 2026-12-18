@@ -1,0 +1,152 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from agentlab.memory import Memory, error_signature
+from agentlab.planner import plan_structured
+from agentlab.store import Store
+from agentlab.types import Policy, Usage
+
+
+class StoreTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = Store(Path(self.tmp.name) / "test.db")
+        self.memory = Memory(self.store)
+
+    def tearDown(self):
+        self.store.close()
+        self.tmp.cleanup()
+
+    def test_task_roundtrip_subtasks_and_usage(self):
+        plan = plan_structured("What is 2 + 2?")
+        usage = Usage(prompt_tokens=12, completion_tokens=3, model_calls=1, tool_calls=1)
+        self.store.create_task("t1", "goal with '; DROP TABLE tasks;--", plan, {"x": 1}, usage)
+        self.store.create_task("t2", "What is 3 + 3?", plan, {"x": 2}, Usage())
+        row = self.store.get_task("t1")
+        self.assertEqual(row["status"], "running")
+        self.assertEqual(row["usage"]["prompt_tokens"], 12)
+        self.assertEqual(row["plan"]["root_id"], "step_1")
+        self.assertEqual(len(self.store.list_tasks()), 2)
+        self.store.update_subtask("t1", "step_1", "done", result={"answer": "4", "verified": True})
+        self.assertEqual(self.store.list_subtasks("t1")[0]["result"]["answer"], "4")
+        self.store.update_subtask("t1", "step_1", "pending")
+        self.assertIsNone(self.store.list_subtasks("t1")[0]["result"])
+
+    def test_attempt_usage_merge_is_durable(self):
+        plan = plan_structured("What is 2 + 2?")
+        self.store.create_task("t1", "g", plan, {}, Usage())
+        self.store.add_attempt(task_id="t1", subtask_id="planner", role="Planner", model="m",
+                               prompt_variant="base", attempt_no=1, prompt_tokens=4,
+                               completion_tokens=2, cost_usd=0.01, latency_ms=1.5, verified=True,
+                               reward=1.0, output_text="{}")
+        self.store.add_attempt(task_id="t1", subtask_id="step_1", role="Quantitative Analyst",
+                               model="m", prompt_variant="strict", attempt_no=1, prompt_tokens=10,
+                               completion_tokens=5, cost_usd=0.02, latency_ms=2.5, verified=True,
+                               reward=1.0, output_text="4")
+        merged = self.store.merge_attempt_usage("t1", Usage(agents=2, tool_calls=3,
+                                                           model_calls=99, prompt_tokens=999))
+        self.assertEqual(merged.model_calls, 2)
+        self.assertEqual(merged.prompt_tokens, 14)
+        self.assertEqual(merged.completion_tokens, 7)
+        self.assertAlmostEqual(merged.cost_usd, 0.03)
+        self.assertAlmostEqual(merged.latency_ms, 4.0)
+        self.assertEqual(merged.agents, 2)
+        self.assertEqual(merged.tool_calls, 3)
+
+    def test_events_are_ordered(self):
+        self.store.add_event("t1", "first", {"a": 1})
+        self.store.add_event("t1", "second", {"b": 2})
+        events = self.store.list_events("t1")
+        self.assertEqual([e["type"] for e in events], ["first", "second"])
+        self.assertEqual(events[1]["data"], {"b": 2})
+
+    def test_prompt_and_model_stats(self):
+        self.store.record_prompt_trial("role", "base", True, 1.0)
+        self.store.record_prompt_trial("role", "base", False, 0.0)
+        stats = self.store.get_prompt_stats("role")[0]
+        self.assertEqual((stats["trials"], stats["successes"], stats["reward_sum"]), (2, 1, 1.0))
+        self.store.record_model_trial("m1", "role", True, 0.02, 5.0)
+        self.store.record_model_trial("m1", "role", False, 0.01, 7.0)
+        model = self.store.get_model_stats("role")[0]
+        self.assertEqual((model["trials"], model["successes"]), (2, 1))
+        self.assertAlmostEqual(model["total_cost"], 0.03)
+        self.assertAlmostEqual(model["total_latency_ms"], 12.0)
+
+    def test_error_memory_and_lessons(self):
+        sig1 = error_signature("calculate", "verification", "expected 16, got 0")
+        sig2 = error_signature("calculate", "verification", "expected 99, got 0")
+        self.assertEqual(sig1, sig2)
+        self.assertNotEqual(sig1, error_signature("dataset", "verification", "expected 9, got 0"))
+        self.memory.record_failure("t1", "calculate", "verification", "expected 16, got 0")
+        self.memory.record_failure("t1", "calculate", "verification", "expected 16, got 0")
+        patterns = self.store.list_error_patterns("calculate")
+        self.assertEqual(patterns[0]["occurrences"], 2)
+        self.assertIn("seen 2x", self.memory.lessons("calculate")[0])
+        self.memory.record_recovery("t1", "calculate", sig1, "retry with verifier feedback")
+        self.assertEqual(self.store.list_error_patterns("calculate")[0]["fix_hint"],
+                         "retry with verifier feedback")
+        self.assertTrue(any("Fix:" in item for item in self.memory.lessons("calculate")))
+        reflections = self.store.list_reflections(kind="calculate")
+        self.assertTrue(any(r["resolution"] for r in reflections))
+
+    def test_knowledge_upsert_and_search(self):
+        self.memory.add_knowledge("pattern", "verify", "Always verify arithmetic with a second path.",
+                                  source="test", confidence=0.9)
+        self.memory.add_knowledge("pattern", "verify", "Always verify arithmetic results.",
+                                  source="test2", confidence=0.8)
+        rows = self.memory.list("pattern")
+        self.assertEqual(len(rows), 1)
+        self.assertIn("results", rows[0]["content"])
+        hits = self.memory.search("verify arithmetic")
+        self.assertEqual(hits[0]["key"], "verify")
+        self.assertGreaterEqual(self.store.list_knowledge("pattern")[0]["uses"], 1)
+        self.assertEqual(self.memory.search("zzzzz-nothing"), [])
+        with self.assertRaises(ValueError):
+            self.memory.add_knowledge("", "k", "v")
+
+    def test_policy_meta_and_experiments(self):
+        self.assertIsNone(self.store.get_active_policy())
+        policy = Policy(explore={"code": 3}, prompt_strategy="fixed_base")
+        self.store.set_active_policy(policy)
+        self.assertEqual(self.store.get_active_policy(), policy)
+        exp_id = self.store.add_experiment(
+            name="x", candidate={"explore": {}, "prompt_strategy": "ucb"},
+            baseline_policy=policy.to_dict(), baseline_metrics={"mean_quality": 1.0},
+            candidate_metrics=None, adopted=False, reason="nope",
+        )
+        self.assertEqual(exp_id, 1)
+        rows = self.store.list_experiments()
+        self.assertEqual(rows[0]["name"], "x")
+        self.assertFalse(rows[0]["adopted"])
+        self.assertEqual(rows[0]["candidate_metrics"], {})
+
+    def test_jobs_queue_lifecycle(self):
+        job1 = self.store.enqueue_job("run", {"goal": "What is 2 + 2?"})
+        job2 = self.store.enqueue_job("resume", {"task_id": "t1"})
+        self.assertEqual(job1, 1)
+        job = self.store.next_queued_job()
+        self.assertEqual(job["id"], job1)
+        self.store.update_job(job1, "running")
+        self.store.update_job(job1, "done", result_task_id="t1")
+        self.assertEqual(self.store.get_job(job1)["status"], "done")
+        self.assertEqual(self.store.get_job(job1)["result_task_id"], "t1")
+        self.assertTrue(self.store.has_queued_resume("t1"))
+        self.store.update_job(job2, "running")
+        self.assertFalse(self.store.has_queued_resume("t1"))
+        self.assertEqual(len(self.store.list_jobs()), 2)
+        with self.assertRaises(ValueError):
+            self.store.enqueue_job("shell", {})
+
+    def test_sql_injection_in_values_is_inert(self):
+        evil = "x'); DROP TABLE tasks; --"
+        self.store.remember_knowledge("test", evil, evil, source=evil)
+        self.memory.record_failure("t1", "calculate", "verification", evil)
+        self.store.create_task("t-evil", evil, plan_structured("What is 1 + 1?"), {}, Usage())
+        self.assertIsNotNone(self.store.get_task("t-evil"))
+        self.assertEqual(len(self.store.list_tasks()), 1)
+        self.assertEqual(self.store.list_knowledge("test")[0]["key"], evil)
+
+
+if __name__ == "__main__":
+    unittest.main()

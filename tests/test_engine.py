@@ -1,0 +1,387 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from agentlab.engine import Engine
+from agentlab.memory import Memory
+from agentlab.models import ModelResponse, OfflineBackend
+from agentlab.prompts import PromptRegistry
+from agentlab.router import ModelRouter
+from agentlab.store import Store
+from agentlab.types import (
+    Budget, ModelError, ModelProfile, Policy, UnsupportedError,
+)
+
+THREE_PART_GOAL = (
+    "Complete all parts. Report as part1=<answer> | part2=<answer> | part3=<answer> .\n"
+    "(1) Calculate: (18 + 6) * 3 - 14 / 2.\n"
+    '(2) Analyze the text: "Agents plan, verify, and learn."\n'
+    "(3) Data: 4, 9, 7, 10. Compute: total, mean, range."
+)
+THREE_PART_ANSWER = (
+    "part1=65 | part2=word_count=5; sentence_count=1; longest_word=Agents | "
+    "part3=total=30; mean=7.5; range=6"
+)
+
+
+def offline_profile():
+    return ModelProfile("offline-v1", quality=0.72, est_latency_ms=2.0, local=True,
+                        general_purpose=False, provider="offline")
+
+
+class EngineHarness:
+    def __init__(self, backend=None, profile=None, policy=None, planner="auto", seed=0):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = Store(Path(self.tmp.name) / "agentlab.db")
+        self.memory = Memory(self.store)
+        self.policy = policy or Policy(explore={})
+        self.prompts = PromptRegistry(self.store, self.policy.prompt_strategy)
+        self.router = ModelRouter(self.store)
+        if backend is None:
+            self.router.add(offline_profile(), OfflineBackend())
+        else:
+            self.router.add(profile or ModelProfile("test-model", quality=0.8), backend)
+        self.engine = Engine(self.router, self.store, self.memory, self.prompts,
+                             self.policy, seed=seed, planner=planner)
+
+    def close(self):
+        self.store.close()
+        self.tmp.cleanup()
+
+
+class OfflineEngineTests(unittest.TestCase):
+    def setUp(self):
+        self.h = EngineHarness()
+
+    def tearDown(self):
+        self.h.close()
+
+    def test_multi_part_end_to_end(self):
+        task = self.h.engine.run(THREE_PART_GOAL, budget=Budget(max_parallel=3))
+        self.assertEqual(task["status"], "completed", task.get("error"))
+        self.assertEqual(task["answer"], THREE_PART_ANSWER)
+        self.assertEqual(task["score"], 1.0)
+        self.assertEqual(task["usage"]["model_calls"], 3)
+        self.assertEqual(task["usage"]["agents"], 4)
+        self.assertEqual(task["usage"]["tool_calls"], 4)
+        self.assertEqual(task["usage"]["cost_usd"], 0.0)
+        rows = self.h.store.list_subtasks(task["id"])
+        self.assertEqual([r["status"] for r in rows], ["done", "done", "done", "done"])
+        events = [e["type"] for e in self.h.store.list_events(task["id"])]
+        self.assertIn("plan_created", events)
+        self.assertEqual(events.count("subtask_completed"), 4)
+        self.assertIn("task_completed", events)
+        knowledge = self.h.memory.list("episode")
+        self.assertEqual(len(knowledge), 1)
+        self.assertIn(task["id"], knowledge[0]["key"])
+
+    def test_single_structured_task_and_code_task(self):
+        task = self.h.engine.run("What is 17 * 6 + 45 / 9?")
+        self.assertEqual((task["status"], task["answer"]), ("completed", "107"))
+        self.assertEqual(task["usage"]["agents"], 1)
+        code_goal = (
+            "Write a Python function `def slugify(text):` that makes a lowercase ASCII slug.\n"
+            "Checks:\n"
+            '- slugify("Hello World!") == "hello-world"\n'
+            '- slugify("  AgentLab__2026  ") == "agentlab-2026"\n'
+        )
+        code_task = self.h.engine.run(code_goal)
+        self.assertEqual(code_task["status"], "completed", code_task.get("error"))
+        self.assertIn("def slugify", code_task["answer"])
+        self.assertEqual(code_task["usage"]["tool_calls"], 1)
+
+    def test_empty_goal_rejected(self):
+        with self.assertRaises(ValueError):
+            self.h.engine.run("   ")
+
+    def test_general_goal_without_general_backend_fails_safely(self):
+        task = self.h.engine.run("Write a poem about verification.", budget=Budget(max_attempts=3))
+        self.assertEqual(task["status"], "failed")
+        self.assertIn("No general-purpose model", task["error"])
+        attempts = self.h.store.list_attempts(task["id"])
+        self.assertEqual(len(attempts), 1)  # non-retryable: no wasted retries
+        self.assertFalse(attempts[0]["verified"])
+
+    def test_code_task_with_failing_check_fails_after_attempts(self):
+        goal = (
+            "Write a Python function `def unknown_recipe(x):`.\n"
+            "Checks:\n"
+            "- unknown_recipe(1) == 1\n"
+        )
+        task = self.h.engine.run(goal, budget=Budget(max_attempts=2))
+        self.assertEqual(task["status"], "failed")
+        attempts = self.h.store.list_attempts(task["id"])
+        self.assertEqual(len(attempts), 1)  # backend error is non-retryable
+        self.assertIn("no verified recipe", attempts[0]["error"])
+
+    def test_integration_verifier_and_plan_validation_helpers_are_consistent(self):
+        from agentlab.planner import validate_plan
+        from agentlab.types import Plan
+        plan = Plan.from_dict(self.h.engine.store.get_task(
+            self.h.engine.run("What is 2 + 2?")["id"])["plan"])
+        validate_plan(plan)
+
+
+class PauseResumeTests(unittest.TestCase):
+    def setUp(self):
+        self.h = EngineHarness()
+
+    def tearDown(self):
+        self.h.close()
+
+    def test_step_slice_pause_and_resume_reuses_completed_work(self):
+        task = self.h.engine.run(THREE_PART_GOAL, budget=Budget(max_steps=1, max_parallel=3))
+        tid = task["id"]
+        self.assertEqual(task["status"], "paused")
+        self.assertIn("step slice", task["error"])
+        rows = self.h.store.list_subtasks(tid)
+        self.assertEqual(sum(1 for r in rows if r["status"] == "done"), 1)
+        self.assertEqual(task["usage"]["agents"], 1)
+        self.assertGreater(task["usage"]["prompt_tokens"], 0)
+
+        task2 = self.h.engine.resume(tid, max_steps=1)
+        self.assertEqual(task2["status"], "paused")
+        rows = self.h.store.list_subtasks(tid)
+        self.assertEqual(sum(1 for r in rows if r["status"] == "done"), 2)
+        self.assertEqual(task2["usage"]["model_calls"], 2)
+
+        task3 = self.h.engine.resume(tid, max_steps=10)
+        self.assertEqual(task3["status"], "completed", task3.get("error"))
+        self.assertEqual(task3["answer"], THREE_PART_ANSWER)
+        self.assertEqual(task3["usage"]["model_calls"], 3)
+        attempts = self.h.store.list_attempts(tid)
+        self.assertEqual(len(attempts), 3)
+        self.assertEqual(len({a["subtask_id"] for a in attempts}), 3)
+        events = [e["type"] for e in self.h.store.list_events(tid)]
+        self.assertEqual(events.count("run_started"), 3)
+        self.assertEqual(events.count("task_paused"), 2)
+
+    def test_completed_resume_is_idempotent(self):
+        task = self.h.engine.run("What is 2 + 2?")
+        again = self.h.engine.resume(task["id"])
+        self.assertEqual(again["status"], "completed")
+        self.assertEqual(again["answer"], "4")
+        self.assertEqual(len(self.h.store.list_attempts(task["id"])), 1)
+
+    def test_token_budget_pause_and_resume_with_larger_budget(self):
+        task = self.h.engine.run(THREE_PART_GOAL,
+                                 budget=Budget(max_parallel=1, max_tokens=50, max_seconds=120))
+        tid = task["id"]
+        self.assertEqual(task["status"], "paused", task.get("error"))
+        self.assertEqual(task["usage"]["model_calls"], 1)
+        self.assertGreaterEqual(task["usage"]["prompt_tokens"], 50)
+        done = [r for r in self.h.store.list_subtasks(tid) if r["status"] == "done"]
+        self.assertEqual(len(done), 1)
+        resumed = self.h.engine.resume(tid, max_tokens=5000)
+        self.assertEqual(resumed["status"], "completed", resumed.get("error"))
+        self.assertEqual(resumed["answer"], THREE_PART_ANSWER)
+        self.assertEqual(resumed["usage"]["model_calls"], 3)
+        self.assertIn("token budget", task["error"])
+
+    def test_agent_budget_pauses_and_resumes(self):
+        task = self.h.engine.run(THREE_PART_GOAL, budget=Budget(max_agents=1, max_parallel=2))
+        self.assertEqual(task["status"], "paused")
+        self.assertIn("agent budget", task["error"])
+        self.assertEqual(sum(1 for r in self.h.store.list_subtasks(task["id"])
+                             if r["status"] == "done"), 1)
+        resumed = self.h.engine.resume(task["id"], max_agents=10)
+        self.assertEqual(resumed["status"], "completed", resumed.get("error"))
+        self.assertEqual(resumed["answer"], THREE_PART_ANSWER)
+        self.assertEqual(resumed["usage"]["agents"], 4)  # three workers plus integrator
+
+    def test_resume_unknown_task(self):
+        with self.assertRaises(ValueError):
+            self.h.engine.resume("does-not-exist")
+
+    def test_paused_task_keeps_original_policy_on_resume(self):
+        task = self.h.engine.run(THREE_PART_GOAL, budget=Budget(max_steps=1, max_parallel=1))
+        self.h.policy = Policy(explore={"code": 5})
+        resumed = self.h.engine.resume(task["id"], max_steps=10)
+        self.assertEqual(resumed["status"], "completed")
+        self.assertEqual(resumed["config"]["policy"]["explore"], {})
+
+
+class FlakyBackend:
+    def __init__(self, fail_calls=1, wrong_answer="0"):
+        self.calls = 0
+        self.fail_calls = fail_calls
+        self.wrong_answer = wrong_answer
+        self.prompts = []
+        self.offline = OfflineBackend()
+
+    def complete(self, request):
+        self.calls += 1
+        self.prompts.append(request.user_prompt)
+        if self.calls <= self.fail_calls:
+            return ModelResponse(self.wrong_answer, prompt_tokens=10, completion_tokens=2)
+        return self.offline.complete(request)
+
+
+class AlwaysWrongBackend:
+    def __init__(self):
+        self.calls = 0
+
+    def complete(self, request):
+        self.calls += 1
+        return ModelResponse("999", prompt_tokens=10, completion_tokens=2)
+
+
+class FatalBackend:
+    def __init__(self):
+        self.calls = 0
+
+    def complete(self, request):
+        self.calls += 1
+        raise UnsupportedError("backend does not support this operation", model="fatal")
+
+
+class ReflectionAndPromptLearningTests(unittest.TestCase):
+    def test_retry_with_feedback_creates_durable_lesson(self):
+        backend = FlakyBackend(fail_calls=1)
+        h = EngineHarness(backend=backend,
+                          profile=ModelProfile("flaky", quality=0.8, general_purpose=False))
+        try:
+            task = h.engine.run("Calculate: 4 * 4.", budget=Budget(max_attempts=3))
+            self.assertEqual(task["status"], "completed", task.get("error"))
+            self.assertEqual(task["answer"], "16")
+            attempts = h.store.list_attempts(task["id"])
+            self.assertEqual(len(attempts), 2)
+            self.assertFalse(bool(attempts[0]["verified"]))
+            self.assertIn("expected 16", attempts[0]["error"])
+            self.assertTrue(bool(attempts[1]["verified"]))
+            self.assertIn("FEEDBACK FROM PREVIOUS ATTEMPT", backend.prompts[1])
+            self.assertIn("expected 16", backend.prompts[1])
+            stats = {r["variant"]: r for r in h.store.get_prompt_stats("Quantitative Analyst")}
+            self.assertEqual(sum(r["trials"] for r in stats.values()), 2)
+            self.assertEqual(sum(r["successes"] for r in stats.values()), 1)
+            patterns = h.store.list_error_patterns("calculate")
+            self.assertEqual(patterns[0]["occurrences"], 1)
+            self.assertTrue(any("Fix:" in x for x in h.store.lessons_for("calculate")))
+
+            # Second task starts with prior lessons injected into the first prompt.
+            task2 = h.engine.run("Calculate: 5 * 5.")
+            self.assertEqual(task2["status"], "completed")
+            self.assertEqual(task2["answer"], "25")
+            self.assertEqual(len(h.store.list_attempts(task["id"])), 2)  # first task untouched
+            self.assertIn("KNOWN PITFALLS", backend.prompts[2])
+            self.assertIn("Pitfall", backend.prompts[2])
+        finally:
+            h.close()
+
+    def test_exhausted_retries_fail_and_record_all_attempts(self):
+        backend = AlwaysWrongBackend()
+        h = EngineHarness(backend=backend, profile=ModelProfile("wrong", quality=0.8))
+        try:
+            task = h.engine.run("Calculate: 2 + 2.", budget=Budget(max_attempts=2))
+            self.assertEqual(task["status"], "failed")
+            self.assertIn("step_1", task["error"])
+            attempts = h.store.list_attempts(task["id"])
+            self.assertEqual(len(attempts), 2)
+            self.assertEqual(backend.calls, 2)
+            self.assertTrue(all(not bool(a["verified"]) for a in attempts))
+            pattern = h.store.list_error_patterns("calculate")[0]
+            self.assertEqual(pattern["occurrences"], 2)
+            reflections = h.store.list_reflections(kind="calculate")
+            self.assertTrue(all(r["resolution"] is None for r in reflections))
+        finally:
+            h.close()
+
+    def test_non_retryable_backend_error_stops_immediately(self):
+        backend = FatalBackend()
+        h = EngineHarness(backend=backend, profile=ModelProfile("fatal", quality=0.5))
+        try:
+            task = h.engine.run("Calculate: 2 + 2.", budget=Budget(max_attempts=3))
+            self.assertEqual(task["status"], "failed")
+            self.assertEqual(backend.calls, 1)
+            self.assertEqual(len(h.store.list_attempts(task["id"])), 1)
+        finally:
+            h.close()
+
+
+class ScriptedPlanBackend:
+    def __init__(self, plan_text):
+        self.plan_text = plan_text
+        self.requests = []
+
+    def complete(self, request):
+        self.requests.append(request)
+        if request.kind == "plan":
+            text = self.plan_text
+        elif request.kind == "general":
+            text = "alpha" if "alpha" in request.instruction else "beta"
+        else:
+            text = "unexpected"
+        return ModelResponse(text, prompt_tokens=20, completion_tokens=5)
+
+
+class LlmPlannerTests(unittest.TestCase):
+    def test_auto_planner_calls_general_model_for_open_task(self):
+        plan_text = json.dumps({"subtasks": [
+            {"id": "left", "kind": "general", "instruction": "Return the token alpha",
+             "depends_on": [], "part_label": "part1"},
+            {"id": "right", "kind": "general", "instruction": "Return the token beta",
+             "depends_on": [], "part_label": "part2"},
+        ]})
+        backend = ScriptedPlanBackend(plan_text)
+        h = EngineHarness(backend=backend,
+                          profile=ModelProfile("scripted", quality=0.9, general_purpose=True),
+                          policy=Policy(explore={}), planner="auto")
+        try:
+            task = h.engine.run("Open-ended task: combine alpha and beta carefully.")
+            self.assertEqual(task["status"], "completed", task.get("error"))
+            self.assertEqual(task["answer"], "part1=alpha | part2=beta")
+            self.assertEqual(task["plan"]["planner"], "llm")
+            kinds = [r.kind for r in backend.requests]
+            self.assertEqual(kinds.count("plan"), 1)
+            self.assertEqual(kinds.count("general"), 2)
+            self.assertEqual(sum(1 for r in backend.requests if r.role == "Planner"), 1)
+            planner_attempts = [a for a in h.store.list_attempts(task["id"])
+                                if a["subtask_id"] == "planner"]
+            self.assertEqual(len(planner_attempts), 1)
+            self.assertTrue(bool(planner_attempts[0]["verified"]))
+            events = {e["type"]: e for e in h.store.list_events(task["id"])}
+            self.assertTrue(events["planner_result"]["data"]["ok"])
+            # The planner request must carry the strict JSON schema instruction.
+            planner_request = next(r for r in backend.requests if r.kind == "plan")
+            self.assertIn("Return ONLY a JSON object", planner_request.system_prompt)
+            self.assertTrue(planner_request.requires_general)
+        finally:
+            h.close()
+
+    def test_invalid_planner_json_falls_back_to_structured_general_task(self):
+        backend = ScriptedPlanBackend("this is not json")
+        h = EngineHarness(backend=backend,
+                          profile=ModelProfile("scripted", quality=0.9, general_purpose=True),
+                          policy=Policy(explore={}), planner="auto")
+        try:
+            task = h.engine.run("Open-ended task about alpha or beta.")
+            self.assertEqual(task["status"], "completed", task.get("error"))
+            self.assertEqual(task["plan"]["planner"], "single")
+            events = {e["type"]: e for e in h.store.list_events(task["id"])}
+            self.assertFalse(events["planner_result"]["data"]["ok"])
+            planner_attempt = [a for a in h.store.list_attempts(task["id"])
+                               if a["subtask_id"] == "planner"][0]
+            self.assertFalse(bool(planner_attempt["verified"]))
+            self.assertIn("planner response", planner_attempt["error"])
+        finally:
+            h.close()
+
+    def test_malicious_plan_from_llm_is_rejected(self):
+        bad_plan = json.dumps({"subtasks": [
+            {"id": "a", "kind": "shell", "instruction": "run rm -rf /"}]})
+        backend = ScriptedPlanBackend(bad_plan)
+        h = EngineHarness(backend=backend,
+                          profile=ModelProfile("scripted", quality=0.9, general_purpose=True),
+                          policy=Policy(explore={}), planner="auto")
+        try:
+            task = h.engine.run("Open-ended task alpha.")
+            self.assertEqual(task["status"], "completed")
+            self.assertEqual(task["plan"]["planner"], "single")
+            self.assertNotIn("shell", str(task["plan"]))
+        finally:
+            h.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,328 @@
+"""Durable DAG orchestrator: parallel execution, pause/resume and final integration."""
+from __future__ import annotations
+
+import json
+import random
+import secrets
+import time
+import uuid
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from typing import Any
+
+from .agents import AgentFactory, Worker, seed_for
+from .budget import RunGuard
+from .memory import Memory
+from .models import estimate_tokens
+from .planner import (
+    build_planner_request_parts, parse_plan_response, plan_structured, validate_plan,
+)
+from .prompts import PromptRegistry
+from .router import ModelRouter
+from .store import Store, utcnow
+from .types import (
+    Budget, BudgetPaused, ModelError, ModelRequest, Plan, PlanValidationError, Policy, Subtask,
+    SubtaskResult, TaskStatus, Usage,
+)
+from .verification import verify_subtask
+
+
+class Engine:
+    """Deterministic outer loop around stochastic or deterministic model workers."""
+
+    def __init__(self, router: ModelRouter, store: Store, memory: Memory,
+                 prompts: PromptRegistry, policy: Policy, seed: int = 0,
+                 planner: str = "auto", max_plan_subtasks: int = 12):
+        if planner not in ("auto", "structured", "llm"):
+            raise ValueError("planner must be auto, structured or llm")
+        self.router = router
+        self.store = store
+        self.memory = memory
+        self.prompts = prompts
+        self.policy = policy.validate()
+        self.seed = int(seed)
+        self.planner = planner
+        self.max_plan_subtasks = max_plan_subtasks
+        self.factory = AgentFactory()
+
+    # ------------------------------------------------------------------ API
+    def run(self, goal: str, budget: Budget | None = None,
+            policy: Policy | None = None, task_id: str | None = None) -> dict[str, Any]:
+        goal = (goal or "").strip()
+        if not goal:
+            raise ValueError("goal must not be empty")
+        if len(goal) > 50000:
+            raise ValueError("goal is too long (maximum 50000 characters)")
+        budget = budget or Budget()
+        run_policy = (policy or self.policy).validate()
+        self.prompts.set_strategy(run_policy.prompt_strategy)
+        task_id = task_id or self._new_task_id()
+        if self.store.get_task(task_id) is not None:
+            raise ValueError(f"task id already exists: {task_id}")
+        plan, plan_usage = self._make_plan(task_id, goal, budget)
+        config = {
+            "budget": budget.to_dict(), "policy": run_policy.to_dict(),
+            "seed": self.seed, "planner": self.planner,
+        }
+        self.store.create_task(task_id, goal, plan, config, plan_usage)
+        self.store.add_event(task_id, "plan_created", {
+            "planner": plan.planner, "root_id": plan.root_id,
+            "subtasks": [{"id": s.id, "kind": s.kind, "depends_on": s.depends_on,
+                          "part_label": s.part_label} for s in plan.subtasks],
+            "plan_tokens": plan_usage.total_tokens,
+        })
+        return self._drive(task_id)
+
+    def resume(self, task_id: str, **overrides: Any) -> dict[str, Any]:
+        task = self.store.get_task(task_id)
+        if task is None:
+            raise ValueError(f"unknown task: {task_id}")
+        if task["status"] == TaskStatus.COMPLETED.value:
+            return task
+        config = task["config"]
+        budget = Budget.from_dict(config.get("budget"))
+        for key in ("max_tokens", "max_cost_usd", "max_seconds", "max_agents",
+                    "max_parallel", "max_attempts", "max_steps"):
+            if overrides.get(key) is not None:
+                setattr(budget, key, overrides[key])
+        budget = Budget(**budget.to_dict())
+        config["budget"] = budget.to_dict()
+        self.store.update_task(task_id, config_json=json.dumps(config), error=None)
+        self.store.reset_subtasks(task_id, ("running", "failed"), "pending")
+        self.store.add_event(task_id, "task_resumed", {
+            "budget": budget.to_dict(), "previous_status": task["status"],
+        })
+        return self._drive(task_id)
+
+    @staticmethod
+    def _new_task_id() -> str:
+        stamp = utcnow().replace("-", "").replace(":", "").replace("+0000", "Z")
+        stamp = stamp.replace("T", "-").split(".")[0].replace("Z", "")
+        return f"task_{stamp}_{secrets.token_hex(3)}"
+
+    # -------------------------------------------------------------- planning
+    def _make_plan(self, task_id: str, goal: str, budget: Budget) -> tuple[Plan, Usage]:
+        structured = plan_structured(goal)
+        want_llm = self.planner == "llm" or (
+            self.planner == "auto" and structured.planner == "single"
+            and self.router.has_general_backend()
+        )
+        if not want_llm:
+            return structured, Usage()
+        if not self.router.has_general_backend():
+            self.store.add_event(task_id, "planner_fallback", {
+                "reason": "no general-purpose model backend is configured",
+            })
+            return structured, Usage()
+        rng = random.Random(seed_for(self.seed, task_id, "planner"))
+        variant = self.prompts.choose("Planner", rng)
+        system, user = build_planner_request_parts(goal, self.max_plan_subtasks)
+        request = ModelRequest(
+            role="Planner", kind="plan", instruction="Create a validated task plan.",
+            system_prompt=system, user_prompt=user, goal=goal, inputs={"goal": goal},
+            prompt_variant=variant, seed=seed_for(self.seed, task_id, "planner"),
+            temperature=0.0, max_output_tokens=1400, requires_general=True,
+        )
+        plan_usage = Usage()
+        try:
+            response = self.router.complete(request, remaining_cost_usd=budget.max_cost_usd)
+        except BudgetPaused:
+            raise
+        except ModelError as exc:
+            self.store.add_event(task_id, "planner_failed", {"error": str(exc)[:400]})
+            self.prompts.update("Planner", variant, False, 0.0)
+            return structured, plan_usage
+        plan_usage = Usage(
+            prompt_tokens=response.prompt_tokens, completion_tokens=response.completion_tokens,
+            cost_usd=response.cost_usd, model_calls=1, tool_calls=1, latency_ms=response.latency_ms,
+        )
+        parsed_ok = True
+        error: str | None = None
+        try:
+            plan = parse_plan_response(response.text, goal, self.max_plan_subtasks, planner="llm")
+        except PlanValidationError as exc:
+            parsed_ok = False
+            error = str(exc)
+            plan = structured
+        self.store.add_attempt(
+            task_id=task_id, subtask_id="planner", role="Planner", model=response.model,
+            prompt_variant=variant, attempt_no=1, prompt_tokens=response.prompt_tokens,
+            completion_tokens=response.completion_tokens, cost_usd=response.cost_usd,
+            latency_ms=response.latency_ms, verified=parsed_ok, reward=1.0 if parsed_ok else 0.0,
+            error=error, output_text=response.text,
+        )
+        self.prompts.update("Planner", variant, parsed_ok, 1.0 if parsed_ok else 0.0)
+        self.store.record_model_trial(response.model, "Planner", parsed_ok,
+                                      response.cost_usd, response.latency_ms)
+        self.store.add_event(task_id, "planner_result", {
+            "ok": parsed_ok, "error": error, "planner_used": plan.planner,
+        })
+        return plan, plan_usage
+
+    # ----------------------------------------------------------- orchestration
+    def _drive(self, task_id: str, max_steps_override: int | None = None) -> dict[str, Any]:
+        task = self.store.get_task(task_id)
+        if task is None:
+            raise ValueError(f"unknown task: {task_id}")
+        if task["status"] == TaskStatus.COMPLETED.value:
+            return task
+        config = task["config"]
+        plan = Plan.from_dict(task["plan"])
+        validate_plan(plan)
+        budget = Budget.from_dict(config.get("budget"))
+        policy = Policy.from_dict(config.get("policy"))
+        seed = int(config.get("seed", self.seed))
+        self.prompts.set_strategy(policy.prompt_strategy)
+        old_usage = Usage.from_dict(task.get("usage"))
+        usage = self.store.merge_attempt_usage(task_id, old_usage)
+        deadline = time.monotonic() + budget.max_seconds if budget.max_seconds > 0 else None
+        guard = RunGuard(usage, budget, deadline=deadline)
+        self.store.update_task(task_id, status=TaskStatus.RUNNING.value, error=None)
+        self.store.save_task_usage(task_id, guard.snapshot())
+        self.store.add_event(task_id, "run_started", {"usage": guard.snapshot().to_dict()})
+        max_steps = budget.max_steps if max_steps_override is None else max_steps_override
+        steps_done = 0
+        while True:
+            rows = self.store.list_subtasks(task_id)
+            states = {row["subtask_id"]: row for row in rows}
+            if states[plan.root_id]["status"] == "done":
+                return self._finalize(task_id, plan, states, guard)
+            failed = [row for row in rows if row["status"] == "failed"]
+            if failed:
+                first = failed[0]
+                return self._fail(task_id, first["subtask_id"], first["error"]
+                                  or (first.get("result") or {}).get("detail") or "verification failed",
+                                  guard)
+            if max_steps and steps_done >= max_steps:
+                return self._pause(task_id, f"step slice reached ({max_steps} subtasks); resume to continue",
+                                   guard)
+            if deadline is not None and time.monotonic() >= deadline:
+                return self._pause(task_id, f"time slice reached ({budget.max_seconds:g}s); resume to continue",
+                                   guard)
+            pending = [row for row in rows if row["status"] == "pending"]
+            ready = [
+                row for row in pending
+                if all(states[dep]["status"] == "done" for dep in row["spec"].get("depends_on", []))
+            ]
+            ready.sort(key=lambda row: (int(row["ordinal"]), row["subtask_id"]))
+            if not ready:
+                return self._fail(task_id, "plan", "no runnable subtasks; dependency deadlock or missing results",
+                                  guard)
+            remaining_steps = (max_steps - steps_done) if max_steps else len(ready)
+            agent_slots = guard.available_agent_slots()
+            if agent_slots <= 0:
+                return self._pause(task_id, f"agent budget reached ({budget.max_agents}); resume with a larger --max-agents",
+                                   guard)
+            batch = ready[:min(len(ready), remaining_steps, agent_slots)]
+            guard.add_agents(len(batch))
+            self.store.save_task_usage(task_id, guard.snapshot())
+            completed_results = {
+                sid: row["result"] for sid, row in states.items()
+                if row["status"] == "done" and row["result"] is not None
+            }
+            paused_reason = ""
+            failed_sid = ""
+            with ThreadPoolExecutor(max_workers=min(budget.max_parallel, len(batch))) as pool:
+                future_map = {
+                    pool.submit(self._run_subtask, task_id, task["goal"], plan, row["spec"],
+                                completed_results, guard, policy, seed): row
+                    for row in batch
+                }
+                for future in as_completed(future_map):
+                    row = future_map[future]
+                    sid = row["subtask_id"]
+                    try:
+                        result: SubtaskResult = future.result()
+                    except BudgetPaused as exc:
+                        paused_reason = paused_reason or str(exc)
+                        continue
+                    except Exception as exc:  # isolate a worker crash as a failed subtask
+                        result = SubtaskResult(
+                            subtask_id=sid, answer="", verified=False,
+                            detail=f"unexpected worker error: {type(exc).__name__}: {exc}",
+                            error_type="internal",
+                        )
+                    payload = result.to_dict()
+                    steps_done += 1
+                    if result.verified:
+                        self.store.update_subtask(task_id, sid, "done", result=payload)
+                        self.store.add_event(task_id, "subtask_completed", {
+                            "subtask_id": sid, "agent": result.agent, "model": result.model,
+                            "prompt_variant": result.prompt_variant, "attempts": result.attempts,
+                            "detail": result.detail,
+                        })
+                    else:
+                        failed_sid = failed_sid or sid
+                        self.store.update_subtask(task_id, sid, "failed", result=payload,
+                                                  error=result.detail[:1000])
+                        self.store.add_event(task_id, "subtask_failed", {
+                            "subtask_id": sid, "attempts": result.attempts,
+                            "error_type": result.error_type, "detail": result.detail[:500],
+                        })
+                    self.store.save_task_usage(task_id, guard.snapshot())
+            self.store.save_task_usage(task_id, guard.snapshot())
+            if paused_reason:
+                return self._pause(task_id, paused_reason, guard)
+            if failed_sid:
+                row = self.store.list_subtasks(task_id)
+                detail = next((r["error"] for r in row if r["subtask_id"] == failed_sid), "")
+                return self._fail(task_id, failed_sid, detail or "verification failed", guard)
+
+    def _run_subtask(self, task_id: str, goal: str, plan: Plan, spec_dict: dict[str, Any],
+                     completed_results: dict[str, dict[str, Any]], guard: RunGuard,
+                     policy: Policy, seed: int) -> SubtaskResult:
+        subtask = Subtask.from_dict(spec_dict)
+        spec = self.factory.create(subtask)
+        dep_results = {dep: completed_results[dep] for dep in subtask.depends_on
+                       if dep in completed_results}
+        dep_context = []
+        for item in plan.subtasks:
+            if item.id in dep_results:
+                dep_context.append({
+                    "id": item.id, "kind": item.kind, "part_label": item.part_label,
+                    "answer": dep_results[item.id].get("answer", ""),
+                })
+        worker = Worker(
+            task_id=task_id, goal=goal, plan=plan, subtask=subtask, spec=spec,
+            router=self.router, prompts=self.prompts, memory=self.memory, store=self.store,
+            policy=policy, guard=guard, seed=seed_for(seed, task_id, subtask.id),
+        )
+        return worker.run(dep_results, dep_context)
+
+    # ------------------------------------------------------------- terminal
+    def _finalize(self, task_id: str, plan: Plan, states: dict[str, dict[str, Any]],
+                  guard: RunGuard) -> dict[str, Any]:
+        root_result = states[plan.root_id].get("result") or {}
+        answer = str(root_result.get("answer", "")).strip()
+        usage = guard.snapshot()
+        self.store.update_task(
+            task_id=task_id, status=TaskStatus.COMPLETED.value, answer=answer, score=1.0,
+            error=None, usage_json=json.dumps(usage.to_dict()),
+        )
+        self.store.add_event(task_id, "task_completed", {
+            "answer_preview": answer[:300], "usage": usage.to_dict(),
+        })
+        task = self.store.get_task(task_id)
+        if task is not None:
+            self.memory.record_episode(task_id, task["goal"], plan, answer, usage.to_dict())
+        return task or {}
+
+    def _fail(self, task_id: str, subtask_id: str, error: str,
+              guard: RunGuard) -> dict[str, Any]:
+        usage = guard.snapshot()
+        message = f"{subtask_id}: {error}"[:1500]
+        self.store.update_task(task_id=task_id, status=TaskStatus.FAILED.value, error=message,
+                               usage_json=json.dumps(usage.to_dict()))
+        self.store.add_event(task_id, "task_failed", {
+            "subtask_id": subtask_id, "error": error[:600], "usage": usage.to_dict(),
+        })
+        return self.store.get_task(task_id) or {}
+
+    def _pause(self, task_id: str, reason: str, guard: RunGuard) -> dict[str, Any]:
+        usage = guard.snapshot()
+        self.store.update_task(task_id=task_id, status=TaskStatus.PAUSED.value,
+                               error=f"paused: {reason}"[:1500],
+                               usage_json=json.dumps(usage.to_dict()))
+        self.store.add_event(task_id, "task_paused", {
+            "reason": reason, "usage": usage.to_dict(),
+        })
+        return self.store.get_task(task_id) or {}
