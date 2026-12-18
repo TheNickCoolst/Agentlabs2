@@ -19,8 +19,9 @@ AgentLab ist ein lauffähiges Multi-Agenten-System in Python, das Aufgaben zerle
 - **Iteration 2 (Prompt-Scoping):** −23,0 % Tokens bei `multi_part` (581,77 → 448,17) und −73,2 % bei 32 Teilen (14.787,5 → 3.967,0) bei unveränderter Erfolgsquote.
 - **Iteration 3 (Gate, Lehren):** Gepaarte Baseline/Kandidat-Messung mit 3 Wiederholungen; Tokens 325,48 → 301,90 (−7,2 %) gegenüber Iteration 2. Lehren werden pro Fehlersignatur dedupliziert.
 - **Iteration 4 (Budgets):** Tokens und Worst-Case-Kosten werden vor jedem Worker-Aufruf reserviert; parallele Worker können das Limit nicht mehr überschreiten (Tests mit 1500-Token- und 0,50-USD-Limit).
-- **Tests:** 111/111 automatisierte Tests bestanden (Unit, Integration, Sicherheit, Last, CLI, Evolution, Budgetreservierung), Laufzeit ca. 10–11 s.
-- **Wheel-Build:** erfolgreich (`agentlab-0.1.0-py3-none-any.whl`).
+- **Iteration 5 (Replanung, Gedächtnis, Statistik):** Deterministische Plan-Reparatur rettete im simulierten Planerversagen 16/16 Testaufgaben (0 % → 100 % Erfolg) mit einem zusätzlichen fehlgeschlagenen Aufruf pro Aufgabe. Nutzungsgewichtete Lehren pensionierten eine schädliche Lehre (Lehren-Tokens 68 → 35). Auch der LLM-Planer reserviert Budget vor dem Aufruf. 95-%-Bootstrap-Konfidenzintervalle: `agentlab` Tokens/Aufgabe 239,8–361,6, `single` Erfolgsquote 30,0–70,0 %.
+- **Tests:** 125/125 automatisierte Tests bestanden (Unit, Integration, Sicherheit, Last, CLI, Evolution, Budgetreservierung, Plan-Reparatur, Planerbudget, Lehrengewichtung), Laufzeit ca. 10,7–11,1 s.
+- **Wheel-Build:** erfolgreich (`agentlab-0.1.0-py3-none-any.whl`, 77.045 Bytes).
 
 **Zentrale Ehrlichkeitseinschränkung:** Das Offline-Backend versteht dokumentierte strukturierte Operationen und bekannte Code-Rezepte. Der Benchmark misst die Orchestrierungsmechanik, nicht die Überlegenheit von Multi-Agenten mit Frontier-LLMs. Es wurde kein Benchmark mit einem echten LLM oder API-Schlüssel ausgeführt; der Online-Adapter ist nur gegen einen lokalen Test-HTTP-Server geprüft.
 
@@ -82,21 +83,21 @@ Ziel → Planner (strukturiert | LLM-JSON, validiert) → DAG
 
 | Modul | Aufgabe |
 |---|---|
-| `planner.py` | strukturierte Zerlegung, Code-Checks, LLM-Planvalidierung (Kahn-Zyklusprüfung, Erreichbarkeit, Limits), deterministische Komposition |
+| `planner.py` | strukturierte Zerlegung, Code-Checks, LLM-Planvalidierung (Kahn-Zyklusprüfung, Erreichbarkeit, Limits), deterministische Plan-Reparatur (`reclassify`, `split`, `escalate_general`), Komposition |
 | `agents.py` | `AgentFactory`, `Worker` mit parallelen Kandidaten, Verifier-Retries, Reflexion, Mehrheitsvotum |
 | `verification.py` | unabhängige Prüfer je Art; Code-Sandbox-Aufruf |
 | `tools.py` | sicherer AST-Rechner, Textstatistik/-transformation, Datensatzmetriken, Logikparser, Code-Sandbox, geprüfte Code-Rezepte |
 | `router.py` / `models.py` | Modellwahl nach Qualität/Kosten/Latenz/Erfahrung; Offline-Backend; OpenAI-kompatibler HTTP-Adapter |
 | `prompts.py` | Rollenprompts, vier Varianten, UCB1, feste Basisvariante |
-| `store.py` / `memory.py` | SQLite-Schema, Fehlersignaturen, Reflexionen, Wissen, Statistik, Experimente, Job-Queue |
-| `engine.py` / `budget.py` | DAG-Schleife, Pause/Resume, Crash-Recovery, Budgets |
+| `store.py` / `memory.py` | SQLite-Schema, Fehlersignaturen, Reflexionen, Lehren-Erfolgsbilanz und Pensionierung, Wissen, Statistik, Experimente, Job-Queue |
+| `engine.py` / `budget.py` | DAG-Schleife, Plan-Reparatur, Pause/Resume, Crash-Recovery, Budgets inkl. Planerreservierung |
 | `evolve.py` / `sandbox_worker.py` | isolierte Policy-Evaluation, Annahme-Gate, Hill-Climbing |
 | `corpus.py` / `benchmarks.py` / `reporting.py` | 28 Aufgaben, Einzelagent-Baseline, Bewertung, Kennzahlen, Skalierbarkeit, automatischer Bericht |
 | `cli.py` / `app.py` | Kommandozeile und Fassade |
 
 **Sicherheitsdesign:** AST-Allowlist für Code und Checks, Verbote für private Attribute, Dunder-Namen, `eval/exec/open`, `format`/`format_map`, nicht freigegebene Importe; Subprozess mit `-I -S`, bereinigtem Environment, temporärem Verzeichnis, CPU-/Speicher-/Datei-/Deskriptorlimits. Das ist **keine** Container-Isolation; Grenzen sind in [ARCHITECTURE.md](ARCHITECTURE.md) und [ERRORS.md](ERRORS.md) dokumentiert.
 
-**Fortsetzbarkeit und Budgets:** Step-/Zeit-/Token-/Kosten-/Agentenbudgets; `resume` setzt `running`/`failed` auf `pending`, lässt `done` unangetastet, rekonstruiert Nutzung aus `attempts`. Queue reiht bei Step-/Zeitpausen automatisch einen Resume-Job ein, bei Budgetpausen nicht (verhindert Endlosschleifen). Vor jedem Worker-Aufruf reserviert der Guard atomar geschätzte Prompt-Tokens + `max_output_tokens` und die Worst-Case-Kosten aller erschwinglichen Modelle; bei Überschreitung wird vor dem Aufruf pausiert. Der optionale LLM-Planer ist nicht einbezogen.
+**Fortsetzbarkeit und Budgets:** Step-/Zeit-/Token-/Kosten-/Agentenbudgets; `resume` setzt `running`/`failed` auf `pending`, lässt `done` unangetastet, rekonstruiert Nutzung aus `attempts`. Queue reiht bei Step-/Zeitpausen automatisch einen Resume-Job ein, bei Budgetpausen nicht (verhindert Endlosschleifen). Vor jedem Worker- und jedem optionalen LLM-Planeraufruf reserviert der Guard atomar geschätzte Prompt-Tokens + `max_output_tokens` und die Worst-Case-Kosten aller erschwinglichen Modelle; bei Überschreitung wird vor dem Aufruf pausiert (Planer: `planner_pending=true`, erneute Planung beim Resume). Fehlgeschlagene Teilschritte repariert die Engine deterministisch (`reclassify`, `split`, `escalate_general`), begrenzt durch `max_replans` (Standard 2).
 
 **Isolierte Selbstoptimierung:** Kandidaten-Policies (nur validierte Daten: `explore`-Map und `prompt_strategy`) laufen in `python -I` mit minimaler Umgebung ohne API-Schlüssel und temporärem Home. Baseline und Kandidat laufen abwechselnd in Blöcken innerhalb desselben Worker-Prozesses (Standard 3 Wiederholungen). Annahme-Gate: keine schlechtere Qualität; bei gleicher Qualität ≥ 2 % weniger Tokens und ≤ 15 % mehr gepaarte mittlere Latenz; bei Qualitätsgewinn ≤ 25 % mehr Tokens und ≤ 25 % mehr mittlere Latenz. Die Verbesserung betrifft Policy-Komponenten, nicht beliebigen Quellcode.
 
@@ -180,30 +181,31 @@ Bei `--max-cost-usd 0` (Standard) blockiert der Router kostenpflichtige Modelle.
 ## 6. Tests und Qualitätssicherung
 
 **Befehl:** `python3 -m unittest discover -s tests`  
-**Ergebnis:** `Ran 111 tests in 11.368s — OK` (letzter Lauf; vorheriger Lauf 10,353 s).
+**Ergebnis:** `Ran 125 tests in 11.114s — OK` (vorheriger Lauf 10,742 s).
 
 | Testdatei | Schwerpunkt | Inhalt (Auszug) |
 |---|---|---|
 | `test_tools.py` | Unit/Sicherheit | exakte Arithmetik, Funktionslimits, Text/Datensatz/Logik, Sandbox-Rezepte, partielle Code-Checks, 9 Angriffsmuster, injizierte Checks, Timeout, Laufzeitfehler |
 | `test_planner.py` | Unit | Multi-Part-, Einzel- und Code-Pläne, Validierungsfehler inkl. Zyklus, LLM-JSON-Parsing, Fencing, ID-Bereinigung, Komposition |
-| `test_store.py` | Unit/Integration | Tasks, Subtasks, Attempt-Nutzung nach Resume, Events, Prompt-/Modellstatistik, Fehlergedächtnis, Lehren-Deduplizierung (eine Lehre pro Signatur, neueste Auflösung), Wissen, Experimente, Jobs, SQL-Injection-Inertheit |
-| `test_engine.py` | Integration | End-to-End offline, Planung mit skriptgesteuertem LLM, ungültiger Plan-Fallback, Pause/Resume (Schritte, Tokens, Agenten), Crash-Recovery, Retry mit Feedback, dauerhafte Lehren, Exploration, Votum, Scope-Prompts, Budgetreservierung (paralleler 3-Worker-Task, 50-Token-Limit, Kostenbudget) |
+| `test_replan.py` | Unit/Integration | Plan-Reparatur (`reclassify`, `split`, `escalate_general`, Strategie-Deckel, `max_replans`-Grenzen), Engine-Szenarien mit simuliertem Planer, Eingaben-Füllung bei LLM-Plänen, Planerbudget (Token- und Kostenpause, Resume mit erneuter Planung) |
+| `test_store.py` | Unit/Integration | Tasks, Subtasks, Attempt-Nutzung nach Resume, Events, Prompt-/Modellstatistik, Fehlergedächtnis, Lehren-Deduplizierung, Lehren-Nützlichkeit (hilfreich vor schädlich, Pensionierung), Wissen, Experimente, Jobs, SQL-Injection-Inertheit |
+| `test_engine.py` | Integration | End-to-End offline, Planung mit skriptgesteuertem LLM, ungültiger Plan-Fallback, Pause/Resume (Schritte, Tokens, Agenten), Crash-Recovery, Retry mit Feedback, dauerhafte Lehren inkl. Ausgangsverbuchung, Exploration, Votum, Scope-Prompts, Budgetreservierung (paralleler 3-Worker-Task, 50-Token-Limit, Kostenbudget) |
 | `test_prompts_router.py` | Unit/Integration | UCB-Exploration/Exploit, feste Basis, Router-Budgetfilter, `requires_general`, adaptive Modellwahl, Kostenschranke `cost_upper_bound`, Fallback, HTTP-Adapter (Erfolg + 503) |
 | `test_evolve.py` | Integration | Policy-Validierung, Gate-Fälle (2-%-Token-Schwelle, +15-%-Latenzschwelle, Median-Rauschen), isolierte Einzel- und gepaarte Baseline/Kandidat-Evaluation, Adoption, Persistenz, 3 Wiederholungen |
-| `test_benchmarks.py` | Unit/Integration | Ground-Truth-Vergleich, Teilpunkte, Korpusintegrität, Einzelagent, Systemläufe, Kennzahlen, kleine Skalierbarkeit |
+| `test_benchmarks.py` | Unit/Integration | Ground-Truth-Vergleich, Teilpunkte, Korpusintegrität, Einzelagent, Systemläufe, Kennzahlen, Bootstrap-Konfidenzintervalle, kleine Skalierbarkeit |
 | `test_security.py` | Sicherheit | 11 blockierte Code-Muster, Speicherbombe, injizierte Checks, Plan-Injection, Policy-Injection, Prompt-Härtung |
 | `test_load.py` | Last | 12 Aufgaben über 4 Threads auf geteilter App/DB, 24-Teile-DAG mit Breite 8 inkl. linearer Tokengrenze |
 | `test_cli.py` | Integration | Run/Status/Trace/JSON, Pause/Resume, Queue-Auto-Fortsetzung über 4 Jobs, Knowledge/Memory/Policy/Init, Fehlerfälle |
 
-**Gefundene und behobene Fehler:** Die erste Testrunde deckte 16 Probleme auf, darunter zwei echte Logikfehler (Zyklen wurden bei reiner Erreichbarkeitsprüfung übersehen; Blattberechnung im LLM-Planer invertiert). In den Iterationen 3/4 kamen drei weitere Punkte hinzu: instabiler Evolutions-Gate (E-16), doppelte Lehren (E-17) und weiches Tokenbudget (E-15). Alle Ursachen und Behebungen sind in [ERRORS.md](ERRORS.md) protokolliert. Die Sicherheits- und Lasttests sind keine vollständige formale Verifikation, sondern gezielte Regressionstests.
+**Gefundene und behobene Fehler:** Die erste Testrunde deckte 16 Probleme auf, darunter zwei echte Logikfehler (Zyklen wurden bei reiner Erreichbarkeitsprüfung übersehen; Blattberechnung im LLM-Planer invertiert). In den Iterationen 3–5 kamen fünf weitere Punkte hinzu: instabiler Evolutions-Gate (E-16), doppelte Lehren (E-17), weiches Tokenbudget (E-15), nicht reserviertes Planerbudget und eingabenlose LLM-Teilschritte (E-18) sowie die Rückkehr einer pensionierten Lehre über das Fehlermuster (E-19). Alle Ursachen und Behebungen sind in [ERRORS.md](ERRORS.md) protokolliert. Die Sicherheits- und Lasttests sind keine vollständige formale Verifikation, sondern gezielte Regressionstests.
 
-**Nicht verifiziert:** echtes LLM, Container-Escape-Tests, Multi-Prozess-Schreibbetrieb auf einer DB, statistische Signifikanz, Editable-Installation in dieser VM.
+**Nicht verifiziert:** echtes LLM, Container-Escape-Tests, Multi-Prozess-Schreibbetrieb auf einer DB, Signifikanztests (nur Bootstrap-Intervalle), Wirkung der Plan-Reparatur und Lehren-Gewichtung mit echtem Modell, Editable-Installation in dieser VM.
 
 ---
 
 ## 7. Experimente und tatsächliche Benchmark-Ergebnisse
 
-Vollständige Methodik, Tabellen und Diskussion: [BENCHMARKS.md](BENCHMARKS.md), [EXPERIMENTS.md](EXPERIMENTS.md). Rohdaten: [benchmark.json](benchmarks/results/benchmark.json) (240 Records), [benchmark_iteration1.json](benchmarks/results/benchmark_iteration1.json).
+Vollständige Methodik, Tabellen und Diskussion: [BENCHMARKS.md](BENCHMARKS.md), [EXPERIMENTS.md](EXPERIMENTS.md). Rohdaten: [benchmark.json](benchmarks/results/benchmark.json) (240 Records), Iteration-5-Experimente [iteration5_experiments.json](benchmarks/results/iteration5_experiments.json), [benchmark_iteration1.json](benchmarks/results/benchmark_iteration1.json).
 
 ### 7.1 Versuchsaufbau
 
@@ -217,20 +219,22 @@ Vollständige Methodik, Tabellen und Diskussion: [BENCHMARKS.md](BENCHMARKS.md),
 
 | System | Erfolg | Qualität | Tokens/Aufgabe | Tokens/Erfolg | Fehlerquote | Latenz Mittel / Median (ms) | CPU/Aufgabe (ms) | Modellaufrufe/Aufgabe | Agenten/Aufgabe | `pass^3` | Konsistenz |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `single` | 50,0 % | 0,500 | 95,25 | 190,50 | 50,0 % | 0,31 / 0,19 | 0,31 | 1,00 | 1,00 | 50,0 % | 100 % |
-| `agentlab_v0` | 100,0 % | 1,000 | 392,68 | 392,68 | 0,0 % | 23,50 / 5,27 | 5,71 | 2,30 | 2,60 | 100,0 % | 100 % |
-| `agentlab` | 100,0 % | 1,000 | 301,90 | 301,90 | 0,0 % | 23,45 / 5,68 | 5,14 | 2,10 | 2,60 | 100,0 % | 100 % |
-| `agentlab_serial` | 100,0 % | 1,000 | 301,90 | 301,90 | 0,0 % | 22,21 / 6,01 | 5,27 | 2,10 | 2,60 | 100,0 % | 100 % |
+| `single` | 50,0 % | 0,500 | 95,25 | 190,50 | 50,0 % | 0,31 / 0,23 | 0,31 | 1,00 | 1,00 | 50,0 % | 100 % |
+| `agentlab_v0` | 100,0 % | 1,000 | 392,35 | 392,35 | 0,0 % | 23,89 / 6,15 | 6,57 | 2,30 | 2,60 | 100,0 % | 100 % |
+| `agentlab` | 100,0 % | 1,000 | 301,90 | 301,90 | 0,0 % | 21,07 / 4,68 | 4,57 | 2,10 | 2,60 | 100,0 % | 100 % |
+| `agentlab_serial` | 100,0 % | 1,000 | 301,90 | 301,90 | 0,0 % | 20,65 / 4,96 | 4,59 | 2,10 | 2,60 | 100,0 % | 100 % |
 
 Kosten: 0,00 USD. **Kategorien (Erfolg / Tokens pro Aufgabe):**
 
 | System | `code` | `multi_part` | `single_part` |
 |---|---|---:|---:|
 | `single` | 100,0 % / 149,5 | 0,0 % / 103,1 | 100,0 % / 46,0 |
-| `agentlab_v0` | 100,0 % / 668,8 | 100,0 % / 449,1 | 100,0 % / 114,6 |
+| `agentlab_v0` | 100,0 % / 668,8 | 100,0 % / 449,6 | 100,0 % / 112,6 |
 | `agentlab` | 100,0 % / 322,8 | 100,0 % / 412,6 | 100,0 % / 103,5 |
 
-**Deutung:** Der Unterschied entsteht bei mehrteiligen Aufgaben: Der Einzelagent kann sie mit dem begrenzten Offline-Backend nicht zuverlässig in einem Durchgang lösen und lehnt sie ab; AgentLab zerlegt sie, verifiziert jeden Teil und integriert deterministisch. Bei Einzel- und Code-Aufgaben sind beide erfolgreich; AgentLab zahlt dort Tokens für Verifikation und Orchestrierung. Die mittlere Latenz wird von Code-Sandbox-Läufen dominiert (ca. 85–100 ms); der Median liegt bei 5,68 ms. Die Latenzwerte dieses Laufs liegen höher als im vorherigen Benchmark mit identischer Policy und identischen Tokens (mittlere Latenz 20,89 vs. 23,45 ms), was Lastschwankungen der geteilten VM zeigt; Tokens, Aufrufe und Erfolgsquote sind stabil. Der Vergleich ist **kein** Nachweis für die Überlegenheit von Multi-Agenten mit starken LLMs.
+**Deutung:** Der Unterschied entsteht bei mehrteiligen Aufgaben: Der Einzelagent kann sie mit dem begrenzten Offline-Backend nicht zuverlässig in einem Durchgang lösen und lehnt sie ab; AgentLab zerlegt sie, verifiziert jeden Teil und integriert deterministisch. Bei Einzel- und Code-Aufgaben sind beide erfolgreich; AgentLab zahlt dort Tokens für Verifikation und Orchestrierung. Die mittlere Latenz wird von Code-Sandbox-Läufen dominiert; der Median liegt bei 4,68 ms. Die Latenzwerte schwanken auf der geteilten VM zwischen Läufen (Iteration 4: 23,45 ms, Iteration 5: 21,07 ms bei identischer Policy und identischen Tokens); Latenzunterschiede werden nicht als Effekt interpretiert. Tokens, Aufrufe und Erfolgsquote der Policy `fixed_base` sind stabil. `agentlab_v0` (UCB mit Code-Exploration `k=2`) schwankte in zwei Läufen um ca. 0,4 % bei Tokens (392,1 vs. 393,5), weil parallele Worker den gemeinsamen Prompt-Statistikstand in nicht festgelegter Reihenfolge aktualisieren; die evolvierte Policy `fixed_base` ist davon nicht betroffen (301,90 Tokens in jedem Lauf).
+
+**95-%-Bootstrap-Konfidenzintervalle (Cluster = Aufgabe, 1000 Resamples):** `single` Erfolg 30,0–70,0 %, Tokens 78,6–111,9; `agentlab_v0` Erfolg 100–100 %, Tokens 297,0–483,4; `agentlab` Erfolg 100–100 %, Tokens 239,8–361,6. Die Intervalle zeigen: Die Erfolgsquote von AgentLab ist bei 100 % gesättigt, der Token-Mittelwert hat rund ±20 % Breite. Der Vergleich ist **kein** Nachweis für die Überlegenheit von Multi-Agenten mit starken LLMs.
 
 ### 7.3 Isolierte Policy-Evolution
 
@@ -238,14 +242,14 @@ Dev-Split, Start-Policy `explore={'code':2}`, UCB. Baseline und Kandidat liefen 
 
 | Kandidat | Tokens/Aufgabe | Mittlere Latenz gepaart (Basis → Kandidat, ms) | Qualität | Übernommen |
 |---|---:|---:|---:|---|
-| `lean-exploration`: `explore={}`, UCB | 301,25 | 28,1 → 27,0 | 1,0 | **ja** (−19,3 % Tokens) |
-| `deep-code-exploration`: `code=3` | 445,67 | 24,0 → 34,5 | 1,0 | nein (mehr Tokens) |
-| `broad-two-way`: `code=2, calculate=2` | 433,96 | 23,0 → 28,4 | 1,0 | nein (mehr Tokens) |
-| `fixed-base-prompts`: `code=2`, fixed_base | 352,88 | 24,5 → 28,6 | 1,0 | nein (mehr Tokens als aktive Policy) |
-| `lean-fixed-base`: `explore={}`, fixed_base | 280,12 | 25,7 → 27,6 | 1,0 | **ja** (−7,0 % Tokens) |
-| `deep-code-four`: `code=4` | 516,12 | 25,1 → 47,9 | 1,0 | nein (mehr Tokens) |
+| `lean-exploration`: `explore={}`, UCB | 301,25 | 27,5 → 27,0 | 1,0 | **ja** (−19,3 % Tokens) |
+| `deep-code-exploration`: `code=3` | 444,79 | 26,3 → 38,6 | 1,0 | nein (mehr Tokens) |
+| `broad-two-way`: `code=2, calculate=2` | 433,92 | 27,7 → 28,7 | 1,0 | nein (mehr Tokens) |
+| `fixed-base-prompts`: `code=2`, fixed_base | 352,88 | 27,1 → 29,1 | 1,0 | nein (mehr Tokens als aktive Policy) |
+| `lean-fixed-base`: `explore={}`, fixed_base | 280,12 | 27,1 → 27,7 | 1,0 | **ja** (−7,0 % Tokens) |
+| `deep-code-four`: `code=4` | 516,12 | 25,8 → 49,5 | 1,0 | nein (mehr Tokens) |
 
-Dev-Tokens 373,38 → 280,12 (−25,0 %), Qualität unverändert 1,0. **Stabilität über 5 Seeds (3 Wiederholungen, 6 Kandidaten):** Mit dem alten ungepaarten Gate war die Endpolicy nur 3/5 `fixed_base`; mit gepaarter Median-Latenz zwar 5/5, aber `lean-exploration` nur 3/5; mit dem finalen Gate (gepaarte mittlere Latenz) wurden `lean-exploration` 5/5 und `lean-fixed-base` 5/5 angenommen, Endpolicy 5/5. Der Median schwankte bei `lean-exploration` zwischen gepaarten Läufen um bis zu +48,7 %, die mittlere Latenz blieb in zwölf gepaarten Vergleichen (je Kandidat sechs) innerhalb von +2,6 %. Rohdaten: `evolution_stability*.json`.
+Dev-Tokens 373,38 → 280,12 (−25,0 %), Qualität unverändert 1,0. Die Endpolicy `{'explore': {}, 'prompt_strategy': 'fixed_base'}` war auch im Iterations-5-Lauf dieselbe; die absoluten Latenzwerte dieses Laufs liegen niedriger als im vorigen Lauf (geteilte VM). **Stabilität über 5 Seeds (3 Wiederholungen, 6 Kandidaten):** Mit dem alten ungepaarten Gate war die Endpolicy nur 3/5 `fixed_base`; mit gepaarter Median-Latenz zwar 5/5, aber `lean-exploration` nur 3/5; mit dem finalen Gate (gepaarte mittlere Latenz) wurden `lean-exploration` 5/5 und `lean-fixed-base` 5/5 angenommen, Endpolicy 5/5. Der Median schwankte bei `lean-exploration` zwischen gepaarten Läufen um bis zu +48,7 %, die mittlere Latenz blieb in zwölf gepaarten Vergleichen (je Kandidat sechs) innerhalb von +2,6 %. Rohdaten: `evolution_stability*.json`.
 
 ### 7.4 Ablationen und Iterationen
 
@@ -253,33 +257,38 @@ Dev-Tokens 373,38 → 280,12 (−25,0 %), Qualität unverändert 1,0. **Stabilit
 - **Iteration 2 → Iteration 3/4 (Test):** 325,48 → 301,90 Tokens (−7,2 %); Code 334,25 → 322,75; `multi_part` 448,17 → 412,60; `single_part` 115,17 → 103,50; Erfolgsquote und Qualität unverändert.
 - **Iteration 1 → Iteration 2 (Prompt-Scoping):** Gesamt-Tokens 392,15 → 325,48 (−17,0 %); `multi_part` 581,77 → 448,17 (−23,0 %); Code unverändert 334,25; mittlere Latenz 19,50 → 19,53 ms (Rauschen), Median 4,21 → 4,07 ms; CPU/Aufgabe 3,92 → 3,84 ms.
 - **Skalierbarkeit (Breite 1, Tokens):** n=2: 239,0 → 241,0; n=4: 574,0 → 493,0; n=8: 1.492,0 → 986,0; n=16: 4.448,0 → 1.979,0; n=32: 14.787,5 → 3.967,0 (−73,2 %). Wachstumsfaktor n=2→32: 61,9 (überlinear) → 16,5 bei Teilefaktor 16,0 (nahezu linear). Final: n=2 241, n=4 493, n=8 986, n=16 1.979, n=32 3.967 Tokens, alle 30 Läufe erfolgreich.
-- **Parallelität (n=32, finaler Lauf):** Breite 1: 48,0 ms; Breite 4: 29,5 ms; Breite 8: 26,9 ms. Im Hauptbenchmark war Breite 4 mit 23,45 ms sogar etwas langsamer als Breite 1 mit 22,21 ms (Faktor 0,95). Der Gewinn ist wegen schnellem Offline-Backend, SQLite-Schreibvorgängen, GIL und VM-Last begrenzt und zwischen Läufen instabil; bei echten LLMs mit hoher Netzwerklatenz ist mit größerem Effekt zu rechnen (ungetestet).
+- **Parallelität (n=32, finaler Lauf):** Breite 1: 34,7 ms; Breite 4: 30,0 ms; Breite 8: 31,4 ms (voriger Lauf: 48,0 / 29,5 / 26,9 ms). Im Hauptbenchmark war Breite 4 mit 21,07 ms ähnlich schnell wie Breite 1 mit 20,65 ms (Faktor 1,02). Der Gewinn ist wegen schnellem Offline-Backend, SQLite-Schreibvorgängen, GIL und VM-Last begrenzt und zwischen Läufen instabil; bei echten LLMs mit hoher Netzwerklatenz ist mit größerem Effekt zu rechnen (ungetestet).
+- **Iteration 5 — Plan-Reparatur (simuliertes Planerversagen, 16 Testaufgaben ohne Code):** ohne Replanung 0,0 % Erfolg, 70,00 Tokens/Aufgabe, 2,000 Modellaufrufe; mit `max_replans=2` 100,0 % Erfolg, Qualität 1,000, 449,69 Tokens/Aufgabe, 4,375 Modellaufrufe, 16 Reparaturen (`reclassify` 8, `split` 8). Jede Reparatur kostete einen zusätzlichen fehlgeschlagenen General-Aufruf; die Reparatur selbst benötigt keine Modellaufrufe. Rohdaten: `iteration5_experiments.json`.
+- **Iteration 5 — Lehren-Gewichtung (kontrolliertes Speicherexperiment):** Hilfreiche Lehre (3/3 erfolgreiche Folgeversuche) vor schädlicher neuerer Lehre (0/4); schädliche Lehre pensioniert und auch nicht über das Fehlermuster ausgegeben; geschätzter Lehren-Prompt-Anteil 68 → 35 Tokens (−48,5 %). Wirkung auf echte Modellqualität nicht gemessen.
 
 ### 7.5 Zuverlässigkeit
 
 - AgentLab: `pass^3 = 100 %`, Konsistenz 100 % über drei Wiederholungen; 0 Fehlerläufe.
 - Einzelagent: 50 % `pass^3`, Konsistenz 100 % (scheitert deterministisch an allen Multi-Part-Aufgaben).
 - Crash-Recovery, Pause/Resume mit Schritt-, Token-, Kosten- und Agentenbudget, Queue-Auto-Fortsetzung und parallele Threads sind durch Tests abgedeckt.
-- Budgetreservierung: Ein paralleler 3-Worker-Task mit 1500-Token-Limit startete höchstens 2 Aufrufe (genutzte Tokens ≤ 1500), pausierte und schloss nach Resume mit 5000 Tokens ab; ein 50-Token-Budget pausierte vor dem ersten Aufruf mit 0 Tokens; ein 0,50-USD-Budget pausierte vor dem ersten Aufruf und lief nach Erhöhung auf 10 USD durch.
+- Budgetreservierung: Ein paralleler 3-Worker-Task mit 1500-Token-Limit startete höchstens 2 Aufrufe (genutzte Tokens ≤ 1500), pausierte und schloss nach Resume mit 5000 Tokens ab; ein 50-Token-Budget pausierte vor dem ersten Aufruf mit 0 Tokens; ein 0,50-USD-Budget pausierte vor dem ersten Aufruf und lief nach Erhöhung auf 10 USD durch. Der LLM-Planer reserviert ebenfalls: 100-Token- bzw. 0,001-USD-Budget pausierten vor dem Planeraufruf (0 Aufrufe), Resume plante neu und schloss ab.
+- Plan-Reparatur und Deckel: 16/16 Aufgaben mit falsch etikettiertem Plan repariert; `max_replans=0` reparierte nicht, `max_replans=1` reparierte genau einmal und brach dann kontrolliert ab; keine Endlosschleife.
 
 ---
 
 ## 8. Fehleranalyse und bekannte Schwachstellen
 
-**Während der Entwicklung gefunden und behoben:** 17 protokollierte Punkte in [ERRORS.md](ERRORS.md), darunter Zyklusprüfung, Blattberechnung im LLM-Planer, Prompt-Formatierung, CLI-Argumentfehler, zu strenge Sandbox-Regel, inkonsistente Slug-Semantik, falsche Testannahmen, HTTP-Socket-Leak, Planlimit für breite DAGs, UCB-Testverhalten, weiches Tokenbudget (E-15), instabiler Evolutions-Gate (E-16) und doppelte Lehren (E-17).
+**Während der Entwicklung gefunden und behoben:** 19 protokollierte Punkte in [ERRORS.md](ERRORS.md), darunter Zyklusprüfung, Blattberechnung im LLM-Planer, Prompt-Formatierung, CLI-Argumentfehler, zu strenge Sandbox-Regel, inkonsistente Slug-Semantik, falsche Testannahmen, HTTP-Socket-Leak, Planlimit für breite DAGs, UCB-Testverhalten, weiches Tokenbudget (E-15), instabiler Evolutions-Gate (E-16), doppelte Lehren (E-17), nicht reserviertes Planerbudget und eingabenlose LLM-Teilschritte (E-18) sowie die Rückkehr einer pensionierten Lehre über das Fehlermuster (E-19).
 
 **Bekannte Schwachstellen (offen):**
 
 1. **Kein echter LLM-Nachweis:** Online-Adapter nur mit Testserver geprüft; alle Benchmarkzahlen gelten für das Offline-Referenzmodell. `general`-Aufgaben haben nur eine Nicht-Leer-Verifikation.
 2. **Keine Container-Sandbox:** Prozessisolation und AST-Allowlist sind keine vollständige Sicherheitsgrenze für feindlichen Modellcode.
 3. **Latenzrauschen:** Gepaarte Mehrfachmessung macht den Evolutions-Gate über 5 Seeds stabil, beseitigt das Rauschen aber nicht. Auf der geteilten VM schwankten vollständige Benchmarks mit identischer Policy und identischen Tokens um ca. 12 % bei der mittleren Latenz. Latenzvergleiche zwischen Systemen sind daher wenig belastbar; Tokens, Erfolgsquote und Qualität sind stabil.
-4. **Kleine Stichprobe:** 20 Testaufgaben, 3 Wiederholungen; keine Konfidenzintervalle oder Signifikanztests.
-5. **Budgetgrenzen mit Restlücken:** Worker-Aufrufe reservieren Tokens und Worst-Case-Kosten vor dem Start; laufende Aufrufe werden nicht abgebrochen. Der optionale LLM-Planer ist nicht reserviert, und bei Online-Modellen können echte Prompt-Tokens über der Schätzung liegen; die Reservierung pausiert bei knappem Budget ggf. konservativ früh.
+4. **Kleine Stichprobe:** 20 Testaufgaben, 3 Wiederholungen; 95-%-Bootstrap-Konfidenzintervalle zeigen die Breite (z. B. `agentlab` Tokens 239,8–361,6), ersetzen aber keine Signifikanztests; die Erfolgsquote ist bei 100 % gesättigt.
+5. **Budgetgrenzen mit Restlücken:** Worker- und LLM-Planeraufrufe reservieren Tokens und Worst-Case-Kosten vor dem Start; laufende Aufrufe werden nicht abgebrochen. Bei Online-Modellen können echte Prompt-Tokens über der Schätzung liegen; die Reservierung pausiert bei knappem Budget ggf. konservativ früh. Kalibrierung an echte Provider-Usage und Tages-/Projektlimits fehlen.
 6. **Latenzvergleich verzerrt:** Mittlere Latenz wird von Code-Sandbox-Läufen dominiert; der Einzelagent führt keine Checks aus.
-7. **Gedächtnisrelevanz offen:** Lehren sind dedupliziert, werden aber nicht nach nachweislichem Nutzen gewichtet oder abgewertet.
-8. **Ein-Prozess-Annahme:** SQLite/Locking ist für viele Threads in einem Prozess getestet, nicht für mehrere schreibende Prozesse.
-9. **Paketierung:** Wheel-Build verifiziert; Editable-Install in dieser VM nicht end-to-end geprüft.
-10. **Selbstoptimierung begrenzt:** Verbessert werden Policy-Daten (Exploration, Prompt-Strategie), nicht Quellcode oder Planungsalgorithmen. Die Kandidatenbibliothek ist klein und offline-spezifisch.
+7. **Gedächtnisrelevanz teilweise belegt:** Lehren sind dedupliziert, nach gemessenem Nutzen sortiert und werden bei wiederholtem Misserfolg pensioniert; der Übertragungsgewinn auf echte Modellqualität und zeitliche Abwertung sind nicht gemessen.
+8. **Replanung begrenzt:** Die deterministische Reparatur wurde nur mit simuliertem Planerversagen und Offline-Backend gemessen; echte inhaltliche Sackgassen eines LLM-Plans erkennt sie nicht.
+9. **UCB unter Parallelität:** `agentlab_v0` (UCB, Code-Exploration `k=2`) schwankte zwischen Einzelläufen um ca. 0,4 % bei Tokens, weil parallele Worker den gemeinsamen Prompt-Statistikstand in wechselnder Reihenfolge aktualisieren; die evolvierte Policy `fixed_base` ist deterministisch.
+10. **Ein-Prozess-Annahme:** SQLite/Locking ist für viele Threads in einem Prozess getestet, nicht für mehrere schreibende Prozesse.
+11. **Paketierung:** Wheel-Build verifiziert; Editable-Install in dieser VM nicht end-to-end geprüft.
+12. **Selbstoptimierung begrenzt:** Verbessert werden Policy-Daten (Exploration, Prompt-Strategie), nicht Quellcode oder Planungsalgorithmen. Die Kandidatenbibliothek ist klein und offline-spezifisch.
 
 ---
 
@@ -289,12 +298,12 @@ Priorisierte Roadmap mit Akzeptanzkriterien: [ROADMAP.md](ROADMAP.md). Kurzfassu
 
 1. **R-01:** Mit einem echten lokalen LLM (z. B. Ollama) auf einer erweiterten Aufgabenmenge evaluieren; echte Usage-Tokens und Kosten messen; Single-Agent vs. AgentLab unter gleichem Budget vergleichen.
 2. **R-02:** Code-Ausführung in einen Container mit read-only Dateisystem, ohne Netzwerk und mit Seccomp-Profil verlagern.
-3. **R-04:** Korpus auf ≥ 100 leakage-geprüfte Aufgaben erweitern, Konfidenzintervalle und mehrere Seeds berichten.
-4. **R-05/R-06:** UCB-Prompt-Optimierung und Gedächtnisrelevanz mit stochastischen Modellen messen; Lehren nach Nutzen gewichten und abwerten (Deduplizierung ist erledigt).
-5. **R-07/R-08:** Hierarchische Replanung bei Teilschrittfehlern und Multi-Prozess-Fähigkeit mit Leases/Idempotenz.
-6. **R-10 (Teil 2)/R-11:** Budgetreservierung auf LLM-Planer und Online-Kalibrierung ausweiten; isolierte Patch-Pipeline für Quellcode-Verbesserungen mit Tests und Freigabe.
+3. **R-04:** Korpus auf ≥ 100 leakage-geprüfte Aufgaben erweitern und Varianz über ≥ 5 Seeds berichten (Bootstrap-Intervalle sind umgesetzt).
+4. **R-05/R-06:** UCB-Prompt-Optimierung und Lehren-Übertragungsgewinn mit stochastischen Modellen messen; zeitliche Abwertung und optionale Embedding-Suche prüfen.
+5. **R-07 Teil 2/R-08/R-09:** Hierarchische Replanung mit echtem LLM, Multi-Prozess-Betrieb mit Leases/Idempotenz, Dauerbetriebs-Dienst.
+6. **R-10 Teil 3/R-11:** Token-Schätzung an echte Provider-Usage kalibrieren, Tages-/Projekt-Kostenlimits; isolierte Patch-Pipeline für Quellcode-Verbesserungen mit Tests und Freigabe.
 
-Erledigt in Iteration 3/4: R-03 (gepaarter Gate, 5/5 stabile Endpolicy), R-06 Teil 1 (Lehren-Deduplizierung), R-10 Teil 1 (Reservierung für Worker-Aufrufe).
+Erledigt in Iteration 3–5: R-03 (gepaarter Gate, 5/5 stabile Endpolicy), R-04 Teil 1 (Bootstrap-Intervalle), R-06 Teile 1–2 (Deduplizierung, Nutzungsgewichtung und Pensionierung), R-07 Teil 1 (deterministische Plan-Reparatur), R-10 Teile 1–2 (Reservierung für Worker und LLM-Planer).
 
 ---
 
@@ -323,10 +332,11 @@ python3 scripts/build_report.py   # erzeugt SOURCE_CODE.md neu
 | Artefakt | Pfad |
 |---|---|
 | Paket | `agentlab/` (21 Module) |
-| Tests | `tests/` (10 Dateien, 111 Tests) |
-| Build-/Report-Skript | `scripts/build_report.py` |
+| Tests | `tests/` (11 Dateien, 125 Tests) |
+| Build-/Report-Skripte | `scripts/build_report.py`, `scripts/experiment_iteration5.py` |
 | Finaler Benchmark (JSON, 240 Records) | `benchmarks/results/benchmark.json` |
-| Archiv Iteration 1–3 (JSON) | `benchmarks/results/benchmark_iteration1.json` bis `benchmark_iteration3.json` |
+| Iterations-5-Experimente (JSON) | `benchmarks/results/iteration5_experiments.json` |
+| Archiv Iteration 1–4 (JSON) | `benchmarks/results/benchmark_iteration1.json` bis `benchmark_iteration4.json` |
 | Evolutions-Stabilität (JSON) | `benchmarks/results/evolution_stability.json`, `evolution_stability_v1_unpaired.json`, `evolution_stability_v2_paired_median.json` |
 | Benchmark-Bericht | `BENCHMARKS.md` |
 | Mission / Architektur | `MISSION.md`, `ARCHITECTURE.md` |

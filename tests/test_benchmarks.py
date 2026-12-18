@@ -125,6 +125,23 @@ class RunnerTests(unittest.TestCase):
         self.assertAlmostEqual(summary["repeat_consistency"], 2 / 3, places=4)
         self.assertEqual(summary["error_rate"], 0.5)
         self.assertEqual(summary["tokens_per_success"], 200.0)  # 600 tokens / 3 successes
+        ci = summary["ci95"]
+        self.assertIn("bootstrap", ci["method"])
+        self.assertLessEqual(ci["success_rate"][0], 0.5)
+        self.assertGreaterEqual(ci["success_rate"][1], 0.5)
+        self.assertLessEqual(ci["mean_tokens_per_task"][0], 100.0)
+        self.assertGreaterEqual(ci["mean_tokens_per_task"][1], 100.0)
+
+    def test_bootstrap_ci_is_deterministic_and_brackets_mean(self):
+        from agentlab.benchmarks import bootstrap_ci
+        values = [1.0, 0.0, 1.0, 1.0, 0.0, 1.0]
+        first = bootstrap_ci(values, resamples=200, seed=7)
+        second = bootstrap_ci(values, resamples=200, seed=7)
+        self.assertEqual(first, second)
+        mean = sum(values) / len(values)
+        self.assertLessEqual(first[0], mean)
+        self.assertGreaterEqual(first[1], mean)
+        self.assertEqual(bootstrap_ci([]), [0.0, 0.0])
 
     def test_small_scalability_run(self):
         result = run_scalability(parts=(2, 4), parallel=(1, 4), repeats=1, seed=1)

@@ -67,7 +67,10 @@ Alle Zahlen aus `benchmarks/results/benchmark.json`, Seed `20261218`, Test-Split
 - **E-4:** Die Scope-Optimierung (Iteration 2) senkte die Tokens bei Multi-Part-Aufgaben um 23 % (581,8 → 448,2) und bei 32 Teilen um 73 % (14.787,5 → 3.967,0) bei gleicher Erfolgsquote. Ursache: Worker-Prompts enthielten zuvor das vollständige Gesamtziel (O(n²)).
 - **E-5:** Parallelität bringt im Offline-Regime nur begrenzte Latenzgewinne: Bei 32 Teilen 22,4 ms (Breite 4) vs. 29,2 ms (Breite 1), Faktor 1,31. Der Engpass ist nicht das Offline-Backend, sondern Thread-Pool-, SQLite- und GIL-Overhead.
 - **E-6:** Die mittlere Latenz wird von Code-Aufgaben dominiert (Sandbox-Subprozess je Kandidat, ca. 75–100 ms). Median-Latenz über alle Aufgaben: 4,1 ms vs. 0,2 ms Einzelagent.
-- **E-7:** Der Evolutions-Gate ist latenzrauschempfindlich: `lean-fixed-base` hatte 280,1 statt 301,3 Tokens/Aufgabe, wurde aber wegen 25,9 ms statt 23,2 ms (+11,7 %) abgelehnt. In einem früheren manuellen Lauf wurde derselbe Kandidat angenommen. Konsequenz: Wiederholungen/Median für die Latenzbewertung nutzen (Roadmap).
+- **E-7:** Der Evolutions-Gate ist latenzrauschempfindlich: `lean-fixed-base` hatte 280,1 statt 301,3 Tokens/Aufgabe, wurde aber wegen 25,9 ms statt 23,2 ms (+11,7 %) abgelehnt. In Iteration 3 gelöst: gepaarte Baseline/Kandidat-Blöcke im selben Prozess, 3 Wiederholungen, Gate auf mittlerer Latenz; Endpolicy in 5/5 Läufen stabil. Der Median bleibt als Gate-Metrik ungeeignet.
+- **E-8:** Eine deterministische Plan-Reparatur (Neu-Etikettieren, Aufteilen nummerierter Teile, Eskalation an ein allgemeines Modell) rettete in einem simulierten Planerversagen 16 von 16 Testaufgaben (0 % → 100 % Erfolg). Der Preis war ein zusätzlicher fehlgeschlagener General-Aufruf pro Aufgabe (70,0 → 449,7 Tokens im Mittel). Die Reparatur selbst kostet keine Modellaufrufe.
+- **E-9:** Lehren-Nützlichkeit lässt sich ohne Modelltraining messen: Verbucht man je injizierter Lehre, ob die Runde verifiziert wurde, trennen sich hilfreiche (3/3) und schädliche (0/4) Lehren. Eine schädliche Lehre wurde pensioniert und aus dem Prompt entfernt (Lehren-Tokens 68 → 35). Die Übertragung auf echte Modellqualität ist offen.
+- **E-10:** Bei 20 Testaufgaben sind Token-Mittelwerte nur grob bestimmt: Das 95-%-Bootstrap-Intervall für `agentlab` reicht von 239,8 bis 361,6 Tokens/Aufgabe (±20 %), die Erfolgsquote ist bei 100 % gesättigt. Kleine Unterschiede zwischen Systemen oder Iterationen sind daher nicht als signifikant zu werten.
 
 ## 6. Offene Fragen
 
@@ -76,8 +79,9 @@ Alle Zahlen aus `benchmarks/results/benchmark.json`, Seed `20261218`, Test-Split
 3. Welche Kandidatenzahl und welcher Router-Score sind bei echten Kosten-/Latenzprofilen optimal?
 4. Wie zuverlässig ist der LLM-Planner bei mehrstufigen Abhängigkeiten und fehlerhaften JSON-Ausgaben in der Praxis?
 5. Wie schlägt sich AgentLab auf externen Benchmarks (z. B. SWE-bench Lite, GAIA), und wie hoch sind reale Kosten pro erfolgreicher Aufgabe?
-6. Welche Speicherstrategie (Fehlersignaturen, lexikalische Suche, später Embeddings) verbessert die Übertragung auf neue Aufgaben messbar, ohne veraltete oder falsche Lehren zu injizieren?
+6. Welche Speicherstrategie (Fehlersignaturen, lexikalische Suche, später Embeddings) verbessert die Übertragung auf neue Aufgaben messbar, ohne veraltete oder falsche Lehren zu injizieren? Die Nutzungsgewichtung ist implementiert, der Übertragungsgewinn mit echtem LLM ist offen.
 7. Wie lässt sich die Code-Sandbox durch Container/Namespace-Isolation härten, ohne die Einfachheit der CLI zu verlieren?
+8. Welche Replanungsstrategien helfen bei echten LLM-Plänen (Teilresultat bewerten, Hilfsberechnung einfügen), und wann lohnt sich Replanung gegenüber einfachem Retry?
 
 ## 7. Quellen
 

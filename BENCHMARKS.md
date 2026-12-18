@@ -22,24 +22,26 @@ Dieser Bericht wird automatisch aus einem reproduzierbaren Benchmark-Lauf erzeug
 | System | Erfolgsquote | Qualität | Tokens/Aufgabe | Tokens/Erfolg | Fehlerquote | Latenz Mittel (ms) | Latenz Median (ms) | CPU/Aufgabe (ms) | Modellaufrufe/Aufgabe | Agents/Aufgabe | pass^k | Konsistenz |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `single` | 50.0% | 0.500 | 95.2 | 190.50 | 50.0% | 0.3 | 0.2 | 0.3 | 1.00 | 1.00 | 50.0% | 100.0% |
-| `agentlab_v0` | 100.0% | 1.000 | 392.7 | 392.68 | 0.0% | 23.5 | 5.3 | 5.7 | 2.30 | 2.60 | 100.0% | 100.0% |
-| `agentlab` | 100.0% | 1.000 | 301.9 | 301.90 | 0.0% | 23.4 | 5.7 | 5.1 | 2.10 | 2.60 | 100.0% | 100.0% |
-| `agentlab_serial` | 100.0% | 1.000 | 301.9 | 301.90 | 0.0% | 22.2 | 6.0 | 5.3 | 2.10 | 2.60 | 100.0% | 100.0% |
+| `agentlab_v0` | 100.0% | 1.000 | 392.4 | 392.35 | 0.0% | 23.9 | 6.1 | 6.6 | 2.30 | 2.60 | 100.0% | 100.0% |
+| `agentlab` | 100.0% | 1.000 | 301.9 | 301.90 | 0.0% | 21.1 | 4.7 | 4.6 | 2.10 | 2.60 | 100.0% | 100.0% |
+| `agentlab_serial` | 100.0% | 1.000 | 301.9 | 301.90 | 0.0% | 20.6 | 5.0 | 4.6 | 2.10 | 2.60 | 100.0% | 100.0% |
+
+95%-Bootstrap-Konfidenzintervalle (Cluster = Aufgabe, 1000 Resamples): `single`: Erfolg 30.0%–70.0%, Tokens/Aufgabe 78.6–111.9; `agentlab_v0`: Erfolg 100.0%–100.0%, Tokens/Aufgabe 297.0–483.4; `agentlab`: Erfolg 100.0%–100.0%, Tokens/Aufgabe 239.8–361.6; `agentlab_serial`: Erfolg 100.0%–100.0%, Tokens/Aufgabe 239.8–361.6.
 
 Hinweis: Die mittlere Latenz wird bei Code-Aufgaben von der Sandbox-Verifikation dominiert (separater Python-Subprozess je Code-Kandidat); der Median zeigt die typische Latenz der übrigen Aufgaben. Der Einzelagent führt keine Code-Checks aus.
 
 ### Vergleich zum Einzelagenten
 
-- `agentlab_v0`: +50.0 Prozentpunkte Erfolgsquote; Faktor 4.12 Tokens/Aufgabe; Faktor 75.55 Latenz/Aufgabe.
-- `agentlab`: +50.0 Prozentpunkte Erfolgsquote; Faktor 3.17 Tokens/Aufgabe; Faktor 75.40 Latenz/Aufgabe.
-- `agentlab_serial`: +50.0 Prozentpunkte Erfolgsquote; Faktor 3.17 Tokens/Aufgabe; Faktor 71.42 Latenz/Aufgabe.
+- `agentlab_v0`: +50.0 Prozentpunkte Erfolgsquote; Faktor 4.12 Tokens/Aufgabe; Faktor 78.34 Latenz/Aufgabe.
+- `agentlab`: +50.0 Prozentpunkte Erfolgsquote; Faktor 3.17 Tokens/Aufgabe; Faktor 69.09 Latenz/Aufgabe.
+- `agentlab_serial`: +50.0 Prozentpunkte Erfolgsquote; Faktor 3.17 Tokens/Aufgabe; Faktor 67.70 Latenz/Aufgabe.
 
 ### Ergebnisse nach Aufgabenkategorie (Erfolgsquote / Tokens pro Aufgabe)
 
 | System | code | multi_part | single_part |
 |---|---|---|---|
 | `single` | 100.0% / 149.5 | 0.0% / 103.1 | 100.0% / 46.0 |
-| `agentlab_v0` | 100.0% / 668.8 | 100.0% / 449.1 | 100.0% / 114.6 |
+| `agentlab_v0` | 100.0% / 668.8 | 100.0% / 449.6 | 100.0% / 112.6 |
 | `agentlab` | 100.0% / 322.8 | 100.0% / 412.6 | 100.0% / 103.5 |
 | `agentlab_serial` | 100.0% / 322.8 | 100.0% / 412.6 | 100.0% / 103.5 |
 
@@ -48,24 +50,24 @@ Hinweis: Die mittlere Latenz wird bei Code-Aufgaben von der Sandbox-Verifikation
 - Entwicklungs-Split: `dev`, Seed `20261218`, 6 Kandidaten, 3 Wiederholungen pro Kandidat.
 - Start-Policy: `{'explore': {'code': 2}, 'prompt_strategy': 'ucb'}`.
 - Aktive Policy nach Evolution: `{'explore': {}, 'prompt_strategy': 'fixed_base'}`.
-- Entwicklungs-Metriken: Erfolgsquote 100.0% → 100.0%; Qualität 1.000 → 1.000; Tokens/Aufgabe 373.4 → 280.1; Latenz/Aufgabe (Mittel) 30.9 → 27.6 ms; Median 8.4 → 4.8 ms.
+- Entwicklungs-Metriken: Erfolgsquote 100.0% → 100.0%; Qualität 1.000 → 1.000; Tokens/Aufgabe 373.4 → 280.1; Latenz/Aufgabe (Mittel) 25.1 → 27.7 ms; Median 4.7 → 6.6 ms.
 - Isolation: subprocess with -I, sanitized environment (no API keys), fresh temporary cwd/HOME, offline backend only; not an OS container. Latency gate uses paired, alternating baseline/candidate blocks inside one worker process..
 
 | Experiment | Kandidat-Policy | Übernommen | Begründung | Qualität Basis→Kandidat | Tokens/Aufgabe Basis→Kandidat | Mittlere Latenz gepaart (ms) |
 |---|---|---:|---|---|---|---:|
-| `lean-exploration` | `{'explore': {}, 'prompt_strategy': 'ucb'}` | ja | adopted: same quality, 19.3% fewer tokens, mean latency within +15% | 1.0 | 301.25 | 28.1 → 27.0 |
-| `deep-code-exploration` | `{'explore': {'code': 3}, 'prompt_strategy': 'ucb'}` | nein | rejected: token savings -47.9% below the 2% threshold | 1.0 | 445.67 | 24.0 → 34.5 |
-| `broad-two-way` | `{'explore': {'calculate': 2, 'code': 2}, 'prompt_strategy': 'ucb'}` | nein | rejected: token savings -44.1% below the 2% threshold | 1.0 | 433.96 | 23.0 → 28.4 |
-| `fixed-base-prompts` | `{'explore': {'code': 2}, 'prompt_strategy': 'fixed_base'}` | nein | rejected: token savings -17.1% below the 2% threshold | 1.0 | 352.88 | 24.5 → 28.6 |
-| `lean-fixed-base` | `{'explore': {}, 'prompt_strategy': 'fixed_base'}` | ja | adopted: same quality, 7.0% fewer tokens, mean latency within +15% | 1.0 | 280.12 | 25.7 → 27.6 |
-| `deep-code-four` | `{'explore': {'code': 4}, 'prompt_strategy': 'ucb'}` | nein | rejected: token savings -84.2% below the 2% threshold | 1.0 | 516.12 | 25.1 → 47.9 |
+| `lean-exploration` | `{'explore': {}, 'prompt_strategy': 'ucb'}` | ja | adopted: same quality, 19.3% fewer tokens, mean latency within +15% | 1.0 | 301.25 | 27.5 → 27.0 |
+| `deep-code-exploration` | `{'explore': {'code': 3}, 'prompt_strategy': 'ucb'}` | nein | rejected: token savings -47.6% below the 2% threshold | 1.0 | 444.79 | 26.3 → 38.6 |
+| `broad-two-way` | `{'explore': {'calculate': 2, 'code': 2}, 'prompt_strategy': 'ucb'}` | nein | rejected: token savings -44.0% below the 2% threshold | 1.0 | 433.92 | 27.7 → 28.7 |
+| `fixed-base-prompts` | `{'explore': {'code': 2}, 'prompt_strategy': 'fixed_base'}` | nein | rejected: token savings -17.1% below the 2% threshold | 1.0 | 352.88 | 27.1 → 29.1 |
+| `lean-fixed-base` | `{'explore': {}, 'prompt_strategy': 'fixed_base'}` | ja | adopted: same quality, 7.0% fewer tokens, mean latency within +15% | 1.0 | 280.12 | 27.1 → 27.7 |
+| `deep-code-four` | `{'explore': {'code': 4}, 'prompt_strategy': 'ucb'}` | nein | rejected: token savings -84.2% below the 2% threshold | 1.0 | 516.12 | 25.8 → 49.5 |
 
 Der Annahme-Gate ist konservativ: keine Verschlechterung von Erfolgsquote oder Qualität; bei gleicher Qualität sind mindestens 2% weniger Tokens und höchstens 15% mehr mittlere Latenz nötig; ein Qualitätsgewinn darf höchstens 25% mehr Tokens und 25% mehr mittlere Latenz kosten. Die Latenz wird gepaart gemessen: Baseline und Kandidat laufen abwechselnd in Blöcken innerhalb desselben isolierten Worker-Prozesses. Der Median erwies sich bei dieser ms-skalierten Mischlast als zu rauschanfällig; er wird weiterhin berichtet.
 
 ## 4. Ablationen
 
-- **Initial-Policy vs. evolvierte Policy:** Tokens/Aufgabe 392.7 → 301.9; Erfolgsquote 100.0% → 100.0%. Die Exploration von Code-Kandidaten wurde anhand gemessener Dev-Ergebnisse reduziert.
-- **Parallelität (Breite 4 vs. 1):** mittlere Latenz/Aufgabe 23.4 ms vs. 22.2 ms (Faktor 0.95); Tokens und Erfolgsquote sind identisch, weil die Policy dieselbe ist.
+- **Initial-Policy vs. evolvierte Policy:** Tokens/Aufgabe 392.4 → 301.9; Erfolgsquote 100.0% → 100.0%. Die Exploration von Code-Kandidaten wurde anhand gemessener Dev-Ergebnisse reduziert.
+- **Parallelität (Breite 4 vs. 1):** mittlere Latenz/Aufgabe 21.1 ms vs. 20.6 ms (Faktor 0.98); Tokens und Erfolgsquote sind identisch, weil die Policy dieselbe ist.
 - **Mehraufwand gegenüber Einzelagent:** `agentlab` nutzt im Mittel 2.10 Modellaufrufe und 2.60 Agenten pro Aufgabe.
 
 ## 5. Skalierbarkeit
@@ -74,24 +76,24 @@ Synthetische Multi-Part-Aufgaben mit `n` unabhängigen Rechen-Teilschritten (Off
 
 | Parallelität | Teile | Erfolgsquote | Mittlere Latenz (ms) | Tokens/Aufgabe |
 |---:|---:|---:|---:|---:|
-| 1 | 2 | 100.0% | 5.2 | 241.0 |
-| 1 | 4 | 100.0% | 8.2 | 493.0 |
-| 1 | 8 | 100.0% | 17.9 | 986.0 |
-| 1 | 16 | 100.0% | 29.8 | 1979.0 |
-| 1 | 32 | 100.0% | 48.0 | 3967.0 |
-| 4 | 2 | 100.0% | 7.2 | 224.0 |
-| 4 | 4 | 100.0% | 13.5 | 456.5 |
-| 4 | 8 | 100.0% | 13.7 | 993.5 |
-| 4 | 16 | 100.0% | 21.6 | 1974.5 |
-| 4 | 32 | 100.0% | 29.5 | 3963.0 |
-| 8 | 2 | 100.0% | 4.5 | 224.0 |
-| 8 | 4 | 100.0% | 6.4 | 473.5 |
-| 8 | 8 | 100.0% | 11.4 | 983.5 |
-| 8 | 16 | 100.0% | 16.6 | 1983.5 |
-| 8 | 32 | 100.0% | 26.9 | 3967.0 |
+| 1 | 2 | 100.0% | 4.9 | 241.0 |
+| 1 | 4 | 100.0% | 7.7 | 493.0 |
+| 1 | 8 | 100.0% | 9.7 | 986.0 |
+| 1 | 16 | 100.0% | 18.7 | 1979.0 |
+| 1 | 32 | 100.0% | 34.7 | 3967.0 |
+| 4 | 2 | 100.0% | 4.3 | 224.0 |
+| 4 | 4 | 100.0% | 7.9 | 473.5 |
+| 4 | 8 | 100.0% | 11.7 | 1000.5 |
+| 4 | 16 | 100.0% | 22.8 | 1989.0 |
+| 4 | 32 | 100.0% | 30.0 | 3958.0 |
+| 8 | 2 | 100.0% | 4.3 | 224.0 |
+| 8 | 4 | 100.0% | 6.0 | 465.0 |
+| 8 | 8 | 100.0% | 10.7 | 976.5 |
+| 8 | 16 | 100.0% | 16.8 | 1976.0 |
+| 8 | 32 | 100.0% | 31.4 | 3958.0 |
 
 Beobachtung Tokens: Von n=2 auf n=32 steigen die Tokens/Aufgabe um Faktor 16.5, der Teilefaktor ist 16.0 (nahezu linear). Die Scope-Optimierung aus Iteration 2 begrenzt den Worker-Prompt auf die eigene Teilaufgabe; das Gesamtziel bleibt nur für Planung und Code-Spezifikation erhalten.
-Beobachtung Latenz: Bei n=32 ist Breite 8 mit 26.9 ms gegenüber Breite 1 mit 48.0 ms um Faktor 1.79 schneller. Der Gewinn ist begrenzt, weil das Offline-Backend extrem schnell ist und SQLite-Schreibvorgänge sowie der Python-GIL die Parallelität einschränken.
+Beobachtung Latenz: Bei n=32 ist Breite 4 mit 30.0 ms gegenüber Breite 1 mit 34.7 ms um Faktor 1.16 schneller. Der Gewinn ist begrenzt, weil das Offline-Backend extrem schnell ist und SQLite-Schreibvorgänge sowie der Python-GIL die Parallelität einschränken.
 
 ## 6. Rohdaten und Reproduktion
 

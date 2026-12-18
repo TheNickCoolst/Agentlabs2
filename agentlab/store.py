@@ -74,6 +74,13 @@ CREATE TABLE IF NOT EXISTS reflections (
     resolution TEXT,
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS lesson_stats (
+    lesson_key TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    injections INTEGER NOT NULL DEFAULT 0,
+    successes INTEGER NOT NULL DEFAULT 0,
+    last_used TEXT
+);
 CREATE TABLE IF NOT EXISTS error_patterns (
     signature TEXT PRIMARY KEY,
     kind TEXT NOT NULL,
@@ -285,6 +292,36 @@ class Store:
             )
             return cur.rowcount
 
+    def sync_plan(self, task_id: str, plan: Plan,
+                  reset_ids: tuple[str, ...] | list[str] = ()) -> None:
+        """Persist a repaired plan: update specs, insert new subtasks, drop removed ones."""
+        now = utcnow()
+        keep = {sub.id for sub in plan.subtasks}
+        with self._lock, self._conn:
+            self._conn.execute("UPDATE tasks SET plan_json=?, updated_at=? WHERE id=?",
+                               (json.dumps(plan.to_dict()), now, task_id))
+            existing = {row["subtask_id"] for row in self._conn.execute(
+                "SELECT subtask_id FROM subtasks WHERE task_id=?", (task_id,)).fetchall()}
+            for index, sub in enumerate(plan.subtasks):
+                ordinal = sub.ordinal if sub.ordinal else index
+                if sub.id in existing:
+                    self._conn.execute(
+                        "UPDATE subtasks SET ordinal=?, spec_json=? "
+                        "WHERE task_id=? AND subtask_id=?",
+                        (ordinal, json.dumps(sub.to_dict()), task_id, sub.id))
+                else:
+                    self._conn.execute(
+                        "INSERT INTO subtasks(task_id,subtask_id,ordinal,spec_json,status) "
+                        "VALUES(?,?,?,?,?)",
+                        (task_id, sub.id, ordinal, json.dumps(sub.to_dict()), "pending"))
+            for sid in existing - keep:
+                self._conn.execute(
+                    "DELETE FROM subtasks WHERE task_id=? AND subtask_id=?", (task_id, sid))
+            for sid in reset_ids:
+                self._conn.execute(
+                    "UPDATE subtasks SET status='pending', result_json=NULL, error=NULL "
+                    "WHERE task_id=? AND subtask_id=?", (task_id, sid))
+
     # -------------------------------------------------------------- attempts
     def add_attempt(self, *, task_id: str, subtask_id: str, role: str, model: str,
                     prompt_variant: str, attempt_no: int, prompt_tokens: int,
@@ -447,43 +484,97 @@ class Store:
                 ).fetchall()
         return [dict(row) for row in rows]
 
-    def lessons_for(self, kind: str, limit: int = 3) -> list[str]:
-        """Return compact, bounded lessons for prompts: latest verified fix per signature first."""
-        lessons: list[str] = []
-        seen: set[str] = set()
+    def record_lesson_outcomes(self, keys: list[str], kind: str, success: bool) -> None:
+        """Track whether injected lessons were followed by a verified attempt."""
+        if not keys:
+            return
+        now = utcnow()
+        with self._lock, self._conn:
+            for key in keys:
+                self._conn.execute(
+                    "INSERT INTO lesson_stats(lesson_key,kind,injections,successes,last_used) "
+                    "VALUES(?,?,1,?,?) ON CONFLICT(lesson_key) DO UPDATE SET "
+                    "injections=injections+1, successes=successes+excluded.successes, "
+                    "last_used=excluded.last_used",
+                    (key, kind, int(success), now),
+                )
+
+    def get_lesson_stats(self, kind: str | None = None) -> list[dict[str, Any]]:
+        with self._lock:
+            if kind:
+                rows = self._conn.execute(
+                    "SELECT * FROM lesson_stats WHERE kind=? ORDER BY lesson_key", (kind,)
+                ).fetchall()
+            else:
+                rows = self._conn.execute(
+                    "SELECT * FROM lesson_stats ORDER BY kind, lesson_key").fetchall()
+        return [dict(row) for row in rows]
+
+    def lessons_with_keys(self, kind: str, limit: int = 3) -> list[tuple[str, str]]:
+        """Return (key, text) lessons ranked by measured usefulness, then recency.
+
+        Resolved lessons are scored with Laplace smoothing on verified outcomes after
+        injection. Lessons injected at least three times with a success rate below 20% are
+        retired so stale or misleading advice stops consuming prompt tokens.
+        """
         fetch_limit = max(12, limit * 4)
         with self._lock:
             resolved = self._conn.execute(
-                "SELECT error_signature, lesson, resolution FROM reflections WHERE subtask_kind=? "
-                "AND resolution IS NOT NULL ORDER BY id DESC LIMIT ?", (kind, fetch_limit),
+                "SELECT r.id, r.error_signature, r.lesson, r.resolution, "
+                "COALESCE(s.injections, 0) AS injections, COALESCE(s.successes, 0) AS successes "
+                "FROM reflections r LEFT JOIN lesson_stats s "
+                "ON s.lesson_key = 'r:' || r.id "
+                "WHERE r.subtask_kind=? AND r.resolution IS NOT NULL "
+                "ORDER BY r.id DESC LIMIT ?", (kind, fetch_limit),
             ).fetchall()
             patterns = self._conn.execute(
                 "SELECT signature, occurrences, example, fix_hint FROM error_patterns "
                 "WHERE kind=? ORDER BY occurrences DESC, last_seen DESC LIMIT ?",
                 (kind, fetch_limit),
             ).fetchall()
+        ranked: list[tuple[float, int, Any]] = []
+        seen_signatures: set[str] = set()
+        retired_signatures: set[str] = set()
         for row in resolved:
             signature = row["error_signature"]
-            if signature in seen:
+            if signature in seen_signatures:
                 continue
-            seen.add(signature)
-            text = f"Pitfall [{signature}]: {row['lesson']} Fix: {row['resolution']}"
-            lessons.append(text[:400])
+            seen_signatures.add(signature)
+            injections = int(row["injections"])
+            successes = int(row["successes"])
+            if injections >= 3 and successes / injections < 0.2:
+                retired_signatures.add(signature)
+                continue
+            usefulness = (successes + 1.0) / (injections + 2.0)
+            ranked.append((usefulness, int(row["id"]), row))
+        ranked.sort(key=lambda item: (item[0], item[1]), reverse=True)
+        lessons: list[tuple[str, str]] = []
+        seen: set[str] = set()
+        for _, _, row in ranked:
+            key = f"r:{row['id']}"
+            text = f"Pitfall [{row['error_signature']}]: {row['lesson']} Fix: {row['resolution']}"
+            lessons.append((key, text[:400]))
+            seen.add(row["error_signature"])
             if len(lessons) >= limit:
                 return lessons
         for row in patterns:
             if len(lessons) >= limit:
                 break
-            if row["signature"] in seen:
+            if row["signature"] in seen or row["signature"] in retired_signatures:
                 continue
             seen.add(row["signature"])
+            key = f"p:{row['signature']}"
             if row["fix_hint"]:
                 text = f"Pitfall [{row['signature']}]: {row['example'][:160]} Fix: {row['fix_hint']}"
             else:
                 text = (f"Pitfall [{row['signature']}] seen {row['occurrences']}x: "
                         f"{row['example'][:180]}")
-            lessons.append(text[:400])
+            lessons.append((key, text[:400]))
         return lessons[:limit]
+
+    def lessons_for(self, kind: str, limit: int = 3) -> list[str]:
+        """Return compact, bounded lessons for prompts ranked by usefulness and recency."""
+        return [text for _, text in self.lessons_with_keys(kind, limit=limit)]
 
     # ------------------------------------------------------------- knowledge
     def remember_knowledge(self, kind: str, key: str, content: str, source: str = "agentlab",

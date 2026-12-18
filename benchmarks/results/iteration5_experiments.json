@@ -1,0 +1,513 @@
+{
+  "iteration": 5,
+  "replan": {
+    "hypothesis": "Deterministic plan repair recovers tasks whose LLM planner mislabeled all structured work as `general` without additional model calls.",
+    "metric": "task success rate, mean tokens, mean model calls, repairs used",
+    "tasks": 16,
+    "summary": {
+      "without_replan": {
+        "runs": 16,
+        "success_rate": 0.0,
+        "mean_quality": 0.0,
+        "mean_tokens": 70.0,
+        "mean_model_calls": 2.0,
+        "repairs": 0,
+        "repair_strategies": []
+      },
+      "with_replan": {
+        "runs": 16,
+        "success_rate": 1.0,
+        "mean_quality": 1.0,
+        "mean_tokens": 449.69,
+        "mean_model_calls": 4.375,
+        "repairs": 16,
+        "repair_strategies": [
+          "reclassify",
+          "split"
+        ]
+      }
+    },
+    "records": [
+      {
+        "mode": "without_replan",
+        "task_id": "T-M1",
+        "category": "multi_part",
+        "status": "failed",
+        "success": false,
+        "score": 0.0,
+        "tokens": 70,
+        "model_calls": 2,
+        "general_calls": 1,
+        "repairs": [],
+        "detail": "whole: empty answer"
+      },
+      {
+        "mode": "without_replan",
+        "task_id": "T-M2",
+        "category": "multi_part",
+        "status": "failed",
+        "success": false,
+        "score": 0.0,
+        "tokens": 70,
+        "model_calls": 2,
+        "general_calls": 1,
+        "repairs": [],
+        "detail": "whole: empty answer"
+      },
+      {
+        "mode": "without_replan",
+        "task_id": "T-M3",
+        "category": "multi_part",
+        "status": "failed",
+        "success": false,
+        "score": 0.0,
+        "tokens": 70,
+        "model_calls": 2,
+        "general_calls": 1,
+        "repairs": [],
+        "detail": "whole: empty answer"
+      },
+      {
+        "mode": "without_replan",
+        "task_id": "T-M4",
+        "category": "multi_part",
+        "status": "failed",
+        "success": false,
+        "score": 0.0,
+        "tokens": 70,
+        "model_calls": 2,
+        "general_calls": 1,
+        "repairs": [],
+        "detail": "whole: empty answer"
+      },
+      {
+        "mode": "without_replan",
+        "task_id": "T-M5",
+        "category": "multi_part",
+        "status": "failed",
+        "success": false,
+        "score": 0.0,
+        "tokens": 70,
+        "model_calls": 2,
+        "general_calls": 1,
+        "repairs": [],
+        "detail": "whole: empty answer"
+      },
+      {
+        "mode": "without_replan",
+        "task_id": "T-M6",
+        "category": "multi_part",
+        "status": "failed",
+        "success": false,
+        "score": 0.0,
+        "tokens": 70,
+        "model_calls": 2,
+        "general_calls": 1,
+        "repairs": [],
+        "detail": "whole: empty answer"
+      },
+      {
+        "mode": "without_replan",
+        "task_id": "T-M7",
+        "category": "multi_part",
+        "status": "failed",
+        "success": false,
+        "score": 0.0,
+        "tokens": 70,
+        "model_calls": 2,
+        "general_calls": 1,
+        "repairs": [],
+        "detail": "whole: empty answer"
+      },
+      {
+        "mode": "without_replan",
+        "task_id": "T-M8",
+        "category": "multi_part",
+        "status": "failed",
+        "success": false,
+        "score": 0.0,
+        "tokens": 70,
+        "model_calls": 2,
+        "general_calls": 1,
+        "repairs": [],
+        "detail": "whole: empty answer"
+      },
+      {
+        "mode": "without_replan",
+        "task_id": "T-M9",
+        "category": "multi_part",
+        "status": "failed",
+        "success": false,
+        "score": 0.0,
+        "tokens": 70,
+        "model_calls": 2,
+        "general_calls": 1,
+        "repairs": [],
+        "detail": "whole: empty answer"
+      },
+      {
+        "mode": "without_replan",
+        "task_id": "T-M10",
+        "category": "multi_part",
+        "status": "failed",
+        "success": false,
+        "score": 0.0,
+        "tokens": 70,
+        "model_calls": 2,
+        "general_calls": 1,
+        "repairs": [],
+        "detail": "whole: empty answer"
+      },
+      {
+        "mode": "without_replan",
+        "task_id": "T-S1",
+        "category": "single_part",
+        "status": "failed",
+        "success": false,
+        "score": 0.0,
+        "tokens": 70,
+        "model_calls": 2,
+        "general_calls": 1,
+        "repairs": [],
+        "detail": "whole: empty answer"
+      },
+      {
+        "mode": "without_replan",
+        "task_id": "T-S2",
+        "category": "single_part",
+        "status": "failed",
+        "success": false,
+        "score": 0.0,
+        "tokens": 70,
+        "model_calls": 2,
+        "general_calls": 1,
+        "repairs": [],
+        "detail": "whole: empty answer"
+      },
+      {
+        "mode": "without_replan",
+        "task_id": "T-S3",
+        "category": "single_part",
+        "status": "failed",
+        "success": false,
+        "score": 0.0,
+        "tokens": 70,
+        "model_calls": 2,
+        "general_calls": 1,
+        "repairs": [],
+        "detail": "whole: empty answer"
+      },
+      {
+        "mode": "without_replan",
+        "task_id": "T-S4",
+        "category": "single_part",
+        "status": "failed",
+        "success": false,
+        "score": 0.0,
+        "tokens": 70,
+        "model_calls": 2,
+        "general_calls": 1,
+        "repairs": [],
+        "detail": "whole: empty answer"
+      },
+      {
+        "mode": "without_replan",
+        "task_id": "T-S5",
+        "category": "single_part",
+        "status": "failed",
+        "success": false,
+        "score": 0.0,
+        "tokens": 70,
+        "model_calls": 2,
+        "general_calls": 1,
+        "repairs": [],
+        "detail": "whole: empty answer"
+      },
+      {
+        "mode": "without_replan",
+        "task_id": "T-S6",
+        "category": "single_part",
+        "status": "failed",
+        "success": false,
+        "score": 0.0,
+        "tokens": 70,
+        "model_calls": 2,
+        "general_calls": 1,
+        "repairs": [],
+        "detail": "whole: empty answer"
+      },
+      {
+        "mode": "with_replan",
+        "task_id": "T-M1",
+        "category": "multi_part",
+        "status": "completed",
+        "success": true,
+        "score": 1.0,
+        "tokens": 572,
+        "model_calls": 5,
+        "general_calls": 1,
+        "repairs": [
+          "split"
+        ],
+        "detail": "parts 3/3"
+      },
+      {
+        "mode": "with_replan",
+        "task_id": "T-M2",
+        "category": "multi_part",
+        "status": "completed",
+        "success": true,
+        "score": 1.0,
+        "tokens": 549,
+        "model_calls": 5,
+        "general_calls": 1,
+        "repairs": [
+          "split"
+        ],
+        "detail": "parts 3/3"
+      },
+      {
+        "mode": "with_replan",
+        "task_id": "T-M3",
+        "category": "multi_part",
+        "status": "completed",
+        "success": true,
+        "score": 1.0,
+        "tokens": 581,
+        "model_calls": 5,
+        "general_calls": 1,
+        "repairs": [
+          "split"
+        ],
+        "detail": "parts 3/3"
+      },
+      {
+        "mode": "with_replan",
+        "task_id": "T-M4",
+        "category": "multi_part",
+        "status": "completed",
+        "success": true,
+        "score": 1.0,
+        "tokens": 634,
+        "model_calls": 5,
+        "general_calls": 1,
+        "repairs": [
+          "split"
+        ],
+        "detail": "parts 3/3"
+      },
+      {
+        "mode": "with_replan",
+        "task_id": "T-M5",
+        "category": "multi_part",
+        "status": "completed",
+        "success": true,
+        "score": 1.0,
+        "tokens": 802,
+        "model_calls": 6,
+        "general_calls": 1,
+        "repairs": [
+          "split"
+        ],
+        "detail": "parts 4/4"
+      },
+      {
+        "mode": "with_replan",
+        "task_id": "T-M6",
+        "category": "multi_part",
+        "status": "completed",
+        "success": true,
+        "score": 1.0,
+        "tokens": 577,
+        "model_calls": 5,
+        "general_calls": 1,
+        "repairs": [
+          "split"
+        ],
+        "detail": "parts 3/3"
+      },
+      {
+        "mode": "with_replan",
+        "task_id": "T-M7",
+        "category": "multi_part",
+        "status": "completed",
+        "success": true,
+        "score": 1.0,
+        "tokens": 546,
+        "model_calls": 5,
+        "general_calls": 1,
+        "repairs": [
+          "split"
+        ],
+        "detail": "parts 3/3"
+      },
+      {
+        "mode": "with_replan",
+        "task_id": "T-M8",
+        "category": "multi_part",
+        "status": "completed",
+        "success": true,
+        "score": 1.0,
+        "tokens": 767,
+        "model_calls": 6,
+        "general_calls": 1,
+        "repairs": [
+          "split"
+        ],
+        "detail": "parts 4/4"
+      },
+      {
+        "mode": "with_replan",
+        "task_id": "T-M9",
+        "category": "multi_part",
+        "status": "completed",
+        "success": true,
+        "score": 1.0,
+        "tokens": 567,
+        "model_calls": 5,
+        "general_calls": 1,
+        "repairs": [
+          "split"
+        ],
+        "detail": "parts 3/3"
+      },
+      {
+        "mode": "with_replan",
+        "task_id": "T-M10",
+        "category": "multi_part",
+        "status": "completed",
+        "success": true,
+        "score": 1.0,
+        "tokens": 559,
+        "model_calls": 5,
+        "general_calls": 1,
+        "repairs": [
+          "split"
+        ],
+        "detail": "parts 3/3"
+      },
+      {
+        "mode": "with_replan",
+        "task_id": "T-S1",
+        "category": "single_part",
+        "status": "completed",
+        "success": true,
+        "score": 1.0,
+        "tokens": 156,
+        "model_calls": 3,
+        "general_calls": 1,
+        "repairs": [
+          "reclassify"
+        ],
+        "detail": "scalar matched"
+      },
+      {
+        "mode": "with_replan",
+        "task_id": "T-S2",
+        "category": "single_part",
+        "status": "completed",
+        "success": true,
+        "score": 1.0,
+        "tokens": 173,
+        "model_calls": 3,
+        "general_calls": 1,
+        "repairs": [
+          "reclassify"
+        ],
+        "detail": "scalar matched"
+      },
+      {
+        "mode": "with_replan",
+        "task_id": "T-S3",
+        "category": "single_part",
+        "status": "completed",
+        "success": true,
+        "score": 1.0,
+        "tokens": 186,
+        "model_calls": 3,
+        "general_calls": 1,
+        "repairs": [
+          "reclassify"
+        ],
+        "detail": "scalar matched"
+      },
+      {
+        "mode": "with_replan",
+        "task_id": "T-S4",
+        "category": "single_part",
+        "status": "completed",
+        "success": true,
+        "score": 1.0,
+        "tokens": 175,
+        "model_calls": 3,
+        "general_calls": 1,
+        "repairs": [
+          "reclassify"
+        ],
+        "detail": "scalar matched"
+      },
+      {
+        "mode": "with_replan",
+        "task_id": "T-S5",
+        "category": "single_part",
+        "status": "completed",
+        "success": true,
+        "score": 1.0,
+        "tokens": 160,
+        "model_calls": 3,
+        "general_calls": 1,
+        "repairs": [
+          "reclassify"
+        ],
+        "detail": "scalar matched"
+      },
+      {
+        "mode": "with_replan",
+        "task_id": "T-S6",
+        "category": "single_part",
+        "status": "completed",
+        "success": true,
+        "score": 1.0,
+        "tokens": 191,
+        "model_calls": 3,
+        "general_calls": 1,
+        "repairs": [
+          "reclassify"
+        ],
+        "detail": "scalar matched"
+      }
+    ]
+  },
+  "lesson_usefulness": {
+    "hypothesis": "Outcome-weighted lessons rank helpful advice first and retire advice that repeatedly fails to help, reducing prompt overhead.",
+    "metric": "lesson order, retired lessons, estimated lesson prompt tokens",
+    "order_before": [
+      "r:4",
+      "r:2"
+    ],
+    "order_after": [
+      "r:2"
+    ],
+    "helpful_key": "r:2",
+    "harmful_key": "r:4",
+    "harmful_retired": true,
+    "lesson_tokens_before": 68,
+    "lesson_tokens_after": 35,
+    "stats": [
+      {
+        "lesson_key": "r:2",
+        "kind": "calculate",
+        "injections": 3,
+        "successes": 3,
+        "last_used": "2026-12-18T15:09:09+00:00"
+      },
+      {
+        "lesson_key": "r:4",
+        "kind": "calculate",
+        "injections": 4,
+        "successes": 0,
+        "last_used": "2026-12-18T15:09:09+00:00"
+      }
+    ]
+  }
+}

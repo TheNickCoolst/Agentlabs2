@@ -11,8 +11,9 @@ from typing import Any
 from .agents import AgentFactory, Worker, seed_for
 from .budget import RunGuard
 from .memory import Memory
+from .models import estimate_tokens
 from .planner import (
-    build_planner_request_parts, parse_plan_response, plan_structured, validate_plan,
+    build_planner_request_parts, parse_plan_response, plan_structured, repair_plan, validate_plan,
 )
 from .prompts import PromptRegistry
 from .router import ModelRouter
@@ -55,10 +56,11 @@ class Engine:
         task_id = task_id or self._new_task_id()
         if self.store.get_task(task_id) is not None:
             raise ValueError(f"task id already exists: {task_id}")
-        plan, plan_usage = self._make_plan(task_id, goal, budget)
+        plan, plan_usage, planner_pause = self._make_plan(task_id, goal, budget)
         config = {
             "budget": budget.to_dict(), "policy": run_policy.to_dict(),
             "seed": self.seed, "planner": self.planner,
+            "planner_pending": bool(planner_pause),
         }
         self.store.create_task(task_id, goal, plan, config, plan_usage)
         self.store.add_event(task_id, "plan_created", {
@@ -67,6 +69,13 @@ class Engine:
                           "part_label": s.part_label} for s in plan.subtasks],
             "plan_tokens": plan_usage.total_tokens,
         })
+        if planner_pause:
+            self.store.update_task(task_id, status=TaskStatus.PAUSED.value,
+                                   error=f"paused: {planner_pause}"[:1500])
+            self.store.add_event(task_id, "task_paused", {
+                "reason": planner_pause, "usage": plan_usage.to_dict(),
+            })
+            return self.store.get_task(task_id) or {}
         return self._drive(task_id)
 
     def resume(self, task_id: str, **overrides: Any) -> dict[str, Any]:
@@ -78,11 +87,28 @@ class Engine:
         config = task["config"]
         budget = Budget.from_dict(config.get("budget"))
         for key in ("max_tokens", "max_cost_usd", "max_seconds", "max_agents",
-                    "max_parallel", "max_attempts", "max_steps"):
+                    "max_parallel", "max_attempts", "max_steps", "max_replans"):
             if overrides.get(key) is not None:
                 setattr(budget, key, overrides[key])
         budget = Budget(**budget.to_dict())
         config["budget"] = budget.to_dict()
+        if config.get("planner_pending"):
+            plan, plan_usage, planner_pause = self._make_plan(task_id, task["goal"], budget)
+            if planner_pause:
+                self.store.update_task(
+                    task_id, config_json=json.dumps(config), status=TaskStatus.PAUSED.value,
+                    error=f"paused: {planner_pause}"[:1500],
+                )
+                self.store.add_event(task_id, "task_paused", {
+                    "reason": planner_pause, "usage": task.get("usage", {}),
+                })
+                return self.store.get_task(task_id) or {}
+            config["planner_pending"] = False
+            self.store.sync_plan(task_id, plan)
+            self.store.add_event(task_id, "plan_replaced", {
+                "planner": plan.planner, "subtasks": len(plan.subtasks),
+                "plan_tokens": plan_usage.total_tokens,
+            })
         self.store.update_task(task_id, config_json=json.dumps(config), error=None)
         self.store.reset_subtasks(task_id, ("running", "failed"), "pending")
         self.store.add_event(task_id, "task_resumed", {
@@ -97,19 +123,20 @@ class Engine:
         return f"task_{stamp}_{secrets.token_hex(3)}"
 
     # -------------------------------------------------------------- planning
-    def _make_plan(self, task_id: str, goal: str, budget: Budget) -> tuple[Plan, Usage]:
+    def _make_plan(self, task_id: str, goal: str,
+                   budget: Budget) -> tuple[Plan, Usage, str | None]:
         structured = plan_structured(goal)
         want_llm = self.planner == "llm" or (
             self.planner == "auto" and structured.planner == "single"
             and self.router.has_general_backend()
         )
         if not want_llm:
-            return structured, Usage()
+            return structured, Usage(), None
         if not self.router.has_general_backend():
             self.store.add_event(task_id, "planner_fallback", {
                 "reason": "no general-purpose model backend is configured",
             })
-            return structured, Usage()
+            return structured, Usage(), None
         rng = random.Random(seed_for(self.seed, task_id, "planner"))
         variant = self.prompts.choose("Planner", rng)
         system, user = build_planner_request_parts(goal, self.max_plan_subtasks)
@@ -120,18 +147,43 @@ class Engine:
             temperature=0.0, max_output_tokens=1400, requires_general=True,
         )
         plan_usage = Usage()
+        # Reserve estimated prompt tokens, maximum completion and worst-case cost before the
+        # planner call, exactly like worker calls. A budget that cannot cover the planner
+        # pauses the task before any model call instead of overshooting.
+        planner_guard = RunGuard(Usage(), budget)
+        prompt_estimate = estimate_tokens(system + "\n" + user)
+        try:
+            reserve_cost = self.router.cost_upper_bound(
+                request, budget.max_cost_usd, prompt_estimate, request.max_output_tokens)
+        except BudgetPaused as exc:
+            return structured, plan_usage, str(exc)
+        except ModelError:
+            reserve_cost = 0.0
+        try:
+            reservation = planner_guard.reserve_model_call(
+                prompt_estimate, request.max_output_tokens, reserve_cost)
+        except BudgetPaused as exc:
+            return structured, plan_usage, str(exc)
         try:
             response = self.router.complete(request, remaining_cost_usd=budget.max_cost_usd)
-        except BudgetPaused:
-            raise
+        except BudgetPaused as exc:
+            planner_guard.release_model_call(reservation)
+            return structured, plan_usage, str(exc)
         except ModelError as exc:
+            planner_guard.release_model_call(reservation)
             self.store.add_event(task_id, "planner_failed", {"error": str(exc)[:400]})
             self.prompts.update("Planner", variant, False, 0.0)
-            return structured, plan_usage
-        plan_usage = Usage(
-            prompt_tokens=response.prompt_tokens, completion_tokens=response.completion_tokens,
-            cost_usd=response.cost_usd, model_calls=1, tool_calls=1, latency_ms=response.latency_ms,
+            return structured, plan_usage, None
+        except BaseException:
+            planner_guard.release_model_call(reservation)
+            raise
+        planner_guard.settle_model_call(
+            reservation, prompt_tokens=response.prompt_tokens,
+            completion_tokens=response.completion_tokens, cost_usd=response.cost_usd,
+            latency_ms=response.latency_ms,
         )
+        plan_usage = planner_guard.snapshot()
+        plan_usage.tool_calls = 1
         parsed_ok = True
         error: str | None = None
         try:
@@ -153,7 +205,7 @@ class Engine:
         self.store.add_event(task_id, "planner_result", {
             "ok": parsed_ok, "error": error, "planner_used": plan.planner,
         })
-        return plan, plan_usage
+        return plan, plan_usage, None
 
     # ----------------------------------------------------------- orchestration
     def _drive(self, task_id: str, max_steps_override: int | None = None) -> dict[str, Any]:
@@ -178,6 +230,8 @@ class Engine:
         self.store.add_event(task_id, "run_started", {"usage": guard.snapshot().to_dict()})
         max_steps = budget.max_steps if max_steps_override is None else max_steps_override
         steps_done = 0
+        replans_used = sum(1 for event in self.store.list_events(task_id, limit=100000)
+                           if event["type"] == "plan_repaired")
         while True:
             rows = self.store.list_subtasks(task_id)
             states = {row["subtask_id"]: row for row in rows}
@@ -186,9 +240,29 @@ class Engine:
             failed = [row for row in rows if row["status"] == "failed"]
             if failed:
                 first = failed[0]
-                return self._fail(task_id, first["subtask_id"], first["error"]
-                                  or (first.get("result") or {}).get("detail") or "verification failed",
-                                  guard)
+                detail = (first["error"] or (first.get("result") or {}).get("detail")
+                          or "verification failed")
+                if replans_used < budget.max_replans:
+                    tried = {
+                        event["data"].get("strategy") for event in
+                        self.store.list_events(task_id, limit=100000)
+                        if event["type"] == "plan_repaired"
+                        and event["data"].get("subtask_id") == first["subtask_id"]
+                    }
+                    repair = repair_plan(plan, first["subtask_id"], tried,
+                                         allow_general=self.router.has_general_backend())
+                    if repair is not None:
+                        plan, info = repair
+                        replans_used += 1
+                        self.store.sync_plan(task_id, plan, reset_ids=[first["subtask_id"]])
+                        self.store.add_event(task_id, "plan_repaired", {
+                            "round": replans_used, "subtask_id": first["subtask_id"],
+                            "strategy": info.get("strategy"), "detail": info.get("detail"),
+                            "old_kind": info.get("old_kind"), "new_kind": info.get("new_kind"),
+                            "new_subtasks": info.get("new_subtasks", []),
+                        })
+                        continue
+                return self._fail(task_id, first["subtask_id"], detail, guard)
             if max_steps and steps_done >= max_steps:
                 return self._pause(task_id, f"step slice reached ({max_steps} subtasks); resume to continue",
                                    guard)
@@ -259,10 +333,8 @@ class Engine:
             self.store.save_task_usage(task_id, guard.snapshot())
             if paused_reason:
                 return self._pause(task_id, paused_reason, guard)
-            if failed_sid:
-                row = self.store.list_subtasks(task_id)
-                detail = next((r["error"] for r in row if r["subtask_id"] == failed_sid), "")
-                return self._fail(task_id, failed_sid, detail or "verification failed", guard)
+            # A failed subtask is handled at the top of the loop: either repaired by the
+            # deterministic replanner or reported as a task failure.
 
     def _run_subtask(self, task_id: str, goal: str, plan: Plan, spec_dict: dict[str, Any],
                      completed_results: dict[str, dict[str, Any]], guard: RunGuard,

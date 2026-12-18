@@ -148,6 +148,7 @@ class Budget:
     max_parallel: int = 4
     max_attempts: int = 3
     max_steps: int = 0
+    max_replans: int = 2
 
     def __post_init__(self) -> None:
         if self.max_tokens < 1:
@@ -164,6 +165,8 @@ class Budget:
             raise ValueError("max_attempts must be in 1..8")
         if self.max_steps < 0:
             raise ValueError("max_steps must be >= 0")
+        if not 0 <= self.max_replans <= 8:
+            raise ValueError("max_replans must be in 0..8")
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -174,6 +177,7 @@ class Budget:
             "max_parallel": self.max_parallel,
             "max_attempts": self.max_attempts,
             "max_steps": self.max_steps,
+            "max_replans": self.max_replans,
         }
 
     @classmethod

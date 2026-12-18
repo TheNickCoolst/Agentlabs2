@@ -42,6 +42,12 @@ class Memory:
     def lessons(self, kind: str, limit: int = 3) -> list[str]:
         return self.store.lessons_for(kind, limit=limit)
 
+    def lessons_with_keys(self, kind: str, limit: int = 3) -> list[tuple[str, str]]:
+        return self.store.lessons_with_keys(kind, limit=limit)
+
+    def record_lesson_outcomes(self, keys: list[str], kind: str, success: bool) -> None:
+        self.store.record_lesson_outcomes(keys, kind, success)
+
     def record_episode(self, task_id: str, goal: str, plan: Any, answer: str,
                        usage: dict[str, Any]) -> None:
         summary = {

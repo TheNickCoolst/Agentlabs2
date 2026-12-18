@@ -118,6 +118,32 @@ class StoreTests(unittest.TestCase):
         self.assertIn("Fix: second fix", lessons[0])
         self.assertNotIn("first fix", lessons[0])
 
+    def test_lesson_usefulness_ranks_helpful_above_harmful_and_retires_stale(self):
+        sig_a = error_signature("calculate", "verification", "expected 16, got 0")
+        sig_b = error_signature("calculate", "verification", "expected 25, got prose")
+        self.assertNotEqual(sig_a, sig_b)
+        self.memory.record_failure("t1", "calculate", "verification", "expected 16, got 0")
+        self.memory.record_recovery("t1", "calculate", sig_a, "helpful fix")
+        self.memory.record_failure("t2", "calculate", "verification", "expected 25, got prose")
+        self.memory.record_recovery("t2", "calculate", sig_b, "harmful fix")
+        with_keys = self.memory.lessons_with_keys("calculate", limit=3)
+        self.assertEqual(len(with_keys), 2)
+        key_a = next(k for k, text in with_keys if "helpful fix" in text)
+        key_b = next(k for k, text in with_keys if "harmful fix" in text)
+        self.assertEqual(with_keys[0][0], key_b)  # newer lesson first before any outcome
+        for _ in range(3):
+            self.memory.record_lesson_outcomes([key_a], "calculate", True)
+        for _ in range(4):
+            self.memory.record_lesson_outcomes([key_b], "calculate", False)
+        ranked = self.memory.lessons_with_keys("calculate", limit=3)
+        self.assertEqual(ranked[0][0], key_a)
+        self.assertNotIn(key_b, [k for k, _ in ranked])  # retired: 0/4 successes
+        self.assertFalse(any("harmful fix" in text for _, text in ranked))
+        self.assertEqual(len(ranked), 1)
+        stats = {row["lesson_key"]: row for row in self.store.get_lesson_stats("calculate")}
+        self.assertEqual((stats[key_a]["injections"], stats[key_a]["successes"]), (3, 3))
+        self.assertEqual((stats[key_b]["injections"], stats[key_b]["successes"]), (4, 0))
+
     def test_knowledge_upsert_and_search(self):
         self.memory.add_knowledge("pattern", "verify", "Always verify arithmetic with a second path.",
                                   source="test", confidence=0.9)

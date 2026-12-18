@@ -79,6 +79,20 @@ def render_benchmark_markdown(result: dict[str, Any]) -> str:
             f"{_pct(row.get('repeat_consistency', 0))} |"
         )
     lines.append("")
+    ci_parts = []
+    for system in systems:
+        name = system["name"]
+        ci = summaries.get(name, {}).get("ci95")
+        if not ci:
+            continue
+        ci_parts.append(
+            f"`{name}`: Erfolg {_pct(ci['success_rate'][0])}–{_pct(ci['success_rate'][1])}, "
+            f"Tokens/Aufgabe {ci['mean_tokens_per_task'][0]:.1f}–{ci['mean_tokens_per_task'][1]:.1f}"
+        )
+    if ci_parts:
+        lines.append("95%-Bootstrap-Konfidenzintervalle (Cluster = Aufgabe, 1000 Resamples): "
+                     + "; ".join(ci_parts) + ".")
+        lines.append("")
     lines.append("Hinweis: Die mittlere Latenz wird bei Code-Aufgaben von der Sandbox-Verifikation "
                  "dominiert (separater Python-Subprozess je Code-Kandidat); der Median zeigt die "
                  "typische Latenz der übrigen Aufgaben. Der Einzelagent führt keine Code-Checks aus.")

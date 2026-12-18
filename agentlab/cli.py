@@ -20,7 +20,7 @@ def _print_json(data: Any) -> None:
 
 def _budget_kwargs(args: argparse.Namespace, *, resume: bool = False) -> dict[str, Any]:
     keys = ("max_tokens", "max_cost_usd", "max_seconds", "max_agents", "max_parallel",
-            "max_attempts", "max_steps")
+            "max_attempts", "max_steps", "max_replans")
     out: dict[str, Any] = {}
     for key in keys:
         value = getattr(args, key, None)
@@ -45,6 +45,8 @@ def _add_budget_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--max-parallel", type=int, default=None, help="parallel worker width 1..16")
     parser.add_argument("--max-attempts", type=int, default=None, help="attempts per subtask 1..8")
     parser.add_argument("--max-steps", type=int, default=None, help="subtasks per invocation (0=unlimited)")
+    parser.add_argument("--max-replans", type=int, default=None,
+                        help="deterministic plan repairs per task 0..8 (default 2)")
 
 
 def _print_task(task: dict[str, Any], as_json: bool = False) -> int:

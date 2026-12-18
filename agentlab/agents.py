@@ -73,7 +73,9 @@ class Worker:
         rng = random.Random(self.seed)
         base_k = max(1, int(self.policy.explore.get(self.subtask.kind, 1)))
         max_attempts = self.guard.budget.max_attempts
-        lessons = self.memory.lessons(self.subtask.kind, limit=3)
+        lessons_with_keys = self.memory.lessons_with_keys(self.subtask.kind, limit=3)
+        lesson_keys = [key for key, _ in lessons_with_keys]
+        lessons = [text for _, text in lessons_with_keys]
         feedback = ""
         last_signature = ""
         last_error_type = ""
@@ -101,6 +103,7 @@ class Worker:
                     ]
                     outcomes = [future.result() for future in futures]
             verified = [o for o in outcomes if o["verified"]]
+            self.memory.record_lesson_outcomes(lesson_keys, self.subtask.kind, bool(verified))
             if verified:
                 chosen = self._choose_verified(verified)
                 if retry_round > 0 and last_signature:
@@ -124,7 +127,9 @@ class Worker:
                 f"Previous attempt failed ({last_error_type}): {last_detail[:500]}\n"
                 "Correct the specific issue and satisfy verification before answering."
             )
-            lessons = self.memory.lessons(self.subtask.kind, limit=3)
+            lessons_with_keys = self.memory.lessons_with_keys(self.subtask.kind, limit=3)
+            lesson_keys = [key for key, _ in lessons_with_keys]
+            lessons = [text for _, text in lessons_with_keys]
             if all(not outcome.get("retryable", False) for outcome in outcomes):
                 break
         return SubtaskResult(

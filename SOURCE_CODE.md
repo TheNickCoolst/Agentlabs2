@@ -2,8 +2,8 @@
 
 Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `python3 scripts/build_report.py`. Keine manuellen Auslassungen.
 
-- Erzeugt: 2026-12-18T14:44:59Z
-- Dateien: 34; Zeilen: 7212; Bytes: 339624
+- Erzeugt: 2026-12-18T15:16:21Z
+- Dateien: 36; Zeilen: 7998; Bytes: 380903
 - Umfang: Paket `agentlab/`, Tests `tests/`, dieses Skript, `pyproject.toml`, `README.md`.
 - Nicht enthalten: generierte Berichte (`BENCHMARKS.md`, `REPORT.md`), Gedächtnisdateien, Benchmark-Rohdaten (JSON), Wheel-Artefakte.
 
@@ -13,38 +13,40 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 |---|---:|---|
 | `agentlab/__init__.py` | 7 | `90151aabec969db7486ef19de325676123892655db77b7e98db4fd8ee307e64b` |
 | `agentlab/__main__.py` | 4 | `307299fda7b77d22c64cb51430ec75e5f59d78e9c948786afb3b2544fe45e4b7` |
-| `agentlab/agents.py` | 254 | `81f7ec532cce45b78dea33778e8ba2826b2e74c4eacaea2cbb409c89278e6213` |
+| `agentlab/agents.py` | 259 | `f85ecbf058db37766d88138986d2a68f0b3031e09df2c8f003fdc8a1aa4d87eb` |
 | `agentlab/app.py` | 110 | `ede18e52d47d4e2659004d9a0e7a8a332e7a019478802126cd610cb9a07a38e8` |
-| `agentlab/benchmarks.py` | 361 | `0a4bdde8c9460f3a2217245a4a45b8dbecc0156da07b83fdafd5b7565fb51156` |
+| `agentlab/benchmarks.py` | 391 | `08d5fced97a9091b65520a2a8410daa794ac2670dd2d32c94060cbbf6186440d` |
 | `agentlab/budget.py` | 137 | `9b6950624aa2bb679512d91de6b254c2a7bbf0a36b17c64b1005486ae4066986` |
-| `agentlab/cli.py` | 557 | `d8a2028b5204d8c4203041422804b704ee35c753a08eeaf1e97943dd719ba79c` |
+| `agentlab/cli.py` | 559 | `e5e97ee10c98efc921ea7c6df095e0abb7bac99bb6fb70ff8ba20047d5ad2adc` |
 | `agentlab/corpus.py` | 202 | `6ef614cc9ea2f5e1e877153fe8fd30e4688ab17110165fc92bc4838e7242887e` |
-| `agentlab/engine.py` | 336 | `347a51b317507b390b401295760eb9d5e8f23842ec1ed02a02cb754fffbac8dc` |
+| `agentlab/engine.py` | 408 | `906ac9ac6c4a69cbadc0a1aaae449e9bbccc00f4cb2ea6203e98b86df1c49a15` |
 | `agentlab/evolve.py` | 227 | `5642efae6a2c7e854201d2e1108a9f89a60c23e579a2165bf2dc192e59248f1e` |
-| `agentlab/memory.py` | 69 | `288248b7cfddb6f9104f621eba17a9776b93333569672e72dd68f368efc6a691` |
+| `agentlab/memory.py` | 75 | `62c52fc2347538e0cfa99ecf56135d745ea823a69d3d47ff442750d4c87e23e2` |
 | `agentlab/models.py` | 163 | `316f4310a9d94b63835f917d4f7eccd44201f213893a76bfb6abc013122fb178` |
-| `agentlab/planner.py` | 341 | `8994488015430939904ab12d0cd3c98c7eff7063bd51d44555b6959d940d60ed` |
+| `agentlab/planner.py` | 444 | `7b8d26104bde7f8dd31de2220a9c168e5b6aa6af73cb52f9e8d3c387ce4256b6` |
 | `agentlab/prompts.py` | 144 | `6bd4b130b7549ed62b5e03b88a1ee2bf62604742876682bb8ca1d8ceaab8bdf9` |
-| `agentlab/reporting.py` | 246 | `84a57b2f91f98a3e38e445c2bca1736987c6a8c9898fc44497cb6d30fea764db` |
+| `agentlab/reporting.py` | 260 | `22b356fc98408833badbc39dcb93925a7c474432edefecaad9c141efb476eb22` |
 | `agentlab/router.py` | 140 | `7e5e1c382bd747283047c6a3b654027adfab5f3d441da96a0ad40f5e7e6c42be` |
 | `agentlab/sandbox_worker.py` | 63 | `d565fcbd777fd6f889c0f385ad3739170a1311e60fd606aee3862f9caf9df174` |
-| `agentlab/store.py` | 608 | `dd13151a06c23f1614a73c4bdf1d73d6f2f44bdaf2da85b167ac97245dc76f79` |
+| `agentlab/store.py` | 699 | `ecc9b52f017a8394591541ac5fc1930bc02086e9b989183f5fc8032b712ba278` |
 | `agentlab/tools.py` | 565 | `b8058db41fcd9e94828529d55eca20458a0508974dcd439b58f6ce71a56a555a` |
-| `agentlab/types.py` | 325 | `d12b113b96738d5ccbd6de734f28a8ad87878c3dee5ee73c671c8acac2b19eba` |
+| `agentlab/types.py` | 329 | `41a6d419caae9ada1d9d9a9bd5e04b5dc0752c0c5997222503a1817bb3a41346` |
 | `agentlab/verification.py` | 146 | `420a419ec8985411164dc1c3638ef771c0e33b35553b6fecec4861f0f61dfe9a` |
-| `tests/test_benchmarks.py` | 138 | `9f4f9eb160229a23ce4363ed3088dfa7e7835145129cba48331eef977898ac05` |
+| `tests/test_benchmarks.py` | 155 | `d266d723114fac2b2497ae6a1854072467ff974169e0e9b9133b0abb24d55dd3` |
 | `tests/test_cli.py` | 126 | `191f1dfe55cc240fd1cd5a26186181d5bd99826d4135304ba30682e11516709f` |
-| `tests/test_engine.py` | 578 | `3abfa2cc4bbb766ae153774de1a35791015d734f753b97825e05af9ddf7cb794` |
+| `tests/test_engine.py` | 582 | `8d4c336ad684f15f11ec593a511abca914d17ef3e132ff11feb3279b89897c92` |
 | `tests/test_evolve.py` | 174 | `3e5b16607fe282f35d3d12254df11bf3c2c919ec15816d19155cde6c8ba2280e` |
 | `tests/test_load.py` | 72 | `2f04449b783eef9a7bedbb92dad700a4860f0f4e6fea339368cb6ba4441cbaad` |
 | `tests/test_planner.py` | 168 | `b49a877efee55a03db8dd5f35cf86e2a0e2af7613da80307c6d20aec6d933bdc` |
 | `tests/test_prompts_router.py` | 254 | `a727d1515dfada439983741c8a39d9ff7bdcf945dbfe0aac6f10fe45396992af` |
+| `tests/test_replan.py` | 248 | `1cdcfa759410d1ab05ad1193644f80691b68ddac63add6c718c3473b3fc5f631` |
 | `tests/test_security.py` | 83 | `8b8be9f1e292b80fcfab2d8bb59dc17f043d4643954bdf394b5f9d367c013e21` |
-| `tests/test_store.py` | 180 | `2902f4495be859014dc897588f1dc4f40e5cfd7043068b01d6d675acb1fd18f8` |
+| `tests/test_store.py` | 206 | `788a5e82b30099a050cb7418cdda4e9dc344f2c1c3efde33883df8afa63158b8` |
 | `tests/test_tools.py` | 168 | `39a9eab038118fdd16f2d64d06258d94566b154150559251ec5363855d1dd080` |
 | `scripts/build_report.py` | 88 | `686551b4ef3cd382a138fd8745af0d49b6148912258f1c9f17eccb811bfdd41e` |
+| `scripts/experiment_iteration5.py` | 162 | `1e6ee5e3bf2d3eca39783ef17f18cf984b0b5f1883cacce0f27d7e2a3b3bd76c` |
 | `pyproject.toml` | 18 | `4b903a6be2950e20cd8d658720d5c601b96ed21e34e6388f41aa52172461905c` |
-| `README.md` | 160 | `1d266f272ba04811cc2551a5c3fab5a396d971d6906d68faf0f3b05d8bc52091` |
+| `README.md` | 162 | `0d89193da48fae3045c39d2c21c7946389adf6a8d7ee127cf3505539259f9598` |
 
 ## Vollständiger Quelltext
 
@@ -75,7 +77,7 @@ if __name__ == "__main__":
 
 ### `agentlab/agents.py`
 
-Zeilen: 254 · SHA-256: `81f7ec532cce45b78dea33778e8ba2826b2e74c4eacaea2cbb409c89278e6213`
+Zeilen: 259 · SHA-256: `f85ecbf058db37766d88138986d2a68f0b3031e09df2c8f003fdc8a1aa4d87eb`
 
 ```python
 """Dynamic agent factory and worker loop with exploration, verification and reflection."""
@@ -153,7 +155,9 @@ class Worker:
         rng = random.Random(self.seed)
         base_k = max(1, int(self.policy.explore.get(self.subtask.kind, 1)))
         max_attempts = self.guard.budget.max_attempts
-        lessons = self.memory.lessons(self.subtask.kind, limit=3)
+        lessons_with_keys = self.memory.lessons_with_keys(self.subtask.kind, limit=3)
+        lesson_keys = [key for key, _ in lessons_with_keys]
+        lessons = [text for _, text in lessons_with_keys]
         feedback = ""
         last_signature = ""
         last_error_type = ""
@@ -181,6 +185,7 @@ class Worker:
                     ]
                     outcomes = [future.result() for future in futures]
             verified = [o for o in outcomes if o["verified"]]
+            self.memory.record_lesson_outcomes(lesson_keys, self.subtask.kind, bool(verified))
             if verified:
                 chosen = self._choose_verified(verified)
                 if retry_round > 0 and last_signature:
@@ -204,7 +209,9 @@ class Worker:
                 f"Previous attempt failed ({last_error_type}): {last_detail[:500]}\n"
                 "Correct the specific issue and satisfy verification before answering."
             )
-            lessons = self.memory.lessons(self.subtask.kind, limit=3)
+            lessons_with_keys = self.memory.lessons_with_keys(self.subtask.kind, limit=3)
+            lesson_keys = [key for key, _ in lessons_with_keys]
+            lessons = [text for _, text in lessons_with_keys]
             if all(not outcome.get("retryable", False) for outcome in outcomes):
                 break
         return SubtaskResult(
@@ -453,12 +460,13 @@ class AgentLab:
 
 ### `agentlab/benchmarks.py`
 
-Zeilen: 361 · SHA-256: `0a4bdde8c9460f3a2217245a4a45b8dbecc0156da07b83fdafd5b7565fb51156`
+Zeilen: 391 · SHA-256: `08d5fced97a9091b65520a2a8410daa794ac2670dd2d32c94060cbbf6186440d`
 
 ```python
 """Objective grading, single-agent baseline, benchmark runner and scalability tests."""
 from __future__ import annotations
 
+import random
 import statistics
 import tempfile
 import time
@@ -633,6 +641,25 @@ def evaluate_system(system: SystemSpec, tasks: list[BenchmarkTask], *, seed: int
 
 
 # ------------------------------------------------------------------ summaries
+def bootstrap_ci(values: list[float], *, resamples: int = 1000, seed: int = 12345,
+                 alpha: float = 0.05) -> list[float]:
+    """Deterministic percentile bootstrap confidence interval for the mean."""
+    if not values:
+        return [0.0, 0.0]
+    rng = random.Random(seed)
+    n = len(values)
+    means: list[float] = []
+    for _ in range(resamples):
+        total = 0.0
+        for _ in range(n):
+            total += values[rng.randrange(n)]
+        means.append(total / n)
+    means.sort()
+    lo = int((alpha / 2.0) * (resamples - 1))
+    hi = int((1.0 - alpha / 2.0) * (resamples - 1))
+    return [round(means[lo], 4), round(means[hi], 4)]
+
+
 def summarize_records(records: list[dict[str, Any]]) -> dict[str, Any]:
     if not records:
         return {}
@@ -654,9 +681,19 @@ def summarize_records(records: list[dict[str, Any]]) -> dict[str, Any]:
             "mean_tokens": round(sum(int(r["tokens"]) for r in subset) / len(subset), 2),
             "mean_wall_ms": round(sum(float(r["wall_ms"]) for r in subset) / len(subset), 3),
         }
+    task_ids = sorted(groups)
+    task_success = [sum(1 for r in groups[t] if r["success"]) / len(groups[t]) for t in task_ids]
+    task_tokens = [sum(int(r["tokens"]) for r in groups[t]) / len(groups[t]) for t in task_ids]
+    task_quality = [sum(float(r["score"]) for r in groups[t]) / len(groups[t]) for t in task_ids]
     return {
         "runs": n,
         "tasks": len(groups),
+        "ci95": {
+            "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+            "success_rate": bootstrap_ci(task_success),
+            "mean_tokens_per_task": bootstrap_ci(task_tokens),
+            "mean_quality": bootstrap_ci(task_quality),
+        },
         "success_rate": round(len(successes) / n, 4),
         "mean_quality": round(sum(float(r["score"]) for r in records) / n, 4),
         "mean_tokens_per_task": round(sum(tokens) / n, 2),
@@ -965,7 +1002,7 @@ class RunGuard:
 
 ### `agentlab/cli.py`
 
-Zeilen: 557 · SHA-256: `d8a2028b5204d8c4203041422804b704ee35c753a08eeaf1e97943dd719ba79c`
+Zeilen: 559 · SHA-256: `e5e97ee10c98efc921ea7c6df095e0abb7bac99bb6fb70ff8ba20047d5ad2adc`
 
 ```python
 """Command line interface for AgentLab."""
@@ -990,7 +1027,7 @@ def _print_json(data: Any) -> None:
 
 def _budget_kwargs(args: argparse.Namespace, *, resume: bool = False) -> dict[str, Any]:
     keys = ("max_tokens", "max_cost_usd", "max_seconds", "max_agents", "max_parallel",
-            "max_attempts", "max_steps")
+            "max_attempts", "max_steps", "max_replans")
     out: dict[str, Any] = {}
     for key in keys:
         value = getattr(args, key, None)
@@ -1015,6 +1052,8 @@ def _add_budget_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--max-parallel", type=int, default=None, help="parallel worker width 1..16")
     parser.add_argument("--max-attempts", type=int, default=None, help="attempts per subtask 1..8")
     parser.add_argument("--max-steps", type=int, default=None, help="subtasks per invocation (0=unlimited)")
+    parser.add_argument("--max-replans", type=int, default=None,
+                        help="deterministic plan repairs per task 0..8 (default 2)")
 
 
 def _print_task(task: dict[str, Any], as_json: bool = False) -> int:
@@ -1738,7 +1777,7 @@ def tasks_for_split(split: str = "test") -> list[BenchmarkTask]:
 
 ### `agentlab/engine.py`
 
-Zeilen: 336 · SHA-256: `347a51b317507b390b401295760eb9d5e8f23842ec1ed02a02cb754fffbac8dc`
+Zeilen: 408 · SHA-256: `906ac9ac6c4a69cbadc0a1aaae449e9bbccc00f4cb2ea6203e98b86df1c49a15`
 
 ```python
 """Durable DAG orchestrator: parallel execution, pause/resume and final integration."""
@@ -1754,8 +1793,9 @@ from typing import Any
 from .agents import AgentFactory, Worker, seed_for
 from .budget import RunGuard
 from .memory import Memory
+from .models import estimate_tokens
 from .planner import (
-    build_planner_request_parts, parse_plan_response, plan_structured, validate_plan,
+    build_planner_request_parts, parse_plan_response, plan_structured, repair_plan, validate_plan,
 )
 from .prompts import PromptRegistry
 from .router import ModelRouter
@@ -1798,10 +1838,11 @@ class Engine:
         task_id = task_id or self._new_task_id()
         if self.store.get_task(task_id) is not None:
             raise ValueError(f"task id already exists: {task_id}")
-        plan, plan_usage = self._make_plan(task_id, goal, budget)
+        plan, plan_usage, planner_pause = self._make_plan(task_id, goal, budget)
         config = {
             "budget": budget.to_dict(), "policy": run_policy.to_dict(),
             "seed": self.seed, "planner": self.planner,
+            "planner_pending": bool(planner_pause),
         }
         self.store.create_task(task_id, goal, plan, config, plan_usage)
         self.store.add_event(task_id, "plan_created", {
@@ -1810,6 +1851,13 @@ class Engine:
                           "part_label": s.part_label} for s in plan.subtasks],
             "plan_tokens": plan_usage.total_tokens,
         })
+        if planner_pause:
+            self.store.update_task(task_id, status=TaskStatus.PAUSED.value,
+                                   error=f"paused: {planner_pause}"[:1500])
+            self.store.add_event(task_id, "task_paused", {
+                "reason": planner_pause, "usage": plan_usage.to_dict(),
+            })
+            return self.store.get_task(task_id) or {}
         return self._drive(task_id)
 
     def resume(self, task_id: str, **overrides: Any) -> dict[str, Any]:
@@ -1821,11 +1869,28 @@ class Engine:
         config = task["config"]
         budget = Budget.from_dict(config.get("budget"))
         for key in ("max_tokens", "max_cost_usd", "max_seconds", "max_agents",
-                    "max_parallel", "max_attempts", "max_steps"):
+                    "max_parallel", "max_attempts", "max_steps", "max_replans"):
             if overrides.get(key) is not None:
                 setattr(budget, key, overrides[key])
         budget = Budget(**budget.to_dict())
         config["budget"] = budget.to_dict()
+        if config.get("planner_pending"):
+            plan, plan_usage, planner_pause = self._make_plan(task_id, task["goal"], budget)
+            if planner_pause:
+                self.store.update_task(
+                    task_id, config_json=json.dumps(config), status=TaskStatus.PAUSED.value,
+                    error=f"paused: {planner_pause}"[:1500],
+                )
+                self.store.add_event(task_id, "task_paused", {
+                    "reason": planner_pause, "usage": task.get("usage", {}),
+                })
+                return self.store.get_task(task_id) or {}
+            config["planner_pending"] = False
+            self.store.sync_plan(task_id, plan)
+            self.store.add_event(task_id, "plan_replaced", {
+                "planner": plan.planner, "subtasks": len(plan.subtasks),
+                "plan_tokens": plan_usage.total_tokens,
+            })
         self.store.update_task(task_id, config_json=json.dumps(config), error=None)
         self.store.reset_subtasks(task_id, ("running", "failed"), "pending")
         self.store.add_event(task_id, "task_resumed", {
@@ -1840,19 +1905,20 @@ class Engine:
         return f"task_{stamp}_{secrets.token_hex(3)}"
 
     # -------------------------------------------------------------- planning
-    def _make_plan(self, task_id: str, goal: str, budget: Budget) -> tuple[Plan, Usage]:
+    def _make_plan(self, task_id: str, goal: str,
+                   budget: Budget) -> tuple[Plan, Usage, str | None]:
         structured = plan_structured(goal)
         want_llm = self.planner == "llm" or (
             self.planner == "auto" and structured.planner == "single"
             and self.router.has_general_backend()
         )
         if not want_llm:
-            return structured, Usage()
+            return structured, Usage(), None
         if not self.router.has_general_backend():
             self.store.add_event(task_id, "planner_fallback", {
                 "reason": "no general-purpose model backend is configured",
             })
-            return structured, Usage()
+            return structured, Usage(), None
         rng = random.Random(seed_for(self.seed, task_id, "planner"))
         variant = self.prompts.choose("Planner", rng)
         system, user = build_planner_request_parts(goal, self.max_plan_subtasks)
@@ -1863,18 +1929,43 @@ class Engine:
             temperature=0.0, max_output_tokens=1400, requires_general=True,
         )
         plan_usage = Usage()
+        # Reserve estimated prompt tokens, maximum completion and worst-case cost before the
+        # planner call, exactly like worker calls. A budget that cannot cover the planner
+        # pauses the task before any model call instead of overshooting.
+        planner_guard = RunGuard(Usage(), budget)
+        prompt_estimate = estimate_tokens(system + "\n" + user)
+        try:
+            reserve_cost = self.router.cost_upper_bound(
+                request, budget.max_cost_usd, prompt_estimate, request.max_output_tokens)
+        except BudgetPaused as exc:
+            return structured, plan_usage, str(exc)
+        except ModelError:
+            reserve_cost = 0.0
+        try:
+            reservation = planner_guard.reserve_model_call(
+                prompt_estimate, request.max_output_tokens, reserve_cost)
+        except BudgetPaused as exc:
+            return structured, plan_usage, str(exc)
         try:
             response = self.router.complete(request, remaining_cost_usd=budget.max_cost_usd)
-        except BudgetPaused:
-            raise
+        except BudgetPaused as exc:
+            planner_guard.release_model_call(reservation)
+            return structured, plan_usage, str(exc)
         except ModelError as exc:
+            planner_guard.release_model_call(reservation)
             self.store.add_event(task_id, "planner_failed", {"error": str(exc)[:400]})
             self.prompts.update("Planner", variant, False, 0.0)
-            return structured, plan_usage
-        plan_usage = Usage(
-            prompt_tokens=response.prompt_tokens, completion_tokens=response.completion_tokens,
-            cost_usd=response.cost_usd, model_calls=1, tool_calls=1, latency_ms=response.latency_ms,
+            return structured, plan_usage, None
+        except BaseException:
+            planner_guard.release_model_call(reservation)
+            raise
+        planner_guard.settle_model_call(
+            reservation, prompt_tokens=response.prompt_tokens,
+            completion_tokens=response.completion_tokens, cost_usd=response.cost_usd,
+            latency_ms=response.latency_ms,
         )
+        plan_usage = planner_guard.snapshot()
+        plan_usage.tool_calls = 1
         parsed_ok = True
         error: str | None = None
         try:
@@ -1896,7 +1987,7 @@ class Engine:
         self.store.add_event(task_id, "planner_result", {
             "ok": parsed_ok, "error": error, "planner_used": plan.planner,
         })
-        return plan, plan_usage
+        return plan, plan_usage, None
 
     # ----------------------------------------------------------- orchestration
     def _drive(self, task_id: str, max_steps_override: int | None = None) -> dict[str, Any]:
@@ -1921,6 +2012,8 @@ class Engine:
         self.store.add_event(task_id, "run_started", {"usage": guard.snapshot().to_dict()})
         max_steps = budget.max_steps if max_steps_override is None else max_steps_override
         steps_done = 0
+        replans_used = sum(1 for event in self.store.list_events(task_id, limit=100000)
+                           if event["type"] == "plan_repaired")
         while True:
             rows = self.store.list_subtasks(task_id)
             states = {row["subtask_id"]: row for row in rows}
@@ -1929,9 +2022,29 @@ class Engine:
             failed = [row for row in rows if row["status"] == "failed"]
             if failed:
                 first = failed[0]
-                return self._fail(task_id, first["subtask_id"], first["error"]
-                                  or (first.get("result") or {}).get("detail") or "verification failed",
-                                  guard)
+                detail = (first["error"] or (first.get("result") or {}).get("detail")
+                          or "verification failed")
+                if replans_used < budget.max_replans:
+                    tried = {
+                        event["data"].get("strategy") for event in
+                        self.store.list_events(task_id, limit=100000)
+                        if event["type"] == "plan_repaired"
+                        and event["data"].get("subtask_id") == first["subtask_id"]
+                    }
+                    repair = repair_plan(plan, first["subtask_id"], tried,
+                                         allow_general=self.router.has_general_backend())
+                    if repair is not None:
+                        plan, info = repair
+                        replans_used += 1
+                        self.store.sync_plan(task_id, plan, reset_ids=[first["subtask_id"]])
+                        self.store.add_event(task_id, "plan_repaired", {
+                            "round": replans_used, "subtask_id": first["subtask_id"],
+                            "strategy": info.get("strategy"), "detail": info.get("detail"),
+                            "old_kind": info.get("old_kind"), "new_kind": info.get("new_kind"),
+                            "new_subtasks": info.get("new_subtasks", []),
+                        })
+                        continue
+                return self._fail(task_id, first["subtask_id"], detail, guard)
             if max_steps and steps_done >= max_steps:
                 return self._pause(task_id, f"step slice reached ({max_steps} subtasks); resume to continue",
                                    guard)
@@ -2002,10 +2115,8 @@ class Engine:
             self.store.save_task_usage(task_id, guard.snapshot())
             if paused_reason:
                 return self._pause(task_id, paused_reason, guard)
-            if failed_sid:
-                row = self.store.list_subtasks(task_id)
-                detail = next((r["error"] for r in row if r["subtask_id"] == failed_sid), "")
-                return self._fail(task_id, failed_sid, detail or "verification failed", guard)
+            # A failed subtask is handled at the top of the loop: either repaired by the
+            # deterministic replanner or reported as a task failure.
 
     def _run_subtask(self, task_id: str, goal: str, plan: Plan, spec_dict: dict[str, Any],
                      completed_results: dict[str, dict[str, Any]], guard: RunGuard,
@@ -2315,7 +2426,7 @@ def run_evolution(home: str | Path, *, seed: int = 0, split: str = "dev",
 
 ### `agentlab/memory.py`
 
-Zeilen: 69 · SHA-256: `288248b7cfddb6f9104f621eba17a9776b93333569672e72dd68f368efc6a691`
+Zeilen: 75 · SHA-256: `62c52fc2347538e0cfa99ecf56135d745ea823a69d3d47ff442750d4c87e23e2`
 
 ```python
 """Durable memory helpers: error patterns, reflections and epistemics."""
@@ -2361,6 +2472,12 @@ class Memory:
 
     def lessons(self, kind: str, limit: int = 3) -> list[str]:
         return self.store.lessons_for(kind, limit=limit)
+
+    def lessons_with_keys(self, kind: str, limit: int = 3) -> list[tuple[str, str]]:
+        return self.store.lessons_with_keys(kind, limit=limit)
+
+    def record_lesson_outcomes(self, keys: list[str], kind: str, success: bool) -> None:
+        self.store.record_lesson_outcomes(keys, kind, success)
 
     def record_episode(self, task_id: str, goal: str, plan: Any, answer: str,
                        usage: dict[str, Any]) -> None:
@@ -2561,7 +2678,7 @@ class OpenAICompatibleBackend:
 
 ### `agentlab/planner.py`
 
-Zeilen: 341 · SHA-256: `8994488015430939904ab12d0cd3c98c7eff7063bd51d44555b6959d940d60ed`
+Zeilen: 444 · SHA-256: `7b8d26104bde7f8dd31de2220a9c168e5b6aa6af73cb52f9e8d3c387ce4256b6`
 
 ```python
 """Task analysis, structured decomposition and untrusted LLM-plan validation."""
@@ -2769,6 +2886,109 @@ def validate_plan(plan: Plan, max_subtasks: int = 128) -> None:
                 stack.append(dep)
     if reachable != known:
         raise PlanValidationError("plan contains a subtask not connected to the root")
+
+
+def _fresh_subtask_id(base: str, suffix: str, used: set[str]) -> str:
+    candidate = f"{base[:30]}_{suffix}"
+    counter = 2
+    while candidate in used:
+        candidate = f"{base[:26]}_{suffix}{counter}"
+        counter += 1
+    used.add(candidate)
+    return candidate
+
+
+def repair_plan(plan: Plan, failed_id: str, tried: set[str] | None = None, *,
+                allow_general: bool = False,
+                max_subtasks: int = 128) -> tuple[Plan, dict[str, Any]] | None:
+    """Deterministic plan repair for a failed subtask; returns (new_plan, info) or None.
+
+    Strategies are tried in a fixed order and each strategy is used at most once per subtask:
+    1. reclassify: re-parse the instruction of a mislabeled subtask (e.g. an LLM planner
+       labelled structured work as `general`).
+    2. split: split a subtask without a part label whose instruction is a numbered list into
+       structured parts plus a deterministic integrator.
+    3. escalate_general: hand a failed structured subtask to a configured general-purpose
+       model when one is available.
+    """
+    tried = set(tried or ())
+    try:
+        failed = plan.subtask(failed_id)
+    except KeyError:
+        return None
+    new_plan = Plan.from_dict(plan.to_dict())
+
+    if "reclassify" not in tried and failed.kind != "synthesize":
+        parsed = parse_instruction(failed.instruction, failed.id, failed.ordinal, failed.part_label)
+        needs_inputs = parsed.kind != "general" and not failed.inputs
+        if parsed.kind != "general" and (parsed.kind != failed.kind or needs_inputs):
+            new_kind = parsed.kind
+            replacement = Subtask(
+                id=failed.id, title=parsed.title, kind=new_kind,
+                instruction=failed.instruction, inputs=parsed.inputs,
+                depends_on=list(failed.depends_on), verifier={"type": new_kind},
+                part_label=failed.part_label, ordinal=failed.ordinal,
+            )
+            new_plan.subtasks = [replacement if s.id == failed.id else s
+                                 for s in new_plan.subtasks]
+            validate_plan(new_plan, max_subtasks=max_subtasks)
+            detail = (f"re-parsed instruction as {new_kind}" if new_kind != failed.kind
+                      else f"filled parsed {new_kind} inputs from the instruction")
+            return new_plan, {
+                "strategy": "reclassify", "subtask_id": failed.id,
+                "old_kind": failed.kind, "new_kind": new_kind, "detail": detail,
+            }
+
+    if "split" not in tried and failed.part_label is None and failed.kind != "synthesize":
+        parts = split_numbered_parts(failed.instruction)
+        if parts and len(parts) >= 2:
+            used = {s.id for s in new_plan.subtasks}
+            base = failed.id
+            steps: list[Subtask] = []
+            for index, part in enumerate(parts, start=1):
+                sid = _fresh_subtask_id(base, f"p{index}", used)
+                step = parse_instruction(part, sid, failed.ordinal + index - 1, f"part{index}")
+                step.depends_on = []
+                steps.append(step)
+            join_id = _fresh_subtask_id(base, "join", used)
+            join = Subtask(
+                id=join_id, title="Integrate verified part results", kind="synthesize",
+                instruction="Combine all verified leaf results into part1=... | part2=... format.",
+                inputs={}, depends_on=[s.id for s in steps], verifier={"type": "synthesize"},
+                part_label=None, ordinal=failed.ordinal + len(steps),
+            )
+            remaining = [s for s in new_plan.subtasks if s.id != failed.id]
+            for item in remaining:
+                if failed.id in item.depends_on:
+                    item.depends_on = [join_id if d == failed.id else d
+                                       for d in item.depends_on]
+            new_plan.subtasks = remaining + steps + [join]
+            if new_plan.root_id == failed.id:
+                new_plan.root_id = join_id
+            validate_plan(new_plan, max_subtasks=max_subtasks)
+            return new_plan, {
+                "strategy": "split", "subtask_id": failed.id,
+                "new_subtasks": [s.id for s in steps] + [join_id],
+                "detail": f"split into {len(steps)} structured parts",
+            }
+
+    if "escalate_general" not in tried and allow_general and failed.kind != "general" \
+            and failed.kind != "synthesize":
+        replacement = Subtask(
+            id=failed.id, title=failed.title, kind="general",
+            instruction=failed.instruction, inputs={}, depends_on=list(failed.depends_on),
+            verifier={"type": "general"}, part_label=failed.part_label,
+            ordinal=failed.ordinal,
+        )
+        new_plan.subtasks = [replacement if s.id == failed.id else s
+                             for s in new_plan.subtasks]
+        validate_plan(new_plan, max_subtasks=max_subtasks)
+        return new_plan, {
+            "strategy": "escalate_general", "subtask_id": failed.id,
+            "old_kind": failed.kind, "new_kind": "general",
+            "detail": "escalated to a general-purpose model",
+        }
+    return None
 
 
 PLANNER_SYSTEM_PROMPT = """You are the planning component of AgentLab.
@@ -3060,7 +3280,7 @@ def build_user_prompt(*, goal: str, subtask: Subtask, context: list[dict],
 
 ### `agentlab/reporting.py`
 
-Zeilen: 246 · SHA-256: `84a57b2f91f98a3e38e445c2bca1736987c6a8c9898fc44497cb6d30fea764db`
+Zeilen: 260 · SHA-256: `22b356fc98408833badbc39dcb93925a7c474432edefecaad9c141efb476eb22`
 
 ```python
 """Markdown rendering for reproducible benchmark artifacts (no hand-entered numbers)."""
@@ -3144,6 +3364,20 @@ def render_benchmark_markdown(result: dict[str, Any]) -> str:
             f"{_pct(row.get('repeat_consistency', 0))} |"
         )
     lines.append("")
+    ci_parts = []
+    for system in systems:
+        name = system["name"]
+        ci = summaries.get(name, {}).get("ci95")
+        if not ci:
+            continue
+        ci_parts.append(
+            f"`{name}`: Erfolg {_pct(ci['success_rate'][0])}–{_pct(ci['success_rate'][1])}, "
+            f"Tokens/Aufgabe {ci['mean_tokens_per_task'][0]:.1f}–{ci['mean_tokens_per_task'][1]:.1f}"
+        )
+    if ci_parts:
+        lines.append("95%-Bootstrap-Konfidenzintervalle (Cluster = Aufgabe, 1000 Resamples): "
+                     + "; ".join(ci_parts) + ".")
+        lines.append("")
     lines.append("Hinweis: Die mittlere Latenz wird bei Code-Aufgaben von der Sandbox-Verifikation "
                  "dominiert (separater Python-Subprozess je Code-Kandidat); der Median zeigt die "
                  "typische Latenz der übrigen Aufgaben. Der Einzelagent führt keine Code-Checks aus.")
@@ -3530,7 +3764,7 @@ if __name__ == "__main__":
 
 ### `agentlab/store.py`
 
-Zeilen: 608 · SHA-256: `dd13151a06c23f1614a73c4bdf1d73d6f2f44bdaf2da85b167ac97245dc76f79`
+Zeilen: 699 · SHA-256: `ecc9b52f017a8394591541ac5fc1930bc02086e9b989183f5fc8032b712ba278`
 
 ```python
 """SQLite persistence for tasks, checkpoints, attempts, memory and experiments."""
@@ -3608,6 +3842,13 @@ CREATE TABLE IF NOT EXISTS reflections (
     lesson TEXT NOT NULL,
     resolution TEXT,
     created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS lesson_stats (
+    lesson_key TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    injections INTEGER NOT NULL DEFAULT 0,
+    successes INTEGER NOT NULL DEFAULT 0,
+    last_used TEXT
 );
 CREATE TABLE IF NOT EXISTS error_patterns (
     signature TEXT PRIMARY KEY,
@@ -3820,6 +4061,36 @@ class Store:
             )
             return cur.rowcount
 
+    def sync_plan(self, task_id: str, plan: Plan,
+                  reset_ids: tuple[str, ...] | list[str] = ()) -> None:
+        """Persist a repaired plan: update specs, insert new subtasks, drop removed ones."""
+        now = utcnow()
+        keep = {sub.id for sub in plan.subtasks}
+        with self._lock, self._conn:
+            self._conn.execute("UPDATE tasks SET plan_json=?, updated_at=? WHERE id=?",
+                               (json.dumps(plan.to_dict()), now, task_id))
+            existing = {row["subtask_id"] for row in self._conn.execute(
+                "SELECT subtask_id FROM subtasks WHERE task_id=?", (task_id,)).fetchall()}
+            for index, sub in enumerate(plan.subtasks):
+                ordinal = sub.ordinal if sub.ordinal else index
+                if sub.id in existing:
+                    self._conn.execute(
+                        "UPDATE subtasks SET ordinal=?, spec_json=? "
+                        "WHERE task_id=? AND subtask_id=?",
+                        (ordinal, json.dumps(sub.to_dict()), task_id, sub.id))
+                else:
+                    self._conn.execute(
+                        "INSERT INTO subtasks(task_id,subtask_id,ordinal,spec_json,status) "
+                        "VALUES(?,?,?,?,?)",
+                        (task_id, sub.id, ordinal, json.dumps(sub.to_dict()), "pending"))
+            for sid in existing - keep:
+                self._conn.execute(
+                    "DELETE FROM subtasks WHERE task_id=? AND subtask_id=?", (task_id, sid))
+            for sid in reset_ids:
+                self._conn.execute(
+                    "UPDATE subtasks SET status='pending', result_json=NULL, error=NULL "
+                    "WHERE task_id=? AND subtask_id=?", (task_id, sid))
+
     # -------------------------------------------------------------- attempts
     def add_attempt(self, *, task_id: str, subtask_id: str, role: str, model: str,
                     prompt_variant: str, attempt_no: int, prompt_tokens: int,
@@ -3982,43 +4253,97 @@ class Store:
                 ).fetchall()
         return [dict(row) for row in rows]
 
-    def lessons_for(self, kind: str, limit: int = 3) -> list[str]:
-        """Return compact, bounded lessons for prompts: latest verified fix per signature first."""
-        lessons: list[str] = []
-        seen: set[str] = set()
+    def record_lesson_outcomes(self, keys: list[str], kind: str, success: bool) -> None:
+        """Track whether injected lessons were followed by a verified attempt."""
+        if not keys:
+            return
+        now = utcnow()
+        with self._lock, self._conn:
+            for key in keys:
+                self._conn.execute(
+                    "INSERT INTO lesson_stats(lesson_key,kind,injections,successes,last_used) "
+                    "VALUES(?,?,1,?,?) ON CONFLICT(lesson_key) DO UPDATE SET "
+                    "injections=injections+1, successes=successes+excluded.successes, "
+                    "last_used=excluded.last_used",
+                    (key, kind, int(success), now),
+                )
+
+    def get_lesson_stats(self, kind: str | None = None) -> list[dict[str, Any]]:
+        with self._lock:
+            if kind:
+                rows = self._conn.execute(
+                    "SELECT * FROM lesson_stats WHERE kind=? ORDER BY lesson_key", (kind,)
+                ).fetchall()
+            else:
+                rows = self._conn.execute(
+                    "SELECT * FROM lesson_stats ORDER BY kind, lesson_key").fetchall()
+        return [dict(row) for row in rows]
+
+    def lessons_with_keys(self, kind: str, limit: int = 3) -> list[tuple[str, str]]:
+        """Return (key, text) lessons ranked by measured usefulness, then recency.
+
+        Resolved lessons are scored with Laplace smoothing on verified outcomes after
+        injection. Lessons injected at least three times with a success rate below 20% are
+        retired so stale or misleading advice stops consuming prompt tokens.
+        """
         fetch_limit = max(12, limit * 4)
         with self._lock:
             resolved = self._conn.execute(
-                "SELECT error_signature, lesson, resolution FROM reflections WHERE subtask_kind=? "
-                "AND resolution IS NOT NULL ORDER BY id DESC LIMIT ?", (kind, fetch_limit),
+                "SELECT r.id, r.error_signature, r.lesson, r.resolution, "
+                "COALESCE(s.injections, 0) AS injections, COALESCE(s.successes, 0) AS successes "
+                "FROM reflections r LEFT JOIN lesson_stats s "
+                "ON s.lesson_key = 'r:' || r.id "
+                "WHERE r.subtask_kind=? AND r.resolution IS NOT NULL "
+                "ORDER BY r.id DESC LIMIT ?", (kind, fetch_limit),
             ).fetchall()
             patterns = self._conn.execute(
                 "SELECT signature, occurrences, example, fix_hint FROM error_patterns "
                 "WHERE kind=? ORDER BY occurrences DESC, last_seen DESC LIMIT ?",
                 (kind, fetch_limit),
             ).fetchall()
+        ranked: list[tuple[float, int, Any]] = []
+        seen_signatures: set[str] = set()
+        retired_signatures: set[str] = set()
         for row in resolved:
             signature = row["error_signature"]
-            if signature in seen:
+            if signature in seen_signatures:
                 continue
-            seen.add(signature)
-            text = f"Pitfall [{signature}]: {row['lesson']} Fix: {row['resolution']}"
-            lessons.append(text[:400])
+            seen_signatures.add(signature)
+            injections = int(row["injections"])
+            successes = int(row["successes"])
+            if injections >= 3 and successes / injections < 0.2:
+                retired_signatures.add(signature)
+                continue
+            usefulness = (successes + 1.0) / (injections + 2.0)
+            ranked.append((usefulness, int(row["id"]), row))
+        ranked.sort(key=lambda item: (item[0], item[1]), reverse=True)
+        lessons: list[tuple[str, str]] = []
+        seen: set[str] = set()
+        for _, _, row in ranked:
+            key = f"r:{row['id']}"
+            text = f"Pitfall [{row['error_signature']}]: {row['lesson']} Fix: {row['resolution']}"
+            lessons.append((key, text[:400]))
+            seen.add(row["error_signature"])
             if len(lessons) >= limit:
                 return lessons
         for row in patterns:
             if len(lessons) >= limit:
                 break
-            if row["signature"] in seen:
+            if row["signature"] in seen or row["signature"] in retired_signatures:
                 continue
             seen.add(row["signature"])
+            key = f"p:{row['signature']}"
             if row["fix_hint"]:
                 text = f"Pitfall [{row['signature']}]: {row['example'][:160]} Fix: {row['fix_hint']}"
             else:
                 text = (f"Pitfall [{row['signature']}] seen {row['occurrences']}x: "
                         f"{row['example'][:180]}")
-            lessons.append(text[:400])
+            lessons.append((key, text[:400]))
         return lessons[:limit]
+
+    def lessons_for(self, kind: str, limit: int = 3) -> list[str]:
+        """Return compact, bounded lessons for prompts ranked by usefulness and recency."""
+        return [text for _, text in self.lessons_with_keys(kind, limit=limit)]
 
     # ------------------------------------------------------------- knowledge
     def remember_knowledge(self, kind: str, key: str, content: str, source: str = "agentlab",
@@ -4717,7 +5042,7 @@ def offline_synthesize_code(goal: str) -> str:
 
 ### `agentlab/types.py`
 
-Zeilen: 325 · SHA-256: `d12b113b96738d5ccbd6de734f28a8ad87878c3dee5ee73c671c8acac2b19eba`
+Zeilen: 329 · SHA-256: `41a6d419caae9ada1d9d9a9bd5e04b5dc0752c0c5997222503a1817bb3a41346`
 
 ```python
 """Shared data types, error classes and validation helpers for AgentLab."""
@@ -4870,6 +5195,7 @@ class Budget:
     max_parallel: int = 4
     max_attempts: int = 3
     max_steps: int = 0
+    max_replans: int = 2
 
     def __post_init__(self) -> None:
         if self.max_tokens < 1:
@@ -4886,6 +5212,8 @@ class Budget:
             raise ValueError("max_attempts must be in 1..8")
         if self.max_steps < 0:
             raise ValueError("max_steps must be >= 0")
+        if not 0 <= self.max_replans <= 8:
+            raise ValueError("max_replans must be in 0..8")
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -4896,6 +5224,7 @@ class Budget:
             "max_parallel": self.max_parallel,
             "max_attempts": self.max_attempts,
             "max_steps": self.max_steps,
+            "max_replans": self.max_replans,
         }
 
     @classmethod
@@ -5202,7 +5531,7 @@ def verify_subtask(subtask: Subtask, answer: str, plan: Plan | None = None,
 
 ### `tests/test_benchmarks.py`
 
-Zeilen: 138 · SHA-256: `9f4f9eb160229a23ce4363ed3088dfa7e7835145129cba48331eef977898ac05`
+Zeilen: 155 · SHA-256: `d266d723114fac2b2497ae6a1854072467ff974169e0e9b9133b0abb24d55dd3`
 
 ```python
 import tempfile
@@ -5332,6 +5661,23 @@ class RunnerTests(unittest.TestCase):
         self.assertAlmostEqual(summary["repeat_consistency"], 2 / 3, places=4)
         self.assertEqual(summary["error_rate"], 0.5)
         self.assertEqual(summary["tokens_per_success"], 200.0)  # 600 tokens / 3 successes
+        ci = summary["ci95"]
+        self.assertIn("bootstrap", ci["method"])
+        self.assertLessEqual(ci["success_rate"][0], 0.5)
+        self.assertGreaterEqual(ci["success_rate"][1], 0.5)
+        self.assertLessEqual(ci["mean_tokens_per_task"][0], 100.0)
+        self.assertGreaterEqual(ci["mean_tokens_per_task"][1], 100.0)
+
+    def test_bootstrap_ci_is_deterministic_and_brackets_mean(self):
+        from agentlab.benchmarks import bootstrap_ci
+        values = [1.0, 0.0, 1.0, 1.0, 0.0, 1.0]
+        first = bootstrap_ci(values, resamples=200, seed=7)
+        second = bootstrap_ci(values, resamples=200, seed=7)
+        self.assertEqual(first, second)
+        mean = sum(values) / len(values)
+        self.assertLessEqual(first[0], mean)
+        self.assertGreaterEqual(first[1], mean)
+        self.assertEqual(bootstrap_ci([]), [0.0, 0.0])
 
     def test_small_scalability_run(self):
         result = run_scalability(parts=(2, 4), parallel=(1, 4), repeats=1, seed=1)
@@ -5480,7 +5826,7 @@ if __name__ == "__main__":
 
 ### `tests/test_engine.py`
 
-Zeilen: 578 · SHA-256: `3abfa2cc4bbb766ae153774de1a35791015d734f753b97825e05af9ddf7cb794`
+Zeilen: 582 · SHA-256: `8d4c336ad684f15f11ec593a511abca914d17ef3e132ff11feb3279b89897c92`
 
 ```python
 import json
@@ -5942,6 +6288,10 @@ class ReflectionAndPromptLearningTests(unittest.TestCase):
             self.assertEqual(len(h.store.list_attempts(task["id"])), 2)  # first task untouched
             self.assertIn("KNOWN PITFALLS", backend.prompts[2])
             self.assertIn("Pitfall", backend.prompts[2])
+            stats = h.store.get_lesson_stats("calculate")
+            self.assertTrue(any(row["lesson_key"].startswith("r:")
+                                and row["injections"] == 1 and row["successes"] == 1
+                                for row in stats))
         finally:
             h.close()
 
@@ -6759,6 +7109,261 @@ if __name__ == "__main__":
     unittest.main()
 ```
 
+### `tests/test_replan.py`
+
+Zeilen: 248 · SHA-256: `1cdcfa759410d1ab05ad1193644f80691b68ddac63add6c718c3473b3fc5f631`
+
+```python
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from agentlab.engine import Engine
+from agentlab.memory import Memory
+from agentlab.models import ModelResponse, OfflineBackend
+from agentlab.planner import parse_plan_response, plan_structured, repair_plan
+from agentlab.prompts import PromptRegistry
+from agentlab.router import ModelRouter
+from agentlab.store import Store
+from agentlab.types import Budget, ModelProfile, Policy
+
+
+class RepairPlanUnitTests(unittest.TestCase):
+    def test_reclassify_mislabeled_general_subtask(self):
+        plan = parse_plan_response(json.dumps({"subtasks": [
+            {"id": "calc", "kind": "general", "instruction": "Calculate: 6 * 7."}]}), "goal")
+        self.assertEqual(plan.subtasks[0].kind, "general")
+        repaired, info = repair_plan(plan, "calc")
+        self.assertEqual(info["strategy"], "reclassify")
+        self.assertEqual(repaired.subtask("calc").kind, "calculate")
+        self.assertEqual(repaired.subtask("calc").inputs["expression"], "6 * 7")
+        self.assertEqual(repaired.root_id, "calc")
+
+    def test_split_numbered_general_root(self):
+        goal = "Do both:\n(1) Calculate: 2 + 2.\n(2) Calculate: 3 * 3."
+        plan = parse_plan_response(json.dumps({"subtasks": [
+            {"id": "all", "kind": "general", "instruction": goal}]}), goal)
+        repaired, info = repair_plan(plan, "all")
+        self.assertEqual(info["strategy"], "split")
+        self.assertEqual(repaired.root_id, "all_join")
+        self.assertEqual([s.kind for s in repaired.subtasks],
+                         ["calculate", "calculate", "synthesize"])
+        self.assertEqual([s.part_label for s in repaired.subtasks], ["part1", "part2", None])
+        self.assertEqual(repaired.subtask("all_join").depends_on, ["all_p1", "all_p2"])
+
+    def test_escalate_to_general_only_when_allowed(self):
+        plan = parse_plan_response(json.dumps({"subtasks": [
+            {"id": "calc", "kind": "calculate", "instruction": "Calculate: 2 + * 3."}]}), "goal")
+        # The planner gave no parsed inputs, so the first repair fills them from the instruction.
+        filled, info = repair_plan(plan, "calc", set(), allow_general=False)
+        self.assertEqual(info["strategy"], "reclassify")
+        self.assertEqual(filled.subtask("calc").inputs["expression"], "2 + * 3")
+        self.assertIsNone(repair_plan(filled, "calc", {"reclassify"}, allow_general=False))
+        repaired, info = repair_plan(filled, "calc", {"reclassify"}, allow_general=True)
+        self.assertEqual(info["strategy"], "escalate_general")
+        self.assertEqual(repaired.subtask("calc").kind, "general")
+
+    def test_tried_strategies_are_not_repeated(self):
+        plan = parse_plan_response(json.dumps({"subtasks": [
+            {"id": "calc", "kind": "calculate", "instruction": "Calculate: 2 + * 3."}]}), "goal")
+        filled, _ = repair_plan(plan, "calc")
+        general_plan, _ = repair_plan(filled, "calc", {"reclassify"}, allow_general=True)
+        self.assertIsNone(repair_plan(general_plan, "calc", {"reclassify", "escalate_general"},
+                                      allow_general=True))
+
+    def test_budget_replan_limits(self):
+        self.assertEqual(Budget().max_replans, 2)
+        with self.assertRaises(ValueError):
+            Budget(max_replans=-1)
+        with self.assertRaises(ValueError):
+            Budget(max_replans=9)
+
+
+class PlannerScriptBackend:
+    """Scripted general-purpose backend: returns a fixed plan and short general answers."""
+
+    def __init__(self, plan_payload, general_answer="alpha"):
+        self.plan_payload = plan_payload
+        self.general_answer = general_answer
+        self.requests = []
+        self.offline = OfflineBackend()
+
+    def complete(self, request):
+        self.requests.append(request)
+        if request.kind == "plan":
+            text = json.dumps(self.plan_payload)
+        elif request.kind == "general":
+            text = "beta" if "beta" in request.instruction else self.general_answer
+        else:
+            return self.offline.complete(request)
+        return ModelResponse(text, prompt_tokens=30, completion_tokens=20)
+
+
+class ReplanHarness:
+    def __init__(self, backend, *, profile=None, planner="llm", policy=None, seed=0):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = Store(Path(self.tmp.name) / "agentlab.db")
+        self.memory = Memory(self.store)
+        self.policy = policy or Policy(explore={})
+        self.prompts = PromptRegistry(self.store, self.policy.prompt_strategy)
+        self.router = ModelRouter(self.store)
+        self.router.add(profile or ModelProfile("scripted", quality=0.9, general_purpose=True),
+                        backend)
+        self.engine = Engine(self.router, self.store, self.memory, self.prompts,
+                             self.policy, seed=seed, planner=planner)
+
+    def close(self):
+        self.store.close()
+        self.tmp.cleanup()
+
+
+class ReplanEngineTests(unittest.TestCase):
+    def test_reclassify_repairs_mislabeled_general_subtask(self):
+        backend = PlannerScriptBackend(
+            {"subtasks": [{"id": "calc", "kind": "general", "instruction": "Calculate: 6 * 7."}]},
+            general_answer="")
+        h = ReplanHarness(backend)
+        try:
+            task = h.engine.run("Calculate: 6 * 7.", budget=Budget(max_attempts=1, max_replans=2))
+            self.assertEqual(task["status"], "completed", task.get("error"))
+            self.assertEqual(task["answer"], "42")
+            events = [e for e in h.store.list_events(task["id"]) if e["type"] == "plan_repaired"]
+            self.assertEqual(len(events), 1)
+            self.assertEqual(events[0]["data"]["strategy"], "reclassify")
+            self.assertEqual(events[0]["data"]["new_kind"], "calculate")
+            attempts = h.store.list_attempts(task["id"])
+            self.assertEqual([a["subtask_id"] for a in attempts], ["planner", "calc", "calc"])
+            self.assertEqual(task["usage"]["model_calls"], 3)
+        finally:
+            h.close()
+
+    def test_split_repairs_single_general_plan_for_numbered_goal(self):
+        goal = "Complete both parts.\n(1) Calculate: 2 + 2.\n(2) Calculate: 3 * 3."
+        backend = PlannerScriptBackend(
+            {"subtasks": [{"id": "all", "kind": "general", "instruction": goal}]},
+            general_answer="")
+        h = ReplanHarness(backend)
+        try:
+            task = h.engine.run(goal, budget=Budget(max_attempts=1, max_replans=2))
+            self.assertEqual(task["status"], "completed", task.get("error"))
+            self.assertEqual(task["answer"], "part1=4 | part2=9")
+            events = [e for e in h.store.list_events(task["id"]) if e["type"] == "plan_repaired"]
+            self.assertEqual([e["data"]["strategy"] for e in events], ["split"])
+            self.assertEqual(task["plan"]["root_id"], "all_join")
+            self.assertEqual(len(h.store.list_subtasks(task["id"])), 3)
+        finally:
+            h.close()
+
+    def test_reclassify_fills_missing_inputs_for_llm_structured_subtask(self):
+        backend = PlannerScriptBackend(
+            {"subtasks": [{"id": "calc", "kind": "calculate",
+                           "instruction": "Calculate: 6 * 7."}]},
+            general_answer="unexpected")
+        h = ReplanHarness(backend)
+        try:
+            task = h.engine.run("Calculate: 6 * 7.", budget=Budget(max_attempts=1, max_replans=2))
+            self.assertEqual(task["status"], "completed", task.get("error"))
+            self.assertEqual(task["answer"], "42")
+            events = [e for e in h.store.list_events(task["id"]) if e["type"] == "plan_repaired"]
+            self.assertEqual([e["data"]["strategy"] for e in events], ["reclassify"])
+            self.assertIn("filled parsed", events[0]["data"]["detail"])
+        finally:
+            h.close()
+
+    def test_escalate_general_after_structured_failure(self):
+        backend = PlannerScriptBackend(
+            {"subtasks": [{"id": "calc", "kind": "calculate",
+                           "instruction": "Calculate: 2 + * 3."}]},
+            general_answer="5")
+        h = ReplanHarness(backend)
+        try:
+            task = h.engine.run("Calculate: 2 + * 3.", budget=Budget(max_attempts=1, max_replans=2))
+            self.assertEqual(task["status"], "completed", task.get("error"))
+            self.assertEqual(task["answer"], "5")
+            events = [e for e in h.store.list_events(task["id"]) if e["type"] == "plan_repaired"]
+            self.assertEqual([e["data"]["strategy"] for e in events],
+                             ["reclassify", "escalate_general"])
+        finally:
+            h.close()
+
+    def test_replan_cap_prevents_endless_repair(self):
+        backend = PlannerScriptBackend(
+            {"subtasks": [{"id": "calc", "kind": "general",
+                           "instruction": "Calculate: 2 + * 3."}]},
+            general_answer="")
+        h = ReplanHarness(backend)
+        try:
+            task = h.engine.run("Calculate: 2 + * 3.", budget=Budget(max_attempts=1, max_replans=1))
+            self.assertEqual(task["status"], "failed")
+            events = [e for e in h.store.list_events(task["id"]) if e["type"] == "plan_repaired"]
+            self.assertEqual(len(events), 1)
+            self.assertEqual(events[0]["data"]["strategy"], "reclassify")
+            no_repair = h.engine.run("Calculate: 2 + * 3.",
+                                     budget=Budget(max_attempts=1, max_replans=0))
+            self.assertEqual(no_repair["status"], "failed")
+            self.assertEqual(
+                [e for e in h.store.list_events(no_repair["id"]) if e["type"] == "plan_repaired"],
+                [])
+        finally:
+            h.close()
+
+
+class PlannerBudgetTests(unittest.TestCase):
+    def test_planner_call_reserves_tokens_and_pauses_before_call(self):
+        plan_payload = {"subtasks": [
+            {"id": "left", "kind": "general", "instruction": "Return alpha", "part_label": "part1"},
+            {"id": "right", "kind": "general", "instruction": "Return beta", "part_label": "part2"},
+        ]}
+        backend = PlannerScriptBackend(plan_payload, general_answer="alpha")
+        h = ReplanHarness(backend)
+        try:
+            task = h.engine.run("Open-ended task alpha beta.",
+                                budget=Budget(max_tokens=100, max_attempts=1))
+            self.assertEqual(task["status"], "paused", task.get("error"))
+            self.assertIn("token budget", task["error"])
+            self.assertEqual(task["usage"]["model_calls"], 0)
+            self.assertEqual(task["usage"]["prompt_tokens"], 0)
+            self.assertTrue(task["config"]["planner_pending"])
+            self.assertEqual(backend.requests, [])
+            resumed = h.engine.resume(task["id"], max_tokens=10000)
+            self.assertEqual(resumed["status"], "completed", resumed.get("error"))
+            self.assertEqual(resumed["plan"]["planner"], "llm")
+            self.assertFalse(resumed["config"]["planner_pending"])
+            self.assertEqual(resumed["answer"], "part1=alpha | part2=beta")
+            planner_attempts = [a for a in h.store.list_attempts(task["id"])
+                                if a["subtask_id"] == "planner"]
+            self.assertEqual(len(planner_attempts), 1)
+            self.assertEqual(resumed["usage"]["model_calls"], 3)
+        finally:
+            h.close()
+
+    def test_planner_call_reserves_cost_and_pauses_before_call(self):
+        plan_payload = {"subtasks": [{"id": "only", "kind": "general",
+                                      "instruction": "Return alpha"}]}
+        backend = PlannerScriptBackend(plan_payload, general_answer="alpha")
+        paid = ModelProfile("paid-scripted", quality=0.9, prompt_cost_per_1k=1.0,
+                            completion_cost_per_1k=1.0, general_purpose=True, local=False)
+        h = ReplanHarness(backend, profile=paid)
+        try:
+            task = h.engine.run("Open-ended task alpha.",
+                                budget=Budget(max_cost_usd=0.001, max_attempts=1))
+            self.assertEqual(task["status"], "paused", task.get("error"))
+            self.assertIn("cost budget", task["error"])
+            self.assertEqual(task["usage"]["model_calls"], 0)
+            self.assertEqual(backend.requests, [])
+            resumed = h.engine.resume(task["id"], max_cost_usd=10.0)
+            self.assertEqual(resumed["status"], "completed", resumed.get("error"))
+            self.assertGreater(resumed["usage"]["cost_usd"], 0.0)
+            self.assertLess(resumed["usage"]["cost_usd"], 10.0)
+        finally:
+            h.close()
+
+
+if __name__ == "__main__":
+    unittest.main()
+```
+
 ### `tests/test_security.py`
 
 Zeilen: 83 · SHA-256: `8b8be9f1e292b80fcfab2d8bb59dc17f043d4643954bdf394b5f9d367c013e21`
@@ -6851,7 +7456,7 @@ if __name__ == "__main__":
 
 ### `tests/test_store.py`
 
-Zeilen: 180 · SHA-256: `2902f4495be859014dc897588f1dc4f40e5cfd7043068b01d6d675acb1fd18f8`
+Zeilen: 206 · SHA-256: `788a5e82b30099a050cb7418cdda4e9dc344f2c1c3efde33883df8afa63158b8`
 
 ```python
 import tempfile
@@ -6973,6 +7578,32 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(len(lessons), 1)
         self.assertIn("Fix: second fix", lessons[0])
         self.assertNotIn("first fix", lessons[0])
+
+    def test_lesson_usefulness_ranks_helpful_above_harmful_and_retires_stale(self):
+        sig_a = error_signature("calculate", "verification", "expected 16, got 0")
+        sig_b = error_signature("calculate", "verification", "expected 25, got prose")
+        self.assertNotEqual(sig_a, sig_b)
+        self.memory.record_failure("t1", "calculate", "verification", "expected 16, got 0")
+        self.memory.record_recovery("t1", "calculate", sig_a, "helpful fix")
+        self.memory.record_failure("t2", "calculate", "verification", "expected 25, got prose")
+        self.memory.record_recovery("t2", "calculate", sig_b, "harmful fix")
+        with_keys = self.memory.lessons_with_keys("calculate", limit=3)
+        self.assertEqual(len(with_keys), 2)
+        key_a = next(k for k, text in with_keys if "helpful fix" in text)
+        key_b = next(k for k, text in with_keys if "harmful fix" in text)
+        self.assertEqual(with_keys[0][0], key_b)  # newer lesson first before any outcome
+        for _ in range(3):
+            self.memory.record_lesson_outcomes([key_a], "calculate", True)
+        for _ in range(4):
+            self.memory.record_lesson_outcomes([key_b], "calculate", False)
+        ranked = self.memory.lessons_with_keys("calculate", limit=3)
+        self.assertEqual(ranked[0][0], key_a)
+        self.assertNotIn(key_b, [k for k, _ in ranked])  # retired: 0/4 successes
+        self.assertFalse(any("harmful fix" in text for _, text in ranked))
+        self.assertEqual(len(ranked), 1)
+        stats = {row["lesson_key"]: row for row in self.store.get_lesson_stats("calculate")}
+        self.assertEqual((stats[key_a]["injections"], stats[key_a]["successes"]), (3, 3))
+        self.assertEqual((stats[key_b]["injections"], stats[key_b]["successes"]), (4, 0))
 
     def test_knowledge_upsert_and_search(self):
         self.memory.add_knowledge("pattern", "verify", "Always verify arithmetic with a second path.",
@@ -7306,6 +7937,175 @@ if __name__ == "__main__":
     raise SystemExit(main())
 ```
 
+### `scripts/experiment_iteration5.py`
+
+Zeilen: 162 · SHA-256: `1e6ee5e3bf2d3eca39783ef17f18cf984b0b5f1883cacce0f27d7e2a3b3bd76c`
+
+```python
+"""Controlled experiments for Iteration 5 (replanning and lesson usefulness).
+
+Writes measured results to benchmarks/results/iteration5_experiments.json.
+No hand-entered numbers: every value is computed from an actual run.
+"""
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from agentlab.benchmarks import grade_task
+from agentlab.corpus import tasks_for_split
+from agentlab.engine import Engine
+from agentlab.memory import Memory, error_signature
+from agentlab.models import ModelResponse, OfflineBackend, estimate_tokens
+from agentlab.prompts import PromptRegistry
+from agentlab.router import ModelRouter
+from agentlab.store import Store
+from agentlab.types import Budget, ModelProfile, Policy, Usage
+
+
+class MislabelingPlannerBackend:
+    """Simulated LLM planner: returns one `general` subtask for the whole goal and empty
+    general answers, so every task fails unless the deterministic replanner repairs the plan."""
+
+    def __init__(self, goal: str):
+        self.goal = goal
+        self.offline = OfflineBackend()
+        self.plan_calls = 0
+        self.general_calls = 0
+
+    def complete(self, request):
+        if request.kind == "plan":
+            self.plan_calls += 1
+            payload = {"subtasks": [{"id": "whole", "kind": "general",
+                                     "instruction": self.goal}]}
+            return ModelResponse(json.dumps(payload), prompt_tokens=30, completion_tokens=20)
+        if request.kind == "general":
+            self.general_calls += 1
+            return ModelResponse("", prompt_tokens=20, completion_tokens=0)
+        return self.offline.complete(request)
+
+
+def run_replan_experiment() -> dict:
+    tasks = [t for t in tasks_for_split("test") if t.grading != "code"]
+    rows = []
+    for mode, max_replans in (("without_replan", 0), ("with_replan", 2)):
+        for task in tasks:
+            backend = MislabelingPlannerBackend(task.goal)
+            with tempfile.TemporaryDirectory(prefix="agentlab-replan-") as tmp:
+                store = Store(Path(tmp) / "agentlab.db")
+                memory = Memory(store)
+                policy = Policy(explore={})
+                prompts = PromptRegistry(store, policy.prompt_strategy)
+                router = ModelRouter(store)
+                router.add(ModelProfile("mislabeling-planner", quality=0.9,
+                                        general_purpose=True), backend)
+                engine = Engine(router, store, memory, prompts, policy, seed=0,
+                                planner="llm")
+                try:
+                    row = engine.run(task.goal, budget=Budget(
+                        max_attempts=1, max_tokens=30000, max_parallel=4,
+                        max_replans=max_replans))
+                    repairs = [e["data"] for e in store.list_events(row["id"], limit=10000)
+                               if e["type"] == "plan_repaired"]
+                finally:
+                    store.close()
+            grade = grade_task(task, row.get("answer") or "", row["status"],
+                               row.get("error") or "")
+            usage = Usage.from_dict(row.get("usage"))
+            rows.append({
+                "mode": mode, "task_id": task.id, "category": task.category,
+                "status": row["status"], "success": bool(grade["success"]),
+                "score": float(grade["score"]),
+                "tokens": usage.total_tokens,
+                "model_calls": usage.model_calls,
+                "general_calls": backend.general_calls,
+                "repairs": [r.get("strategy") for r in repairs],
+                "detail": grade["detail"],
+            })
+    summary = {}
+    for mode in ("without_replan", "with_replan"):
+        subset = [r for r in rows if r["mode"] == mode]
+        summary[mode] = {
+            "runs": len(subset),
+            "success_rate": round(sum(1 for r in subset if r["success"]) / len(subset), 4),
+            "mean_quality": round(sum(r["score"] for r in subset) / len(subset), 4),
+            "mean_tokens": round(sum(r["tokens"] for r in subset) / len(subset), 2),
+            "mean_model_calls": round(sum(r["model_calls"] for r in subset) / len(subset), 3),
+            "repairs": sum(len(r["repairs"]) for r in subset),
+            "repair_strategies": sorted({s for r in subset for s in r["repairs"]}),
+        }
+    return {
+        "hypothesis": "Deterministic plan repair recovers tasks whose LLM planner mislabeled "
+                      "all structured work as `general` without additional model calls.",
+        "metric": "task success rate, mean tokens, mean model calls, repairs used",
+        "tasks": len(tasks), "summary": summary, "records": rows,
+    }
+
+
+def run_lesson_experiment() -> dict:
+    with tempfile.TemporaryDirectory(prefix="agentlab-lessons-") as tmp:
+        store = Store(Path(tmp) / "agentlab.db")
+        memory = Memory(store)
+        try:
+            sig_a = error_signature("calculate", "verification", "expected 16, got 0")
+            sig_b = error_signature("calculate", "verification", "expected 25, got prose")
+            memory.record_failure("t1", "calculate", "verification", "expected 16, got 0")
+            memory.record_recovery("t1", "calculate", sig_a, "retry with verifier feedback")
+            memory.record_failure("t2", "calculate", "verification", "expected 25, got prose")
+            memory.record_recovery("t2", "calculate", sig_b, "retry without changes")
+            before = memory.lessons_with_keys("calculate", limit=3)
+            key_a = next(k for k, text in before if "retry with verifier feedback" in text)
+            key_b = next(k for k, text in before if "retry without changes" in text)
+            for _ in range(3):
+                memory.record_lesson_outcomes([key_a], "calculate", True)
+            for _ in range(4):
+                memory.record_lesson_outcomes([key_b], "calculate", False)
+            after = memory.lessons_with_keys("calculate", limit=3)
+            stats = store.get_lesson_stats("calculate")
+            tokens_before = estimate_tokens("\n".join(text for _, text in before))
+            tokens_after = estimate_tokens("\n".join(text for _, text in after))
+            return {
+                "hypothesis": "Outcome-weighted lessons rank helpful advice first and retire "
+                              "advice that repeatedly fails to help, reducing prompt overhead.",
+                "metric": "lesson order, retired lessons, estimated lesson prompt tokens",
+                "order_before": [k for k, _ in before],
+                "order_after": [k for k, _ in after],
+                "helpful_key": key_a, "harmful_key": key_b,
+                "harmful_retired": key_b not in [k for k, _ in after],
+                "lesson_tokens_before": tokens_before,
+                "lesson_tokens_after": tokens_after,
+                "stats": stats,
+            }
+        finally:
+            store.close()
+
+
+def main() -> int:
+    result = {
+        "iteration": 5,
+        "replan": run_replan_experiment(),
+        "lesson_usefulness": run_lesson_experiment(),
+    }
+    out = Path("benchmarks/results/iteration5_experiments.json")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps({"replan": result["replan"]["summary"],
+                      "lessons": {k: result["lesson_usefulness"][k] for k in (
+                          "order_before", "order_after", "harmful_retired",
+                          "lesson_tokens_before", "lesson_tokens_after")}},
+                     indent=2))
+    print(f"written: {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
 ### `pyproject.toml`
 
 Zeilen: 18 · SHA-256: `4b903a6be2950e20cd8d658720d5c601b96ed21e34e6388f41aa52172461905c`
@@ -7333,7 +8133,7 @@ include = ["agentlab*"]
 
 ### `README.md`
 
-Zeilen: 160 · SHA-256: `1d266f272ba04811cc2551a5c3fab5a396d971d6906d68faf0f3b05d8bc52091`
+Zeilen: 162 · SHA-256: `0d89193da48fae3045c39d2c21c7946389adf6a8d7ee127cf3505539259f9598`
 
 ````markdown
 # AgentLab
@@ -7436,12 +8236,12 @@ Der Router wählt zwischen `offline-v1` und dem API-Modell anhand von Qualität,
 
 ## Architektur in Kürze
 
-- **Planner:** strukturierte Zerlegung für Code-Specs, nummerierte Multi-Part-Aufgaben und Einzeloperationen; optionaler LLM-Planner mit strikter JSON-/DAG-Validierung.
+- **Planner:** strukturierte Zerlegung für Code-Specs, nummerierte Multi-Part-Aufgaben und Einzeloperationen; optionaler LLM-Planner mit strikter JSON-/DAG-Validierung; deterministische Plan-Reparatur bei Teilschrittfehlern (`reclassify`, `split`, `escalate_general`, begrenzt durch `--max-replans`, Standard 2).
 - **AgentFactory:** pro Teilschritt Rolle, Prompt und minimale Tool-Liste (`Quantitative Analyst`, `Text Analyst`, `Text Transformer`, `Data Analyst`, `Logical Reasoner`, `Software Engineer`, `Integrator`, `Generalist`).
 - **Worker:** Best-of-k-Parallelkandidaten, unabhängige Verifikation, Mehrheitsvotum, Feedback-Retries, Reflexionen und Lehren.
 - **Verifier:** sicherer AST-Rechner, Text-/Datensatz-/Logik-Neuberechnung, Code-Sandbox mit AST-Allowlist und Ressourcenlimits; deterministischer Integrator.
-- **Budget-Guard:** Tokens, Kosten, Zeit, Agenten, Schritte; Pause/Resume. Vor jedem Worker-Aufruf werden Tokens und Worst-Case-Kosten reserviert, damit parallele Worker das Limit nicht überschreiten.
-- **Gedächtnis:** SQLite für Aufgaben, Teilschritte, Versuche, Ereignisse, Fehlermuster, Reflexionen, Wissen, Prompt-/Modellstatistiken, Experimente und Jobs. Lehren werden pro Fehlersignatur dedupliziert (neueste aufgelöste Lehre zuerst).
+- **Budget-Guard:** Tokens, Kosten, Zeit, Agenten, Schritte; Pause/Resume. Vor jedem Worker- und Planeraufruf werden Tokens und Worst-Case-Kosten reserviert, damit parallele Aufrufe das Limit nicht überschreiten.
+- **Gedächtnis:** SQLite für Aufgaben, Teilschritte, Versuche, Ereignisse, Fehlermuster, Reflexionen, Lehren-Erfolgsbilanz, Wissen, Prompt-/Modellstatistiken, Experimente und Jobs. Lehren werden pro Fehlersignatur dedupliziert, nach gemessenem Nutzen sortiert und bei wiederholtem Misserfolg pensioniert.
 - **Optimierung:** UCB1-Promptwahl, beobachtungsbasierter Modell-Router, isolierte Policy-Evolution mit konservativem Gate.
 
 Details: [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -7461,6 +8261,7 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 - Iteration 2 (Prompt-Scoping) senkte die Tokens bei 32 Teilen von 14.787,5 auf 3.967,0 (−73,2 %) und bei `multi_part` um 23 %.
 - Iteration 3 (Policy-Evolution mit gepaartem Gate, 3 Wiederholungen) senkte die Test-Tokens von 325,48 auf 301,90 (−7,2 %) bei gleicher Qualität; die Endpolicy `{'explore': {}, 'prompt_strategy': 'fixed_base'}` war in 5/5 unabhängigen Evolutionsläufen identisch.
 - Iteration 4 reserviert Tokens und Worst-Case-Kosten vor jedem Worker-Aufruf; parallele Worker überschreiten das Limit nicht mehr.
+- Iteration 5: Plan-Reparatur rettete im simulierten Planerversagen 16/16 Testaufgaben (0 % → 100 %); Lehren-Pensionierung senkte den Lehren-Prompt-Anteil im kontrollierten Experiment von 68 auf 35 Tokens; auch der LLM-Planer reserviert Budget vor dem Aufruf; 95-%--Bootstrap-Konfidenzintervalle zeigen die Unsicherheit (z. B. `agentlab` Tokens/Aufgabe 239,8–361,6, `single` Erfolg 30–70 %).
 - Latenzwerte sind maschinenabhängig und schwanken auf der geteilten VM; Tokens, Aufrufzahlen, Erfolgsquote und Qualität sind stabil.
 - **Wichtig:** Das Offline-Backend ist ein begrenztes Referenzmodell. Der Benchmark misst Orchestrierungsmechanik, nicht die Überlegenheit von Multi-Agenten mit Frontier-LLMs.
 
@@ -7468,10 +8269,10 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 ```bash
 python3 -m unittest discover -s tests
-# 111 Tests, ca. 10–11 s, alle bestanden
+# 125 Tests, ca. 10,7–11,1 s, alle bestanden
 ```
 
-Abgedeckt: Werkzeuge/Sandbox, Planung und LLM-Planvalidierung, Store/Gedächtnis inkl. Lehren-Deduplizierung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, CLI, Sicherheits- und Lasttests.
+Abgedeckt: Werkzeuge/Sandbox, Planung und LLM-Planvalidierung, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung und Nutzungsgewichtung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, CLI, Sicherheits- und Lasttests.
 
 ## Projektgedächtnis und Berichte
 
@@ -7486,7 +8287,7 @@ Abgedeckt: Werkzeuge/Sandbox, Planung und LLM-Planvalidierung, Store/Gedächtnis
 - [REPORT.md](REPORT.md) — vollständiger Abschlussbericht
 - [SOURCE_CODE.md](SOURCE_CODE.md) — vollständige Quellcode-Anlage (automatisch erzeugt)
 
-Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration3.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
+Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Iterations-5-Experimente `iteration5_experiments.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
 
 ## Grenzen
 
@@ -7494,6 +8295,7 @@ Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json)
 - Code-Sandbox ist Prozessisolation, kein Container; nicht für feindlichen Code ohne zusätzliche Härtung geeignet.
 - `general`-Aufgaben haben keinen deterministischen Qualitätsprüfer (nur Nicht-Leer-Prüfung).
 - Kleine Stichprobe (20 Testaufgaben, 3 Wiederholungen); keine Signifikanzaussage.
-- Policy-Evolution optimiert Policy-Daten, nicht beliebigen Quellcode; Gate ist latenzrauschempfindlich.
-- Tokenzahlen des Offline-Backends sind Schätzungen aus Zeichenlängen.
+- Policy-Evolution optimiert Policy-Daten, nicht beliebigen Quellcode; der Gate ist durch gepaarte Mehrfachmessung stabilisiert, Latenz bleibt aber maschinenabhängig.
+- Plan-Reparatur und Lehren-Gewichtung sind mit simuliertem Planer bzw. kontrolliertem Speicherexperiment belegt, nicht mit echtem LLM.
+- Tokenzahlen des Offline-Backends sind Schätzungen aus Zeichenlängen; Bootstrap-Intervalle zeigen die Unsicherheit der kleinen Stichprobe, ersetzen aber keine Signifikanztests.
 ````

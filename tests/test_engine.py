@@ -457,6 +457,10 @@ class ReflectionAndPromptLearningTests(unittest.TestCase):
             self.assertEqual(len(h.store.list_attempts(task["id"])), 2)  # first task untouched
             self.assertIn("KNOWN PITFALLS", backend.prompts[2])
             self.assertIn("Pitfall", backend.prompts[2])
+            stats = h.store.get_lesson_stats("calculate")
+            self.assertTrue(any(row["lesson_key"].startswith("r:")
+                                and row["injections"] == 1 and row["successes"] == 1
+                                for row in stats))
         finally:
             h.close()
 

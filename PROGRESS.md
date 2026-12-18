@@ -3,11 +3,11 @@
 ## Aktueller Stand
 
 - **Datum:** 2026-12-18 (UTC)
-- **Version:** 0.1.0, Iteration 4; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
+- **Version:** 0.1.0, Iteration 5; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
 - **Branch:** `freebuff/bf7df2327b0d6c551b520f81`
-- **Commits:** `4dd0a81` (Doku-Fix nach Iteration 2), `7e6417b` (Iteration 2: Prompt-Scoping, Reporting, Benchmark, Abschlussbericht), `8a9755e` (Kern + 96 Tests). Iteration 3 und 4 werden im aktuellen Arbeitsstand committet; Details mit `git log --oneline`.
-- **Tests:** 111/111 bestanden, Laufzeit ca. 10–11 s (`python3 -m unittest discover -s tests`)
-- **Benchmark:** finaler Lauf nach Iteration 4 abgeschlossen; Rohdaten `benchmarks/results/benchmark.json`, Bericht `BENCHMARKS.md`
+- **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4. Iteration 5 wird im aktuellen Arbeitsstand committet; Details mit `git log --oneline`.
+- **Tests:** 125/125 bestanden, Laufzeit ca. 10,7–11,1 s (`python3 -m unittest discover -s tests`)
+- **Benchmark:** finaler Lauf nach Iteration 5 abgeschlossen; Rohdaten `benchmarks/results/benchmark.json`, Bericht `BENCHMARKS.md` (mit Bootstrap-Konfidenzintervallen); Iteration 4 archiviert als `benchmark_iteration4.json`
 - **Resumierbarkeit:** keine laufenden Hintergrundprozesse, keine offenen Jobs im Projekt-Home; alle Benchmarks liefen in temporären Verzeichnissen
 
 ## Iterationsprotokoll
@@ -53,50 +53,62 @@
 - **Problem:** Parallele Worker prüften das Tokenlimit nur vor dem Aufruf gegen die bereits verbrauchten Tokens; die erste parallele Runde konnte das Limit überschreiten (E-15).
 - **Änderung:** `RunGuard.reserve_model_call` reserviert atomar geschätzte Prompt-Tokens + `max_output_tokens` und die Worst-Case-Kosten aller erschwinglichen Modelle; `settle_model_call` wandelt die Reservierung atomar in tatsächliche Nutzung um, `release_model_call` gibt sie bei Fehlern frei. `ModelRouter.cost_upper_bound` liefert die Kostenschranke; `Worker._attempt` reserviert vor jedem Aufruf. Der Router erhält das Budget vor der Reservierung des eigenen Aufrufs, damit die Auswahl konsistent bleibt.
 - **Verhalten:** Ein 50-Token-Budget pausiert nun vor dem ersten Aufruf mit 0 Tokens statt einen 89-Token-Aufruf zu starten. Ein 0,50-USD-Kostenbudget pausiert vor dem ersten Aufruf, wenn die Worst-Case-Kosten höher sind. Nach Erhöhung des Budgets läuft die Aufgabe vollständig weiter.
-- **Tests:** Neue Tests in `tests/test_engine.py` (paralleler 3-Worker-Task mit 1500-Token-Limit: höchstens 2 Aufrufe, genutzte Tokens ≤ 1500, Pause, Resume erfolgreich; Kostentest) und `tests/test_prompts_router.py` (`cost_upper_bound`). **111/111 Tests bestanden (10,353 s; letzter Lauf 11,368 s).**
-- **Finaler Benchmark (Iteration 4, Seed 20261218):** `agentlab` 100 % Erfolg, Qualität 1,000, 301,90 Tokens/Aufgabe, 2,10 Modellaufrufe, 2,60 Agenten; `agentlab_serial` 301,90; `agentlab_v0` 392,68; `single` 50 %, 95,25. Latenzen dieses Laufs lagen höher als im vorigen Lauf (geteilte VM); Tokens und Erfolg sind stabil. Details in `BENCHMARKS.md`.
+- **Tests:** Neue Tests in `tests/test_engine.py` (paralleler 3-Worker-Task mit 1500-Token-Limit: höchstens 2 Aufrufe, genutzte Tokens ≤ 1500, Pause, Resume erfolgreich; Kostentest) und `tests/test_prompts_router.py` (`cost_upper_bound`). 111/111 Tests bestanden.
+- **Finaler Benchmark (Iteration 4, Seed 20261218):** `agentlab` 100 % Erfolg, Qualität 1,000, 301,90 Tokens/Aufgabe, 2,10 Modellaufrufe, 2,60 Agenten; `agentlab_serial` 301,90; `agentlab_v0` 392,68; `single` 50 %, 95,25. Rohdaten archiviert als `benchmark_iteration4.json`.
 - **Weitere Dateien:** `benchmarks/results/benchmark_iteration3.json` archiviert; finale Rohdaten `benchmarks/results/benchmark.json`.
 
-### Iteration 5 — Dokumentation, Quellcode-Anlage, Checkpoint (in Arbeit)
+### Iteration 5 — Plan-Reparatur, Lehren-Nützlichkeit, Planerbudget, Bootstrap-Intervalle (abgeschlossen)
 
-- `MISSION.md`, `ARCHITECTURE.md`, `PROGRESS.md`, `EXPERIMENTS.md`, `KNOWLEDGE.md`, `ERRORS.md`, `ROADMAP.md`, `README.md`, `REPORT.md` auf Iteration 4 aktualisiert.
-- `SOURCE_CODE.md` wird mit `scripts/build_report.py` neu erzeugt.
-- Offene Punkte: siehe `ROADMAP.md` (R-01, R-02, R-04, R-06 Teil 2, R-07 bis R-11).
+- **R-07 Plan-Reparatur:** `planner.repair_plan` mit fester Strategiereihenfolge `reclassify` → `split` → `escalate_general`, jede höchstens einmal pro Teilschritt; `Budget.max_replans` (0..8, Standard 2), CLI `--max-replans`; Engine behandelt fehlgeschlagene Teilschritte am Schleifenanfang, speichert reparierte Pläne per `Store.sync_plan` und protokolliert `plan_repaired`. `reclassify` füllt auch fehlende Eingaben strukturierter LLM-Teilschritte aus der Anweisung (E-18).
+- **R-06 Teil 2 Lehren-Nützlichkeit:** Tabelle `lesson_stats` (Injektionen, erfolgreiche Folgeversuche); `Store.lessons_with_keys` rankt aufgelöste Lehren nach Laplace-Nutzen `(Erfolge+1)/(Injektionen+2)` und Aktualität; Pensionierung bei ≥ 3 Injektionen und < 20 % Erfolg, auch im Fehlermuster-Zweig (E-19). Worker verbucht nach jeder Runde den Ausgang der injizierten Lehren.
+- **R-10 Teil 2 Planerbudget:** `_make_plan` reserviert Tokens und Worst-Case-Kosten mit temporärem `RunGuard`. Reicht das Budget nicht, wird die Aufgabe mit `planner_pending=true` vor dem Planeraufruf pausiert; Resume plant mit erhöhtem Budget neu und tauscht den Plan per `sync_plan`.
+- **R-04 Teil 1 Statistik:** 95-%-Bootstrap-Konfidenzintervalle (Cluster = Aufgabe, 1000 Resamples, fester Seed) für Erfolgsquote, Tokens und Qualität in `summarize_records`, `BENCHMARKS.md` und Tests.
+- **Experimente (`benchmarks/results/iteration5_experiments.json`, `scripts/experiment_iteration5.py`):**
+  - Plan-Reparatur bei simuliertem Planerversagen (16 Testaufgaben ohne Code): ohne Replanung 0,0 % Erfolg, 70,00 Tokens, 2,000 Aufrufe; mit Replanung 100,0 % Erfolg, 449,69 Tokens, 4,375 Aufrufe, 16 Reparaturen (`reclassify` 8, `split` 8).
+  - Lehren-Gewichtung: schädliche neuere Lehre (0/4) wird pensioniert und entfernt, hilfreiche Lehre (3/3) steht vorn; Lehren-Tokens 68 → 35 (−48,5 %).
+  - Planerbudget: 100-Token-Budget pausiert vor Planeraufruf mit 0 Aufrufen/0 Tokens; 0,001-USD-Budget pausiert; Resume jeweils erfolgreich.
+- **Tests:** Neue Datei `tests/test_replan.py` (12 Tests: Reparatur-Unit-Tests, Engine-Szenarien, Deckel, Planerbudget), Erweiterungen in `tests/test_store.py`, `tests/test_engine.py`, `tests/test_benchmarks.py`. **125/125 Tests bestanden (10,742 s; letzter Lauf 11,114 s).**
+- **Finaler Benchmark (Iteration 5, Seed 20261218):** Tokens, Erfolg und Qualität unverändert: `agentlab` 100 %, Qualität 1,000, 301,90 Tokens/Aufgabe; `agentlab_v0` 392,35; `single` 50 %, 95,25; Policy `{'explore': {}, 'prompt_strategy': 'fixed_base'}`. Neu: CI `agentlab` Tokens 239,8–361,6, Erfolg 100–100 %; `single` Erfolg 30,0–70,0 %. Latenz dieses Laufs: `agentlab` 21,07 ms Mittel / 4,68 ms Median.
+- **Wheel:** `agentlab-0.1.0-py3-none-any.whl`, 77.045 Bytes (`python3 -m pip wheel . --no-build-isolation --no-deps -w dist/`).
 
 ## Was verifiziert wurde
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m unittest discover -s tests` | 111 Tests bestanden, 0 Fehler (ca. 10–11 s; letzte Läufe 10,353 s und 11,368 s) |
-| vollständiger Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md` |
+| `python3 -m unittest discover -s tests` | 125 Tests bestanden, 0 Fehler (ca. 10,7–11,1 s) |
+| vollständiger Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI |
 | Evolutions-Stabilität (5 Seeds, 3 Wiederholungen, 6 Kandidaten) | 5/5 `lean-exploration`, 5/5 `lean-fixed-base`, 5/5 Endpolicy `fixed_base` |
 | Skalierbarkeit (2–32 Teile, Breiten 1/4/8, 2 Wiederholungen) | 30/30 Läufe erfolgreich, Daten im Benchmark-JSON |
-| Budgetreservierung | Unit-Tests für Token/Kosten; paralleler 3-Worker-Test ohne Überschreitung; Pause und Resume |
-| Lehren-Deduplizierung | Tests: eine Lehre pro Signatur, neueste Auflösung bevorzugt, unaufgelöstes Muster bleibt sichtbar |
-| `python3 -m pip wheel . --no-build-isolation --no-deps` | erfolgreich nach Iteration 4: `agentlab-0.1.0-py3-none-any.whl`, 73.440 Bytes |
+| Budgetreservierung Worker | Unit-Tests für Token/Kosten; paralleler 3-Worker-Test ohne Überschreitung; Pause und Resume |
+| Budgetreservierung Planer | 100-Token- und 0,001-USD-Budget pausieren vor dem Planeraufruf; Resume plant und schließt ab |
+| Plan-Reparatur | Unit-Tests + Engine-Szenarien; simuliertes Planerversagen 0 % → 100 % auf 16 Aufgaben; Deckel `max_replans` geprüft |
+| Lehren-Deduplizierung und -Gewichtung | eine Lehre pro Signatur, hilfreiche vor schädlicher, schädliche pensioniert und entfernt; Engine verbucht Ausgänge |
+| Bootstrap-Konfidenzintervalle | deterministisch, umschließen den Mittelwert, in Benchmark-Zusammenfassung und Bericht |
+| `python3 -m pip wheel . --no-build-isolation --no-deps -w dist/` | erfolgreich nach Iteration 5: `agentlab-0.1.0-py3-none-any.whl`, 77.045 Bytes |
 | CLI-Rauchtest (Run, Pause, Resume, Queue, Status, Trace, Knowledge, Policy) | durch `tests/test_cli.py` abgedeckt, bestanden |
 
 ## Was nicht verifiziert wurde
 
-- Kein Lauf gegen ein echtes lokales oder gehostetes LLM; Online-Adapter nur gegen lokalen Test-HTTP-Server getestet.
+- Kein Lauf gegen ein echtes lokales oder gehostetes LLM; Online-Adapter nur gegen lokalen Test-HTTP-Server getestet. Plan-Reparatur und Lehren-Gewichtung sind mit simuliertem Planer bzw. kontrolliertem Speicherexperiment belegt, nicht mit echtem Modell.
 - Kein `pip install -e .` in der Systemumgebung (PEP 668) und keine vollständige Editable-Installation in einer venv (kein `setuptools` in der VM-venv); Wheel-Build ist verifiziert.
 - Keine Container-Isolation, keine echten Multi-Prozess-Lasttests auf einer gemeinsamen SQLite-Datei.
-- Keine statistische Signifikanzanalyse; Stichprobe klein. Latenzwerte streuen auf der geteilten VM zwischen Läufen deutlich.
-- Kein Test mit kostenpflichtigem Online-Modell; Kostenreservierung ist mit Offline-Backend und Fake-Kostenprofil getestet.
+- Bootstrap-Intervalle vorhanden, aber keine Signifikanztests und keine Korrektur für multiples Testen; Stichprobe klein (20 Testaufgaben).
+- Kein Test mit kostenpflichtigem Online-Modell; Reservierung ist mit Offline-Backend und skriptgesteuertem Fake-Kostenprofil getestet; Kalibrierung an echten Provider-Usage offen.
+- Wirkung der Lehren-Gewichtung auf echte Modellqualität (Übertragungsgewinn) nicht gemessen.
 
 ## Wiederaufnahme nach Unterbrechung
 
 1. Repository-Zustand prüfen: `git status`, `git log --oneline -6`.
-2. Tests: `python3 -m unittest discover -s tests` (111 Tests, ca. 10 s).
+2. Tests: `python3 -m unittest discover -s tests` (125 Tests, ca. 11 s).
 3. Offene Aufgaben: `ROADMAP.md` lesen; höchste Priorität wählen und eine messbare Hypothese formulieren.
-4. Falls eine konkrete AgentLab-Aufgabe unterbrochen wurde: `python3 -m agentlab status`, dann `python3 -m agentlab resume <task_id> --max-steps 20` (bei Token-/Kosten-/Agentenpause zusätzlich das entsprechende Limit erhöhen). Queue: `queue list`, `queue work --limit 20`.
-5. Benchmark nach Änderungen mit dem Befehl in `EXPERIMENTS.md` wiederholen; Ergebnisse in `EXPERIMENTS.md`, `PROGRESS.md`, `ERRORS.md`, `ROADMAP.md` nachführen; Git-Zwischenstand erstellen.
+4. Falls eine konkrete AgentLab-Aufgabe unterbrochen wurde: `python3 -m agentlab status`, dann `python3 -m agentlab resume <task_id> --max-steps 20` (bei Token-/Kosten-/Agentenpause zusätzlich das entsprechende Limit erhöhen; bei `planner_pending` genügt ein ausreichendes Budget). Queue: `queue list`, `queue work --limit 20`.
+5. Benchmark nach Änderungen mit dem Befehl in `EXPERIMENTS.md` wiederholen; Experimente mit `python3 scripts/experiment_iteration5.py`; Ergebnisse in `EXPERIMENTS.md`, `PROGRESS.md`, `ERRORS.md`, `ROADMAP.md` nachführen; Git-Zwischenstand erstellen.
 
 ## Bekannte offene Punkte (Kurzfassung)
 
-- Evaluation mit echten LLMs und externen Benchmarks (R-01, R-04).
+- Evaluation mit echten LLMs und externen Benchmarks (R-01, R-04 Corpus).
 - Gehärtete Container-Sandbox (R-02).
 - Prompt-Optimierung mit stochastischen Modellen (R-05).
-- Gedächtnisrelevanz und -gewichtung (R-06 Teil 2).
-- Hierarchische Replanung und Multi-Prozess-Betrieb (R-07, R-08).
-- Budgetreservierung für LLM-Planer und Online-Kalibrierung (R-10 Teil 2).
+- Lehren-Übertragungsgewinn mit echtem Modell, zeitliche Abwertung, Embedding-Suche (R-06 Teil 3).
+- Hierarchische Replanung mit echtem LLM (R-07 Teil 2), Multi-Prozess-Betrieb (R-08), Dauerbetrieb (R-09).
+- Kalibrierung der Token-Schätzung, Tages-/Projekt-Kostenlimits (R-10 Teil 3).

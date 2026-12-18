@@ -205,6 +205,109 @@ def validate_plan(plan: Plan, max_subtasks: int = 128) -> None:
         raise PlanValidationError("plan contains a subtask not connected to the root")
 
 
+def _fresh_subtask_id(base: str, suffix: str, used: set[str]) -> str:
+    candidate = f"{base[:30]}_{suffix}"
+    counter = 2
+    while candidate in used:
+        candidate = f"{base[:26]}_{suffix}{counter}"
+        counter += 1
+    used.add(candidate)
+    return candidate
+
+
+def repair_plan(plan: Plan, failed_id: str, tried: set[str] | None = None, *,
+                allow_general: bool = False,
+                max_subtasks: int = 128) -> tuple[Plan, dict[str, Any]] | None:
+    """Deterministic plan repair for a failed subtask; returns (new_plan, info) or None.
+
+    Strategies are tried in a fixed order and each strategy is used at most once per subtask:
+    1. reclassify: re-parse the instruction of a mislabeled subtask (e.g. an LLM planner
+       labelled structured work as `general`).
+    2. split: split a subtask without a part label whose instruction is a numbered list into
+       structured parts plus a deterministic integrator.
+    3. escalate_general: hand a failed structured subtask to a configured general-purpose
+       model when one is available.
+    """
+    tried = set(tried or ())
+    try:
+        failed = plan.subtask(failed_id)
+    except KeyError:
+        return None
+    new_plan = Plan.from_dict(plan.to_dict())
+
+    if "reclassify" not in tried and failed.kind != "synthesize":
+        parsed = parse_instruction(failed.instruction, failed.id, failed.ordinal, failed.part_label)
+        needs_inputs = parsed.kind != "general" and not failed.inputs
+        if parsed.kind != "general" and (parsed.kind != failed.kind or needs_inputs):
+            new_kind = parsed.kind
+            replacement = Subtask(
+                id=failed.id, title=parsed.title, kind=new_kind,
+                instruction=failed.instruction, inputs=parsed.inputs,
+                depends_on=list(failed.depends_on), verifier={"type": new_kind},
+                part_label=failed.part_label, ordinal=failed.ordinal,
+            )
+            new_plan.subtasks = [replacement if s.id == failed.id else s
+                                 for s in new_plan.subtasks]
+            validate_plan(new_plan, max_subtasks=max_subtasks)
+            detail = (f"re-parsed instruction as {new_kind}" if new_kind != failed.kind
+                      else f"filled parsed {new_kind} inputs from the instruction")
+            return new_plan, {
+                "strategy": "reclassify", "subtask_id": failed.id,
+                "old_kind": failed.kind, "new_kind": new_kind, "detail": detail,
+            }
+
+    if "split" not in tried and failed.part_label is None and failed.kind != "synthesize":
+        parts = split_numbered_parts(failed.instruction)
+        if parts and len(parts) >= 2:
+            used = {s.id for s in new_plan.subtasks}
+            base = failed.id
+            steps: list[Subtask] = []
+            for index, part in enumerate(parts, start=1):
+                sid = _fresh_subtask_id(base, f"p{index}", used)
+                step = parse_instruction(part, sid, failed.ordinal + index - 1, f"part{index}")
+                step.depends_on = []
+                steps.append(step)
+            join_id = _fresh_subtask_id(base, "join", used)
+            join = Subtask(
+                id=join_id, title="Integrate verified part results", kind="synthesize",
+                instruction="Combine all verified leaf results into part1=... | part2=... format.",
+                inputs={}, depends_on=[s.id for s in steps], verifier={"type": "synthesize"},
+                part_label=None, ordinal=failed.ordinal + len(steps),
+            )
+            remaining = [s for s in new_plan.subtasks if s.id != failed.id]
+            for item in remaining:
+                if failed.id in item.depends_on:
+                    item.depends_on = [join_id if d == failed.id else d
+                                       for d in item.depends_on]
+            new_plan.subtasks = remaining + steps + [join]
+            if new_plan.root_id == failed.id:
+                new_plan.root_id = join_id
+            validate_plan(new_plan, max_subtasks=max_subtasks)
+            return new_plan, {
+                "strategy": "split", "subtask_id": failed.id,
+                "new_subtasks": [s.id for s in steps] + [join_id],
+                "detail": f"split into {len(steps)} structured parts",
+            }
+
+    if "escalate_general" not in tried and allow_general and failed.kind != "general" \
+            and failed.kind != "synthesize":
+        replacement = Subtask(
+            id=failed.id, title=failed.title, kind="general",
+            instruction=failed.instruction, inputs={}, depends_on=list(failed.depends_on),
+            verifier={"type": "general"}, part_label=failed.part_label,
+            ordinal=failed.ordinal,
+        )
+        new_plan.subtasks = [replacement if s.id == failed.id else s
+                             for s in new_plan.subtasks]
+        validate_plan(new_plan, max_subtasks=max_subtasks)
+        return new_plan, {
+            "strategy": "escalate_general", "subtask_id": failed.id,
+            "old_kind": failed.kind, "new_kind": "general",
+            "detail": "escalated to a general-purpose model",
+        }
+    return None
+
+
 PLANNER_SYSTEM_PROMPT = """You are the planning component of AgentLab.
 Decompose the user's task into a small dependency graph of subtasks. Return ONLY a JSON object
 with this exact shape:

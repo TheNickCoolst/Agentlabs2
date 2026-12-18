@@ -1,6 +1,7 @@
 """Objective grading, single-agent baseline, benchmark runner and scalability tests."""
 from __future__ import annotations
 
+import random
 import statistics
 import tempfile
 import time
@@ -175,6 +176,25 @@ def evaluate_system(system: SystemSpec, tasks: list[BenchmarkTask], *, seed: int
 
 
 # ------------------------------------------------------------------ summaries
+def bootstrap_ci(values: list[float], *, resamples: int = 1000, seed: int = 12345,
+                 alpha: float = 0.05) -> list[float]:
+    """Deterministic percentile bootstrap confidence interval for the mean."""
+    if not values:
+        return [0.0, 0.0]
+    rng = random.Random(seed)
+    n = len(values)
+    means: list[float] = []
+    for _ in range(resamples):
+        total = 0.0
+        for _ in range(n):
+            total += values[rng.randrange(n)]
+        means.append(total / n)
+    means.sort()
+    lo = int((alpha / 2.0) * (resamples - 1))
+    hi = int((1.0 - alpha / 2.0) * (resamples - 1))
+    return [round(means[lo], 4), round(means[hi], 4)]
+
+
 def summarize_records(records: list[dict[str, Any]]) -> dict[str, Any]:
     if not records:
         return {}
@@ -196,9 +216,19 @@ def summarize_records(records: list[dict[str, Any]]) -> dict[str, Any]:
             "mean_tokens": round(sum(int(r["tokens"]) for r in subset) / len(subset), 2),
             "mean_wall_ms": round(sum(float(r["wall_ms"]) for r in subset) / len(subset), 3),
         }
+    task_ids = sorted(groups)
+    task_success = [sum(1 for r in groups[t] if r["success"]) / len(groups[t]) for t in task_ids]
+    task_tokens = [sum(int(r["tokens"]) for r in groups[t]) / len(groups[t]) for t in task_ids]
+    task_quality = [sum(float(r["score"]) for r in groups[t]) / len(groups[t]) for t in task_ids]
     return {
         "runs": n,
         "tasks": len(groups),
+        "ci95": {
+            "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+            "success_rate": bootstrap_ci(task_success),
+            "mean_tokens_per_task": bootstrap_ci(task_tokens),
+            "mean_quality": bootstrap_ci(task_quality),
+        },
         "success_rate": round(len(successes) / n, 4),
         "mean_quality": round(sum(float(r["score"]) for r in records) / n, 4),
         "mean_tokens_per_task": round(sum(tokens) / n, 2),

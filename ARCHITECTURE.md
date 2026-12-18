@@ -59,7 +59,7 @@ AgentLab trennt **Kontrolle**, **Ausführung**, **Verifikation**, **Gedächtnis*
 | `agentlab/models.py` | Offline-Referenzbackend, OpenAI-kompatibler HTTP-Adapter, Token-Schätzung |
 | `agentlab/router.py` | Modellauswahl nach Qualität, beobachtetem Erfolg, Kosten, Latenz; Fallback |
 | `agentlab/tools.py` | sicherer Rechner, Textstatistik, Texttransformation, Datensatzmetriken, Logik, Code-Sandbox, Code-Rezepte |
-| `agentlab/planner.py` | strukturierte Zerlegung, Code-Checks, LLM-Plan-Parsing, Planvalidierung, deterministische Komposition |
+| `agentlab/planner.py` | strukturierte Zerlegung, Code-Checks, LLM-Plan-Parsing, Planvalidierung, deterministische Plan-Reparatur, Komposition |
 | `agentlab/verification.py` | unabhängige Prüfer je Teilschrittart |
 | `agentlab/agents.py` | `AgentFactory`, `Worker` mit Kandidaten, Feedback-Retries, Reflexion, Votum |
 | `agentlab/engine.py` | DAG-Ausführung, Planung, Batch-Steuerung, Pause/Resume, Abschluss |
@@ -104,6 +104,16 @@ Bei `planner=llm` oder `auto` mit allgemeinem Backend und nicht strukturiert erk
 
 Ein während der Entwicklung gefundener Fehler: Die erste Fassung prüfte nur Erreichbarkeit und akzeptierte dadurch Zyklen, die vom Root aus erreichbar waren. Der Test `test_plan_validation_errors` deckte das auf; die Prüfung wurde um eine explizite Toposortierung ergänzt (`ERRORS.md`, E-01).
 
+### 3.4 Deterministische Plan-Reparatur
+
+Scheitert ein Teilschritt endgültig (nach `max_attempts`), versucht die Engine vor dem Aufgabenabbruch eine Plan-Reparatur (`repair_plan`). Die Runden sind durch `max_replans` begrenzt (0..8, Standard 2); jede Strategie wird pro Teilschritt höchstens einmal versucht. Die Reihenfolge ist fest:
+
+1. **`reclassify`:** Die Anweisung wird mit `parse_instruction` neu geparst. Erkennt der Parser eine strukturierte Art, wird der Teilschritt umklassifiziert (z. B. `general` → `calculate`) und fehlende Eingaben werden aus der Anweisung gefüllt (LLM-Pläne liefern `inputs={}`).
+2. **`split`:** Hat ein Teilschritt ohne `part_label` eine nummerierte Liste als Anweisung, wird er in strukturierte Teilschritte plus deterministischen Integrator zerlegt; abhängige Knoten und ggf. der Root werden umgehängt.
+3. **`escalate_general`:** Ist ein allgemeines Modell-Backend konfiguriert, wird ein gescheiterter strukturierter Teilschritt als `general` erneut versucht.
+
+Jede Reparatur wird per `Store.sync_plan` transaktional gespeichert (neue Spezifikationen, neue Teilschritte, Entfernen ersetzter Knoten, Zurücksetzen auf `pending`) und als Ereignis `plan_repaired` mit Runde, Strategie und Details protokolliert. Beim Resume zählt die Engine bereits verwendete Reparaturen aus den Ereignissen. Der Benchmark-/Experimentnachweis nutzt einen simulierten Planer, der alles als `general` etikettiert.
+
 ## 4. Dynamische Agenten und Ausführung
 
 ### 4.1 AgentFactory
@@ -129,7 +139,8 @@ Pro Teilschritt wird eine Spezifikation mit Rolle, Systemprompt und minimaler To
 4. Jeder Kandidat wird **sofort unabhängig verifiziert**. Erfolg und Teilpunkte werden pro Rolle/Variante und Modell/Rolle gespeichert.
 5. Sind verifizierte Kandidaten vorhanden, gewinnt die Mehrheit gleicher Antworten; bei Gleichstand der zuerst gelistete. Es werden nur verifizierte Kandidaten zugelassen.
 6. Scheitern alle Kandidaten, wird eine Fehlersignatur gespeichert, das Verifier-Feedback in die nächste Runde übernommen und um bekannte Lehren ergänzt. Nicht-wiederholbare Backendfehler beenden die Schleife sofort.
-7. Nach `max_attempts` erfolgt ein endgültiger Teilschrittfehler; die Aufgabe endet als `failed`, bereits abgeschlossene Geschwister bleiben gespeichert.
+7. Für die in einer Runde injizierten Lehren wird nach der Runde verbucht, ob sie zu einem verifizierten Ergebnis führten (`lesson_stats`). Die nächste Runde lädt die dann aktuell gerankten Lehren.
+8. Nach `max_attempts` erfolgt ein endgültiger Teilschrittfehler; die Engine versucht dann eine Plan-Reparatur (Abschnitt 3.4). Ist keine Strategie mehr möglich oder ist `max_replans` erreicht, endet die Aufgabe als `failed`; bereits abgeschlossene Geschwister bleiben gespeichert.
 
 Der Integrator ist absichtlich **deterministisch** und verbraucht keine Modell-Tokens. Ergebnisse werden als `part1=… | part2=…` zusammengesetzt.
 
@@ -140,7 +151,8 @@ Die Engine bestimmt in jeder Runde alle `pending`-Teilschritte, deren Abhängigk
 Wichtige Grenzen:
 - SQLite wird mit WAL, `busy_timeout` und einem prozessinternen `RLock` genutzt. Das ist für viele Threads in einem Prozess ausgelegt, nicht für mehrere schreibende Prozesse auf derselben Datenbank.
 - Der Guard reserviert Agenten vor dem Start eines Batches und speichert die Nutzung. Bei einem harten Absturz können verbrauchte Tokens eines laufenden Aufrufs verloren gehen; abgeschlossene Versuche werden beim Resume aus der `attempts`-Tabelle rekonstruiert.
-- Vor jedem Worker-Aufruf reserviert der Guard atomar geschätzte Prompt-Tokens plus `max_output_tokens` sowie die Worst-Case-Kosten aller derzeit erschwinglichen Modelle. Liegt die Reservierung über dem Restbudget, wird die Aufgabe vor dem Aufruf pausiert. Nach Erfolg wird die Reservierung atomar in tatsächliche Nutzung umgewandelt, bei Fehlern freigegeben. Laufende Aufrufe werden nicht abgebrochen; der optionale LLM-Planer ist nicht in diese Reservierung einbezogen.
+- Vor jedem Worker- und jedem LLM-Planeraufruf reserviert der Guard atomar geschätzte Prompt-Tokens plus `max_output_tokens` sowie die Worst-Case-Kosten aller derzeit erschwinglichen Modelle. Liegt die Reservierung über dem Restbudget, wird die Aufgabe vor dem Aufruf pausiert. Nach Erfolg wird die Reservierung atomar in tatsächliche Nutzung umgewandelt, bei Fehlern freigegeben. Laufende Aufrufe werden nicht abgebrochen. Kann das Budget den Planer nicht decken, bleibt die Aufgabe mit `planner_pending=true` pausiert und plant beim Resume mit erhöhtem Budget erneut.
+- Fehlgeschlagene Teilschritte werden am Schleifenanfang behandelt: zuerst Reparaturversuch (Abschnitt 3.4), sonst Aufgabenabbruch.
 
 ## 5. Verifikation, Tools und Sandbox
 
@@ -173,19 +185,22 @@ SQLite-Datei `agentlab.db` im Home-Verzeichnis (Standard `~/.agentlab`, übersch
 | `events` | append-only Ereignisprotokoll für Audit und Trace |
 | `error_patterns` | Fehlersignatur, Art, Häufigkeit, Beispiel, Fix-Hinweis |
 | `reflections` | konkrete Fehlschläge und erfolgreiche Korrekturen |
+| `lesson_stats` | Injektionen und erfolgreiche Folgeversuche je Lehre (`r:<reflection_id>` oder `p:<signatur>`) |
 | `prompt_stats` | Trials, Erfolge, Reward-Summe pro Rolle/Variante |
 | `model_stats` | Trials, Erfolge, Kosten, Latenz pro Modell/Rolle |
 | `knowledge` | semantische und episodische Einträge mit Quelle, Konfidenz, Nutzung |
 | `experiments` | Kandidaten-Policy, Basis, Metriken, Annahme, Begründung |
 | `jobs` | dauerhafte Queue (`run`/`resume`) mit Status und Fehler |
 
-Fehlersignaturen normalisieren Zahlen und kürzen Text, z. B. `calculate:verification:<sha1[:8]>`. Dadurch werden gleichartige Fehler zusammengeführt. Erfolgreiche Retries setzen einen Fix-Hinweis und erzeugen eine aufgelöste Reflexion. `lessons_for(kind)` liefert höchstens drei kompakte Lehren für spätere Prompts: pro Fehlersignatur die neueste aufgelöste Lehre zuerst, danach unaufgelöste Fehlermuster ohne bereits vorhandene Signatur. Jede Zeile enthält die Signatur (`Pitfall [<signatur>]: …`), sodass keine Doppelungen entstehen.
+Fehlersignaturen normalisieren Zahlen und kürzen Text, z. B. `calculate:verification:<sha1[:8]>`. Dadurch werden gleichartige Fehler zusammengeführt. Erfolgreiche Retries setzen einen Fix-Hinweis und erzeugen eine aufgelöste Reflexion. `lessons_for(kind)` liefert höchstens drei kompakte Lehren für spätere Prompts: pro Fehlersignatur die neueste aufgelöste Lehre, danach unaufgelöste Fehlermuster ohne bereits vorhandene Signatur. Jede Zeile enthält die Signatur (`Pitfall [<signatur>]: …`), sodass keine Doppelungen entstehen.
+
+Seit Iteration 5 werden aufgelöste Lehren nach gemessenem Nutzen sortiert: `lesson_stats` zählt Injektionen und erfolgreiche Folgeversuche; die Rangfolge nutzt den Laplace-Wert `(Erfolge + 1) / (Injektionen + 2)` und bei Gleichstand die Aktualität. Lehren mit mindestens drei Injektionen und einer Erfolgsquote unter 20 % werden pensioniert und auch im Fehlermuster-Zweig übersprungen. Der Prompt sieht dadurch nur noch bewährte oder neue Lehren.
 
 ## 7. Fortsetzbarkeit und Langläufer
 
 - **Statusmaschine:** `running → completed | failed | paused`. `resume` ist für `paused`, `failed` und liegengebliebene `running`-Aufgaben zulässig; abgeschlossene Aufgaben werden unverändert zurückgegeben.
-- **Pause-Gründe:** Step-Slice (`max_steps`), Zeit-Slice (`max_seconds`), Tokenbudget, Kostenbudget, Agentenbudget. Der Zeit-Slice gilt pro Aufruf; Token-, Kosten- und Agentenlimits sind kumulativ über die Aufgabe.
-- **Resume:** lädt Budget und Policy aus der Aufgabe (nicht die aktuelle globale Policy), rekonstruiert die Nutzung aus `attempts`, setzt `running`/`failed`-Teilschritte auf `pending`, lässt `done` unangetastet und setzt die DAG-Schleife fort. Abgeschlossene Teilschritte werden nie erneut ausgeführt.
+- **Pause-Gründe:** Step-Slice (`max_steps`), Zeit-Slice (`max_seconds`), Tokenbudget, Kostenbudget, Agentenbudget, Planerbudget (`planner_pending`). Der Zeit-Slice gilt pro Aufruf; Token-, Kosten- und Agentenlimits sind kumulativ über die Aufgabe.
+- **Resume:** lädt Budget und Policy aus der Aufgabe (nicht die aktuelle globale Policy), rekonstruiert die Nutzung aus `attempts`, setzt `running`/`failed`-Teilschritte auf `pending`, lässt `done` unangetastet und setzt die DAG-Schleife fort. Abgeschlossene Teilschritte werden nie erneut ausgeführt. Bei `planner_pending` wird zuerst mit dem erhöhten Budget neu geplant und der Plan per `sync_plan` ausgetauscht.
 - **Queue:** `queue add --goal ...` oder `--resume-task ...`; `queue work --limit N` arbeitet Jobs ab. Pausiert ein Job nur wegen Step- oder Zeit-Slice, wird automatisch ein Resume-Job eingereiht (Duplikate verhindert `has_queued_resume`). Budgetbedingte Pausen werden nicht automatisch wiederholt, damit keine Endlosschleife ohne Budgeterhöhung entsteht.
 - **Trace:** `agentlab trace <id>` zeigt Ereignisse und alle Modellversuche.
 
@@ -241,7 +256,7 @@ Kandidatenbibliothek: `lean-exploration` (`explore={}`), `deep-code-exploration`
 - **Bewertung:** Zahlen mit Toleranz `1e-6`; Metrikstrings als Key-Value-Dictionaries unabhängig von der Reihenfolge; Texttransformationen exakt; Code über isolierte Checks mit Teilpunkten. `success` verlangt volle Punktzahl.
 - **Einzelagent:** ein Prompt, ein Aufruf an dasselbe Offline-Backend, kein Planner, keine Verifikation, kein Retry, keine Tools. Mehrteilige Aufgaben werden vom Offline-Backend ehrlich als nicht einpassfähig abgelehnt.
 - **Systeme:** `single`, `agentlab_v0` (Anfangspolicy `explore.code=2`), `agentlab` (evolvierte Policy, im finalen Lauf `explore={}`, `fixed_base`), `agentlab_serial` (`max_parallel=1`). Jeder Lauf nutzt frische temporäre Homes; drei Wiederholungen mit Seed `20261218`. Evolution nutzt den Dev-Split mit 3 Wiederholungen pro Kandidat und gepaarter Baseline.
-- **Kennzahlen:** Erfolgsquote, mittlere Qualität, Tokens/Aufgabe, Tokens/Erfolg, Fehlerquote, Latenz (Mittel/Median), CPU-Zeit, Modell-/Tool-Aufrufe, Agenten, `pass^k`, Konsistenz über Wiederholungen, Kategorien.
+- **Kennzahlen:** Erfolgsquote, mittlere Qualität, Tokens/Aufgabe, Tokens/Erfolg, Fehlerquote, Latenz (Mittel/Median), CPU-Zeit, Modell-/Tool-Aufrufe, Agenten, `pass^k`, Konsistenz über Wiederholungen, Kategorien; 95-%-Bootstrap-Konfidenzintervalle (Cluster = Aufgabe, 1000 Resamples, fester Seed) für Erfolg, Tokens und Qualität.
 - **Skalierbarkeit:** synthetische Aufgaben mit 2, 4, 8, 16, 32 unabhängigen Rechen-Teilschritten, Parallelbreiten 1, 4, 8, zwei Wiederholungen.
 - **Grenzen:** Tokens sind für das Offline-Backend aus Zeichenlängen geschätzt; Latenzen sind maschinenabhängig; die Stichprobe ist klein; das Offline-Backend ist kein allgemeines LLM.
 

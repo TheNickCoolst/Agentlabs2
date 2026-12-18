@@ -1,6 +1,6 @@
 # ERRORS
 
-Dieses Dokument protokolliert **tatsächlich aufgetretene** Entwicklungsfehler, ihre Ursachen und Behebungen, getrennt von bekannten Einschränkungen und Risiken. Die erste Testrunde ergab 9 Fehlschläge und 7 Fehler bei 96 Tests; die Endfassung nach Iteration 4 besteht 111 Tests. Fehler und Erkenntnisse aus den Iterationen 3 und 4 stehen in E-14 bis E-17.
+Dieses Dokument protokolliert **tatsächlich aufgetretene** Entwicklungsfehler, ihre Ursachen und Behebungen, getrennt von bekannten Einschränkungen und Risiken. Die erste Testrunde ergab 9 Fehlschläge und 7 Fehler bei 96 Tests; die Endfassung nach Iteration 5 besteht 125 Tests. Fehler und Erkenntnisse aus den Iterationen 3–5 stehen in E-14 bis E-19.
 
 ## 1. Aufgetretene und behobene Fehler
 
@@ -86,7 +86,7 @@ Dieses Dokument protokolliert **tatsächlich aufgetretene** Entwicklungsfehler, 
 - **Ursache:** Der Guard prüfte nur bereits verbrauchte Tokens, nicht gleichzeitig laufende Aufrufe; es gab keine Reservierung vor dem Aufruf.
 - **Behebung (Iteration 4):** `RunGuard.reserve_model_call` reserviert atomar geschätzte Prompt-Tokens + `max_output_tokens` und die Worst-Case-Kosten aller erschwinglichen Modelle; `settle_model_call` wandelt die Reservierung atomar in tatsächliche Nutzung um; `release_model_call` gibt sie bei Fehlern frei. `Worker._attempt` reserviert vor jedem Aufruf, `ModelRouter.cost_upper_bound` liefert die Kostenschranke.
 - **Verifikation:** `tests/test_engine.py::BudgetReservationTests`: (1) 50-Token-Budget pausiert nun vor dem ersten Aufruf mit 0 Aufrufen und 0 Tokens; Resume mit 5000 Tokens schließt ab. (2) Drei parallele Worker mit 1500-Token-Limit: höchstens 2 Aufrufe, genutzte Tokens ≤ 1500, Pause, Resume erfolgreich. (3) Kostenbudget 0,50 USD pausiert vor dem ersten Aufruf, Resume mit 10 USD schließt ab. (4) `test_run_guard_reserves_tokens_and_cost` prüft Reservieren, Siedeln, Freigeben.
-- **Grenze:** Der optionale LLM-Planer ist nicht einbezogen; bei Online-Modellen können echte Tokenzahlen von der Schätzung abweichen (Roadmap R-10 Teil 2).
+- **Grenze:** Der LLM-Planer wurde in Iteration 5 in die Reservierung einbezogen (E-18); bei Online-Modellen können echte Tokenzahlen von der Schätzung abweichen (Roadmap R-10 Teil 2, Kalibrierung offen).
 
 ### E-16: Evolutions-Gate war nicht entscheidungsstabil (behoben in Iteration 3)
 - **Symptom:** Fünf unabhängige Evolutionsläufe (Seeds 0–4, 6 Kandidaten, Dev-Split) mit dem alten Gate: `lean-fixed-base` wurde nur in 3/5 Läufen angenommen, die Endpolicy war nur 3/5 `fixed_base`. Im Hauptlauf mit Seed 20261218 wurde `lean-exploration` trotz 19,3 % Tokensparnis wegen angeblich +48,7 % Median-Latenz abgelehnt.
@@ -100,13 +100,27 @@ Dieses Dokument protokolliert **tatsächlich aufgetretene** Entwicklungsfehler, 
 - **Behebung:** `lessons_for` führt pro Signatur die neueste aufgelöste Lehre (`Pitfall [signatur]: … Fix: …`), merkt sich gesehene Signaturen und überspringt Fehlermuster mit bereits vorhandener Signatur; unaufgelöste Muster bleiben sichtbar.
 - **Verifikation:** `tests/test_store.py::test_lessons_deduplicate_by_signature_and_prefer_latest_fix` und `test_lessons_keep_most_recent_fix_per_signature`; `tests/test_engine.py::ReflectionAndPromptLearningTests` prüft weiterhin die Injektion in Folge-Prompts.
 
+### E-18: LLM-Planer umging Tokenbudget und lieferte strukturierte Kinds ohne Eingaben (behoben in Iteration 5)
+- **Symptom/Beobachtung:** (a) Ein Planeraufruf prüfte das Tokenbudget nicht und konnte es überschreiten. (b) Ein LLM-Plan mit `kind="calculate"` und gefüllter Anweisung scheiterte im Worker mit „missing parsed input“, weil `parse_plan_response` für LLM-Teilschritte `inputs={}` setzt und die Anweisung nicht neu parst.
+- **Ursache:** Der Planer lief vor der Task-Erzeugung ohne `RunGuard`-Reservierung; strukturierte Kinds aus LLM-Plänen verließen sich auf Eingaben, die nur der strukturierte Planner erzeugt.
+- **Behebung:** (a) `_make_plan` reserviert mit einem temporären `RunGuard` Prompt-Tokens + `max_output_tokens` und die Worst-Case-Kosten; bei zu kleinem Budget wird die Aufgabe mit `planner_pending=true` pausiert und beim Resume erneut geplant. (b) Die deterministische Reparaturstrategie `reclassify` füllt fehlende Eingaben bei strukturierten Kinds aus der Anweisung nach.
+- **Verifikation:** `tests/test_replan.py::PlannerBudgetTests` (100-Token-Budget pausiert mit 0 Aufrufen; 0,001-USD-Budget pausiert; Resume erfolgreich) und `ReplanEngineTests.test_reclassify_fills_missing_inputs_for_llm_structured_subtask`.
+
+### E-19: Pensionierte Lehre kam über das Fehlermuster zurück (behoben in Iteration 5)
+- **Symptom:** Im Iterations-5-Experiment zur Lehren-Gewichtung enthielt die Lehrenliste nach der Pensionierung der schädlichen Lehre (`r:4`) zwar nicht mehr deren Schlüssel, aber über den Fehlermuster-Zweig denselben Text erneut (`p:calculate:verification:… Fix: …`).
+- **Ursache:** Die Pensionierung übersprang nur die aufgelöste Zeile; die Signatur wurde nicht an den Fehlermuster-Zweig weitergegeben, der `fix_hint` aus `error_patterns` las.
+- **Behebung:** Pensionierte Signaturen werden in `retired_signatures` gesammelt und im Fehlermuster-Zweig übersprungen; der Test prüft zusätzlich, dass der Text nicht mehr vorkommt (`tests/test_store.py`).
+- **Verifikation:** Experiment erneut ausgeführt: `order_after=[r:2]`, Lehren-Tokens 68 → 35; 125 Tests grün.
+
 ## 2. Bekannte Einschränkungen und Risiken (nicht behoben)
 
 - **Kein echter LLM-Lauf:** Der Online-Adapter ist mit lokalem HTTP-Testserver geprüft, aber kein Benchmark wurde gegen ein echtes LLM geführt. Alle Qualitätsaussagen gelten nur für das Offline-Referenzmodell.
 - **Keine Container-Isolation:** Prozess-Sandbox und `-I`-Subprozess sind keine echte OS- oder Netzwerkisolation. Für fremden Code ist ein Container erforderlich.
-- **Kleine Stichprobe:** 20 Testaufgaben, 3 Wiederholungen; keine statistische Signifikanzanalyse.
+- **Kleine Stichprobe:** 20 Testaufgaben, 3 Wiederholungen; seit Iteration 5 gibt es 95-%-Bootstrap-Konfidenzintervalle (Cluster = Aufgabe), aber keine Signifikanztests und keine Korrektur für multiples Testen.
 - **Begrenzte Offline-Sprachfähigkeit:** Freitext und offene Aufgaben benötigen ein allgemeines Modell-Backend; `general` hat nur eine Nicht-Leer-Prüfung.
 - **Latenzmessung:** Mittelwerte werden von Code-Sandbox-Läufen dominiert; Latenzvergleiche sind maschinenabhängig. Auf der geteilten VM schwankten die Latenzen zwischen zwei vollständigen Benchmarks deutlich (z. B. mittlere Latenz `agentlab` 20,9 ms vs. 23,4 ms), während Tokens und Erfolgsquote stabil blieben. Die gepaarte Messung reduziert das Problem für Evolutionsentscheidungen, beseitigt es aber nicht.
 - **Kein Multi-Prozess-Schreibbetrieb:** SQLite mit WAL und Prozess-Lock ist für einen Prozess mit vielen Threads gedacht; mehrere Prozesse auf derselben DB sind nicht Teil der Lasttests.
-- **Kostenmodell:** Für das Offline-Backend sind Tokens nur Schätzungen; echte Provider-Abrechnungen und Tokenizer können abweichen. Die Reservierung nutzt `max_output_tokens` als Obergrenze und kann deshalb bei knappem Budget konservativ früh pausieren; der optionale LLM-Planer ist nicht reserviert.
-- **Gedächtnis-Relevanz:** Die Deduplizierung ist behoben (E-17), aber Lehren werden noch nicht nach nachweislichem Nutzen gewichtet oder abgewertet (Roadmap R-06 Teil 2).
+- **Kostenmodell:** Für das Offline-Backend sind Tokens nur Schätzungen; echte Provider-Abrechnungen und Tokenizer können abweichen. Die Reservierung nutzt `max_output_tokens` als Obergrenze und kann deshalb bei knappem Budget konservativ früh pausieren; Worker und LLM-Planer sind reserviert, eine Kalibrierung an echten Provider-Usage und Tages-/Projektlimits fehlen (R-10 Teil 2).
+- **Gedächtnis-Relevanz:** Deduplizierung (E-17) und Nutzungsgewichtung mit Pensionierung (Iteration 5) sind umgesetzt und im kontrollierten Experiment belegt; eine Wirkung auf echte Modellqualität (Übertragungsgewinn) ist nicht gemessen, Embedding-Suche fehlt.
+- **Replanung begrenzt:** Die Reparatur ist deterministisch (`reclassify`, `split`, `escalate_general`), auf höchstens 8 Runden begrenzt und wurde nur mit simuliertem Planerversagen und Offline-Backend gemessen. Sie kann keine echten inhaltlichen Sackgassen eines LLM-Plans erkennen; `general` bleibt ohne Orakelprüfer.
+- **UCB unter Parallelität leicht nichtdeterministisch:** Bei `explore` mit `k>1` und parallelen Teilschritten aktualisieren Worker die gemeinsame Prompt-Statistik in wechselnder Reihenfolge; `agentlab_v0` (UCB, Code `k=2`) schwankte in zwei Einzelwiederholungen um ca. 0,4 % bei Tokens (392,1 vs. 393,5), bei identischen Aufrufzahlen. Die evolvierte Policy `fixed_base` ist deterministisch (301,90 Tokens in allen Läufen).

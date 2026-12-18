@@ -1,13 +1,44 @@
 # EXPERIMENTS
 
-Alle hier genannten eigenen Zahlen stammen aus gespeicherten Rohdaten: finaler Stand `benchmarks/results/benchmark.json` (Iteration 4), archivierte frühere Läufe `benchmark_iteration1.json` bis `benchmark_iteration3.json` sowie Stabilitätsläufe `evolution_stability*.json`. Reproduktion des finalen Laufs:
+Alle hier genannten eigenen Zahlen stammen aus gespeicherten Rohdaten: finaler Stand `benchmarks/results/benchmark.json` (Iteration 5), archivierte frühere Läufe `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Stabilitätsläufe `evolution_stability*.json` sowie die Iterations-5-Experimente `iteration5_experiments.json` (Skript `scripts/experiment_iteration5.py`). Reproduktion des finalen Laufs:
 
 ```bash
 python3 -m agentlab benchmark --repeats 3 --seed 20261218 \
   --out benchmarks/results/benchmark.json --md BENCHMARKS.md
 ```
 
-## 0. Aktueller Stand (Iteration 4) — Zusammenfassung
+## 0. Aktueller Stand (Iteration 5) — Zusammenfassung
+
+**Finaler Benchmark (Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed 20261218, 240 Records):** Tokens, Erfolg und Qualität sind gegenüber Iteration 4 unverändert: `agentlab` 100,0 % Erfolg, Qualität 1,000, 301,90 Tokens/Aufgabe, 301,90 Tokens/Erfolg, 2,10 Modellaufrufe, 2,60 Agenten; `agentlab_v0` 100,0 %, 392,35 Tokens; `single` 50,0 %, 95,25 Tokens; `agentlab_serial` 301,90 Tokens. Policy: `{'explore': {}, 'prompt_strategy': 'fixed_base'}`. Latenzen dieses Laufs: `agentlab` Mittel 21,07 ms / Median 4,68 ms, `agentlab_serial` 20,65 / 4,96 ms, `single` 0,31 / 0,23 ms (geteilte VM; Latenzunterschiede werden nicht als Effekt interpretiert). Kategorien `agentlab`: `code` 322,75; `multi_part` 412,60; `single_part` 103,50 Tokens. Skalierbarkeit: 30/30 Läufe erfolgreich.
+
+**Neu in Iteration 5: 95-%-Bootstrap-Konfidenzintervalle (Cluster = Aufgabe, 1000 Resamples):**
+
+| System | Erfolg (95 %-KI) | Tokens/Aufgabe (95 %-KI) |
+|---|---:|---:|
+| `single` | 30,0 %–70,0 % | 78,6–111,9 |
+| `agentlab_v0` | 100,0 %–100,0 % | 297,0–483,4 |
+| `agentlab` | 100,0 %–100,0 % | 239,8–361,6 |
+
+Die Intervalle zeigen die Grenzen der kleinen Stichprobe: Der Token-Mittelwert von `agentlab` hat eine Breite von rund ±20 %, und die Erfolgsquote ist bei 100 % nach oben gesättigt. Ein Vergleich mit dem Einzelagenten (50,0 %, KI 30,0–70,0 %) bleibt deutlich, aber die genaue Höhe ist mit 20 Aufgaben nicht präzise bestimmt.
+
+**Neue Experimente (Iteration 5, Rohdaten `benchmarks/results/iteration5_experiments.json`):**
+
+1. **Plan-Reparatur (R-07):** 16 Testaufgaben ohne Code (10 `multi_part`, 6 `single_part`) mit einem simulierten LLM-Planer, der jede Aufgabe als einen einzigen `general`-Teilschritt plant und leere General-Antworten liefert. Budget `max_attempts=1`, `max_replans` 0 vs. 2.
+
+   | Variante | Erfolg | Qualität | Tokens/Aufgabe | Modellaufrufe/Aufgabe | Reparaturen |
+   |---|---:|---:|---:|---:|---:|
+   | ohne Replanung (`max_replans=0`) | 0,0 % | 0,000 | 70,00 | 2,000 | 0 |
+   | mit Replanung (`max_replans=2`) | 100,0 % | 1,000 | 449,69 | 4,375 | 16 |
+
+   Strategien: `reclassify` (8 Einzelaufgaben: `general` → `calculate` aus der Anweisung neu geparst) und `split` (8 Mehrteil-Aufgaben: nummerierte Teile → strukturierte Teilschritte + Integrator). Jede Reparatur kostete genau einen zusätzlichen fehlgeschlagenen General-Aufruf; danach lösten die strukturierten Verifier/Worker die Aufgabe. Der Deckel `max_replans` (0..8, Standard 2) verhindert Endlosschleifen; mit `max_replans=0` blieb es bei 0 Reparaturen. Das ist ein simuliertes Planerversagen, kein Lauf mit einem echten LLM.
+
+2. **Lehren-Nützlichkeit (R-06 Teil 2):** Zwei aufgelöste Lehren für `calculate` (A: hilfreich, 3/3 erfolgreiche Folgeversuche; B: neuer, 0/4 erfolgreiche Folgeversuche). Vor der Gewichtung: Reihenfolge B, A. Nach der Gewichtung: A zuerst, B pensioniert (Erfolgsquote 0 % < 20 % bei ≥ 3 Injektionen) und auch nicht mehr über das Fehlermuster ausgegeben. Geschätzter Lehren-Prompt-Anteil: 68 → 35 Tokens (−48,5 %). Tests: `tests/test_store.py`; Engine-Test prüft, dass injizierte Lehren nach dem Versuch bewertet werden (`tests/test_engine.py`).
+
+3. **Planer-Budgetreservierung (R-10 Teil 2):** Ein LLM-Planeraufruf reserviert jetzt vor dem Aufruf geschätzte Prompt-Tokens + `max_output_tokens` und die Worst-Case-Kosten aller erschwinglichen Modelle. 100-Token-Budget: Aufgabe pausiert vor dem Planeraufruf (0 Aufrufe, 0 Tokens, `planner_pending=true`), Resume mit 10.000 Tokens plant und beendet die Aufgabe. 0,001-USD-Budget bei einem kostenpflichtigen Testmodell: Pause vor dem Planeraufruf, Resume mit 10 USD erfolgreich. Tests: `tests/test_replan.py::PlannerBudgetTests`.
+
+**Tests:** 125/125 bestanden (`python3 -m unittest discover -s tests`, ca. 10,7–11,1 s).
+
+## 0.1 Iteration 4 (archiviert) — Zusammenfassung
 
 **Finaler Benchmark (Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed 20261218, 240 Records):**
 
@@ -61,7 +92,9 @@ Die folgenden Abschnitte 3–7 dokumentieren die Experimente der Iterationen 1�
 | H5 | Mehr Parallelität senkt die Wanduhrzeit bei unabhängigen Teilen | **teilweise bestätigt**: bei 32 Teilen Faktor 1,31 (Breite 4 vs. 1); Breite 8 bringt keinen Zusatznutzen |
 | H6 | Isolierte Policy-Evolution findet eine ressourceneffizientere Policy ohne Qualitätsverlust | **bestätigt**: Dev-Tokens 373,4 → 301,3 (−19,3 %), Qualität unverändert 1,0 |
 | H7 | Der UCB-Prompt-Optimierer verbessert die Qualität auf dem Offline-Backend | **nicht bestätigt / nicht testbar**: Prompttext ändert die deterministische Rechenlogik nicht; nur Promptlänge beeinflusst Tokens. Mechanismus separat mit skriptgesteuertem Backend getestet |
-| H8 | Der Annahme-Gate ist robust gegenüber Latenzrauschen | **in Iteration 2 widerlegt, in Iteration 3 gelöst**: ungepaarte Einzelmessung lehnte `lean-fixed-base` ab (3/5 stabile Endpolicy); gepaarte mittlere Latenz über 3 Wiederholungen erreicht 5/5 (Abschnitt 0) |
+| H8 | Der Annahme-Gate ist robust gegenüber Latenzrauschen | **in Iteration 2 widerlegt, in Iteration 3 gelöst**: ungepaarte Einzelmessung lehnte `lean-fixed-base` ab (3/5 stabile Endpolicy); gepaarte mittlere Latenz über 3 Wiederholungen erreicht 5/5 (Abschnitt 0.1) |
+| H9 | Deterministische Plan-Reparatur rettet Aufgaben mit falsch etikettiertem LLM-Plan | **bestätigt im simulierten Szenario**: 0 % → 100 % Erfolg auf 16 Aufgaben, 16 Reparaturen, 0 Modellaufrufe für die Reparatur selbst (Kosten sind die fehlgeschlagenen Versuche); mit echtem LLM nicht getestet |
+| H10 | Nutzungsgewichtete Lehren verdrängen schädliche Lehren und senken den Prompt-Overhead | **bestätigt im kontrollierten Speicherexperiment**: schädliche Lehre pensioniert, Lehren-Tokens 68 → 35; Wirkung auf echte Modellqualität nicht getestet |
 
 ## 2. Versuchsaufbau
 
