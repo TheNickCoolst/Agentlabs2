@@ -5,7 +5,7 @@
 - **Datum:** 2026-12-18 (UTC)
 - **Version:** 0.1.0, Iteration 5; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
 - **Branch:** `freebuff/bf7df2327b0d6c551b520f81`
-- **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4. Iteration 5 wird im aktuellen Arbeitsstand committet; Details mit `git log --oneline`.
+- **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4, `1773473` Iteration 5 (Plan-Reparatur, Lehren-Nützlichkeit, Planerbudget, Bootstrap-Intervalle).
 - **Tests:** 125/125 bestanden, Laufzeit ca. 10,7–11,1 s (`python3 -m unittest discover -s tests`)
 - **Benchmark:** finaler Lauf nach Iteration 5 abgeschlossen; Rohdaten `benchmarks/results/benchmark.json`, Bericht `BENCHMARKS.md` (mit Bootstrap-Konfidenzintervallen); Iteration 4 archiviert als `benchmark_iteration4.json`
 - **Resumierbarkeit:** keine laufenden Hintergrundprozesse, keine offenen Jobs im Projekt-Home; alle Benchmarks liefen in temporären Verzeichnissen
