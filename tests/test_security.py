@@ -1,9 +1,13 @@
+import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
+from agentlab import tools
 from agentlab.planner import build_planner_request_parts, parse_plan_response
-from agentlab.tools import run_code_tests, validate_python_code
+from agentlab.tools import _run_harness, run_code_tests, sandbox_isolation, validate_python_code
 from agentlab.types import PlanValidationError, Policy, ToolError
 
 
@@ -49,6 +53,74 @@ class SandboxSecurityTests(unittest.TestCase):
         result = run_code_tests("def f():\n    return 1", "f() == 1")  # type: ignore[arg-type]
         self.assertFalse(result.ok)
         self.assertIn("list", result.error)
+
+
+class SandboxIsolationTests(unittest.TestCase):
+    """Escape suite for the namespace sandbox (R-02) and its fallback behaviour."""
+
+    def _require_namespaces(self):
+        if not tools._namespace_isolation_available():
+            self.skipTest("unprivileged user namespaces are not available")
+
+    def test_namespace_boundaries_when_available(self):
+        self._require_namespaces()
+        probe = (
+            "import json, os, socket\n"
+            "out = {'uid': os.getuid(), 'pid': os.getpid()}\n"
+            "try:\n"
+            "    open('/agentlab_escape_probe', 'w').write('x')\n"
+            "    out['root_write'] = 'allowed'\n"
+            "except OSError as exc:\n"
+            "    out['root_write'] = f'blocked:{exc.errno}'\n"
+            "try:\n"
+            "    socket.create_connection(('127.0.0.1', 11434), timeout=1)\n"
+            "    out['net'] = 'reachable'\n"
+            "except OSError as exc:\n"
+            "    out['net'] = f'blocked:{exc.errno}'\n"
+            "open('/tmp/agentlab_probe', 'w').write('x')\n"
+            "out['tmp'] = 'writable'\n"
+            "print('__ISOLATION__' + json.dumps(out))\n"
+        )
+        proc = _run_harness(probe, 5.0, isolate=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        marker = [line for line in proc.stdout.splitlines() if line.startswith("__ISOLATION__")]
+        self.assertTrue(marker, proc.stdout)
+        data = json.loads(marker[-1][len("__ISOLATION__"):])
+        self.assertEqual(data["root_write"], "blocked:30")  # EROFS
+        self.assertEqual(data["net"], "blocked:101")  # ENETUNREACH
+        self.assertEqual(data["tmp"], "writable")
+        self.assertEqual(data["uid"], 0)  # mapped root inside the user namespace
+        self.assertEqual(data["pid"], 1)  # own PID namespace
+
+    def test_auto_fallback_and_strict_mode(self):
+        code = "def double(x):\n    return x * 2"
+        with mock.patch.object(tools, "_namespace_isolation_available", return_value=False):
+            with mock.patch.dict(os.environ, {tools.SANDBOX_ISOLATION_ENV: "auto"}):
+                self.assertEqual(sandbox_isolation(), "process")
+                self.assertTrue(run_code_tests(code, ["double(21) == 42"]).all_passed)
+            with mock.patch.dict(os.environ, {tools.SANDBOX_ISOLATION_ENV: "strict"}):
+                result = run_code_tests(code, ["double(21) == 42"])
+                self.assertFalse(result.ok)
+                self.assertIn("namespace sandbox is required", result.error)
+            with mock.patch.dict(os.environ, {tools.SANDBOX_ISOLATION_ENV: "off"}):
+                self.assertEqual(sandbox_isolation(), "process")
+                self.assertTrue(run_code_tests(code, ["double(21) == 42"]).all_passed)
+
+    def test_namespace_mode_keeps_checks_and_limits(self):
+        self._require_namespaces()
+        code = "def f(x):\n    return x + 1"
+        with mock.patch.dict(os.environ, {tools.SANDBOX_ISOLATION_ENV: "strict"}):
+            result = run_code_tests(code, ["f(1) == 2", "f(1) == 3"])
+            self.assertTrue(result.ok)
+            self.assertEqual((result.passed, result.total), (1, 2))
+            loop = run_code_tests("def f():\n    while True:\n        pass", ["f() == 1"],
+                                  timeout_s=0.5)
+            self.assertFalse(loop.ok)
+            self.assertIn("timeout", loop.error.lower())
+            self.assertLess(loop.duration_ms, 5000)
+        with mock.patch.dict(os.environ, {tools.SANDBOX_ISOLATION_ENV: "off"}):
+            fallback = run_code_tests(code, ["f(1) == 2", "f(1) == 3"])
+        self.assertEqual((fallback.passed, fallback.total), (result.passed, result.total))
 
 
 class PlanSecurityTests(unittest.TestCase):

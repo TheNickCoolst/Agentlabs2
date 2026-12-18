@@ -59,7 +59,7 @@ Die Recherche wurde mit Websuche und einem spezialisierten Recherche-Agenten dur
 
 ## 5. Eigene gemessene Erkenntnisse (AgentLab)
 
-Die Zahlen E-1 bis E-10 stammen aus `benchmarks/results/benchmark.json` (Seed `20261218`, Test-Split, 3 Wiederholungen, Offline-Backend). E-11 bis E-13 stammen aus `benchmarks/results/benchmark_online.json` (30 Aufgaben, echte lokale LLM-Aufrufe, 1 Wiederholung). Details in `BENCHMARKS.md`, `BENCHMARKS_ONLINE.md` und `EXPERIMENTS.md`.
+Die Zahlen E-1 bis E-10 stammen aus `benchmarks/results/benchmark.json` (Seed `20261218`, Test-Split, 3 Wiederholungen, Offline-Backend). E-11 bis E-13 stammen aus `benchmarks/results/benchmark_online.json` (30 Aufgaben, echte lokale LLM-Aufrufe, 1 Wiederholung). E-14 stammt aus `benchmarks/results/sandbox_overhead.json` (Iteration 7, Namespace-Sandbox). Details in `BENCHMARKS.md`, `BENCHMARKS_ONLINE.md` und `EXPERIMENTS.md`.
 
 - **E-1:** AgentLab (evolvierte Policy) erreicht 100 % Erfolgsquote auf 20 Testaufgaben (60 Läufe) gegenüber 50 % des Einzelagenten-Baselines (erfolgreich bei Einzel- und Code-Aufgaben, 0 % bei Multi-Part). Das ist ein Architekturvergleich unter einem begrenzten Offline-Modell, kein LLM-Vergleich.
 - **E-2:** Der Preis dafür sind im finalen Lauf 301,9 vs. 95,2 Tokens pro Aufgabe (Faktor 3,17); pro erfolgreicher Lösung 301,9 vs. 190,5 Tokens (Faktor 1,58), weil der Einzelagent die Hälfte der Aufgaben nicht löst. In Iteration 2 lagen die Werte bei 325,5 Tokens (Faktor 3,42 / 1,71).
@@ -74,6 +74,7 @@ Die Zahlen E-1 bis E-10 stammen aus `benchmarks/results/benchmark.json` (Seed `2
 - **E-11:** Mit einem echten lokalen `Qwen2.5-1.5B-Instruct` (Q4_K_M, CPU) verbesserte AgentLab auf 30 Aufgaben Erfolg (36,7 % → 43,3 %) und Qualität (0,378 → 0,517) gegenüber dem Einzelagenten, kostete aber 4,88× Tokens pro Aufgabe (284,2 → 1.387,2) und 6,70× Wanduhrzeit (2,57 s → 17,22 s). Die 95-%-Konfidenzintervalle überlappen (Erfolg 20,0–53,3 % vs. 26,7–63,3 %); mit einer Wiederholung ist das kein signifikanter Nachweis.
 - **E-12:** Auf neuen Freitextaufgaben war AgentLab mit echtem LLM schlechter (70 % vs. 80 %) und teurer (728,9 vs. 223,0 Tokens pro Aufgabe). Der LLM-Planer zerlegte einfache Fragen teils falsch oder zu fein (`part4=Yes`), und `escalate_general` lieferte bei FT-8 eine falsche Antwort. Mehr Agenten und Verifier sind kein kostenloser Gewinn.
 - **E-13:** Der Nicht-Leer-Verifier für `general` ist mit echten LLMs zu schwach: 28-mal `escalate_general` markierte teils falsche/falsch formatierte Antworten intern als verifiziert (z. B. T-S1 und T-S4), die externe Bewertung deckte es auf. Code-Fences mussten extrahiert werden; `print`-Demoaufrufe scheiterten an der Sandbox (T-C3).
+- **E-14:** Unprivilegierte Linux-Namespaces härten die Code-Sandbox ohne Container: Root read-only (`EROFS`), kein Netz (`ENETUNREACH`), eigener PID-Namespace und 8-MiB-tmpfs für `/tmp` sind in der VM nachweisbar. Der Preis ist ein Median-Overhead von 20,0 ms je Code-Prüfung (75,4 → 95,4 ms, Faktor 1,265); Erfolg, Qualität und Tokens des Offline-Benchmarks blieben für die feste Policy unverändert. Ohne User-Namespaces bleibt nur die Prozess-Sandbox; Seccomp/AppArmor fehlen weiterhin.
 
 ## 6. Offene Fragen
 
@@ -84,7 +85,7 @@ Die Zahlen E-1 bis E-10 stammen aus `benchmarks/results/benchmark.json` (Seed `2
 5. Wie zuverlässig ist der LLM-Planner bei mehrstufigen Abhängigkeiten und fehlerhaften JSON-Ausgaben in der Praxis? Wie verhindert man Überzerlegung einfacher Freitextaufgaben?
 6. Wie schlägt sich AgentLab auf externen Benchmarks (z. B. SWE-bench Lite, GAIA), und wie hoch sind reale Kosten pro erfolgreicher Aufgabe?
 7. Welche Speicherstrategie (Fehlersignaturen, lexikalische Suche, später Embeddings) verbessert die Übertragung auf neue Aufgaben messbar, ohne veraltete oder falsche Lehren zu injizieren? Die Nutzungsgewichtung ist implementiert, der Übertragungsgewinn mit echtem LLM ist offen.
-8. Wie lässt sich die Code-Sandbox durch Container/Namespace-Isolation härten, ohne die Einfachheit der CLI zu verlieren? Soll harmloses `print` erlaubt oder Demo-Code vor der Prüfung entfernt werden?
+8. Welche Härtung fehlt der Namespace-Sandbox noch (Seccomp/AppArmor, cgroups, Container), und soll harmloses `print` erlaubt oder Demo-Code vor der Prüfung entfernt werden?
 9. Welche Replanungsstrategien helfen bei echten LLM-Plänen (Teilresultat bewerten, Hilfsberechnung einfügen), und wann lohnt sich Replanung gegenüber einfachem Retry?
 
 ## 7. Quellen

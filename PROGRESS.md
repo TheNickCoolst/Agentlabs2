@@ -3,11 +3,11 @@
 ## Aktueller Stand
 
 - **Datum:** 2026-12-18 (UTC)
-- **Version:** 0.1.0, Iteration 6; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
+- **Version:** 0.1.0, Iteration 7; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
 - **Branch:** `freebuff/bf7df2327b0d6c551b520f81`
-- **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4, `1773473` Iteration 5 (Plan-Reparatur, Lehren-Nützlichkeit, Planerbudget, Bootstrap-Intervalle), `5a5744b` Iteration 6 (R-01 Online-Evaluation mit echtem lokalen LLM).
-- **Tests:** 133/133 bestanden, Laufzeit ca. 14 s (`python3 -m unittest discover -s tests`)
-- **Benchmark:** Offline-Referenz `benchmarks/results/benchmark.json` / `BENCHMARKS.md` (Iteration 5, unverändert); echte lokale LLM-Evaluation `benchmarks/results/benchmark_online.json` / `BENCHMARKS_ONLINE.md` (Iteration 6, 60 Records).
+- **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4, `1773473` Iteration 5 (Plan-Reparatur, Lehren-Nützlichkeit, Planerbudget, Bootstrap-Intervalle), `5a5744b` Iteration 6 (R-01 Online-Evaluation mit echtem lokalen LLM), Iteration 7 (R-02 Namespace-Sandbox).
+- **Tests:** 136/136 bestanden, Laufzeit ca. 15 s (15,342 s; `python3 -m unittest discover -s tests`)
+- **Benchmark:** Offline-Referenz `benchmarks/results/benchmark.json` / `BENCHMARKS.md` (Iteration 7, 240 Records; Erfolg, Qualität und Tokens für `single`, `agentlab` und `agentlab_serial` identisch zu Iteration 5, Latenz höher); echte lokale LLM-Evaluation `benchmarks/results/benchmark_online.json` / `BENCHMARKS_ONLINE.md` (Iteration 6, 60 Records); Sandbox-Messung `benchmarks/results/sandbox_overhead.json` (Iteration 7).
 - **Resumierbarkeit:** keine laufenden Hintergrundprozesse, keine offenen Jobs im Projekt-Home; alle Benchmarks liefen in temporären Verzeichnissen. Lokaler Modellserver und Modell liegen ignoriert unter `.llm/` und sind nach einem Neustart manuell zu starten.
 
 ## Iterationsprotokoll
@@ -87,13 +87,26 @@
 - **Tests:** Neue Datei `tests/test_online_eval.py` (8 Tests: Freitextintegrität, Rubric-Grading, Code-Fences, Nur-Online-Router, Adapter-Hinweise, Fake-Server-Benchmark, Fehlkonfiguration, Abwärtskompatibilität der Kennzahlen), Erweiterung in `tests/test_prompts_router.py`. **133/133 Tests bestanden (14,2 s).**
 - **Rohdaten/Bericht:** `benchmarks/results/benchmark_online.json`, `BENCHMARKS_ONLINE.md`. Modellserver nach dem Lauf beendet; die Dateien unter `.llm/` sind nicht versioniert.
 
+### Iteration 7 — Gehärtete Namespace-Sandbox (R-02, abgeschlossen)
+
+- **Problem:** Die Code-Sandbox war reine Prozessisolation (Subprozess mit AST-Allowlist und RLIMITs). Modellcode konnte lesend auf das Dateisystem zugreifen und ohne statische Sperre das Netzwerk nutzen; ein Container war nicht verfügbar (`docker`, `podman`, `bwrap` fehlen).
+- **Geprüfte Rechte:** `unshare --user --net --map-root-user` und `unshare --user --mount --map-root-user` funktionieren; ohne User-Namespace sind `--net`/`--mount` nicht erlaubt. Die Kette `unshare --user --mount --net --pid --fork --map-root-user` mit `mount --make-rprivate / && mount -o remount,bind,ro / && mount -t tmpfs ... /tmp` läuft und liefert read-only Root, kein Netz, PID 1, beschreibbares `/tmp`.
+- **Änderung (`agentlab/tools.py`):** `sandbox_isolation()`, Probe mit Cache, `_run_harness` (Prozess- oder Namespace-Modus); Timeout beendet die Prozessgruppe per `SIGKILL`; die Namespace-Harness wird per stdin übergeben, weil `/tmp` durch tmpfs ersetzt wird. Steuerung `AGENTLAB_SANDBOX_ISOLATION=auto` (Standard), `strict`, `off`; Fallback auf die Prozess-Sandbox in `auto`.
+- **Escape-Tests (`tests/test_security.py::SandboxIsolationTests`):** Root-Schreibzugriff blockiert (`EROFS`, errno 30), Netzverbindung blockiert (`ENETUNREACH`, errno 101), `/tmp` beschreibbar, UID 0 gemappt, PID 1, Timeout beendet den Namespace-Prozess, Fallback und `strict`-Verweigerung per Mock. Vorhandene Tests (Endlosschleife, Speicherbombe, injizierte Checks, 11 Angriffsmuster) laufen weiter im Namespace-Modus.
+- **Messung (`benchmarks/results/sandbox_overhead.json`, `scripts/measure_sandbox.py`, Linux 7.0.0-38-generic, Python 3.12.3, `os.cpu_count()` = 4):** einfacher `slugify`-Check, 15 Wiederholungen: Prozess-Sandbox Median 75,36 ms (Mittel 75,39; 74,62–76,19), Namespace-Sandbox Median 95,36 ms (Mittel 96,24; 79,69–115,88); Overhead Median +20,00 ms (Faktor 1,265), Mittel +20,85 ms. Beide Varianten 1/1 Checks bestanden.
+- **Offline-Benchmark (Iteration 7, Seed 20261218, 20 Testaufgaben, 3 Wiederholungen, 240 Records):** `single` 50,0 % / 0,500 / 95,25 Tokens (Latenz 0,31 / 0,22 ms); `agentlab_v0` 100,0 % / 1,000 / 392,35 Tokens (26,48 / 7,17 ms); `agentlab` 100,0 % / 1,000 / 301,90 Tokens (24,91 / 7,36 ms); `agentlab_serial` 100,0 % / 1,000 / 301,90 Tokens (24,85 / 6,23 ms). Kategorien `agentlab`: `code` 100 % / 322,8, `multi_part` 100 % / 412,6, `single_part` 100 % / 103,5 Tokens. Erfolg, Qualität und Tokens sind für `single`, `agentlab` und `agentlab_serial` identisch zu Iteration 5; bei `agentlab_v0` blieb der Gesamtwert 392,35 gleich, die Kategorieverteilung schwankte leicht (UCB: `multi_part` 449,6 → 447,5, `single_part` 112,6 → 116,2). Code-Latenz `agentlab` 90,0 → 101,9 ms (Mittel) passt zum Sandbox-Overhead; die Gesamtmediane stiegen durch die Share-VM-Last (4,68 → 7,36 ms).
+- **Tests:** 136/136 bestanden (15,342 s; 3 neue Tests in `tests/test_security.py`).
+- **Wheel:** `agentlab-0.1.0-py3-none-any.whl`, 90.000 Bytes (`python3 -m pip wheel . --no-build-isolation --no-deps -w dist/`).
+
 ## Was verifiziert wurde
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m unittest discover -s tests` | 133 Tests bestanden, 0 Fehler (ca. 14 s) |
+| `python3 -m unittest discover -s tests` | 136 Tests bestanden, 0 Fehler (ca. 15 s) |
 | Online-Evaluation mit echtem lokalen LLM (Qwen2.5-1.5B-Instruct, 30 Aufgaben, 1 Wiederholung) | abgeschlossen, 60 Records, echte Usage-Tokens, JSON + `BENCHMARKS_ONLINE.md`, 0 USD API-Kosten |
-| vollständiger Offline-Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI |
+| vollständiger Offline-Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI; Iteration 7: Erfolg/Qualität/Tokens für `single`, `agentlab`, `agentlab_serial` unverändert |
+| Namespace-Sandbox (Escape-Suite, Fallback, Strict-Modus, Timeout) | 3 neue Tests bestanden: read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), 8-MiB-tmpfs `/tmp`, UID 0 / PID 1, Prozessgruppen-Kill, Fallback und `strict`-Verweigerung |
+| Sandbox-Overhead (`scripts/measure_sandbox.py`) | Median 75,36 ms (Prozess) vs. 95,36 ms (Namespace), +20,00 ms je Code-Prüfung; Kompatibilität 1/1 in beiden Modi; Rohdaten `benchmarks/results/sandbox_overhead.json` |
 | Evolutions-Stabilität (5 Seeds, 3 Wiederholungen, 6 Kandidaten) | 5/5 `lean-exploration`, 5/5 `lean-fixed-base`, 5/5 Endpolicy `fixed_base` |
 | Skalierbarkeit (2–32 Teile, Breiten 1/4/8, 2 Wiederholungen) | 30/30 Läufe erfolgreich, Daten im Benchmark-JSON |
 | Budgetreservierung Worker | Unit-Tests für Token/Kosten; paralleler 3-Worker-Test ohne Überschreitung; Pause und Resume |
@@ -101,7 +114,7 @@
 | Plan-Reparatur | Unit-Tests + Engine-Szenarien; simuliertes Planerversagen 0 % → 100 % auf 16 Aufgaben; Deckel `max_replans` geprüft |
 | Lehren-Deduplizierung und -Gewichtung | eine Lehre pro Signatur, hilfreiche vor schädlicher, schädliche pensioniert und entfernt; Engine verbucht Ausgänge |
 | Bootstrap-Konfidenzintervalle | deterministisch, umschließen den Mittelwert, in Benchmark-Zusammenfassung und Bericht |
-| `python3 -m pip wheel . --no-build-isolation --no-deps -w dist/` | erfolgreich nach Iteration 6: `agentlab-0.1.0-py3-none-any.whl`, 88.757 Bytes |
+| `python3 -m pip wheel . --no-build-isolation --no-deps -w dist/` | erfolgreich nach Iteration 7: `agentlab-0.1.0-py3-none-any.whl`, 90.000 Bytes |
 | CLI-Rauchtest (Run, Pause, Resume, Queue, Status, Trace, Knowledge, Policy) | durch `tests/test_cli.py` abgedeckt, bestanden |
 
 ## Was nicht verifiziert wurde
@@ -109,7 +122,7 @@
 - Kein Lauf mit einem größeren, gehosteten oder kostenpflichtigen LLM; die Online-Messung nutzt ein kleines quantisiertes CPU-Modell, 30 Aufgaben und eine Wiederholung. Keine statistische Signifikanz (Konfidenzintervalle überlappen); keine Mehrfach-Seed-Varianz online.
 - `general` hat weiterhin keinen inhaltlichen Prüfer; `escalate_general` kann falsche Antworten als verifiziert durchlassen. Plan-Reparatur und Lehren-Gewichtung sind mit echtem LLM beobachtet, aber nicht isoliert (mit/ohne) gemessen.
 - Kein `pip install -e .` in der Systemumgebung (PEP 668) und keine vollständige Editable-Installation in einer venv (kein `setuptools` in der VM-venv); Wheel-Build ist verifiziert.
-- Keine Container-Isolation, keine echten Multi-Prozess-Lasttests auf einer gemeinsamen SQLite-Datei; Sandbox blockiert `print` (T-C3).
+- Namespace-Sandbox statt Container: kein Seccomp/AppArmor, keine cgroups, keine Kernel-Härtung von User-Namespaces; alle Dateien bleiben lesbar (nur schreibgeschützt). Der Fallback ohne Namespaces ist nur per Mock getestet, nicht auf einer Maschine ohne User-Namespaces. Keine echten Multi-Prozess-Lasttests auf einer gemeinsamen SQLite-Datei; Sandbox blockiert `print` (T-C3).
 - Bootstrap-Intervalle vorhanden, aber keine Signifikanztests und keine Korrektur für multiples Testen; Stichprobe klein (offline 20 Testaufgaben, online 30 Aufgaben).
 - Kein Test mit kostenpflichtigem Online-Modell; Reservierung ist mit Offline-Backend und skriptgesteuertem Fake-Kostenprofil getestet; Kalibrierung der Schätzung an echte Provider-Usage und Tages-/Projektlimits offen (echte Usage wird online gemessen und berichtet).
 - Wirkung der Lehren-Gewichtung auf echte Modellqualität (Übertragungsgewinn) nicht isoliert gemessen.
@@ -117,15 +130,15 @@
 ## Wiederaufnahme nach Unterbrechung
 
 1. Repository-Zustand prüfen: `git status`, `git log --oneline -6`.
-2. Tests: `python3 -m unittest discover -s tests` (133 Tests, ca. 14 s).
+2. Tests: `python3 -m unittest discover -s tests` (136 Tests, ca. 15 s).
 3. Offene Aufgaben: `ROADMAP.md` lesen; höchste Priorität wählen und eine messbare Hypothese formulieren.
 4. Falls eine konkrete AgentLab-Aufgabe unterbrochen wurde: `python3 -m agentlab status`, dann `python3 -m agentlab resume <task_id> --max-steps 20` (bei Token-/Kosten-/Agentenpause zusätzlich das entsprechende Limit erhöhen; bei `planner_pending` genügt ein ausreichendes Budget). Queue: `queue list`, `queue work --limit 20`.
-5. Benchmark nach Änderungen mit dem Befehl in `EXPERIMENTS.md` wiederholen; online zuerst `.llm/llama/llama-b13435/llama-server` mit dem Modell unter `.llm/models/` starten (siehe `BENCHMARKS_ONLINE.md`), danach `python3 -m agentlab benchmark-online ...`; Experimente mit `python3 scripts/experiment_iteration5.py`; Ergebnisse in `EXPERIMENTS.md`, `PROGRESS.md`, `ERRORS.md`, `ROADMAP.md` nachführen; Git-Zwischenstand erstellen.
+5. Benchmark nach Änderungen mit dem Befehl in `EXPERIMENTS.md` wiederholen; Sandbox-Messung mit `python3 scripts/measure_sandbox.py`; online zuerst `.llm/llama/llama-b13435/llama-server` mit dem Modell unter `.llm/models/` starten (siehe `BENCHMARKS_ONLINE.md`), danach `python3 -m agentlab benchmark-online ...`; Experimente mit `python3 scripts/experiment_iteration5.py`; Ergebnisse in `EXPERIMENTS.md`, `PROGRESS.md`, `ERRORS.md`, `ROADMAP.md` nachführen; Git-Zwischenstand erstellen.
 
 ## Bekannte offene Punkte (Kurzfassung)
 
 - Größere/gehostete LLMs, mehr Wiederholungen/Aufgaben und belastbare Statistik; `general`-Verifikation; LLM-Planerqualität (R-01 Rest, R-04, R-05).
-- Gehärtete Container-Sandbox und Klärung der `print`-Regel (R-02, E-23).
+- Klärung der `print`-Regel (E-23); Sandbox-Härtung jenseits von Namespaces (Seccomp/AppArmor, cgroups, Container) (R-02 Rest).
 - Prompt-Optimierung mit stochastischen Modellen (R-05).
 - Lehren-Übertragungsgewinn mit echtem Modell, zeitliche Abwertung, Embedding-Suche (R-06 Teil 3).
 - Hierarchische Replanung mit echtem LLM (R-07 Teil 2), Multi-Prozess-Betrieb (R-08), Dauerbetrieb (R-09).

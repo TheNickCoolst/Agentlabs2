@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import ast
+import functools
 import json
 import math
 import os
 import re
 import resource
+import shutil
+import signal
 import statistics
 import subprocess
 import sys
@@ -458,6 +461,91 @@ def extract_python_code(text: str) -> str:
     return raw
 
 
+SANDBOX_ISOLATION_ENV = "AGENTLAB_SANDBOX_ISOLATION"
+_SANDBOX_ISOLATION_MODES = ("auto", "strict", "off")
+_NAMESPACE_SETUP = (
+    "mount --make-rprivate / && mount -o remount,bind,ro / && "
+    "mount -t tmpfs -o size=8m,mode=700 tmpfs /tmp && cd /tmp && exec \"$0\" -I -S -"
+)
+
+
+def _requested_isolation() -> str:
+    raw = os.environ.get(SANDBOX_ISOLATION_ENV, "auto").strip().lower() or "auto"
+    return raw if raw in _SANDBOX_ISOLATION_MODES else "auto"
+
+
+@functools.lru_cache(maxsize=1)
+def _namespace_isolation_available() -> bool:
+    """Probe unprivileged user/mount/net/pid namespaces without touching the host."""
+    if not sys.platform.startswith("linux"):
+        return False
+    unshare = shutil.which("unshare")
+    shell = shutil.which("sh")
+    if not unshare or not shell or not shutil.which("mount"):
+        return False
+    probe = (
+        "mount --make-rprivate / && mount -o remount,bind,ro / && "
+        "mount -t tmpfs -o size=1m,mode=700 tmpfs /tmp && test -w /tmp && test ! -w /"
+    )
+    try:
+        proc = subprocess.run(
+            [unshare, "--user", "--mount", "--net", "--pid", "--fork", "--map-root-user",
+             "--", shell, "-c", probe],
+            capture_output=True, text=True, timeout=5.0, env={"PATH": "/usr/bin:/bin"},
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return proc.returncode == 0
+
+
+def sandbox_isolation() -> str:
+    """Return 'namespace' when the hardened sandbox is active, otherwise 'process'."""
+    if _requested_isolation() == "off":
+        return "process"
+    return "namespace" if _namespace_isolation_available() else "process"
+
+
+def _namespace_command() -> list[str]:
+    unshare = shutil.which("unshare") or "unshare"
+    shell = shutil.which("sh") or "/bin/sh"
+    return [unshare, "--user", "--mount", "--net", "--pid", "--fork", "--map-root-user",
+            "--", shell, "-c", _NAMESPACE_SETUP, sys.executable]
+
+
+def _run_harness(harness: str, timeout_s: float, *, isolate: bool) -> subprocess.CompletedProcess[str]:
+    """Start the harness with process isolation, optionally inside OS namespaces.
+
+    The harness is passed on stdin in namespace mode because /tmp is replaced by a fresh
+    tmpfs inside the mount namespace. A timeout kills the whole process group so that no
+    sandbox process survives.
+    """
+    env = {"PATH": "/usr/bin:/bin", "PYTHONIOENCODING": "utf-8", "PYTHONHASHSEED": "0"}
+    preexec = lambda: _limit_resources(max(1, int(math.ceil(timeout_s))))  # noqa: E731
+
+    def communicate(command: list[str], cwd: str | None) -> subprocess.CompletedProcess[str]:
+        proc = subprocess.Popen(
+            command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            cwd=cwd, env=env, text=True, errors="replace", preexec_fn=preexec,
+        )
+        try:
+            stdout, stderr = proc.communicate(input=harness, timeout=timeout_s)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except OSError:
+                proc.kill()
+            proc.communicate()
+            raise
+        return subprocess.CompletedProcess(proc.args, proc.returncode, stdout, stderr)
+
+    if isolate:
+        return communicate(_namespace_command(), None)
+    with tempfile.TemporaryDirectory(prefix="agentlab-sandbox-") as tmp:
+        script = Path(tmp) / "harness.py"
+        script.write_text(harness, encoding="utf-8")
+        return communicate([sys.executable, "-I", "-S", str(script)], tmp)
+
+
 def run_code_tests(code: str, tests: list[str], timeout_s: float = 3.0) -> SandboxResult:
     """Run validated Python in a fresh, resource-limited subprocess and evaluate checks."""
     started = time.perf_counter()
@@ -467,6 +555,11 @@ def run_code_tests(code: str, tests: list[str], timeout_s: float = 3.0) -> Sandb
     except ToolError as exc:
         return SandboxResult(False, 0, len(tests) if isinstance(tests, list) else 0, [],
                              error=str(exc), duration_ms=(time.perf_counter() - started) * 1000)
+    mode = sandbox_isolation()
+    if _requested_isolation() == "strict" and mode != "namespace":
+        return SandboxResult(False, 0, len(tests), [False] * len(tests),
+                             error="namespace sandbox is required but unavailable",
+                             duration_ms=(time.perf_counter() - started) * 1000)
     harness = (
         "import builtins, json\n"
         f"_code = json.loads({json.dumps(json.dumps(code))})\n"
@@ -488,16 +581,8 @@ def run_code_tests(code: str, tests: list[str], timeout_s: float = 3.0) -> Sandb
         "        _results.append(False)\n"
         "print('__AGENTLAB_RESULT__' + json.dumps(_results))\n"
     )
-    env = {"PATH": "/usr/bin:/bin", "PYTHONIOENCODING": "utf-8", "PYTHONHASHSEED": "0"}
     try:
-        with tempfile.TemporaryDirectory(prefix="agentlab-sandbox-") as tmp:
-            script = Path(tmp) / "harness.py"
-            script.write_text(harness, encoding="utf-8")
-            proc = subprocess.run(
-                [sys.executable, "-I", "-S", str(script)], cwd=tmp, env=env,
-                capture_output=True, text=True, errors="replace",
-                timeout=timeout_s, preexec_fn=lambda: _limit_resources(max(1, int(math.ceil(timeout_s)))),
-            )
+        proc = _run_harness(harness, timeout_s, isolate=(mode == "namespace"))
     except subprocess.TimeoutExpired:
         return SandboxResult(False, 0, len(tests), [False] * len(tests),
                              error=f"sandbox timeout after {timeout_s:g}s",

@@ -58,7 +58,7 @@ AgentLab trennt **Kontrolle**, **Ausführung**, **Verifikation**, **Gedächtnis*
 | `agentlab/prompts.py` | Rollenprompts, vier Varianten, UCB1-Auswahl, Prompt-Zusammenbau |
 | `agentlab/models.py` | Offline-Referenzbackend, OpenAI-kompatibler HTTP-Adapter mit Format-/Planungshinweisen je Aufgabentyp, Token-Schätzung |
 | `agentlab/router.py` | Modellauswahl nach Qualität, beobachtetem Erfolg, Kosten, Latenz; Fallback |
-| `agentlab/tools.py` | sicherer Rechner, Textstatistik, Texttransformation, Datensatzmetriken, Logik, Code-Sandbox, Code-Fence-Extraktion, Code-Rezepte |
+| `agentlab/tools.py` | sicherer Rechner, Textstatistik, Texttransformation, Datensatzmetriken, Logik, Code-Sandbox (AST-Allowlist, Prozess- und Namespace-Isolation), Code-Fence-Extraktion, Code-Rezepte |
 | `agentlab/planner.py` | strukturierte Zerlegung, Code-Checks, LLM-Plan-Parsing, Planvalidierung, deterministische Plan-Reparatur, Komposition |
 | `agentlab/verification.py` | unabhängige Prüfer je Teilschrittart |
 | `agentlab/agents.py` | `AgentFactory`, `Worker` mit Kandidaten, Feedback-Retries, Reflexion, Votum |
@@ -164,11 +164,21 @@ Wichtige Grenzen:
 - `text_*`: Wortregex `[A-Za-z0-9]+(?:['-][A-Za-z0-9]+)*`, Satztrennung an `.!?`, längstes Wort mit Erstfund-Tie-Break; Operationen `lower, upper, strip, reverse_words, sort_words, slug` (`slug` ist ASCII-strikt).
 - `dataset`: Summe, Mittelwert, Median, Spannweite, Min, Max, Anzahl; Ausgabe in angeforderter Reihenfolge mit 10 Nachkommastellen (gekürzt).
 - `logic`: Sequenzfortsetzung für arithmetische, geometrische und quadratische Folgen; boolescher Ausdruck mit Präzedenz `NOT > AND > OR` per rekursivem Parser.
-- `code`: AST-Allowlist (keine Klassen, keine privaten Attribute/Zugriffe, keine `format`-Methoden, nur freigegebene Importe, keine verbotenen Builtins) plus Subprozess mit `-I -S`, bereinigtem Environment, temporärem Verzeichnis, CPU-Zeitlimit, 256 MiB Adressraum, 1 MiB Dateilimit und 16 Dateideskriptoren. Testausdrücke werden ebenfalls AST-geprüft und mit einer eingeschränkten Builtin-Menge ausgewertet.
+- `code`: AST-Allowlist (keine Klassen, keine privaten Attribute/Zugriffe, keine `format`-Methoden, nur freigegebene Importe, keine verbotenen Builtins) plus Subprozess mit `-I -S`, bereinigtem Environment, CPU-Zeitlimit, 256 MiB Adressraum, 1 MiB Dateilimit und 16 Dateideskriptoren. Testausdrücke werden ebenfalls AST-geprüft und mit einer eingeschränkten Builtin-Menge ausgewertet. In Iteration 7 kam eine Namespace-Schicht hinzu (unten).
 
-### 5.2 Grenzen der Sandbox
+### 5.2 Namespace-Isolation und Grenzen der Sandbox (Bedrohungsmodell)
 
-Die Sandbox verhindert die getesteten Angriffsklassen (Import von `os`, `open`, Dunder-Reflexion, `eval/exec`, Format-String-Tricks, Endlosschleifen, Speicherbomben, injizierte Checks). Sie ist dennoch kein Ersatz für Container-/VM-Isolation oder eine dedizierte Security-Review. Das Offline-Backend führt nur bekannte, geprüfte Rezepte aus; für fremde Modelle sollte die Code-Ausführung in einem eigenen Container erfolgen.
+Die Code-Sandbox kombiniert drei Schichten:
+
+1. **Statische AST-Allowlist:** blockiert Imports außerhalb der Allowlist, `eval/exec/open`, Dunder- und private Attribute, `format`/`format_map`, Klassen und verbotene Namen (`print` bleibt blockiert, siehe `ERRORS.md` E-23).
+2. **Ressourcenlimits im Subprozess:** `python -I -S`, bereinigtes Environment (`PATH`, `PYTHONIOENCODING`, `PYTHONHASHSEED`), CPU-Zeitlimit, 256 MiB Adressraum, 1 MiB Dateilimit, 16 Dateideskriptoren, Timeout mit `SIGKILL` für die gesamte Prozessgruppe (auch im Namespace-Modus), eingeschränkte Builtin-Menge für Checks.
+3. **Namespace-Isolation (Standard `auto`, wenn die VM es erlaubt):** `unshare --user --mount --net --pid --fork --map-root-user`; danach Root im Mount-Namespace read-only remountet, `/tmp` als 8-MiB-tmpfs, leere Netz-Namespace ohne Route, eigener PID-Namespace (Harness ist PID 1), gemappte UID 0 innerhalb des User-Namespaces (entspricht dem unprivilegierten Host-Benutzer), Harness wird per stdin übergeben.
+
+Steuerung über `AGENTLAB_SANDBOX_ISOLATION`: `auto` (Standard: Namespace, sonst Prozess-Sandbox), `strict` (verweigert die Codeausführung mit `namespace sandbox is required but unavailable`, wenn Namespaces fehlen), `off` (nur Prozess-Sandbox). Der Probe läuft einmal pro Prozess und prüft die komplette Namespace-Kette (read-only Root, tmpfs, Schreibrechte).
+
+**Nachweis (Iteration 7):** Escape-Tests (`tests/test_security.py::SandboxIsolationTests`) prüfen read-only Root (`EROFS`), fehlende Netzroute (`ENETUNREACH`), beschreibbares `/tmp`, gemappte UID 0, PID 1, Timeout-Abbruch, Fallback und Strict-Modus. Messung `benchmarks/results/sandbox_overhead.json` (Skript `scripts/measure_sandbox.py`): Median 75,36 ms (Prozess) vs. 95,36 ms (Namespace) je Code-Prüfung, +20,00 ms (+26,5 %). Der Offline-Benchmark blieb bei Erfolg, Qualität und Tokens für `single`, `agentlab` und `agentlab_serial` unverändert.
+
+**Nicht abgedeckt:** kein Container, kein Seccomp-/AppArmor-Filter, keine cgroups, keine Härtung gegen Kernel-Lücken in User-Namespaces; alle Dateien bleiben lesbar (nur schreibgeschützt); `/tmp` ist auf 8 MiB begrenzt, aber Host-Speicher ist kein cgroup-Limit. Auf Systemen ohne unprivilegierte User-Namespaces greift die Prozess-Sandbox; für feindlichen Code ist ein separater Container oder eine VM weiterhin erforderlich. Das Offline-Backend führt nur bekannte, geprüfte Rezepte aus.
 
 ### 5.3 Verifikationsgrenze bei `general`
 

@@ -1,18 +1,52 @@
 # EXPERIMENTS
 
-Alle hier genannten eigenen Zahlen stammen aus gespeicherten Rohdaten: Online-Evaluation `benchmarks/results/benchmark_online.json` (Iteration 6, R-01), finaler Offline-Stand `benchmarks/results/benchmark.json` (Iteration 5), archivierte frühere Läufe `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Stabilitätsläufe `evolution_stability*.json` sowie die Iterations-5-Experimente `iteration5_experiments.json` (Skript `scripts/experiment_iteration5.py`). Reproduktion:
+Alle hier genannten eigenen Zahlen stammen aus gespeicherten Rohdaten: Sandbox-Messung `benchmarks/results/sandbox_overhead.json` (Iteration 7, R-02), Online-Evaluation `benchmarks/results/benchmark_online.json` (Iteration 6, R-01), finaler Offline-Stand `benchmarks/results/benchmark.json` (Iteration 7), archivierte frühere Läufe `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Stabilitätsläufe `evolution_stability*.json` sowie die Iterations-5-Experimente `iteration5_experiments.json` (Skript `scripts/experiment_iteration5.py`). Reproduktion:
 
 ```bash
 # Offline-Referenzbenchmark
 python3 -m agentlab benchmark --repeats 3 --seed 20261218 \
   --out benchmarks/results/benchmark.json --md BENCHMARKS.md
+# Sandbox-Messung (Overhead, Kompatibilität, Escape-Probe)
+python3 scripts/measure_sandbox.py
 # Online-Evaluation mit laufendem lokalem OpenAI-kompatiblem Modellserver
 python3 -m agentlab benchmark-online --base-url http://127.0.0.1:11434/v1 \
   --model qwen2.5-1.5b-instruct --repeats 1 --seed 20261218 \
   --out benchmarks/results/benchmark_online.json --md BENCHMARKS_ONLINE.md
 ```
 
-## 0. Aktueller Stand (Iteration 6) — Echte lokale LLM-Evaluation (R-01)
+## 0. Aktueller Stand (Iteration 7) — Gehärtete Namespace-Sandbox (R-02)
+
+**Frage:** Lässt sich die Code-Sandbox ohne Container mit unprivilegierten Linux-Namespaces so härten, dass Modellcode die Host-Dateien nicht ändern und kein Netzwerk erreichen kann – und welchen Preis zahlen Latenz und Kompatibilität?
+
+**Aufbau:** `agentlab/tools.py` startet die Check-Harness bei `AGENTLAB_SANDBOX_ISOLATION=auto` (Standard) in `unshare --user --mount --net --pid --fork --map-root-user`: Root im Mount-Namespace read-only remountet, `/tmp` als 8-MiB-tmpfs, leere Netz-Namespace, eigener PID-Namespace, gemappte UID 0, Harness per stdin. Fehlen Namespaces, greift die Prozess-Sandbox (wie bis Iteration 6); `strict` verweigert dann die Ausführung, `off` erzwingt die Prozess-Sandbox. Der Probe läuft einmal pro Prozess. Die AST-Allowlist und die RLIMITs (CPU, 256 MiB Adressraum, 1 MiB Datei, 16 Deskriptoren) bleiben in beiden Modi aktiv; bei Timeout wird die Prozessgruppe per `SIGKILL` beendet. Host: Linux 7.0.0-38-generic, Python 3.12.3, `os.cpu_count()` = 4.
+
+**Escape-Suite (`tests/test_security.py::SandboxIsolationTests`, 3 Tests):** In der Namespace-Harness gilt: Schreibversuch auf `/` → `blocked:30` (EROFS), Verbindungsversuch auf `127.0.0.1:11434` → `blocked:101` (ENETUNREACH), `/tmp` beschreibbar, UID 0, PID 1. Zusätzlich: Endlosschleife endet per Timeout in unter 5 s; Prozess-Sandbox-Fallback und `strict`-Verweigerung sind per Mock geprüft; die bisherigen 11 Angriffsmuster, Speicherbombe und injizierte Checks laufen weiter im Namespace-Modus.
+
+**Latenz-Overhead (`benchmarks/results/sandbox_overhead.json`, Skript `scripts/measure_sandbox.py`, `slugify`-Check, 15 Wiederholungen):**
+
+| Modus | Aktive Isolation | Median (ms) | Mittel (ms) | Min–Max (ms) | Checks |
+|---|---|---:|---:|---:|---:|
+| `AGENTLAB_SANDBOX_ISOLATION=off` | Prozess | 75,36 | 75,39 | 74,62–76,19 | 1/1 |
+| `AGENTLAB_SANDBOX_ISOLATION=auto` | Namespace | 95,36 | 96,24 | 79,69–115,88 | 1/1 |
+
+Overhead: Median +20,00 ms (Faktor 1,265), Mittel +20,85 ms. Die Streuung im Namespace-Modus ist höher (Mounts, User-Namespace-Setup).
+
+**Kompatibilität (Offline-Benchmark Iteration 7, Seed 20261218, 20 Testaufgaben, 3 Wiederholungen, 240 Records):**
+
+| System | Erfolg | Qualität | Tokens/Aufgabe | Tokens/Erfolg | Latenz Mittel / Median (ms) | Iteration 5 (Latenz Mittel / Median) |
+|---|---:|---:|---:|---:|---:|---:|
+| `single` | 50,0 % | 0,500 | 95,25 | 190,50 | 0,31 / 0,22 | 0,31 / 0,23 |
+| `agentlab_v0` | 100,0 % | 1,000 | 392,35 | 392,35 | 26,48 / 7,17 | 23,89 / 6,15 |
+| `agentlab` | 100,0 % | 1,000 | 301,90 | 301,90 | 24,91 / 7,36 | 21,07 / 4,68 |
+| `agentlab_serial` | 100,0 % | 1,000 | 301,90 | 301,90 | 24,85 / 6,23 | 20,65 / 4,96 |
+
+Erfolg, Qualität und Tokens sind für `single`, `agentlab` und `agentlab_serial` identisch zu Iteration 5 (Bootstrap-CI `agentlab` Tokens 239,8–361,6). `agentlab_v0` hat gesamt weiterhin 392,35 Tokens; die Kategorieverteilung schwankte leicht (`multi_part` 449,6 → 447,5, `single_part` 112,6 → 116,2; UCB-Reihenfolge). Kategorien `agentlab`: `code` 100 % / 322,8, `multi_part` 100 % / 412,6, `single_part` 100 % / 103,5 Tokens. Die mittlere Code-Latenz von `agentlab` stieg von 90,0 auf 101,9 ms (3 Wiederholungen, 4 Code-Aufgaben), passend zum gemessenen Sandbox-Overhead; die übrigen Latenzunterschiede (Median +2,7 ms) sind VM-Schwankung.
+
+**Bewertung:** Die Namespace-Sandbox härtet die Codeausführung deutlich (read-only Root, kein Netz, eigene PID-Namespace) und kostet rund 20 ms je Code-Prüfung. Sie ist kein Container: kein Seccomp/AppArmor, keine cgroups, keine Härtung von Kernel-Lücken. Ohne User-Namespaces fällt sie automatisch auf die Prozess-Sandbox zurück; `strict` macht diesen Zustand zum Fehler. Die Offline-Ergebnisse bleiben kompatibel.
+
+**Rohdaten:** `benchmarks/results/sandbox_overhead.json`, aktualisiertes `benchmarks/results/benchmark.json` und `BENCHMARKS.md`.
+
+## 0.1 Iteration 6 (archiviert) — Echte lokale LLM-Evaluation (R-01)
 
 **Frage:** Verbessert AgentLab mit einem echten, kleinen lokalen LLM Erfolgsquote und Qualität gegenüber einem Einzelagenten mit demselben Modell – und zu welchem Preis an echten Tokens, Latenz und Kosten?
 
@@ -46,7 +80,7 @@ python3 -m agentlab benchmark-online --base-url http://127.0.0.1:11434/v1 \
 
 **Rohdaten und Bericht:** `benchmarks/results/benchmark_online.json` (60 Records), automatisch erzeugter Bericht `BENCHMARKS_ONLINE.md` (Modell, Laufzeit, Server, Seed, Temperatur, Tabellen, Fehler, Reproduktion). Die Offline-Zahlen in `BENCHMARKS.md` bleiben getrennt und wurden nicht mit Online-Zahlen vermischt.
 
-## 0.1 Iteration 5 (archiviert) — Zusammenfassung
+## 0.2 Iteration 5 (archiviert) — Zusammenfassung
 
 **Finaler Benchmark (Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed 20261218, 240 Records):** Tokens, Erfolg und Qualität sind gegenüber Iteration 4 unverändert: `agentlab` 100,0 % Erfolg, Qualität 1,000, 301,90 Tokens/Aufgabe, 301,90 Tokens/Erfolg, 2,10 Modellaufrufe, 2,60 Agenten; `agentlab_v0` 100,0 %, 392,35 Tokens; `single` 50,0 %, 95,25 Tokens; `agentlab_serial` 301,90 Tokens. Policy: `{'explore': {}, 'prompt_strategy': 'fixed_base'}`. Latenzen dieses Laufs: `agentlab` Mittel 21,07 ms / Median 4,68 ms, `agentlab_serial` 20,65 / 4,96 ms, `single` 0,31 / 0,23 ms (geteilte VM; Latenzunterschiede werden nicht als Effekt interpretiert). Kategorien `agentlab`: `code` 322,75; `multi_part` 412,60; `single_part` 103,50 Tokens. Skalierbarkeit: 30/30 Läufe erfolgreich.
 
@@ -77,7 +111,7 @@ Die Intervalle zeigen die Grenzen der kleinen Stichprobe: Der Token-Mittelwert v
 
 **Tests:** 125/125 bestanden (`python3 -m unittest discover -s tests`, ca. 10,7–11,1 s).
 
-## 0.2 Iteration 4 (archiviert) — Zusammenfassung
+## 0.3 Iteration 4 (archiviert) — Zusammenfassung
 
 **Finaler Benchmark (Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed 20261218, 240 Records):**
 

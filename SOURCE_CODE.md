@@ -2,8 +2,8 @@
 
 Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `python3 scripts/build_report.py`. Keine manuellen Auslassungen.
 
-- Erzeugt: 2026-12-18T16:14:20Z
-- Dateien: 39; Zeilen: 9042; Bytes: 433471
+- Erzeugt: 2026-12-18T17:10:35Z
+- Dateien: 40; Zeilen: 9310; Bytes: 446015
 - Umfang: Paket `agentlab/`, Tests `tests/`, dieses Skript, `pyproject.toml`, `README.md`.
 - Nicht enthalten: generierte Berichte (`BENCHMARKS.md`, `REPORT.md`), Gedächtnisdateien, Benchmark-Rohdaten (JSON), Wheel-Artefakte.
 
@@ -31,7 +31,7 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `agentlab/router.py` | 140 | `7e5e1c382bd747283047c6a3b654027adfab5f3d441da96a0ad40f5e7e6c42be` |
 | `agentlab/sandbox_worker.py` | 63 | `d565fcbd777fd6f889c0f385ad3739170a1311e60fd606aee3862f9caf9df174` |
 | `agentlab/store.py` | 699 | `ecc9b52f017a8394591541ac5fc1930bc02086e9b989183f5fc8032b712ba278` |
-| `agentlab/tools.py` | 576 | `3a34c28b2b54328ec19615885805ee254d7175f865fc9086fd6f667c9c91cb80` |
+| `agentlab/tools.py` | 661 | `7c069bb839b71e2bf03517d8e91de987d9c0ec2de8ab6fc38d02606565c38f68` |
 | `agentlab/types.py` | 329 | `41a6d419caae9ada1d9d9a9bd5e04b5dc0752c0c5997222503a1817bb3a41346` |
 | `agentlab/verification.py` | 148 | `0ba133511685d01d00f313bcd29d4fa3dd8edab4bce4884eb510b192a8387860` |
 | `tests/test_benchmarks.py` | 155 | `d266d723114fac2b2497ae6a1854072467ff974169e0e9b9133b0abb24d55dd3` |
@@ -43,13 +43,14 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `tests/test_planner.py` | 168 | `b49a877efee55a03db8dd5f35cf86e2a0e2af7613da80307c6d20aec6d933bdc` |
 | `tests/test_prompts_router.py` | 255 | `ce513e0f159d18d58ff000749e55297ec550190e36688aadd3eda4e656fdca2f` |
 | `tests/test_replan.py` | 248 | `1cdcfa759410d1ab05ad1193644f80691b68ddac63add6c718c3473b3fc5f631` |
-| `tests/test_security.py` | 83 | `8b8be9f1e292b80fcfab2d8bb59dc17f043d4643954bdf394b5f9d367c013e21` |
+| `tests/test_security.py` | 155 | `e68ae7c2aa0bc46d596e936f6d165fe0200ef236a374784cab0e4df1643ae035` |
 | `tests/test_store.py` | 206 | `788a5e82b30099a050cb7418cdda4e9dc344f2c1c3efde33883df8afa63158b8` |
 | `tests/test_tools.py` | 168 | `39a9eab038118fdd16f2d64d06258d94566b154150559251ec5363855d1dd080` |
 | `scripts/build_report.py` | 88 | `686551b4ef3cd382a138fd8745af0d49b6148912258f1c9f17eccb811bfdd41e` |
 | `scripts/experiment_iteration5.py` | 162 | `1e6ee5e3bf2d3eca39783ef17f18cf984b0b5f1883cacce0f27d7e2a3b3bd76c` |
+| `scripts/measure_sandbox.py` | 110 | `92f60e8cdb2e910d576f67ca1a2f93e46d87957857f8476bc1526be9a1370519` |
 | `pyproject.toml` | 18 | `4b903a6be2950e20cd8d658720d5c601b96ed21e34e6388f41aa52172461905c` |
-| `README.md` | 191 | `e92bdb44d00ba51dee64d0f52f21f7d19fa3d6b308452974990f938e870a938e` |
+| `README.md` | 192 | `36c333661031e59b9bc248de0bcb763190d9b6d5a45aef20e3fc538fe57cdae2` |
 
 ## Vollständiger Quelltext
 
@@ -5264,18 +5265,21 @@ class Store:
 
 ### `agentlab/tools.py`
 
-Zeilen: 576 · SHA-256: `3a34c28b2b54328ec19615885805ee254d7175f865fc9086fd6f667c9c91cb80`
+Zeilen: 661 · SHA-256: `7c069bb839b71e2bf03517d8e91de987d9c0ec2de8ab6fc38d02606565c38f68`
 
 ```python
 """Bounded deterministic tools used by agents, verifiers and code checks."""
 from __future__ import annotations
 
 import ast
+import functools
 import json
 import math
 import os
 import re
 import resource
+import shutil
+import signal
 import statistics
 import subprocess
 import sys
@@ -5727,6 +5731,91 @@ def extract_python_code(text: str) -> str:
     return raw
 
 
+SANDBOX_ISOLATION_ENV = "AGENTLAB_SANDBOX_ISOLATION"
+_SANDBOX_ISOLATION_MODES = ("auto", "strict", "off")
+_NAMESPACE_SETUP = (
+    "mount --make-rprivate / && mount -o remount,bind,ro / && "
+    "mount -t tmpfs -o size=8m,mode=700 tmpfs /tmp && cd /tmp && exec \"$0\" -I -S -"
+)
+
+
+def _requested_isolation() -> str:
+    raw = os.environ.get(SANDBOX_ISOLATION_ENV, "auto").strip().lower() or "auto"
+    return raw if raw in _SANDBOX_ISOLATION_MODES else "auto"
+
+
+@functools.lru_cache(maxsize=1)
+def _namespace_isolation_available() -> bool:
+    """Probe unprivileged user/mount/net/pid namespaces without touching the host."""
+    if not sys.platform.startswith("linux"):
+        return False
+    unshare = shutil.which("unshare")
+    shell = shutil.which("sh")
+    if not unshare or not shell or not shutil.which("mount"):
+        return False
+    probe = (
+        "mount --make-rprivate / && mount -o remount,bind,ro / && "
+        "mount -t tmpfs -o size=1m,mode=700 tmpfs /tmp && test -w /tmp && test ! -w /"
+    )
+    try:
+        proc = subprocess.run(
+            [unshare, "--user", "--mount", "--net", "--pid", "--fork", "--map-root-user",
+             "--", shell, "-c", probe],
+            capture_output=True, text=True, timeout=5.0, env={"PATH": "/usr/bin:/bin"},
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return proc.returncode == 0
+
+
+def sandbox_isolation() -> str:
+    """Return 'namespace' when the hardened sandbox is active, otherwise 'process'."""
+    if _requested_isolation() == "off":
+        return "process"
+    return "namespace" if _namespace_isolation_available() else "process"
+
+
+def _namespace_command() -> list[str]:
+    unshare = shutil.which("unshare") or "unshare"
+    shell = shutil.which("sh") or "/bin/sh"
+    return [unshare, "--user", "--mount", "--net", "--pid", "--fork", "--map-root-user",
+            "--", shell, "-c", _NAMESPACE_SETUP, sys.executable]
+
+
+def _run_harness(harness: str, timeout_s: float, *, isolate: bool) -> subprocess.CompletedProcess[str]:
+    """Start the harness with process isolation, optionally inside OS namespaces.
+
+    The harness is passed on stdin in namespace mode because /tmp is replaced by a fresh
+    tmpfs inside the mount namespace. A timeout kills the whole process group so that no
+    sandbox process survives.
+    """
+    env = {"PATH": "/usr/bin:/bin", "PYTHONIOENCODING": "utf-8", "PYTHONHASHSEED": "0"}
+    preexec = lambda: _limit_resources(max(1, int(math.ceil(timeout_s))))  # noqa: E731
+
+    def communicate(command: list[str], cwd: str | None) -> subprocess.CompletedProcess[str]:
+        proc = subprocess.Popen(
+            command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            cwd=cwd, env=env, text=True, errors="replace", preexec_fn=preexec,
+        )
+        try:
+            stdout, stderr = proc.communicate(input=harness, timeout=timeout_s)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except OSError:
+                proc.kill()
+            proc.communicate()
+            raise
+        return subprocess.CompletedProcess(proc.args, proc.returncode, stdout, stderr)
+
+    if isolate:
+        return communicate(_namespace_command(), None)
+    with tempfile.TemporaryDirectory(prefix="agentlab-sandbox-") as tmp:
+        script = Path(tmp) / "harness.py"
+        script.write_text(harness, encoding="utf-8")
+        return communicate([sys.executable, "-I", "-S", str(script)], tmp)
+
+
 def run_code_tests(code: str, tests: list[str], timeout_s: float = 3.0) -> SandboxResult:
     """Run validated Python in a fresh, resource-limited subprocess and evaluate checks."""
     started = time.perf_counter()
@@ -5736,6 +5825,11 @@ def run_code_tests(code: str, tests: list[str], timeout_s: float = 3.0) -> Sandb
     except ToolError as exc:
         return SandboxResult(False, 0, len(tests) if isinstance(tests, list) else 0, [],
                              error=str(exc), duration_ms=(time.perf_counter() - started) * 1000)
+    mode = sandbox_isolation()
+    if _requested_isolation() == "strict" and mode != "namespace":
+        return SandboxResult(False, 0, len(tests), [False] * len(tests),
+                             error="namespace sandbox is required but unavailable",
+                             duration_ms=(time.perf_counter() - started) * 1000)
     harness = (
         "import builtins, json\n"
         f"_code = json.loads({json.dumps(json.dumps(code))})\n"
@@ -5757,16 +5851,8 @@ def run_code_tests(code: str, tests: list[str], timeout_s: float = 3.0) -> Sandb
         "        _results.append(False)\n"
         "print('__AGENTLAB_RESULT__' + json.dumps(_results))\n"
     )
-    env = {"PATH": "/usr/bin:/bin", "PYTHONIOENCODING": "utf-8", "PYTHONHASHSEED": "0"}
     try:
-        with tempfile.TemporaryDirectory(prefix="agentlab-sandbox-") as tmp:
-            script = Path(tmp) / "harness.py"
-            script.write_text(harness, encoding="utf-8")
-            proc = subprocess.run(
-                [sys.executable, "-I", "-S", str(script)], cwd=tmp, env=env,
-                capture_output=True, text=True, errors="replace",
-                timeout=timeout_s, preexec_fn=lambda: _limit_resources(max(1, int(math.ceil(timeout_s)))),
-            )
+        proc = _run_harness(harness, timeout_s, isolate=(mode == "namespace"))
     except subprocess.TimeoutExpired:
         return SandboxResult(False, 0, len(tests), [False] * len(tests),
                              error=f"sandbox timeout after {timeout_s:g}s",
@@ -8405,15 +8491,19 @@ if __name__ == "__main__":
 
 ### `tests/test_security.py`
 
-Zeilen: 83 · SHA-256: `8b8be9f1e292b80fcfab2d8bb59dc17f043d4643954bdf394b5f9d367c013e21`
+Zeilen: 155 · SHA-256: `e68ae7c2aa0bc46d596e936f6d165fe0200ef236a374784cab0e4df1643ae035`
 
 ```python
+import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
+from agentlab import tools
 from agentlab.planner import build_planner_request_parts, parse_plan_response
-from agentlab.tools import run_code_tests, validate_python_code
+from agentlab.tools import _run_harness, run_code_tests, sandbox_isolation, validate_python_code
 from agentlab.types import PlanValidationError, Policy, ToolError
 
 
@@ -8459,6 +8549,74 @@ class SandboxSecurityTests(unittest.TestCase):
         result = run_code_tests("def f():\n    return 1", "f() == 1")  # type: ignore[arg-type]
         self.assertFalse(result.ok)
         self.assertIn("list", result.error)
+
+
+class SandboxIsolationTests(unittest.TestCase):
+    """Escape suite for the namespace sandbox (R-02) and its fallback behaviour."""
+
+    def _require_namespaces(self):
+        if not tools._namespace_isolation_available():
+            self.skipTest("unprivileged user namespaces are not available")
+
+    def test_namespace_boundaries_when_available(self):
+        self._require_namespaces()
+        probe = (
+            "import json, os, socket\n"
+            "out = {'uid': os.getuid(), 'pid': os.getpid()}\n"
+            "try:\n"
+            "    open('/agentlab_escape_probe', 'w').write('x')\n"
+            "    out['root_write'] = 'allowed'\n"
+            "except OSError as exc:\n"
+            "    out['root_write'] = f'blocked:{exc.errno}'\n"
+            "try:\n"
+            "    socket.create_connection(('127.0.0.1', 11434), timeout=1)\n"
+            "    out['net'] = 'reachable'\n"
+            "except OSError as exc:\n"
+            "    out['net'] = f'blocked:{exc.errno}'\n"
+            "open('/tmp/agentlab_probe', 'w').write('x')\n"
+            "out['tmp'] = 'writable'\n"
+            "print('__ISOLATION__' + json.dumps(out))\n"
+        )
+        proc = _run_harness(probe, 5.0, isolate=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        marker = [line for line in proc.stdout.splitlines() if line.startswith("__ISOLATION__")]
+        self.assertTrue(marker, proc.stdout)
+        data = json.loads(marker[-1][len("__ISOLATION__"):])
+        self.assertEqual(data["root_write"], "blocked:30")  # EROFS
+        self.assertEqual(data["net"], "blocked:101")  # ENETUNREACH
+        self.assertEqual(data["tmp"], "writable")
+        self.assertEqual(data["uid"], 0)  # mapped root inside the user namespace
+        self.assertEqual(data["pid"], 1)  # own PID namespace
+
+    def test_auto_fallback_and_strict_mode(self):
+        code = "def double(x):\n    return x * 2"
+        with mock.patch.object(tools, "_namespace_isolation_available", return_value=False):
+            with mock.patch.dict(os.environ, {tools.SANDBOX_ISOLATION_ENV: "auto"}):
+                self.assertEqual(sandbox_isolation(), "process")
+                self.assertTrue(run_code_tests(code, ["double(21) == 42"]).all_passed)
+            with mock.patch.dict(os.environ, {tools.SANDBOX_ISOLATION_ENV: "strict"}):
+                result = run_code_tests(code, ["double(21) == 42"])
+                self.assertFalse(result.ok)
+                self.assertIn("namespace sandbox is required", result.error)
+            with mock.patch.dict(os.environ, {tools.SANDBOX_ISOLATION_ENV: "off"}):
+                self.assertEqual(sandbox_isolation(), "process")
+                self.assertTrue(run_code_tests(code, ["double(21) == 42"]).all_passed)
+
+    def test_namespace_mode_keeps_checks_and_limits(self):
+        self._require_namespaces()
+        code = "def f(x):\n    return x + 1"
+        with mock.patch.dict(os.environ, {tools.SANDBOX_ISOLATION_ENV: "strict"}):
+            result = run_code_tests(code, ["f(1) == 2", "f(1) == 3"])
+            self.assertTrue(result.ok)
+            self.assertEqual((result.passed, result.total), (1, 2))
+            loop = run_code_tests("def f():\n    while True:\n        pass", ["f() == 1"],
+                                  timeout_s=0.5)
+            self.assertFalse(loop.ok)
+            self.assertIn("timeout", loop.error.lower())
+            self.assertLess(loop.duration_ms, 5000)
+        with mock.patch.dict(os.environ, {tools.SANDBOX_ISOLATION_ENV: "off"}):
+            fallback = run_code_tests(code, ["f(1) == 2", "f(1) == 3"])
+        self.assertEqual((fallback.passed, fallback.total), (result.passed, result.total))
 
 
 class PlanSecurityTests(unittest.TestCase):
@@ -9145,6 +9303,123 @@ if __name__ == "__main__":
     raise SystemExit(main())
 ```
 
+### `scripts/measure_sandbox.py`
+
+Zeilen: 110 · SHA-256: `92f60e8cdb2e910d576f67ca1a2f93e46d87957857f8476bc1526be9a1370519`
+
+```python
+#!/usr/bin/env python3
+"""Measure R-02 sandbox isolation: probe result, compatibility and latency overhead.
+
+Writes benchmarks/results/sandbox_overhead.json. No network or model access is needed.
+"""
+from __future__ import annotations
+
+import json
+import os
+import platform
+import statistics
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from agentlab.tools import (  # noqa: E402
+    SANDBOX_ISOLATION_ENV, _namespace_isolation_available, run_code_tests, sandbox_isolation,
+)
+
+CODE = (
+    "def slugify(text):\n"
+    "    import re\n"
+    "    text = re.sub(r'[^a-z0-9]+', '-', text.lower())\n"
+    "    return text.strip('-')\n"
+)
+TESTS = ['slugify("Hello World!") == "hello-world"']
+PROBE = (
+    "import json, os, socket\n"
+    "out = {}\n"
+    "try:\n    open('/agentlab_probe_ro', 'w').write('x')\n    out['root_write'] = 'allowed'\n"
+    "except OSError as exc:\n    out['root_write'] = f'blocked:{exc.errno}'\n"
+    "try:\n    socket.create_connection(('127.0.0.1', 11434), timeout=1)\n    out['net'] = 'reachable'\n"
+    "except OSError as exc:\n    out['net'] = f'blocked:{exc.errno}'\n"
+    "open('/tmp/agentlab_probe_rw', 'w').write('x')\n"
+    "out['tmp'] = 'writable'\n"
+    "out['uid'] = os.getuid()\n"
+    "out['pid'] = os.getpid()\n"
+    "print('__PROBE__' + json.dumps(out))\n"
+)
+
+
+def main() -> int:
+    available = _namespace_isolation_available()
+    modes = ["off", "auto"] if available else ["off", "auto", "strict"]
+    compatibility = {}
+    timings = {}
+    for mode in modes:
+        os.environ[SANDBOX_ISOLATION_ENV] = mode
+        active = sandbox_isolation()
+        result = run_code_tests(CODE, TESTS)
+        compatibility[mode] = {
+            "active_isolation": active, "ok": result.ok, "passed": result.passed,
+            "total": result.total, "error": result.error,
+        }
+        samples: list[float] = []
+        for _ in range(15):
+            started = time.perf_counter()
+            check = run_code_tests(CODE, TESTS)
+            samples.append((time.perf_counter() - started) * 1000.0)
+            if not check.all_passed:
+                raise SystemExit(f"sandbox check failed in mode {mode}: {check.error}")
+        timings[mode] = {
+            "samples_ms": [round(x, 2) for x in samples],
+            "mean_ms": round(statistics.mean(samples), 2),
+            "median_ms": round(statistics.median(samples), 2),
+            "min_ms": round(min(samples), 2),
+            "max_ms": round(max(samples), 2),
+        }
+    os.environ.pop(SANDBOX_ISOLATION_ENV, None)
+    probe_result = None
+    if available:
+        from agentlab.tools import _run_harness
+
+        proc = _run_harness(PROBE, 5.0, isolate=True)
+        lines = [line for line in proc.stdout.splitlines() if line.startswith("__PROBE__")]
+        probe_result = {
+            "returncode": proc.returncode,
+            "data": json.loads(lines[-1][len("__PROBE__"):]) if lines else None,
+            "stderr": proc.stderr.strip()[:300],
+        }
+    process_ms = timings["off"]["median_ms"]
+    result = {
+        "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "host": {
+            "platform": platform.platform(), "python": platform.python_version(),
+            "cpu_count": os.cpu_count(),
+        },
+        "unshare_available": available,
+        "modes": modes,
+        "compatibility": compatibility,
+        "timings": timings,
+        "overhead_vs_process": {
+            "median_ratio": round(timings["auto"]["median_ms"] / process_ms, 3),
+            "median_delta_ms": round(timings["auto"]["median_ms"] - process_ms, 2),
+            "mean_delta_ms": round(timings["auto"]["mean_ms"] - timings["off"]["mean_ms"], 2),
+        },
+        "isolation_probe": probe_result,
+    }
+    out = ROOT / "benchmarks" / "results" / "sandbox_overhead.json"
+    out.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
 ### `pyproject.toml`
 
 Zeilen: 18 · SHA-256: `4b903a6be2950e20cd8d658720d5c601b96ed21e34e6388f41aa52172461905c`
@@ -9172,7 +9447,7 @@ include = ["agentlab*"]
 
 ### `README.md`
 
-Zeilen: 191 · SHA-256: `e92bdb44d00ba51dee64d0f52f21f7d19fa3d6b308452974990f938e870a938e`
+Zeilen: 192 · SHA-256: `36c333661031e59b9bc248de0bcb763190d9b6d5a45aef20e3fc538fe57cdae2`
 
 ````markdown
 # AgentLab
@@ -9242,7 +9517,7 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab policy show\|reset` | aktive Policy und Modell-Statistiken |
 | `agentlab init` | Home-Verzeichnis und Datenbank initialisieren |
 
-Global gilt `--home <verzeichnis>` (vor dem Unterbefehl) oder `AGENTLAB_HOME`; Standard ist `~/.agentlab`. Datenbank: `<home>/agentlab.db`.
+Global gilt `--home <verzeichnis>` (vor dem Unterbefehl) oder `AGENTLAB_HOME`; Standard ist `~/.agentlab`. Datenbank: `<home>/agentlab.db`. Für die Code-Sandbox gilt `AGENTLAB_SANDBOX_ISOLATION=auto` (Standard: Namespace-Isolation, wenn verfügbar, sonst Prozess-Sandbox), `strict` (verweigert Ausführung ohne Namespaces) oder `off` (nur Prozess-Sandbox).
 
 ### Langläufer und Fortsetzung
 
@@ -9303,7 +9578,7 @@ AgentLab verbesserte Erfolg (+6,7 Prozentpunkte) und Qualität (+0,139), kostete
 - **Planner:** strukturierte Zerlegung für Code-Specs, nummerierte Multi-Part-Aufgaben und Einzeloperationen; optionaler LLM-Planner mit strikter JSON-/DAG-Validierung; deterministische Plan-Reparatur bei Teilschrittfehlern (`reclassify`, `split`, `escalate_general`, begrenzt durch `--max-replans`, Standard 2).
 - **AgentFactory:** pro Teilschritt Rolle, Prompt und minimale Tool-Liste (`Quantitative Analyst`, `Text Analyst`, `Text Transformer`, `Data Analyst`, `Logical Reasoner`, `Software Engineer`, `Integrator`, `Generalist`).
 - **Worker:** Best-of-k-Parallelkandidaten, unabhängige Verifikation, Mehrheitsvotum, Feedback-Retries, Reflexionen und Lehren.
-- **Verifier:** sicherer AST-Rechner, Text-/Datensatz-/Logik-Neuberechnung, Code-Sandbox mit AST-Allowlist und Ressourcenlimits; deterministischer Integrator.
+- **Verifier:** sicherer AST-Rechner, Text-/Datensatz-/Logik-Neuberechnung, Code-Sandbox mit AST-Allowlist, Ressourcenlimits und Namespace-Isolation (`unshare`: read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`; Fallback auf Prozess-Sandbox); deterministischer Integrator.
 - **Budget-Guard:** Tokens, Kosten, Zeit, Agenten, Schritte; Pause/Resume. Vor jedem Worker- und Planeraufruf werden Tokens und Worst-Case-Kosten reserviert, damit parallele Aufrufe das Limit nicht überschreiten.
 - **Gedächtnis:** SQLite für Aufgaben, Teilschritte, Versuche, Ereignisse, Fehlermuster, Reflexionen, Lehren-Erfolgsbilanz, Wissen, Prompt-/Modellstatistiken, Experimente und Jobs. Lehren werden pro Fehlersignatur dedupliziert, nach gemessenem Nutzen sortiert und bei wiederholtem Misserfolg pensioniert.
 - **Optimierung:** UCB1-Promptwahl, beobachtungsbasierter Modell-Router, isolierte Policy-Evolution mit konservativem Gate.
@@ -9318,9 +9593,9 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 | System | Erfolg | Tokens/Aufgabe | Latenz Median (ms) | Fehlerquote |
 |---|---:|---:|---:|---:|
-| Einzelagent (`single`) | 50,0 % | 95,25 | 0,19 | 50,0 % |
-| AgentLab initial (`agentlab_v0`) | 100,0 % | 392,68 | 5,27 | 0,0 % |
-| AgentLab evolviert (`agentlab`) | 100,0 % | 301,90 | 5,68 | 0,0 % |
+| Einzelagent (`single`) | 50,0 % | 95,25 | 0,2 | 50,0 % |
+| AgentLab initial (`agentlab_v0`) | 100,0 % | 392,35 | 7,2 | 0,0 % |
+| AgentLab evolviert (`agentlab`) | 100,0 % | 301,90 | 7,4 | 0,0 % |
 
 - Der Einzelagent scheitert nur an den 10 mehrteiligen Aufgaben; Einzel- und Code-Aufgaben löst er vollständig.
 - AgentLab benötigt Faktor 3,17 Tokens pro Aufgabe, aber nur Faktor 1,58 pro erfolgreicher Lösung (301,90 vs. 190,50).
@@ -9328,6 +9603,7 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 - Iteration 3 (Policy-Evolution mit gepaartem Gate, 3 Wiederholungen) senkte die Test-Tokens von 325,48 auf 301,90 (−7,2 %) bei gleicher Qualität; die Endpolicy `{'explore': {}, 'prompt_strategy': 'fixed_base'}` war in 5/5 unabhängigen Evolutionsläufen identisch.
 - Iteration 4 reserviert Tokens und Worst-Case-Kosten vor jedem Worker-Aufruf; parallele Worker überschreiten das Limit nicht mehr.
 - Iteration 5: Plan-Reparatur rettete im simulierten Planerversagen 16/16 Testaufgaben (0 % → 100 %); Lehren-Pensionierung senkte den Lehren-Prompt-Anteil im kontrollierten Experiment von 68 auf 35 Tokens; auch der LLM-Planer reserviert Budget vor dem Aufruf; 95-%--Bootstrap-Konfidenzintervalle zeigen die Unsicherheit (z. B. `agentlab` Tokens/Aufgabe 239,8–361,6, `single` Erfolg 30–70 %).
+- Iteration 7 (R-02): Die Code-Sandbox läuft standardmäßig in unprivilegierten Namespaces (read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) mit automatischem Fallback auf die Prozess-Sandbox. Der Median-Overhead je Code-Prüfung stieg von 75,36 auf 95,36 ms (+20,00 ms); Erfolg, Qualität und Tokens des Offline-Benchmarks blieben für `single`, `agentlab` und `agentlab_serial` unverändert (Latenz `agentlab` 24,91 ms Mittel / 7,36 ms Median, u. a. durch Sandbox-Overhead und VM-Schwankung).
 - Latenzwerte sind maschinenabhängig und schwanken auf der geteilten VM; Tokens, Aufrufzahlen, Erfolgsquote und Qualität sind stabil.
 - **Wichtig:** Das Offline-Backend ist ein begrenztes Referenzmodell. Der Benchmark misst Orchestrierungsmechanik, nicht die Überlegenheit von Multi-Agenten mit Frontier-LLMs.
 
@@ -9335,10 +9611,10 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 ```bash
 python3 -m unittest discover -s tests
-# 133 Tests, ca. 14 s, alle bestanden
+# 136 Tests, ca. 15 s, alle bestanden
 ```
 
-Abgedeckt: Werkzeuge/Sandbox, Planung und LLM-Planvalidierung, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung und Nutzungsgewichtung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.
+Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation und Fallback, Planung und LLM-Planvalidierung, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung und Nutzungsgewichtung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.
 
 ## Projektgedächtnis und Berichte
 
@@ -9354,13 +9630,13 @@ Abgedeckt: Werkzeuge/Sandbox, Planung und LLM-Planvalidierung, Plan-Reparatur, S
 - [REPORT.md](REPORT.md) — vollständiger Abschlussbericht
 - [SOURCE_CODE.md](SOURCE_CODE.md) — vollständige Quellcode-Anlage (automatisch erzeugt)
 
-Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), [benchmarks/results/benchmark_online.json](benchmarks/results/benchmark_online.json), archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Iterations-5-Experimente `iteration5_experiments.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
+Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), [benchmarks/results/benchmark_online.json](benchmarks/results/benchmark_online.json), [benchmarks/results/sandbox_overhead.json](benchmarks/results/sandbox_overhead.json), archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Iterations-5-Experimente `iteration5_experiments.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
 
 ## Grenzen
 
 - Die Online-Messung nutzt ein kleines quantisiertes CPU-Modell (`Qwen2.5-1.5B-Instruct`, Q4_K_M), 30 Aufgaben und eine greedy Wiederholung; die Konfidenzintervalle überlappen, Aussagen sind nicht statistisch signifikant. Kein gehostetes oder Frontier-Modell getestet.
 - AgentLab war auf Freitext schlechter als der Einzelagent (70 % vs. 80 %); der LLM-Planer zerlegte einfache Aufgaben teils falsch oder zu fein, und `escalate_general` kann wegen des Nicht-Leer-Verifiers falsche Antworten als verifiziert markieren.
-- Code-Sandbox ist Prozessisolation, kein Container; nicht für feindlichen Code ohne zusätzliche Härtung geeignet. Sie blockiert u. a. `print`; dadurch scheiterte T-C3 mit Modell-Demoausgaben.
+- Code-Sandbox nutzt standardmäßig Namespace-Isolation (read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) mit Fallback auf Prozessisolation, ist aber kein Container und hat keinen Seccomp-/AppArmor-Filter; nicht für feindlichen Code ohne zusätzliche Härtung geeignet. Sie blockiert weiterhin `print`; dadurch scheiterte T-C3 mit Modell-Demoausgaben.
 - `general`-Aufgaben haben keinen deterministischen Qualitätsprüfer (nur Nicht-Leer-Prüfung); externe Rubrics bewerten Freitext separat.
 - Kleine Stichproben (offline 20 Testaufgaben, 3 Wiederholungen; online 30 Aufgaben, 1 Wiederholung); keine Signifikanzaussage.
 - Policy-Evolution optimiert Policy-Daten, nicht beliebigen Quellcode; der Gate ist durch gepaarte Mehrfachmessung stabilisiert, Latenz bleibt aber maschinenabhängig.
