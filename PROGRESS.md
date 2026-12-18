@@ -5,7 +5,7 @@
 - **Datum:** 2026-12-18 (UTC)
 - **Version:** 0.1.0, Iteration 7; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
 - **Branch:** `freebuff/bf7df2327b0d6c551b520f81`
-- **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4, `1773473` Iteration 5 (Plan-Reparatur, Lehren-Nützlichkeit, Planerbudget, Bootstrap-Intervalle), `5a5744b` Iteration 6 (R-01 Online-Evaluation mit echtem lokalen LLM), Iteration 7 (R-02 Namespace-Sandbox).
+- **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4, `1773473` Iteration 5 (Plan-Reparatur, Lehren-Nützlichkeit, Planerbudget, Bootstrap-Intervalle), `5a5744b` Iteration 6 (R-01 Online-Evaluation mit echtem lokalen LLM), `3f7a518` Iteration 7 (R-02 Namespace-Sandbox).
 - **Tests:** 136/136 bestanden, Laufzeit ca. 15 s (15,342 s; `python3 -m unittest discover -s tests`)
 - **Benchmark:** Offline-Referenz `benchmarks/results/benchmark.json` / `BENCHMARKS.md` (Iteration 7, 240 Records; Erfolg, Qualität und Tokens für `single`, `agentlab` und `agentlab_serial` identisch zu Iteration 5, Latenz höher); echte lokale LLM-Evaluation `benchmarks/results/benchmark_online.json` / `BENCHMARKS_ONLINE.md` (Iteration 6, 60 Records); Sandbox-Messung `benchmarks/results/sandbox_overhead.json` (Iteration 7).
 - **Resumierbarkeit:** keine laufenden Hintergrundprozesse, keine offenen Jobs im Projekt-Home; alle Benchmarks liefen in temporären Verzeichnissen. Lokaler Modellserver und Modell liegen ignoriert unter `.llm/` und sind nach einem Neustart manuell zu starten.
