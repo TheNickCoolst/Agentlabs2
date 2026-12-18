@@ -1,6 +1,6 @@
 # ERRORS
 
-Dieses Dokument protokolliert **tatsächlich aufgetretene** Entwicklungsfehler, ihre Ursachen und Behebungen, getrennt von bekannten Einschränkungen und Risiken. Die erste Testrunde ergab 9 Fehlschläge und 7 Fehler bei 96 Tests; die Endfassung besteht 100 Tests.
+Dieses Dokument protokolliert **tatsächlich aufgetretene** Entwicklungsfehler, ihre Ursachen und Behebungen, getrennt von bekannten Einschränkungen und Risiken. Die erste Testrunde ergab 9 Fehlschläge und 7 Fehler bei 96 Tests; die Endfassung nach Iteration 4 besteht 111 Tests. Fehler und Erkenntnisse aus den Iterationen 3 und 4 stehen in E-14 bis E-17.
 
 ## 1. Aufgetretene und behobene Fehler
 
@@ -79,12 +79,26 @@ Dieses Dokument protokolliert **tatsächlich aufgetretene** Entwicklungsfehler, 
 ### E-14: Latenzrauschen im Evolutions-Gate
 - **Symptom:** Kandidat `lean-fixed-base` hatte 280,12 Tokens/Aufgabe gegenüber aktiven 301,25, wurde aber wegen 25,90 ms vs. 23,19 ms Latenz (+11,7 % über der 10-%-Grenze) abgelehnt. In einem früheren manuellen Lauf wurde derselbe Kandidat angenommen.
 - **Ursache:** Einzelmessung mit 8 Dev-Aufgaben; Subprozess-Start und Thread-Scheduling erzeugen Latenzrauschen von >10 %.
-- **Status:** Nicht kurzfristig „weggerechnet“; als Schwäche dokumentiert. Roadmap R-03: mehrere Wiederholungen/Median, Mindeststichprobe und getrennte Regel für Token-Dominanz.
+- **Behebung:** In Iteration 3 durch gepaarte Mehrfachmessung ersetzt; Details und verbleibende Median-Problematik in E-16.
 
-### E-15: Tokenbudget ist auf Aufrufebene weich
-- **Symptom/Beobachtung:** Bei paralleler erster Runde kann ein Worker starten, bevor ein anderer das Tokenlimit überschreitet; das Limit wird erst vor dem nächsten Aufruf gezogen. Der Test nutzt deshalb `max_parallel=1`, um deterministisch zu pausieren.
-- **Ursache:** Bewusste Designentscheidung (kein Abbruch laufender Aufrufe); gleichzeitige Kandidaten können das Limit um bis zu einen Batch überschreiten.
-- **Status:** Dokumentiert in `MISSION.md`/`ARCHITECTURE.md`; exakte Reservierung vor Aufruf ist Roadmap R-10.
+### E-15: Tokenbudget war auf Aufrufebene weich (behoben in Iteration 4)
+- **Symptom/Beobachtung:** Ein Test mit `max_tokens=50` und `max_parallel=1` ließ einen Modellaufruf mit 89 Tokens zu und überschritt das Limit; bei paralleler erster Runde konnten mehrere Worker gleichzeitig starten, bevor ein Worker das Limit erreichte. Frühere Dokumentation bezeichnete das als bewusste Designentscheidung.
+- **Ursache:** Der Guard prüfte nur bereits verbrauchte Tokens, nicht gleichzeitig laufende Aufrufe; es gab keine Reservierung vor dem Aufruf.
+- **Behebung (Iteration 4):** `RunGuard.reserve_model_call` reserviert atomar geschätzte Prompt-Tokens + `max_output_tokens` und die Worst-Case-Kosten aller erschwinglichen Modelle; `settle_model_call` wandelt die Reservierung atomar in tatsächliche Nutzung um; `release_model_call` gibt sie bei Fehlern frei. `Worker._attempt` reserviert vor jedem Aufruf, `ModelRouter.cost_upper_bound` liefert die Kostenschranke.
+- **Verifikation:** `tests/test_engine.py::BudgetReservationTests`: (1) 50-Token-Budget pausiert nun vor dem ersten Aufruf mit 0 Aufrufen und 0 Tokens; Resume mit 5000 Tokens schließt ab. (2) Drei parallele Worker mit 1500-Token-Limit: höchstens 2 Aufrufe, genutzte Tokens ≤ 1500, Pause, Resume erfolgreich. (3) Kostenbudget 0,50 USD pausiert vor dem ersten Aufruf, Resume mit 10 USD schließt ab. (4) `test_run_guard_reserves_tokens_and_cost` prüft Reservieren, Siedeln, Freigeben.
+- **Grenze:** Der optionale LLM-Planer ist nicht einbezogen; bei Online-Modellen können echte Tokenzahlen von der Schätzung abweichen (Roadmap R-10 Teil 2).
+
+### E-16: Evolutions-Gate war nicht entscheidungsstabil (behoben in Iteration 3)
+- **Symptom:** Fünf unabhängige Evolutionsläufe (Seeds 0–4, 6 Kandidaten, Dev-Split) mit dem alten Gate: `lean-fixed-base` wurde nur in 3/5 Läufen angenommen, die Endpolicy war nur 3/5 `fixed_base`. Im Hauptlauf mit Seed 20261218 wurde `lean-exploration` trotz 19,3 % Tokensparnis wegen angeblich +48,7 % Median-Latenz abgelehnt.
+- **Ursache:** (a) Kandidat und Baseline wurden zu verschiedenen Zeitpunkten gemessen; zeitliche Lastschwankungen trafen den später gemessenen Kandidaten. (b) Der Median über 24 gemischte Aufgaben (6 langsame Code-Läufe, 18 schnelle) reagierte empfindlich auf einzelne ausreißende Blöcke: bei gepaarter Messung schwankte er bei `lean-exploration` um bis zu +48,7 %, während die mittlere Wanduhrzeit in zwölf gepaarten Vergleichen (je Kandidat sechs) innerhalb von +2,6 % blieb.
+- **Behebung:** `sandbox_worker.py` führt Baseline und Kandidat abwechselnd in Blöcken innerhalb desselben isolierten Prozesses aus (`--baseline-policy`); Standard 3 Wiederholungen. `adoption_decision` nutzt die gepaarte mittlere Wanduhrzeit mit Grenze +15 % und verlangt mindestens 2 % Tokensparnis.
+- **Verifikation:** `benchmarks/results/evolution_stability.json`: `lean-exploration` 5/5, `lean-fixed-base` 5/5, Endpolicy `fixed_base` 5/5. Frühere Gate-Versionen archiviert in `evolution_stability_v1_unpaired.json` (Endpolicy 3/5) und `evolution_stability_v2_paired_median.json` (Endpolicy 5/5, aber `lean-exploration` nur 3/5). Gate-Unit-Tests in `tests/test_evolve.py`.
+
+### E-17: Lehren wurden pro Signatur doppelt geliefert (behoben in Iteration 3)
+- **Symptom:** `Store.lessons_for` lieferte für dieselbe Fehlersignatur sowohl die aufgelöste Lehre (`A retry … Fix: …`) als auch das Fehlermuster (`Pitfall […]: … Fix: …`), weil der Duplikatvergleich die Signatur nur im Fehlermustertext fand. Mehrere Auflösungen derselben Signatur wurden zudem mehrfach aufgeführt.
+- **Ursache:** Der aufgelöste Text enthielt die Signatur nicht; die Abfrage nahm alle aufgelösten Reflexionen statt der neuesten pro Signatur.
+- **Behebung:** `lessons_for` führt pro Signatur die neueste aufgelöste Lehre (`Pitfall [signatur]: … Fix: …`), merkt sich gesehene Signaturen und überspringt Fehlermuster mit bereits vorhandener Signatur; unaufgelöste Muster bleiben sichtbar.
+- **Verifikation:** `tests/test_store.py::test_lessons_deduplicate_by_signature_and_prefer_latest_fix` und `test_lessons_keep_most_recent_fix_per_signature`; `tests/test_engine.py::ReflectionAndPromptLearningTests` prüft weiterhin die Injektion in Folge-Prompts.
 
 ## 2. Bekannte Einschränkungen und Risiken (nicht behoben)
 
@@ -92,7 +106,7 @@ Dieses Dokument protokolliert **tatsächlich aufgetretene** Entwicklungsfehler, 
 - **Keine Container-Isolation:** Prozess-Sandbox und `-I`-Subprozess sind keine echte OS- oder Netzwerkisolation. Für fremden Code ist ein Container erforderlich.
 - **Kleine Stichprobe:** 20 Testaufgaben, 3 Wiederholungen; keine statistische Signifikanzanalyse.
 - **Begrenzte Offline-Sprachfähigkeit:** Freitext und offene Aufgaben benötigen ein allgemeines Modell-Backend; `general` hat nur eine Nicht-Leer-Prüfung.
-- **Latenzmessung:** Mittelwerte werden von Code-Sandbox-Läufen dominiert; Latenzvergleiche sind maschinenabhängig.
-- **Gedächtnis-Deduplizierung:** `lessons_for` kann für dieselbe Fehlersignatur sowohl die aufgelöste Lehre als auch den Fehlermuster-Eintrag liefern; die Begrenzung auf drei Lehren verhindert Überlauf, ist aber noch nicht optimal verdichtet (Roadmap R-06).
+- **Latenzmessung:** Mittelwerte werden von Code-Sandbox-Läufen dominiert; Latenzvergleiche sind maschinenabhängig. Auf der geteilten VM schwankten die Latenzen zwischen zwei vollständigen Benchmarks deutlich (z. B. mittlere Latenz `agentlab` 20,9 ms vs. 23,4 ms), während Tokens und Erfolgsquote stabil blieben. Die gepaarte Messung reduziert das Problem für Evolutionsentscheidungen, beseitigt es aber nicht.
 - **Kein Multi-Prozess-Schreibbetrieb:** SQLite mit WAL und Prozess-Lock ist für einen Prozess mit vielen Threads gedacht; mehrere Prozesse auf derselben DB sind nicht Teil der Lasttests.
-- **Kostenmodell:** Für das Offline-Backend sind Tokens nur Schätzungen; echte Provider-Abrechnungen und Tokenizer können abweichen.
+- **Kostenmodell:** Für das Offline-Backend sind Tokens nur Schätzungen; echte Provider-Abrechnungen und Tokenizer können abweichen. Die Reservierung nutzt `max_output_tokens` als Obergrenze und kann deshalb bei knappem Budget konservativ früh pausieren; der optionale LLM-Planer ist nicht reserviert.
+- **Gedächtnis-Relevanz:** Die Deduplizierung ist behoben (E-17), aber Lehren werden noch nicht nach nachweislichem Nutzen gewichtet oder abgewertet (Roadmap R-06 Teil 2).

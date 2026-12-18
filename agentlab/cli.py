@@ -312,7 +312,9 @@ def cmd_evolve(args: argparse.Namespace) -> int:
         print(f"Active policy: {result['active_policy']}")
         fm = result["final_metrics"]
         print(f"Dev metrics: success={fm['success_rate']:.3f} quality={fm['mean_quality']:.3f} "
-              f"tokens/task={fm['tokens_per_task']:.1f} latency_ms={fm['mean_wall_ms']:.1f}")
+              f"tokens/task={fm['tokens_per_task']:.1f} latency_ms={fm['mean_wall_ms']:.1f} "
+              f"median_latency_ms={fm.get('median_wall_ms', fm['mean_wall_ms']):.1f} "
+              f"repeats={result.get('repeats', 1)}")
     return 0
 
 
@@ -499,7 +501,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--split", default="dev")
     p.add_argument("--candidates", type=int, default=None)
-    p.add_argument("--repeats", type=int, default=1)
+    p.add_argument("--repeats", type=int, default=3,
+                   help="repetitions per candidate on the dev split (paired mean latency gate)")
     p.add_argument("--timeout", type=float, default=240.0)
     p.add_argument("--out", default=None)
     p.add_argument("--json", action="store_true")

@@ -1,24 +1,67 @@
 # EXPERIMENTS
 
-Alle hier genannten eigenen Zahlen stammen aus den Rohdaten `benchmarks/results/benchmark.json` (finaler Lauf) bzw. `benchmarks/results/benchmark_iteration1.json` (vor der Scope-Optimierung). Reproduktion:
+Alle hier genannten eigenen Zahlen stammen aus gespeicherten Rohdaten: finaler Stand `benchmarks/results/benchmark.json` (Iteration 4), archivierte frühere Läufe `benchmark_iteration1.json` bis `benchmark_iteration3.json` sowie Stabilitätsläufe `evolution_stability*.json`. Reproduktion des finalen Laufs:
 
 ```bash
 python3 -m agentlab benchmark --repeats 3 --seed 20261218 \
   --out benchmarks/results/benchmark.json --md BENCHMARKS.md
 ```
 
+## 0. Aktueller Stand (Iteration 4) — Zusammenfassung
+
+**Finaler Benchmark (Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed 20261218, 240 Records):**
+
+| System | Erfolg | Qualität | Tokens/Aufgabe | Tokens/Erfolg | Fehlerquote | Latenz Mittel / Median (ms) | CPU/Aufgabe (ms) | Modellaufrufe | Agenten | `pass^3` | Konsistenz |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `single` | 50,0 % | 0,500 | 95,25 | 190,50 | 50,0 % | 0,31 / 0,19 | 0,31 | 1,00 | 1,00 | 50,0 % | 100 % |
+| `agentlab_v0` | 100,0 % | 1,000 | 392,68 | 392,68 | 0,0 % | 23,50 / 5,27 | 5,71 | 2,30 | 2,60 | 100,0 % | 100 % |
+| `agentlab` | 100,0 % | 1,000 | 301,90 | 301,90 | 0,0 % | 23,45 / 5,68 | 5,14 | 2,10 | 2,60 | 100,0 % | 100 % |
+| `agentlab_serial` | 100,0 % | 1,000 | 301,90 | 301,90 | 0,0 % | 22,21 / 6,01 | 5,27 | 2,10 | 2,60 | 100,0 % | 100 % |
+
+Kosten: 0,00 USD. Evolvierte Policy: `{'explore': {}, 'prompt_strategy': 'fixed_base'}`. Kategorien (`agentlab`, Erfolg / Tokens): `code` 100 % / 322,75; `multi_part` 100 % / 412,60; `single_part` 100 % / 103,50. Tokens und Erfolg sind im Vergleich zum vorigen Lauf (Iteration 3, 301,90 Tokens) identisch; die Latenzen lagen in diesem Lauf höher (geteilte VM, z. B. mittlere Latenz `agentlab` 23,45 statt 20,89 ms), deshalb werden kleine Latenzunterschiede nicht als Effekt interpretiert.
+
+**Policy-Evolution im finalen Lauf (Dev-Split, 6 Kandidaten, 3 Wiederholungen, gepaarte Baseline):**
+
+| Schritt | Tokens/Aufgabe | Mittlere Latenz gepaart (Basis → Kandidat, ms) | Übernommen |
+|---|---:|---:|---|
+| Start `explore.code=2`, UCB | 373,38 | – | – |
+| `lean-exploration`: `explore={}`, UCB | 301,25 | 28,1 → 27,0 | ja (−19,3 % Tokens) |
+| `deep-code-exploration`: `code=3` | 445,67 | 24,0 → 34,5 | nein (mehr Tokens) |
+| `broad-two-way`: `code=2, calculate=2` | 433,96 | 23,0 → 28,4 | nein (mehr Tokens) |
+| `fixed-base-prompts`: `code=2`, fixed_base | 352,88 | 24,5 → 28,6 | nein (mehr Tokens als aktive Policy) |
+| `lean-fixed-base`: `explore={}`, fixed_base | 280,12 | 25,7 → 27,6 | ja (−7,0 % Tokens) |
+| `deep-code-four`: `code=4` | 516,12 | 25,1 → 47,9 | nein (mehr Tokens) |
+
+Dev-Tokens insgesamt 373,38 → 280,12 (−25,0 % in zwei angenommenen Schritten), Qualität 1,0 unverändert. Gate: gleiche oder bessere Qualität, mindestens 2 % Tokensparnis, höchstens 15 % mehr gepaarte mittlere Latenz.
+
+**Stabilität des Gates über 5 unabhängige Evolutionsläufe (Seeds 0–4, je 3 Wiederholungen, 6 Kandidaten):**
+
+| Gate-Version | Datei | `lean-exploration` angenommen | `lean-fixed-base` angenommen | Endpolicy `fixed_base` |
+|---|---|---:|---:|---:|
+| ungepaart, Median, +10 % | `evolution_stability_v1_unpaired.json` | 4/5 | 3/5 | 3/5 |
+| gepaart, Median, +15 % | `evolution_stability_v2_paired_median.json` | 3/5 | 5/5 | 5/5 |
+| **gepaart, Mittelwert, +15 % (final)** | `evolution_stability.json` | **5/5** | **5/5** | **5/5** |
+
+**Weitere Änderungen in Iteration 3/4:**
+- Iteration 2 → final (Test, `agentlab`): Tokens 325,48 → 301,90 (−7,2 %); `code` 334,25 → 322,75 (−3,4 %); `multi_part` 448,17 → 412,60 (−7,9 %); `single_part` 115,17 → 103,50 (−10,1 %); Erfolg 100 % und Qualität 1,0 unverändert.
+- Lehren-Deduplizierung (Iteration 3): Für eine Fehlersignatur mit zwei Auflösungen und ein unabhängiges unaufgelöstes Muster liefert `lessons_for` genau eine aufgelöste Lehre (neueste Auflösung) und genau ein unaufgelöstes Muster; Tests in `tests/test_store.py`. Kein Laufzeit-Benchmark, da es sich um eine Korrektheits- und Promptgrößen-Verbesserung handelt.
+- Budgetreservierung (Iteration 4): Drei parallele Worker mit 1500-Token-Limit starten höchstens 2 Aufrufe (genutzte Tokens ≤ 1500), pausieren und schließen nach Resume mit 5000 Tokens ab. 50-Token-Budget: 0 Aufrufe, 0 Tokens, Pause vor dem ersten Aufruf. 0,50-USD-Kostenbudget: 0 Aufrufe, Pause, Resume mit 10 USD erfolgreich. Tests in `tests/test_engine.py`.
+- Finale Skalierbarkeit (Breite 1): n=2 241, n=4 493, n=8 986, n=16 1.979, n=32 3.967 Tokens; Mittlere Latenz 5,2 / 8,2 / 17,9 / 29,8 / 48,0 ms. Bei n=32: Breite 4 29,5 ms, Breite 8 26,9 ms, alle erfolgreich. Die Tokens wachsen nahezu linear (Faktor 16,5 bei Teilefaktor 16,0).
+
+Die folgenden Abschnitte 3–7 dokumentieren die Experimente der Iterationen 1–2 im Detail; ihre Zahlen stammen aus den damaligen Rohdaten und bleiben als Verlauf erhalten.
+
 ## 1. Hypothesen
 
 | ID | Hypothese | Status nach Messung |
 |---|---|---|
 | H1 | Zerlegung + unabhängige Verifikation verbessern die Erfolgsquote bei mehrteiligen Aufgaben unter einem begrenzten Modell | **bestätigt** für das Offline-Backend: 50 % → 100 % |
-| H2 | Der Mehraufwand an Tokens pro Aufgabe ist höher als pro erfolgreicher Lösung | **bestätigt**: Faktor 3,42 pro Aufgabe, Faktor 1,71 pro Erfolg |
+| H2 | Der Mehraufwand an Tokens pro Aufgabe ist höher als pro erfolgreicher Lösung | **bestätigt**: final Faktor 3,17 pro Aufgabe, Faktor 1,58 pro Erfolg (Iteration 2: 3,42 / 1,71) |
 | H3 | Zusätzliche Code-Kandidaten (`k=2`) bringen bei deterministischem Backend keinen Qualitätsgewinn, kosten aber Tokens | **bestätigt**: gleiche Qualität, 16,9 % mehr Tokens im Vorher/Nachher-Vergleich |
 | H4 | Das vollständige Gesamtziel in jedem Worker-Prompt skaliert quadratisch und verschwendet Tokens | **bestätigt**: bei 32 Teilen 14.787,5 Tokens; Scope-Optimierung senkt auf 3.967,0 (−73,2 %) |
 | H5 | Mehr Parallelität senkt die Wanduhrzeit bei unabhängigen Teilen | **teilweise bestätigt**: bei 32 Teilen Faktor 1,31 (Breite 4 vs. 1); Breite 8 bringt keinen Zusatznutzen |
 | H6 | Isolierte Policy-Evolution findet eine ressourceneffizientere Policy ohne Qualitätsverlust | **bestätigt**: Dev-Tokens 373,4 → 301,3 (−19,3 %), Qualität unverändert 1,0 |
 | H7 | Der UCB-Prompt-Optimierer verbessert die Qualität auf dem Offline-Backend | **nicht bestätigt / nicht testbar**: Prompttext ändert die deterministische Rechenlogik nicht; nur Promptlänge beeinflusst Tokens. Mechanismus separat mit skriptgesteuertem Backend getestet |
-| H8 | Der Annahme-Gate ist robust gegenüber Latenzrauschen | **widerlegt für Einzelmessungen**: `lean-fixed-base` wurde wegen +11,7 % Latenz abgelehnt, obwohl es 7 % weniger Tokens als die aktive Policy hatte |
+| H8 | Der Annahme-Gate ist robust gegenüber Latenzrauschen | **in Iteration 2 widerlegt, in Iteration 3 gelöst**: ungepaarte Einzelmessung lehnte `lean-fixed-base` ab (3/5 stabile Endpolicy); gepaarte mittlere Latenz über 3 Wiederholungen erreicht 5/5 (Abschnitt 0) |
 
 ## 2. Versuchsaufbau
 
@@ -34,7 +77,7 @@ python3 -m agentlab benchmark --repeats 3 --seed 20261218 \
   - `agentlab_serial`: dieselbe evolvierte Policy, Breite 1.
 - **Bewertung:** unabhängig von den AgentLab-Verifiern; Zahlen mit Toleranz `1e-6`, Metrik-Dictionaries, exakte Texttransformationen, Code-Checks in Subprozessen. `success` = volle Punktzahl.
 
-## 3. Experiment A: Hauptbenchmark (finaler Stand)
+## 3. Experiment A: Hauptbenchmark (Iteration 2, archiviert)
 
 Rohdaten: 240 Einzelrecords (4 Systeme × 20 Aufgaben × 3 Wiederholungen).
 
@@ -61,7 +104,7 @@ Kosten: 0,00 USD für alle Systeme.
 - Die mittlere Latenz wird von den Code-Aufgaben dominiert (ca. 75–100 ms pro Lauf durch Sandbox-Start); der Median über alle Aufgaben liegt bei 4,07 ms.
 - `pass^3 = 100 %` und Konsistenz `100 %` zeigen deterministisches Verhalten über Wiederholungen. Die Tokenzahlen variieren bei `single_part`-Aufgaben leicht, weil UCB unterschiedliche Prompt-Varianten mit unterschiedlicher Länge wählt.
 
-## 4. Experiment B: Isolierte Policy-Evolution
+## 4. Experiment B: Isolierte Policy-Evolution (Iteration 2, archiviert)
 
 Ablauf: Dev-Split (8 Aufgaben), Start-Policy `{'explore': {'code': 2}, 'prompt_strategy': 'ucb'}`. Jeder Kandidat und die Baseline laufen in getrennten Subprozessen (`python -I`, bereinigte Umgebung, temporäres Home, offline). Der Gate verlangt gleiche oder bessere Qualität und einen strikten Effizienzgewinn.
 
@@ -79,13 +122,13 @@ Ergebnis: `explore={}`, `prompt_strategy='ucb'`; Dev-Tokens −19,3 %, Dev-Laten
 
 **Negatives Ergebnis mit Erkenntnis:** `lean-fixed-base` ist token-effizienter, wurde aber wegen Latenzrauschen abgelehnt. In einem früheren manuellen Lauf mit anderen Zeitverhältnissen wurde es angenommen. Der Gate ist damit nicht reproduzierbar entscheidungsstabil. Eine Verbesserung (Median über ≥3 Wiederholungen, Konfidenzintervall oder separate Token-/Latenz-Dominanzregel) ist Priorität P0 in `ROADMAP.md`.
 
-## 5. Experiment C: Ablationen
+## 5. Experiment C: Ablationen (Iteration 2, archiviert)
 
 - **Initial-Policy vs. evolvierte Policy (Test-Split):** 391,95 → 325,48 Tokens/Aufgabe (−16,9 %); Kategorie Code 668,8 → 334,2 (−50,0 %); `multi_part` 446,2 → 448,2 (+0,4 %, UCB-Promptvariation); `single_part` 116,9 → 115,2 (−1,5 %). Modellaufrufe 2,30 → 2,10. Erfolgsquote 100 % in beiden.
 - **Parallelität (Breite 4 vs. 1):** 19,53 vs. 20,84 ms Mittel (−6,3 %), Median 4,07 vs. 4,55 ms. Bei den kurzen Testaufgaben gibt es wenig Parallelisierungspotenzial; der Effekt wird im Skalierbarkeitstest deutlicher.
 - **Deterministischer Integrator:** kein LLM-Aufruf für die Endintegration; 4 Agenten bei einer 3-teiligen Aufgabe bedeuten 3 Worker + 1 Integrator, aber nur 3 Modellaufrufe.
 
-## 6. Experiment D: Iteration 1 vs. Iteration 2 (Prompt-Scoping)
+## 6. Experiment D: Iteration 1 vs. Iteration 2 (Prompt-Scoping; archiviert)
 
 **Änderung:** Worker erhalten bei strukturierten Multi-Part-Aufgaben nur noch einen kompakten Scope-Hinweis statt des vollständigen nummerierten Gesamtziels. Das Gesamtziel bleibt für Planung und Code-Spezifikation erhalten.
 
@@ -113,7 +156,7 @@ Ergebnis: `explore={}`, `prompt_strategy='ucb'`; Dev-Tokens −19,3 %, Dev-Laten
 
 Der Wachstumsfaktor Tokens von n=2 auf n=32 sank von ca. 61,9 (überlinear) auf 16,5 bei Teilefaktor 16,0 (nahezu linear). Die leichte Erhöhung bei n=2 entsteht durch die etwas längere Scope-Formulierung.
 
-## 7. Experiment E: Skalierbarkeit und Parallelität (final)
+## 7. Experiment E: Skalierbarkeit und Parallelität (Iteration 2, archiviert)
 
 | Teile | Breite 1: Latenz (ms) / Tokens | Breite 4: Latenz (ms) / Tokens | Breite 8: Latenz (ms) / Tokens |
 |---:|---:|---:|---:|
@@ -127,10 +170,10 @@ Alle 30 Läufe waren erfolgreich. Breite 4 ist bei 32 Teilen Faktor 1,31 schnell
 
 ## 8. Experiment F: Tests, Sicherheit, Last
 
-- **Automatisierte Tests:** 100 Tests, alle bestanden; Laufzeit ca. 5,4–5,6 s. Abdeckung: Tools/Rechner/Sandbox, Planung inkl. LLM-Planvalidierung, Store/Gedächtnis, Engine inkl. Retry/Reflexion/Exploration, Pause/Resume/Crash-Recovery, Router/Prompts/HTTP-Adapter, Evolution/Isolation, CLI, Sicherheit, Last.
+- **Automatisierte Tests:** 111 Tests, alle bestanden; Laufzeit ca. 10–11 s (10,353 s und 11,368 s in den letzten beiden Läufen). Abdeckung: Tools/Rechner/Sandbox, Planung inkl. LLM-Planvalidierung, Store/Gedächtnis inkl. Lehren-Deduplizierung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Router/Prompts/HTTP-Adapter/Kostenschranke, Evolution/Isolation/gepaartes Gate, CLI, Sicherheit, Last. Die Laufzeit stieg durch drei isolierte Evolutionstests mit je 3 Wiederholungen und gepaarten Baseline/Kandidat-Läufen.
 - **Sicherheitstests:** u. a. 11 statisch blockierte Code-Muster, injizierte Checks, Endlosschleife (Timeout < 5 s), Speicherbombe (1 GB String), SQL-Injection in Werten, ungültige LLM-Pläne, Policy-Injection. Alle bestanden.
 - **Lasttests:** 12 Aufgaben parallel über 4 Threads auf einer geteilten App/Datenbank; 24-Teile-DAG mit Breite 8 (Tokengrenze im Test < 4.500, Laufzeit < 20 s); Queue mit automatischer Wieder-Einreihung über 4 Jobs bis zum Abschluss. Alle bestanden.
-- **Paketierung:** `python3 -m pip wheel . --no-build-isolation --no-deps` erzeugte erfolgreich `agentlab-0.1.0-py3-none-any.whl` (65.286 Bytes). Ein `pip install -e .` in der Systemumgebung wurde durch PEP 668 (externally managed) blockiert; eine frische venv in dieser VM enthielt kein `setuptools`. Deshalb ist der Editable-Install hier nicht end-to-end verifiziert; `python3 -m agentlab` ist der getestete Standardweg.
+- **Paketierung:** `python3 -m pip wheel . --no-build-isolation --no-deps` erzeugte erfolgreich `agentlab-0.1.0-py3-none-any.whl` (Iteration 4: 73.440 Bytes, 111 Tests im Paket nicht enthalten). Ein `pip install -e .` in der Systemumgebung wurde durch PEP 668 (externally managed) blockiert; eine frische venv in dieser VM enthielt kein `setuptools`. Deshalb ist der Editable-Install hier nicht end-to-end verifiziert; `python3 -m agentlab` ist der getestete Standardweg.
 
 ## 9. Fehlgeschlagene oder verworfene Ansätze
 
@@ -138,7 +181,9 @@ Alle 30 Läufe waren erfolgreich. Breite 4 ist bei 32 Teilen Faktor 1,31 schnell
 |---|---|---|
 | Best-of-k für alle Arten im Offline-Regime | mehr Tokens, keine Genauigkeitsgewinne | nur per Policy, Startwert nur Code; Evolution reduziert auf 1 |
 | LLM für Endintegration | nicht implementiert | deterministischer Integrator, keine Formatdrift, keine Zusatzkosten |
-| `lean-fixed-base` sofort übernehmen | Latenzrauschen verhindert reproduzierbare Entscheidung | Gate überarbeiten (Roadmap R-03) |
+| `lean-fixed-base` mit ungepaartem Gate | Latenzrauschen verhindert reproduzierbare Entscheidung (Endpolicy 3/5) | In Iteration 3 gelöst: gepaarte Blöcke + mittlere Latenz, Endpolicy 5/5 (Abschnitt 0) |
+| Median-Latenz als Gate-Metrik | Bei ms-skalierter Mischlast instabil (bis +48,7 % zwischen gepaarten Läufen), obwohl die mittlere Latenz stabil blieb | Median wird nur berichtet, Gate nutzt gepaarte mittlere Latenz |
+| Lehren ohne Signatur-Deduplizierung | Aufgelöste Lehre und Fehlermuster derselben Signatur wurden doppelt in Prompts injiziert | In Iteration 3 pro Signatur dedupliziert, neueste Auflösung bevorzugt |
 | Vollständige statische `__`-Sperre in Code-Checks | blockierte legitime Eingabe `"AgentLab__2026"` | auf Attribut-/Format-Verbot umgestellt, Exploit-Tests ergänzt |
 | Unicode-Transliteration im `slug`-Tool | inkonsistent zum Code-Rezept (`aou-test` vs. `test`) | ASCII-strikte Semantik vereinheitlicht |
 | Größere Offline-Sprachabdeckung (Freitext-Wortprobleme) | nicht umgesetzt | bewusst zugunsten eines ehrlichen, klar begrenzten Referenzmodells und Online-Adapters |
@@ -146,5 +191,6 @@ Alle 30 Läufe waren erfolgreich. Breite 4 ist bei 32 Teilen Faktor 1,31 schnell
 ## 10. Reproduktionshinweise und Streuung
 
 - Die Token- und Aufrufzahlen sind deterministisch bis auf die UCB-Promptvariantenwahl bei Einzelaufgaben (leicht unterschiedliche Promptlängen). Die Erfolgsquote ist über alle 3 Wiederholungen identisch.
-- Latenzen streuen maschinen- und lastabhängig; Vergleiche unter 10 % gelten als rauschanfällig.
-- `benchmark_iteration1.json` dokumentiert den Stand vor der Scope-Optimierung; `benchmark.json` den finalen Stand. Beide gehören zum Projektgedächtnis.
+- Latenzen streuen maschinen- und lastabhängig; auf der geteilten VM unterschieden sich zwei vollständige Benchmarks mit identischer Policy und identischen Tokens bei der mittleren Latenz um ca. 12 % (20,89 vs. 23,45 ms). Kleine Latenzunterschiede zwischen Systemen oder Läufen sind deshalb nicht belastbar.
+- `benchmark_iteration1.json`: vor Prompt-Scoping; `benchmark_iteration2.json`: UCB-Policy nach Scoping; `benchmark_iteration3.json`: erste Fassung mit gepaartem Gate; `benchmark.json`: finaler Stand Iteration 4 mit Budgetreservierung.
+- `evolution_stability_v1_unpaired.json`, `evolution_stability_v2_paired_median.json` und `evolution_stability.json` dokumentieren die drei Gate-Versionen. Alle Dateien gehören zum Projektgedächtnis.

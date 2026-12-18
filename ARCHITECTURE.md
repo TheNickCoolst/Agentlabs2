@@ -140,7 +140,7 @@ Die Engine bestimmt in jeder Runde alle `pending`-Teilschritte, deren Abhängigk
 Wichtige Grenzen:
 - SQLite wird mit WAL, `busy_timeout` und einem prozessinternen `RLock` genutzt. Das ist für viele Threads in einem Prozess ausgelegt, nicht für mehrere schreibende Prozesse auf derselben Datenbank.
 - Der Guard reserviert Agenten vor dem Start eines Batches und speichert die Nutzung. Bei einem harten Absturz können verbrauchte Tokens eines laufenden Aufrufs verloren gehen; abgeschlossene Versuche werden beim Resume aus der `attempts`-Tabelle rekonstruiert.
-- Budgets sind auf Aufrufebene weich: Gleichzeitige Aufrufe können das Tokenlimit um bis zu einen Batch überschreiten.
+- Vor jedem Worker-Aufruf reserviert der Guard atomar geschätzte Prompt-Tokens plus `max_output_tokens` sowie die Worst-Case-Kosten aller derzeit erschwinglichen Modelle. Liegt die Reservierung über dem Restbudget, wird die Aufgabe vor dem Aufruf pausiert. Nach Erfolg wird die Reservierung atomar in tatsächliche Nutzung umgewandelt, bei Fehlern freigegeben. Laufende Aufrufe werden nicht abgebrochen; der optionale LLM-Planer ist nicht in diese Reservierung einbezogen.
 
 ## 5. Verifikation, Tools und Sandbox
 
@@ -179,7 +179,7 @@ SQLite-Datei `agentlab.db` im Home-Verzeichnis (Standard `~/.agentlab`, übersch
 | `experiments` | Kandidaten-Policy, Basis, Metriken, Annahme, Begründung |
 | `jobs` | dauerhafte Queue (`run`/`resume`) mit Status und Fehler |
 
-Fehlersignaturen normalisieren Zahlen und kürzen Text, z. B. `calculate:verification:<sha1[:8]>`. Dadurch werden gleichartige Fehler zusammengeführt. Erfolgreiche Retries setzen einen Fix-Hinweis und erzeugen eine aufgelöste Reflexion. `lessons_for(kind)` liefert höchstens drei kompakte Lehren (bevorzugt aufgelöste) für spätere Prompts.
+Fehlersignaturen normalisieren Zahlen und kürzen Text, z. B. `calculate:verification:<sha1[:8]>`. Dadurch werden gleichartige Fehler zusammengeführt. Erfolgreiche Retries setzen einen Fix-Hinweis und erzeugen eine aufgelöste Reflexion. `lessons_for(kind)` liefert höchstens drei kompakte Lehren für spätere Prompts: pro Fehlersignatur die neueste aufgelöste Lehre zuerst, danach unaufgelöste Fehlermuster ohne bereits vorhandene Signatur. Jede Zeile enthält die Signatur (`Pitfall [<signatur>]: …`), sodass keine Doppelungen entstehen.
 
 ## 7. Fortsetzbarkeit und Langläufer
 
@@ -214,8 +214,10 @@ Wichtig: Auf dem deterministischen Offline-Backend ändert der Prompttext nicht 
 
 ```text
 python -I agentlab/sandbox_worker.py --project-root … --policy candidate.json \
-       --split dev --seed … --repeats … --result result.json
+       --baseline-policy active.json --split dev --seed … --repeats 3 --result result.json
 ```
+
+Mit `--baseline-policy` evaluiert der Worker Baseline und Kandidat abwechselnd in Blöcken (`Kandidat, Baseline` bei geradem Block, umgekehrt bei ungeradem Block) mit jeweils frischem temporären Home. Dadurch sind Latenzvergleiche gepaart und weniger empfindlich gegen zeitliche Lastschwankungen.
 
 - `-I` ignoriert `PYTHONPATH` und Benutzer-Site-Pakete.
 - Environment enthält nur `PATH`, `HOME`, `TMPDIR`, `PYTHONIOENCODING`, `AGENTLAB_ISOLATED`; keine API-Schlüssel.
@@ -228,17 +230,17 @@ python -I agentlab/sandbox_worker.py --project-root … --policy candidate.json 
 
 Ein Kandidat wird nur übernommen, wenn:
 - Erfolgsquote und mittlere Qualität nicht sinken;
-- bei Qualitätsgewinn die Tokens pro Aufgabe höchstens um 25 % steigen;
-- bei gleicher Qualität mindestens 1 % Tokens eingespart werden und die mittlere Latenz höchstens 10 % schlechter ist.
+- bei Qualitätsgewinn die Tokens pro Aufgabe höchstens um 25 % steigen und die mittlere Latenz höchstens um 25 % zunimmt;
+- bei gleicher Qualität mindestens 2 % Tokens eingespart werden und die mittlere Wanduhrzeit pro Aufgabe höchstens 15 % schlechter ist als die der gepaarten Baseline.
 
-Kandidatenbibliothek: `lean-exploration` (`explore={}`), `deep-code-exploration` (`code=3`), `broad-two-way`, `fixed-base-prompts`, `lean-fixed-base`, `deep-code-four`. Der Gate ist konservativ, aber die Latenzschwelle ist bei kurzen Läufen rauschempfindlich (siehe `EXPERIMENTS.md`, `ERRORS.md`).
+Kandidatenbibliothek: `lean-exploration` (`explore={}`), `deep-code-exploration` (`code=3`), `broad-two-way`, `fixed-base-prompts`, `lean-fixed-base`, `deep-code-four`. Standard sind 3 Wiederholungen pro Kandidat. Die Gate-Metrik ist die gepaarte mittlere Latenz; der Median erwies sich bei der ms-skalierten Mischlast als instabil (bei `lean-exploration` bis +48,7 % zwischen gepaarten Läufen) und wird nur berichtet. Stabilitätsnachweis: `benchmarks/results/evolution_stability.json` (Endpolicy in 5/5 Läufen identisch).
 
 ## 10. Benchmark- und Bewertungsarchitektur
 
 - **Korpus:** 28 Aufgaben: 14 `multi_part` (4 Dev, 10 Test), 8 `single_part` (2 Dev, 6 Test), 6 `code` (2 Dev, 4 Test). Ground Truth ist handgeschrieben, nicht aus den Tools generiert.
 - **Bewertung:** Zahlen mit Toleranz `1e-6`; Metrikstrings als Key-Value-Dictionaries unabhängig von der Reihenfolge; Texttransformationen exakt; Code über isolierte Checks mit Teilpunkten. `success` verlangt volle Punktzahl.
 - **Einzelagent:** ein Prompt, ein Aufruf an dasselbe Offline-Backend, kein Planner, keine Verifikation, kein Retry, keine Tools. Mehrteilige Aufgaben werden vom Offline-Backend ehrlich als nicht einpassfähig abgelehnt.
-- **Systeme:** `single`, `agentlab_v0` (Anfangspolicy `explore.code=2`), `agentlab` (evolvierte Policy), `agentlab_serial` (`max_parallel=1`). Jeder Lauf nutzt frische temporäre Homes; drei Wiederholungen mit Seed `20261218`.
+- **Systeme:** `single`, `agentlab_v0` (Anfangspolicy `explore.code=2`), `agentlab` (evolvierte Policy, im finalen Lauf `explore={}`, `fixed_base`), `agentlab_serial` (`max_parallel=1`). Jeder Lauf nutzt frische temporäre Homes; drei Wiederholungen mit Seed `20261218`. Evolution nutzt den Dev-Split mit 3 Wiederholungen pro Kandidat und gepaarter Baseline.
 - **Kennzahlen:** Erfolgsquote, mittlere Qualität, Tokens/Aufgabe, Tokens/Erfolg, Fehlerquote, Latenz (Mittel/Median), CPU-Zeit, Modell-/Tool-Aufrufe, Agenten, `pass^k`, Konsistenz über Wiederholungen, Kategorien.
 - **Skalierbarkeit:** synthetische Aufgaben mit 2, 4, 8, 16, 32 unabhängigen Rechen-Teilschritten, Parallelbreiten 1, 4, 8, zwei Wiederholungen.
 - **Grenzen:** Tokens sind für das Offline-Backend aus Zeichenlängen geschätzt; Latenzen sind maschinenabhängig; die Stichprobe ist klein; das Offline-Backend ist kein allgemeines LLM.

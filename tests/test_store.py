@@ -90,6 +90,34 @@ class StoreTests(unittest.TestCase):
         reflections = self.store.list_reflections(kind="calculate")
         self.assertTrue(any(r["resolution"] for r in reflections))
 
+    def test_lessons_deduplicate_by_signature_and_prefer_latest_fix(self):
+        self.memory.record_failure("t1", "calculate", "verification", "expected 16, got 0")
+        sig = error_signature("calculate", "verification", "expected 16, got 0")
+        self.memory.record_recovery("t1", "calculate", sig, "retry with verifier feedback")
+        self.memory.record_recovery("t1", "calculate", sig, "retry with verifier feedback")
+        # An unrelated failure without a fix must still be visible as a pitfall.
+        self.memory.record_failure("t2", "calculate", "timeout", "execution timed out after 5s")
+        sig2 = error_signature("calculate", "timeout", "execution timed out after 5s")
+        lessons = self.memory.lessons("calculate", limit=5)
+        resolved_matches = [item for item in lessons if f"[{sig}]" in item]
+        self.assertEqual(len(resolved_matches), 1)
+        self.assertIn("Fix: retry with verifier feedback", resolved_matches[0])
+        self.assertNotIn("seen 2x", resolved_matches[0])
+        unresolved_matches = [item for item in lessons if f"[{sig2}]" in item]
+        self.assertEqual(len(unresolved_matches), 1)
+        self.assertIn("seen 1x", unresolved_matches[0])
+        self.assertEqual(len(self.memory.lessons("calculate", limit=1)), 1)
+
+    def test_lessons_keep_most_recent_fix_per_signature(self):
+        sig = error_signature("dataset", "verification", "expected 9, got 0")
+        self.memory.record_failure("t1", "dataset", "verification", "expected 9, got 0")
+        self.memory.record_recovery("t1", "dataset", sig, "first fix")
+        self.memory.record_recovery("t1", "dataset", sig, "second fix")
+        lessons = self.memory.lessons("dataset", limit=3)
+        self.assertEqual(len(lessons), 1)
+        self.assertIn("Fix: second fix", lessons[0])
+        self.assertNotIn("first fix", lessons[0])
+
     def test_knowledge_upsert_and_search(self):
         self.memory.add_knowledge("pattern", "verify", "Always verify arithmetic with a second path.",
                                   source="test", confidence=0.9)

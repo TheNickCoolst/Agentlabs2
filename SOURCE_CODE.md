@@ -2,8 +2,8 @@
 
 Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `python3 scripts/build_report.py`. Keine manuellen Auslassungen.
 
-- Erzeugt: 2026-12-18T13:01:49Z
-- Dateien: 34; Zeilen: 6827; Bytes: 316789
+- Erzeugt: 2026-12-18T14:44:59Z
+- Dateien: 34; Zeilen: 7212; Bytes: 339624
 - Umfang: Paket `agentlab/`, Tests `tests/`, dieses Skript, `pyproject.toml`, `README.md`.
 - Nicht enthalten: generierte Berichte (`BENCHMARKS.md`, `REPORT.md`), Gedächtnisdateien, Benchmark-Rohdaten (JSON), Wheel-Artefakte.
 
@@ -13,38 +13,38 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 |---|---:|---|
 | `agentlab/__init__.py` | 7 | `90151aabec969db7486ef19de325676123892655db77b7e98db4fd8ee307e64b` |
 | `agentlab/__main__.py` | 4 | `307299fda7b77d22c64cb51430ec75e5f59d78e9c948786afb3b2544fe45e4b7` |
-| `agentlab/agents.py` | 231 | `360703e2b157c5449ff1c4b1345ff30eb57b9458dfac1274baf2561c269dd785` |
+| `agentlab/agents.py` | 254 | `81f7ec532cce45b78dea33778e8ba2826b2e74c4eacaea2cbb409c89278e6213` |
 | `agentlab/app.py` | 110 | `ede18e52d47d4e2659004d9a0e7a8a332e7a019478802126cd610cb9a07a38e8` |
 | `agentlab/benchmarks.py` | 361 | `0a4bdde8c9460f3a2217245a4a45b8dbecc0156da07b83fdafd5b7565fb51156` |
-| `agentlab/budget.py` | 80 | `909d1b3b351f3bd51204ec0901ea766de20aee537c568ed695c339e5082ba51b` |
-| `agentlab/cli.py` | 554 | `9694615412abcee6a616a142233d2ee77138a8d07cf0ebd5b5200f9be936807b` |
+| `agentlab/budget.py` | 137 | `9b6950624aa2bb679512d91de6b254c2a7bbf0a36b17c64b1005486ae4066986` |
+| `agentlab/cli.py` | 557 | `d8a2028b5204d8c4203041422804b704ee35c753a08eeaf1e97943dd719ba79c` |
 | `agentlab/corpus.py` | 202 | `6ef614cc9ea2f5e1e877153fe8fd30e4688ab17110165fc92bc4838e7242887e` |
 | `agentlab/engine.py` | 336 | `347a51b317507b390b401295760eb9d5e8f23842ec1ed02a02cb754fffbac8dc` |
-| `agentlab/evolve.py` | 177 | `59eba4f4b75ce5513bbd8377c1c7a580b9b0696f4b3d450c494b162e17ca232d` |
+| `agentlab/evolve.py` | 227 | `5642efae6a2c7e854201d2e1108a9f89a60c23e579a2165bf2dc192e59248f1e` |
 | `agentlab/memory.py` | 69 | `288248b7cfddb6f9104f621eba17a9776b93333569672e72dd68f368efc6a691` |
 | `agentlab/models.py` | 163 | `316f4310a9d94b63835f917d4f7eccd44201f213893a76bfb6abc013122fb178` |
 | `agentlab/planner.py` | 341 | `8994488015430939904ab12d0cd3c98c7eff7063bd51d44555b6959d940d60ed` |
 | `agentlab/prompts.py` | 144 | `6bd4b130b7549ed62b5e03b88a1ee2bf62604742876682bb8ca1d8ceaab8bdf9` |
-| `agentlab/reporting.py` | 234 | `4d7956332db23f00340b760038b619d9b25ab55873f2c9d0d8a96edf35d2701a` |
-| `agentlab/router.py` | 125 | `069c5d32874d333f430c31f5a479b8efbaad0d66dc0cb24206bdae0654fcc3c4` |
-| `agentlab/sandbox_worker.py` | 42 | `295b8fed66e78bc9c82d4764fd298a453395cadebce47e9efd526665a11d6d20` |
-| `agentlab/store.py` | 596 | `677f4dcef04e35edf50e0ecb2971165a23070c941f50bbb77fe7ca4c3e34cc47` |
+| `agentlab/reporting.py` | 246 | `84a57b2f91f98a3e38e445c2bca1736987c6a8c9898fc44497cb6d30fea764db` |
+| `agentlab/router.py` | 140 | `7e5e1c382bd747283047c6a3b654027adfab5f3d441da96a0ad40f5e7e6c42be` |
+| `agentlab/sandbox_worker.py` | 63 | `d565fcbd777fd6f889c0f385ad3739170a1311e60fd606aee3862f9caf9df174` |
+| `agentlab/store.py` | 608 | `dd13151a06c23f1614a73c4bdf1d73d6f2f44bdaf2da85b167ac97245dc76f79` |
 | `agentlab/tools.py` | 565 | `b8058db41fcd9e94828529d55eca20458a0508974dcd439b58f6ce71a56a555a` |
 | `agentlab/types.py` | 325 | `d12b113b96738d5ccbd6de734f28a8ad87878c3dee5ee73c671c8acac2b19eba` |
 | `agentlab/verification.py` | 146 | `420a419ec8985411164dc1c3638ef771c0e33b35553b6fecec4861f0f61dfe9a` |
 | `tests/test_benchmarks.py` | 138 | `9f4f9eb160229a23ce4363ed3088dfa7e7835145129cba48331eef977898ac05` |
 | `tests/test_cli.py` | 126 | `191f1dfe55cc240fd1cd5a26186181d5bd99826d4135304ba30682e11516709f` |
-| `tests/test_engine.py` | 489 | `0948b089235a62787c882b13d9fafbfd231e19897bfbf3ec3d572a6b55ba05c3` |
-| `tests/test_evolve.py` | 112 | `23cf0e5f1a1d5618adfb0ce548b6c4821d4bfffba7b6f2b304028042b0f74890` |
+| `tests/test_engine.py` | 578 | `3abfa2cc4bbb766ae153774de1a35791015d734f753b97825e05af9ddf7cb794` |
+| `tests/test_evolve.py` | 174 | `3e5b16607fe282f35d3d12254df11bf3c2c919ec15816d19155cde6c8ba2280e` |
 | `tests/test_load.py` | 72 | `2f04449b783eef9a7bedbb92dad700a4860f0f4e6fea339368cb6ba4441cbaad` |
 | `tests/test_planner.py` | 168 | `b49a877efee55a03db8dd5f35cf86e2a0e2af7613da80307c6d20aec6d933bdc` |
-| `tests/test_prompts_router.py` | 244 | `32dcf86c992d87d8a4cd6cc78ffba7f2e6968d60e1385c4622fca8f8b17ce218` |
+| `tests/test_prompts_router.py` | 254 | `a727d1515dfada439983741c8a39d9ff7bdcf945dbfe0aac6f10fe45396992af` |
 | `tests/test_security.py` | 83 | `8b8be9f1e292b80fcfab2d8bb59dc17f043d4643954bdf394b5f9d367c013e21` |
-| `tests/test_store.py` | 152 | `6e573091a66ae0e832aed0d6bd3a8f3f7cfb0190e3371b7d5e48ecad34b34630` |
+| `tests/test_store.py` | 180 | `2902f4495be859014dc897588f1dc4f40e5cfd7043068b01d6d675acb1fd18f8` |
 | `tests/test_tools.py` | 168 | `39a9eab038118fdd16f2d64d06258d94566b154150559251ec5363855d1dd080` |
 | `scripts/build_report.py` | 88 | `686551b4ef3cd382a138fd8745af0d49b6148912258f1c9f17eccb811bfdd41e` |
 | `pyproject.toml` | 18 | `4b903a6be2950e20cd8d658720d5c601b96ed21e34e6388f41aa52172461905c` |
-| `README.md` | 157 | `58d175c1cc5d8eee4b0fc37e29b8200ce5f966ea6c8518704e03b469ac7ea4bc` |
+| `README.md` | 160 | `1d266f272ba04811cc2551a5c3fab5a396d971d6906d68faf0f3b05d8bc52091` |
 
 ## Vollständiger Quelltext
 
@@ -75,7 +75,7 @@ if __name__ == "__main__":
 
 ### `agentlab/agents.py`
 
-Zeilen: 231 · SHA-256: `360703e2b157c5449ff1c4b1345ff30eb57b9458dfac1274baf2561c269dd785`
+Zeilen: 254 · SHA-256: `81f7ec532cce45b78dea33778e8ba2826b2e74c4eacaea2cbb409c89278e6213`
 
 ```python
 """Dynamic agent factory and worker loop with exploration, verification and reflection."""
@@ -90,6 +90,7 @@ from typing import Any
 
 from .budget import RunGuard
 from .memory import Memory
+from .models import estimate_tokens
 from .planner import compose_answer
 from .prompts import PromptRegistry, build_user_prompt, compose_system_prompt
 from .router import ModelRouter
@@ -259,11 +260,27 @@ class Worker:
             requires_general=(self.subtask.kind == "general"),
         )
         attempt_no = retry_round + 1
+        # Reserve tokens (estimated prompt + maximum completion) and worst-case cost before the
+        # call. Parallel candidates then cannot jointly exceed the run budget.
+        prompt_estimate = estimate_tokens(system_prompt + "\n" + user_prompt)
+        reserve_cost = 0.0
         try:
-            response = self.router.complete(request, remaining_cost_usd=self.guard.remaining_cost())
+            reserve_cost = self.router.cost_upper_bound(
+                request, self.guard.remaining_cost(), prompt_estimate, request.max_output_tokens)
         except BudgetPaused:
             raise
+        except ModelError:
+            reserve_cost = 0.0
+        reservation = self.guard.reserve_model_call(
+            prompt_estimate, request.max_output_tokens, reserve_cost)
+        try:
+            response = self.router.complete(
+                request, remaining_cost_usd=self.guard.remaining_cost() + reservation[1])
+        except BudgetPaused:
+            self.guard.release_model_call(reservation)
+            raise
         except ModelError as exc:
+            self.guard.release_model_call(reservation)
             model_name = exc.model or "none"
             self.store.add_attempt(
                 task_id=self.task_id, subtask_id=self.subtask.id, role=self.spec.role,
@@ -277,8 +294,14 @@ class Worker:
                 "variant": variant, "verified": False, "answer": "", "detail": str(exc),
                 "error": str(exc), "retryable": bool(exc.retryable), "model": model_name,
             }
-        self.guard.add_model_usage(response.prompt_tokens, response.completion_tokens,
-                                   response.cost_usd, response.latency_ms)
+        except BaseException:
+            self.guard.release_model_call(reservation)
+            raise
+        self.guard.settle_model_call(
+            reservation, prompt_tokens=response.prompt_tokens,
+            completion_tokens=response.completion_tokens, cost_usd=response.cost_usd,
+            latency_ms=response.latency_ms,
+        )
         self.guard.add_tool_calls(1)
         try:
             verification = verify_subtask(self.subtask, response.text, self.plan, self.dep_results)
@@ -798,7 +821,7 @@ def run_full_benchmark(*, repeats: int = 3, seed: int = 20261218, split: str = "
 
 ### `agentlab/budget.py`
 
-Zeilen: 80 · SHA-256: `909d1b3b351f3bd51204ec0901ea766de20aee537c568ed695c339e5082ba51b`
+Zeilen: 137 · SHA-256: `9b6950624aa2bb679512d91de6b254c2a7bbf0a36b17c64b1005486ae4066986`
 
 ```python
 """Thread-safe run guard that enforces token, cost, time and agent budgets."""
@@ -821,16 +844,73 @@ class RunGuard:
         self.deadline = deadline
         self._clock = clock
         self._lock = threading.Lock()
+        self._reserved_tokens = 0
+        self._reserved_cost_usd = 0.0
 
     def remaining_cost(self) -> float:
         with self._lock:
             if self.budget.max_cost_usd <= 0:
                 return 0.0
-            return max(0.0, self.budget.max_cost_usd - self.usage.cost_usd)
+            return max(0.0, self.budget.max_cost_usd - self.usage.cost_usd - self._reserved_cost_usd)
 
     def ensure_model_call(self) -> None:
         with self._lock:
             self._check_locked()
+
+    def reserve_model_call(self, prompt_tokens: int, completion_tokens: int,
+                           cost_usd: float = 0.0) -> tuple[int, float]:
+        """Atomically reserve estimated tokens and cost before a model call starts.
+
+        Returns the reservation handle ``(reserved_tokens, reserved_cost_usd)`` that must be
+        passed to ``settle_model_call`` (success) or ``release_model_call`` (failure). Limits are
+        checked against actual usage plus all in-flight reservations, so parallel workers cannot
+        overshoot the configured token or cost budget.
+        """
+        prompt = max(0, int(prompt_tokens))
+        completion = max(0, int(completion_tokens))
+        need = prompt + completion
+        with self._lock:
+            self._check_locked()
+            available_tokens = self.budget.max_tokens - self.usage.total_tokens - self._reserved_tokens
+            if need > available_tokens:
+                raise BudgetPaused(
+                    f"token budget reached or too small for the next call: need up to {need} "
+                    f"tokens, {max(0, available_tokens)} available after reservations; "
+                    "resume with a larger --max-tokens"
+                )
+            reserved_cost = 0.0
+            if self.budget.max_cost_usd > 0:
+                cost = max(0.0, float(cost_usd))
+                available_cost = (self.budget.max_cost_usd - self.usage.cost_usd
+                                  - self._reserved_cost_usd)
+                if cost > available_cost + 1e-12:
+                    raise BudgetPaused(
+                        f"cost budget reached or too small for the next call: need up to "
+                        f"${cost:.6f}, ${max(0.0, available_cost):.6f} available after "
+                        "reservations; resume with a larger --max-cost-usd"
+                    )
+                reserved_cost = cost
+            self._reserved_tokens += need
+            self._reserved_cost_usd += reserved_cost
+            return need, reserved_cost
+
+    def settle_model_call(self, reservation: tuple[int, float], *, prompt_tokens: int,
+                          completion_tokens: int, cost_usd: float, latency_ms: float) -> None:
+        """Convert an in-flight reservation into actual recorded usage (atomic)."""
+        with self._lock:
+            self._reserved_tokens = max(0, self._reserved_tokens - int(reservation[0]))
+            self._reserved_cost_usd = max(0.0, self._reserved_cost_usd - float(reservation[1]))
+            self.usage.prompt_tokens += int(prompt_tokens)
+            self.usage.completion_tokens += int(completion_tokens)
+            self.usage.cost_usd += float(cost_usd)
+            self.usage.latency_ms += float(latency_ms)
+            self.usage.model_calls += 1
+
+    def release_model_call(self, reservation: tuple[int, float]) -> None:
+        """Release an in-flight reservation when the call produced no usage."""
+        with self._lock:
+            self._reserved_tokens = max(0, self._reserved_tokens - int(reservation[0]))
+            self._reserved_cost_usd = max(0.0, self._reserved_cost_usd - float(reservation[1]))
 
     def _check_locked(self) -> None:
         if self.budget.max_seconds > 0 and self.deadline is not None:
@@ -885,7 +965,7 @@ class RunGuard:
 
 ### `agentlab/cli.py`
 
-Zeilen: 554 · SHA-256: `9694615412abcee6a616a142233d2ee77138a8d07cf0ebd5b5200f9be936807b`
+Zeilen: 557 · SHA-256: `d8a2028b5204d8c4203041422804b704ee35c753a08eeaf1e97943dd719ba79c`
 
 ```python
 """Command line interface for AgentLab."""
@@ -1202,7 +1282,9 @@ def cmd_evolve(args: argparse.Namespace) -> int:
         print(f"Active policy: {result['active_policy']}")
         fm = result["final_metrics"]
         print(f"Dev metrics: success={fm['success_rate']:.3f} quality={fm['mean_quality']:.3f} "
-              f"tokens/task={fm['tokens_per_task']:.1f} latency_ms={fm['mean_wall_ms']:.1f}")
+              f"tokens/task={fm['tokens_per_task']:.1f} latency_ms={fm['mean_wall_ms']:.1f} "
+              f"median_latency_ms={fm.get('median_wall_ms', fm['mean_wall_ms']):.1f} "
+              f"repeats={result.get('repeats', 1)}")
     return 0
 
 
@@ -1389,7 +1471,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--split", default="dev")
     p.add_argument("--candidates", type=int, default=None)
-    p.add_argument("--repeats", type=int, default=1)
+    p.add_argument("--repeats", type=int, default=3,
+                   help="repetitions per candidate on the dev split (paired mean latency gate)")
     p.add_argument("--timeout", type=float, default=240.0)
     p.add_argument("--out", default=None)
     p.add_argument("--json", action="store_true")
@@ -1998,7 +2081,7 @@ class Engine:
 
 ### `agentlab/evolve.py`
 
-Zeilen: 177 · SHA-256: `59eba4f4b75ce5513bbd8377c1c7a580b9b0696f4b3d450c494b162e17ca232d`
+Zeilen: 227 · SHA-256: `5642efae6a2c7e854201d2e1108a9f89a60c23e579a2165bf2dc192e59248f1e`
 
 ```python
 """Isolated policy evolution: evaluate in fresh subprocesses, adopt only Pareto-safe wins."""
@@ -2013,6 +2096,15 @@ from pathlib import Path
 from typing import Any
 
 from .types import Policy
+
+# Conservative acceptance gate. Latency is compared on paired, alternating baseline/candidate
+# evaluations. Measurements showed that mean wall latency is far more stable than the median on
+# this mixed ms-scale workload (the median is dominated by the fastest 18/24 non-code runs and
+# swung by up to 49% between identical paired runs, while paired means stayed within 3%).
+MIN_TOKEN_SAVINGS = 0.02
+MAX_LATENCY_INCREASE = 0.15
+MAX_QUALITY_TOKEN_GUARD = 0.25
+MAX_QUALITY_LATENCY_GUARD = 0.25
 
 CANDIDATE_LIBRARY: list[dict[str, Any]] = [
     {"name": "lean-exploration", "policy": {"explore": {}, "prompt_strategy": "ucb"}},
@@ -2031,14 +2123,21 @@ def compact_metrics(summary: dict[str, Any]) -> dict[str, Any]:
         "success_rate": float(summary.get("success_rate", 0.0)),
         "mean_quality": float(summary.get("mean_quality", 0.0)),
         "tokens_per_task": float(summary.get("mean_tokens_per_task", 0.0)),
+        "median_tokens_per_task": float(summary.get("median_tokens_per_task",
+                                                    summary.get("mean_tokens_per_task", 0.0))),
         "mean_wall_ms": float(summary.get("mean_wall_ms", 0.0)),
+        "median_wall_ms": float(summary.get("median_wall_ms", summary.get("mean_wall_ms", 0.0))),
         "error_rate": float(summary.get("error_rate", 1.0)),
     }
 
 
 def run_isolated_eval(policy: Policy, *, split: str = "dev", seed: int = 0, repeats: int = 1,
-                      timeout_s: float = 240.0) -> dict[str, Any]:
-    """Run one policy in a fresh Python process with sanitized env and a temporary workspace."""
+                      timeout_s: float = 240.0, baseline_policy: Policy | None = None) -> dict[str, Any]:
+    """Run one policy in a fresh Python process with sanitized env and a temporary workspace.
+
+    With ``baseline_policy`` the worker evaluates both policies in alternating blocks inside the
+    same process so latency comparisons are paired and less sensitive to machine drift.
+    """
     project_root = Path(__file__).resolve().parent.parent
     worker = Path(__file__).resolve().parent / "sandbox_worker.py"
     started = time.perf_counter()
@@ -2056,6 +2155,10 @@ def run_isolated_eval(policy: Policy, *, split: str = "dev", seed: int = 0, repe
             "--policy", str(policy_path), "--split", split, "--seed", str(seed),
             "--repeats", str(repeats), "--result", str(result_path),
         ]
+        if baseline_policy is not None:
+            baseline_path = root / "baseline.json"
+            baseline_path.write_text(json.dumps(baseline_policy.to_dict()), encoding="utf-8")
+            command.extend(["--baseline-policy", str(baseline_path)])
         try:
             proc = subprocess.run(
                 command, cwd=str(root), env=env, capture_output=True, text=True,
@@ -2079,6 +2182,14 @@ def run_isolated_eval(policy: Policy, *, split: str = "dev", seed: int = 0, repe
         return data
 
 
+def _latency_ms(metrics: dict[str, Any]) -> float:
+    """Paired mean wall latency per task; fall back to the median for older metric records."""
+    value = metrics.get("mean_wall_ms")
+    if value is None:
+        value = metrics.get("median_wall_ms", 0.0)
+    return float(value)
+
+
 def adoption_decision(base: dict[str, Any], candidate: dict[str, Any]) -> tuple[bool, str]:
     """Conservative gate: never accept lower quality; require a strict resource or quality win."""
     eps = 1e-9
@@ -2090,19 +2201,28 @@ def adoption_decision(base: dict[str, Any], candidate: dict[str, Any]) -> tuple[
     quality_gain = (candidate["success_rate"] > base["success_rate"] + eps
                     or candidate["mean_quality"] > base["mean_quality"] + eps)
     if quality_gain:
-        if candidate["tokens_per_task"] > base["tokens_per_task"] * 1.25 + eps:
+        if candidate["tokens_per_task"] > base["tokens_per_task"] * (1.0 + MAX_QUALITY_TOKEN_GUARD) + eps:
             return False, "rejected: quality gain requires more than 25% extra tokens"
-        return True, "adopted: higher success rate or quality within the token guard"
+        if _latency_ms(candidate) > _latency_ms(base) * (1.0 + MAX_QUALITY_LATENCY_GUARD) + eps:
+            return False, "rejected: quality gain requires more than 25% extra mean latency"
+        return True, "adopted: higher success rate or quality within the token and latency guard"
     if base["tokens_per_task"] <= 0:
         return False, "rejected: no token baseline"
     savings = (base["tokens_per_task"] - candidate["tokens_per_task"]) / base["tokens_per_task"]
-    if savings >= 0.01 - eps and candidate["mean_wall_ms"] <= base["mean_wall_ms"] * 1.10 + eps:
-        return True, f"adopted: same quality, {savings * 100:.1f}% fewer tokens, latency within +10%"
-    return False, "rejected: quality equal and no strict token reduction with acceptable latency"
+    if savings < MIN_TOKEN_SAVINGS - eps:
+        return False, (f"rejected: token savings {savings * 100:.1f}% below the "
+                       f"{MIN_TOKEN_SAVINGS * 100:.0f}% threshold")
+    latency_change = (_latency_ms(candidate) - _latency_ms(base)) / max(_latency_ms(base), eps)
+    if latency_change > MAX_LATENCY_INCREASE + eps:
+        return False, (f"rejected: same quality and {savings * 100:.1f}% fewer tokens, but mean "
+                       f"latency +{latency_change * 100:.1f}% exceeds +"
+                       f"{MAX_LATENCY_INCREASE * 100:.0f}%")
+    return True, (f"adopted: same quality, {savings * 100:.1f}% fewer tokens, "
+                  f"mean latency within +{MAX_LATENCY_INCREASE * 100:.0f}%")
 
 
 def run_evolution(home: str | Path, *, seed: int = 0, split: str = "dev",
-                  max_candidates: int | None = None, repeats: int = 1,
+                  max_candidates: int | None = None, repeats: int = 3,
                   timeout_s: float = 240.0, verbose: bool = False) -> dict[str, Any]:
     """Evaluate candidate policies in isolation and hill-climb on the Pareto gate."""
     from .app import AgentLab
@@ -2138,26 +2258,31 @@ def run_evolution(home: str | Path, *, seed: int = 0, split: str = "dev",
                                     "adopted": False, "reason": reason, "metrics": None})
                 continue
             eval_result = run_isolated_eval(policy, split=split, seed=seed, repeats=repeats,
-                                            timeout_s=timeout_s)
+                                            timeout_s=timeout_s, baseline_policy=active_policy)
             if not eval_result.get("ok"):
                 adopted = False
                 reason = f"rejected: isolated evaluation error: {eval_result.get('error')}"
                 cand_metrics: dict[str, Any] | None = None
+                paired_base_metrics = base_metrics
             else:
                 cand_metrics = compact_metrics(eval_result["summary"])
+                paired_base_metrics = compact_metrics(eval_result.get("baseline_summary",
+                                                                      eval_result["summary"]))
                 if policy == active_policy:
                     adopted, reason = False, "rejected: candidate equals the active policy"
                 else:
-                    adopted, reason = adoption_decision(base_metrics, cand_metrics)
+                    adopted, reason = adoption_decision(paired_base_metrics, cand_metrics)
             app.store.add_experiment(
                 name=candidate["name"], candidate=policy.to_dict(),
-                baseline_policy=active_policy.to_dict(), baseline_metrics=base_metrics,
+                baseline_policy=active_policy.to_dict(), baseline_metrics=paired_base_metrics,
                 candidate_metrics=cand_metrics, adopted=adopted, reason=reason,
             )
             experiments.append({
                 "name": candidate["name"], "candidate": policy.to_dict(),
                 "baseline_policy": active_policy.to_dict(), "adopted": adopted, "reason": reason,
-                "metrics": cand_metrics, "isolation_wall_ms": eval_result.get("wall_ms"),
+                "metrics": cand_metrics, "paired_baseline_metrics": paired_base_metrics,
+                "paired": "baseline_summary" in eval_result,
+                "isolation_wall_ms": eval_result.get("wall_ms"),
             })
             if verbose:
                 print(f"[evolve] {candidate['name']}: {'ADOPT' if adopted else 'reject'} — {reason}")
@@ -2168,12 +2293,20 @@ def run_evolution(home: str | Path, *, seed: int = 0, split: str = "dev",
         app.store.set_active_policy(active_policy)
         return {
             "split": split, "seed": seed, "repeats": repeats,
+            "gate": {
+                "min_token_savings": MIN_TOKEN_SAVINGS,
+                "max_latency_increase": MAX_LATENCY_INCREASE,
+                "latency_metric": "paired mean wall latency per task",
+                "max_quality_token_guard": MAX_QUALITY_TOKEN_GUARD,
+                "max_quality_latency_guard": MAX_QUALITY_LATENCY_GUARD,
+            },
             "initial_policy": initial_policy.to_dict(), "active_policy": active_policy.to_dict(),
             "initial_metrics": initial_metrics, "final_metrics": base_metrics,
             "candidates_evaluated": len(experiments), "experiments": experiments,
             "isolation": (
                 "subprocess with -I, sanitized environment (no API keys), fresh temporary cwd/HOME, "
-                "offline backend only; not an OS container"
+                "offline backend only; not an OS container. Latency gate uses paired, alternating "
+                "baseline/candidate blocks inside one worker process."
             ),
         }
     finally:
@@ -2927,7 +3060,7 @@ def build_user_prompt(*, goal: str, subtask: Subtask, context: list[dict],
 
 ### `agentlab/reporting.py`
 
-Zeilen: 234 · SHA-256: `4d7956332db23f00340b760038b619d9b25ab55873f2c9d0d8a96edf35d2701a`
+Zeilen: 246 · SHA-256: `84a57b2f91f98a3e38e445c2bca1736987c6a8c9898fc44497cb6d30fea764db`
 
 ```python
 """Markdown rendering for reproducible benchmark artifacts (no hand-entered numbers)."""
@@ -3053,31 +3186,43 @@ def render_benchmark_markdown(result: dict[str, Any]) -> str:
     lines.append("")
     if evolution:
         lines.append(f"- Entwicklungs-Split: `{evolution['split']}`, Seed `{evolution['seed']}`, "
-                     f"{evolution['candidates_evaluated']} Kandidaten.")
+                     f"{evolution['candidates_evaluated']} Kandidaten, "
+                     f"{evolution.get('repeats', 1)} Wiederholungen pro Kandidat.")
         lines.append(f"- Start-Policy: `{evolution['initial_policy']}`.")
         lines.append(f"- Aktive Policy nach Evolution: `{evolution['active_policy']}`.")
         im, fm = evolution["initial_metrics"], evolution["final_metrics"]
         lines.append(f"- Entwicklungs-Metriken: Erfolgsquote {_pct(im['success_rate'])} → "
                      f"{_pct(fm['success_rate'])}; Qualität {im['mean_quality']:.3f} → "
                      f"{fm['mean_quality']:.3f}; Tokens/Aufgabe {im['tokens_per_task']:.1f} → "
-                     f"{fm['tokens_per_task']:.1f}; Latenz/Aufgabe {im['mean_wall_ms']:.1f} → "
-                     f"{fm['mean_wall_ms']:.1f} ms.")
+                     f"{fm['tokens_per_task']:.1f}; Latenz/Aufgabe (Mittel) {im['mean_wall_ms']:.1f} → "
+                     f"{fm['mean_wall_ms']:.1f} ms; Median "
+                     f"{im.get('median_wall_ms', im['mean_wall_ms']):.1f} → "
+                     f"{fm.get('median_wall_ms', fm['mean_wall_ms']):.1f} ms.")
         lines.append(f"- Isolation: {evolution.get('isolation', 'n/a')}.")
         lines.append("")
-        lines.append("| Experiment | Kandidat-Policy | Übernommen | Begründung | Qualität Basis→Kandidat | Tokens/Aufgabe Basis→Kandidat |")
-        lines.append("|---|---|---:|---|---|---|")
+        lines.append("| Experiment | Kandidat-Policy | Übernommen | Begründung | Qualität Basis→Kandidat | Tokens/Aufgabe Basis→Kandidat | Mittlere Latenz gepaart (ms) |")
+        lines.append("|---|---|---:|---|---|---|---:|")
         for exp in evolution["experiments"]:
             metrics = exp.get("metrics") or {}
+            paired_base = exp.get("paired_baseline_metrics") or {}
+            mean_wall = metrics.get("mean_wall_ms")
+            mean_text = f"{mean_wall:.1f}" if isinstance(mean_wall, (int, float)) else "n/a"
+            base_mean = paired_base.get("mean_wall_ms")
+            base_text = f"{base_mean:.1f} → " if isinstance(base_mean, (int, float)) else ""
             lines.append(
                 f"| `{exp['name']}` | `{_cell(exp['candidate'])}` | "
                 f"{'ja' if exp['adopted'] else 'nein'} | {_cell(exp['reason'])} | "
                 f"{metrics.get('mean_quality', 'n/a')} | "
-                f"{metrics.get('tokens_per_task', 'n/a')} |"
+                f"{metrics.get('tokens_per_task', 'n/a')} | {base_text}{mean_text} |"
             )
         lines.append("")
         lines.append("Der Annahme-Gate ist konservativ: keine Verschlechterung von Erfolgsquote oder "
-                     "Qualität; bei gleicher Qualität sind mindestens 1% weniger Tokens und höchstens "
-                     "10% mehr Latenz nötig; ein Qualitätsgewinn darf höchstens 25% mehr Tokens kosten.")
+                     "Qualität; bei gleicher Qualität sind mindestens 2% weniger Tokens und höchstens "
+                     "15% mehr mittlere Latenz nötig; ein Qualitätsgewinn darf höchstens 25% mehr Tokens "
+                     "und 25% mehr mittlere Latenz kosten. Die Latenz wird gepaart gemessen: Baseline "
+                     "und Kandidat laufen abwechselnd in Blöcken innerhalb desselben isolierten "
+                     "Worker-Prozesses. Der Median erwies sich bei dieser ms-skalierten Mischlast "
+                     "als zu rauschanfällig; er wird weiterhin berichtet.")
     else:
         lines.append("Keine Evolutionsdaten enthalten.")
     lines.append("")
@@ -3168,7 +3313,7 @@ def render_benchmark_markdown(result: dict[str, Any]) -> str:
 
 ### `agentlab/router.py`
 
-Zeilen: 125 · SHA-256: `069c5d32874d333f430c31f5a479b8efbaad0d66dc0cb24206bdae0654fcc3c4`
+Zeilen: 140 · SHA-256: `7e5e1c382bd747283047c6a3b654027adfab5f3d441da96a0ad40f5e7e6c42be`
 
 ```python
 """Model registry and budget-aware dynamic model router."""
@@ -3267,6 +3412,21 @@ class ModelRouter:
     def select(self, request: ModelRequest, remaining_cost_usd: float = 0.0) -> ModelProfile:
         return self._ordered_entries(request, remaining_cost_usd, request.role)[0].profile
 
+    def cost_upper_bound(self, request: ModelRequest, remaining_cost_usd: float,
+                         prompt_tokens: int, completion_tokens: int) -> float:
+        """Worst-case cost over all currently affordable models for this request.
+
+        Used by the worker to reserve cost atomically before a call, including any retryable
+        fallback model the router might select.
+        """
+        ordered = self._ordered_entries(request, remaining_cost_usd, request.role)
+        bounds = [
+            prompt_tokens * entry.profile.prompt_cost_per_1k / 1000.0
+            + completion_tokens * entry.profile.completion_cost_per_1k / 1000.0
+            for entry in ordered
+        ]
+        return max(bounds, default=0.0)
+
     def complete(self, request: ModelRequest, remaining_cost_usd: float = 0.0) -> ModelResponse:
         ordered = self._ordered_entries(request, remaining_cost_usd, request.role)
         last_error: ModelError | None = None
@@ -3300,7 +3460,7 @@ class ModelRouter:
 
 ### `agentlab/sandbox_worker.py`
 
-Zeilen: 42 · SHA-256: `295b8fed66e78bc9c82d4764fd298a453395cadebce47e9efd526665a11d6d20`
+Zeilen: 63 · SHA-256: `d565fcbd777fd6f889c0f385ad3739170a1311e60fd606aee3862f9caf9df174`
 
 ```python
 """Trusted child entry point for isolated policy evaluation. Run with python -I."""
@@ -3319,6 +3479,8 @@ def main() -> int:
     parser.add_argument("--split", default="dev")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--repeats", type=int, default=1)
+    parser.add_argument("--baseline-policy", default=None,
+                        help="optional baseline policy evaluated interleaved with the candidate")
     parser.add_argument("--result", required=True)
     args = parser.parse_args()
     sys.path.insert(0, str(Path(args.project_root).resolve()))
@@ -3331,10 +3493,29 @@ def main() -> int:
         tasks = tasks_for_split(args.split)
         if not tasks:
             raise ValueError(f"no tasks for split {args.split!r}")
-        system = SystemSpec(name="candidate", kind="agentlab", policy=policy, parallel=4)
-        records = evaluate_system(system, tasks, seed=args.seed, repeats=args.repeats)
-        summary = summarize_records(records)
-        payload = {"policy": policy.to_dict(), "summary": summary, "tasks": len(tasks)}
+        if args.baseline_policy:
+            baseline = Policy.from_dict(
+                json.loads(Path(args.baseline_policy).read_text(encoding="utf-8"))).validate()
+            candidate_records = []
+            baseline_records = []
+            for repeat in range(args.repeats):
+                # Alternate order each block so slow drift or warm-up affects both policies equally.
+                order = ("candidate", "baseline") if repeat % 2 == 0 else ("baseline", "candidate")
+                for label in order:
+                    active = policy if label == "candidate" else baseline
+                    system = SystemSpec(name=label, kind="agentlab", policy=active, parallel=4)
+                    records = evaluate_system(system, tasks, seed=args.seed + repeat, repeats=1)
+                    (candidate_records if label == "candidate" else baseline_records).extend(records)
+            payload = {
+                "policy": policy.to_dict(), "summary": summarize_records(candidate_records),
+                "baseline_policy": baseline.to_dict(),
+                "baseline_summary": summarize_records(baseline_records), "tasks": len(tasks),
+            }
+        else:
+            system = SystemSpec(name="candidate", kind="agentlab", policy=policy, parallel=4)
+            records = evaluate_system(system, tasks, seed=args.seed, repeats=args.repeats)
+            summary = summarize_records(records)
+            payload = {"policy": policy.to_dict(), "summary": summary, "tasks": len(tasks)}
         Path(args.result).write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
         return 0
     except Exception as exc:
@@ -3349,7 +3530,7 @@ if __name__ == "__main__":
 
 ### `agentlab/store.py`
 
-Zeilen: 596 · SHA-256: `677f4dcef04e35edf50e0ecb2971165a23070c941f50bbb77fe7ca4c3e34cc47`
+Zeilen: 608 · SHA-256: `dd13151a06c23f1614a73c4bdf1d73d6f2f44bdaf2da85b167ac97245dc76f79`
 
 ```python
 """SQLite persistence for tasks, checkpoints, attempts, memory and experiments."""
@@ -3802,29 +3983,41 @@ class Store:
         return [dict(row) for row in rows]
 
     def lessons_for(self, kind: str, limit: int = 3) -> list[str]:
-        """Return compact, bounded lessons for prompts: verified fixes first."""
+        """Return compact, bounded lessons for prompts: latest verified fix per signature first."""
         lessons: list[str] = []
+        seen: set[str] = set()
+        fetch_limit = max(12, limit * 4)
         with self._lock:
             resolved = self._conn.execute(
-                "SELECT lesson, resolution FROM reflections WHERE subtask_kind=? "
-                "AND resolution IS NOT NULL ORDER BY id DESC LIMIT ?", (kind, limit),
+                "SELECT error_signature, lesson, resolution FROM reflections WHERE subtask_kind=? "
+                "AND resolution IS NOT NULL ORDER BY id DESC LIMIT ?", (kind, fetch_limit),
             ).fetchall()
             patterns = self._conn.execute(
                 "SELECT signature, occurrences, example, fix_hint FROM error_patterns "
-                "WHERE kind=? ORDER BY occurrences DESC, last_seen DESC LIMIT ?", (kind, limit + 2),
+                "WHERE kind=? ORDER BY occurrences DESC, last_seen DESC LIMIT ?",
+                (kind, fetch_limit),
             ).fetchall()
         for row in resolved:
-            text = f"{row['lesson']} Fix: {row['resolution']}"
-            if text not in lessons:
-                lessons.append(text[:400])
+            signature = row["error_signature"]
+            if signature in seen:
+                continue
+            seen.add(signature)
+            text = f"Pitfall [{signature}]: {row['lesson']} Fix: {row['resolution']}"
+            lessons.append(text[:400])
+            if len(lessons) >= limit:
+                return lessons
         for row in patterns:
+            if len(lessons) >= limit:
+                break
+            if row["signature"] in seen:
+                continue
+            seen.add(row["signature"])
             if row["fix_hint"]:
                 text = f"Pitfall [{row['signature']}]: {row['example'][:160]} Fix: {row['fix_hint']}"
             else:
                 text = (f"Pitfall [{row['signature']}] seen {row['occurrences']}x: "
                         f"{row['example'][:180]}")
-            if len(lessons) < limit and not any(row["signature"] in item for item in lessons):
-                lessons.append(text[:400])
+            lessons.append(text[:400])
         return lessons[:limit]
 
     # ------------------------------------------------------------- knowledge
@@ -5287,15 +5480,17 @@ if __name__ == "__main__":
 
 ### `tests/test_engine.py`
 
-Zeilen: 489 · SHA-256: `0948b089235a62787c882b13d9fafbfd231e19897bfbf3ec3d572a6b55ba05c3`
+Zeilen: 578 · SHA-256: `3abfa2cc4bbb766ae153774de1a35791015d734f753b97825e05af9ddf7cb794`
 
 ```python
 import json
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
 from agentlab.agents import Worker
+from agentlab.budget import RunGuard
 from agentlab.engine import Engine
 from agentlab.memory import Memory
 from agentlab.models import ModelResponse, OfflineBackend
@@ -5303,7 +5498,7 @@ from agentlab.prompts import PromptRegistry
 from agentlab.router import ModelRouter
 from agentlab.store import Store
 from agentlab.types import (
-    Budget, ModelError, ModelProfile, Policy, UnsupportedError,
+    Budget, BudgetPaused, ModelError, ModelProfile, Policy, UnsupportedError, Usage,
 )
 
 THREE_PART_GOAL = (
@@ -5542,18 +5737,21 @@ class PauseResumeTests(unittest.TestCase):
         self.assertEqual(len(self.h.store.list_attempts(task["id"])), 1)
 
     def test_token_budget_pause_and_resume_with_larger_budget(self):
+        # A 50-token limit cannot cover even one reserved call (prompt + max completion);
+        # the reservation guard pauses before any model call instead of overshooting.
         task = self.h.engine.run(THREE_PART_GOAL,
                                  budget=Budget(max_parallel=1, max_tokens=50, max_seconds=120))
         tid = task["id"]
         self.assertEqual(task["status"], "paused", task.get("error"))
-        self.assertEqual(task["usage"]["model_calls"], 1)
-        self.assertGreaterEqual(task["usage"]["prompt_tokens"], 50)
+        self.assertEqual(task["usage"]["model_calls"], 0)
+        self.assertEqual(task["usage"]["prompt_tokens"], 0)
         done = [r for r in self.h.store.list_subtasks(tid) if r["status"] == "done"]
-        self.assertEqual(len(done), 1)
+        self.assertEqual(len(done), 0)
         resumed = self.h.engine.resume(tid, max_tokens=5000)
         self.assertEqual(resumed["status"], "completed", resumed.get("error"))
         self.assertEqual(resumed["answer"], THREE_PART_ANSWER)
         self.assertEqual(resumed["usage"]["model_calls"], 3)
+        self.assertLessEqual(resumed["usage"]["prompt_tokens"] + resumed["usage"]["completion_tokens"], 5000)
         self.assertIn("token budget", task["error"])
 
     def test_agent_budget_pauses_and_resumes(self):
@@ -5628,6 +5826,90 @@ class FatalBackend:
     def complete(self, request):
         self.calls += 1
         raise UnsupportedError("backend does not support this operation", model="fatal")
+
+
+class SlowOfflineBackend(OfflineBackend):
+    """Offline backend with a delay so parallel calls overlap while reservations are held."""
+
+    def __init__(self, delay: float = 0.25):
+        self.delay = delay
+
+    def complete(self, request):
+        time.sleep(self.delay)
+        return super().complete(request)
+
+
+class BudgetReservationTests(unittest.TestCase):
+    def test_run_guard_reserves_tokens_and_cost(self):
+        guard = RunGuard(Usage(), Budget(max_tokens=1000, max_seconds=120))
+        first = guard.reserve_model_call(200, 300)
+        self.assertEqual(first, (500, 0.0))
+        self.assertEqual(guard.remaining_cost(), 0.0)
+        second = guard.reserve_model_call(200, 300)
+        self.assertEqual(second, (500, 0.0))
+        with self.assertRaises(BudgetPaused):
+            guard.reserve_model_call(1, 1)
+        guard.settle_model_call(first, prompt_tokens=180, completion_tokens=20,
+                                cost_usd=0.0, latency_ms=1.0)
+        self.assertEqual(guard.snapshot().total_tokens, 200)
+        self.assertEqual(guard.snapshot().model_calls, 1)
+        guard.release_model_call(second)
+        guard.reserve_model_call(700, 100)  # 200 recorded + 800 reserved = 1000
+        with self.assertRaises(BudgetPaused):
+            guard.reserve_model_call(1, 0)
+
+        cost_guard = RunGuard(Usage(), Budget(max_tokens=10000, max_cost_usd=0.01, max_seconds=120))
+        reservation = cost_guard.reserve_model_call(100, 100, 0.006)
+        self.assertAlmostEqual(cost_guard.remaining_cost(), 0.004)
+        with self.assertRaises(BudgetPaused):
+            cost_guard.reserve_model_call(100, 100, 0.005)
+        cost_guard.release_model_call(reservation)
+        self.assertAlmostEqual(cost_guard.remaining_cost(), 0.01)
+
+    def test_cost_budget_pauses_before_overspend_and_resumes(self):
+        h = EngineHarness(
+            backend=OfflineBackend(),
+            profile=ModelProfile("paid-local-test", quality=0.9, prompt_cost_per_1k=1.0,
+                                 completion_cost_per_1k=1.0, general_purpose=False, local=False),
+        )
+        try:
+            task = h.engine.run(THREE_PART_GOAL, budget=Budget(max_cost_usd=0.5, max_parallel=2))
+            self.assertEqual(task["status"], "paused", task.get("error"))
+            self.assertIn("cost budget", task["error"])
+            self.assertEqual(task["usage"]["model_calls"], 0)
+            self.assertEqual(task["usage"]["cost_usd"], 0.0)
+            resumed = h.engine.resume(task["id"], max_cost_usd=10.0)
+            self.assertEqual(resumed["status"], "completed", resumed.get("error"))
+            self.assertEqual(resumed["answer"], THREE_PART_ANSWER)
+            self.assertEqual(resumed["usage"]["model_calls"], 3)
+            self.assertGreater(resumed["usage"]["cost_usd"], 0.0)
+            self.assertLess(resumed["usage"]["cost_usd"], 10.0)
+        finally:
+            h.close()
+
+    def test_parallel_workers_cannot_overshoot_token_budget(self):
+        h = EngineHarness(backend=SlowOfflineBackend(),
+                          profile=ModelProfile("slow-offline", quality=0.8,
+                                               general_purpose=False))
+        try:
+            task = h.engine.run(THREE_PART_GOAL,
+                                budget=Budget(max_parallel=3, max_tokens=1500, max_seconds=120))
+            self.assertEqual(task["status"], "paused", task.get("error"))
+            self.assertIn("token budget", task["error"])
+            used = task["usage"]["prompt_tokens"] + task["usage"]["completion_tokens"]
+            self.assertLessEqual(used, 1500)
+            self.assertGreaterEqual(task["usage"]["model_calls"], 1)
+            self.assertLessEqual(task["usage"]["model_calls"], 2)
+            self.assertLess(task["usage"]["model_calls"], 3)  # third parallel worker was paused
+            done = [r for r in h.store.list_subtasks(task["id"]) if r["status"] == "done"]
+            self.assertEqual(len(done), task["usage"]["model_calls"])
+            resumed = h.engine.resume(task["id"], max_tokens=5000)
+            self.assertEqual(resumed["status"], "completed", resumed.get("error"))
+            self.assertEqual(resumed["answer"], THREE_PART_ANSWER)
+            final_used = resumed["usage"]["prompt_tokens"] + resumed["usage"]["completion_tokens"]
+            self.assertLessEqual(final_used, 5000)
+        finally:
+            h.close()
 
 
 class ReflectionAndPromptLearningTests(unittest.TestCase):
@@ -5783,7 +6065,7 @@ if __name__ == "__main__":
 
 ### `tests/test_evolve.py`
 
-Zeilen: 112 · SHA-256: `23cf0e5f1a1d5618adfb0ce548b6c4821d4bfffba7b6f2b304028042b0f74890`
+Zeilen: 174 · SHA-256: `3e5b16607fe282f35d3d12254df11bf3c2c919ec15816d19155cde6c8ba2280e`
 
 ```python
 import tempfile
@@ -5858,6 +6140,43 @@ class AdoptionGateTests(unittest.TestCase):
         adopted, _ = adoption_decision(metrics(), metrics(tokens=10, tasks=7))
         self.assertFalse(adopted)
 
+    def test_rejects_token_savings_below_two_percent(self):
+        adopted, reason = adoption_decision(metrics(tokens=400), metrics(tokens=395))
+        self.assertFalse(adopted)
+        self.assertIn("below the 2% threshold", reason)
+        adopted, _ = adoption_decision(metrics(tokens=400), metrics(tokens=392))
+        self.assertTrue(adopted)
+
+    def test_gate_uses_paired_mean_latency(self):
+        base = metrics(tokens=400, wall=50.0)
+        base["median_wall_ms"] = 4.0
+        candidate = metrics(tokens=300, wall=57.5)  # exactly +15% of base mean
+        candidate["median_wall_ms"] = 9.0  # noisy median must not override the paired mean
+        adopted, reason = adoption_decision(base, candidate)
+        self.assertTrue(adopted, reason)
+        self.assertIn("mean latency within +15%", reason)
+        candidate["median_wall_ms"] = 1.0
+        candidate["mean_wall_ms"] = 57.6
+        adopted, reason = adoption_decision(base, candidate)
+        self.assertFalse(adopted)
+        self.assertIn("mean latency", reason)
+
+    def test_quality_gain_rejects_latency_explosion(self):
+        base = metrics(quality=0.8, success=0.8, tokens=100, wall=50.0)
+        candidate = metrics(quality=0.9, success=0.9, tokens=110, wall=70.0)
+        adopted, reason = adoption_decision(base, candidate)
+        self.assertFalse(adopted)
+        self.assertIn("latency", reason)
+
+    def test_compact_metrics_includes_medians(self):
+        summary = {"tasks": 8, "runs": 24, "success_rate": 1.0, "mean_quality": 1.0,
+                   "mean_tokens_per_task": 301.0, "median_tokens_per_task": 280.0,
+                   "mean_wall_ms": 30.0, "median_wall_ms": 20.0, "error_rate": 0.0}
+        compact = compact_metrics(summary)
+        self.assertEqual(compact["median_wall_ms"], 20.0)
+        self.assertEqual(compact["median_tokens_per_task"], 280.0)
+        self.assertEqual(compact["mean_wall_ms"], 30.0)
+
 
 class IsolatedEvolutionTests(unittest.TestCase):
     def test_isolated_eval_runs_and_reports(self):
@@ -5868,17 +6187,42 @@ class IsolatedEvolutionTests(unittest.TestCase):
         self.assertEqual(summary["success_rate"], 1.0)
         self.assertEqual(result["policy"], {"explore": {}, "prompt_strategy": "ucb"})
 
+    def test_paired_isolated_eval_returns_baseline_and_candidate(self):
+        base = Policy(explore={"code": 2}, prompt_strategy="ucb")
+        candidate = Policy(explore={}, prompt_strategy="fixed_base")
+        result = run_isolated_eval(candidate, split="dev", seed=0, repeats=1, timeout_s=60,
+                                   baseline_policy=base)
+        self.assertTrue(result.get("ok"), result.get("error"))
+        self.assertEqual(result["policy"], candidate.to_dict())
+        self.assertEqual(result["baseline_policy"], base.to_dict())
+        self.assertEqual(result["summary"]["tasks"], 8)
+        self.assertEqual(result["baseline_summary"]["tasks"], 8)
+        self.assertEqual(result["summary"]["runs"], 8)
+        self.assertEqual(result["baseline_summary"]["runs"], 8)
+        self.assertLess(result["summary"]["mean_tokens_per_task"],
+                        result["baseline_summary"]["mean_tokens_per_task"])
+
     def test_evolution_adopts_first_improvement(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = run_evolution(tmp, seed=0, split="dev", max_candidates=1, timeout_s=60)
             self.assertEqual(result["active_policy"],
                              {"explore": {}, "prompt_strategy": "ucb"})
+            self.assertEqual(result["repeats"], 3)
+            self.assertEqual(result["gate"]["min_token_savings"], 0.02)
+            self.assertEqual(result["gate"]["max_latency_increase"], 0.15)
+            self.assertEqual(result["gate"]["latency_metric"],
+                             "paired mean wall latency per task")
             self.assertEqual(len(result["experiments"]), 1)
             exp = result["experiments"][0]
             self.assertTrue(exp["adopted"], exp["reason"])
+            self.assertTrue(exp["paired"])
             self.assertEqual(exp["metrics"]["mean_quality"], 1.0)
+            self.assertIn("paired_baseline_metrics", exp)
+            self.assertEqual(exp["paired_baseline_metrics"]["runs"], 24)
             self.assertLess(result["final_metrics"]["tokens_per_task"],
                             result["initial_metrics"]["tokens_per_task"])
+            self.assertIn("median_wall_ms", result["final_metrics"])
+            self.assertEqual(result["initial_metrics"]["runs"], 24)
             self.assertIn("subprocess", result["isolation"])
             from agentlab.types import Policy as P
             from agentlab.store import Store
@@ -6156,7 +6500,7 @@ if __name__ == "__main__":
 
 ### `tests/test_prompts_router.py`
 
-Zeilen: 244 · SHA-256: `32dcf86c992d87d8a4cd6cc78ffba7f2e6968d60e1385c4622fca8f8b17ce218`
+Zeilen: 254 · SHA-256: `a727d1515dfada439983741c8a39d9ff7bdcf945dbfe0aac6f10fe45396992af`
 
 ```python
 import json
@@ -6282,6 +6626,16 @@ class RouterTests(unittest.TestCase):
         self.assertEqual(response.text, "paid")
         self.assertAlmostEqual(response.cost_usd, 10 * 1.0 / 1000 + 5 * 1.0 / 1000)
         self.assertGreaterEqual(response.latency_ms, 0.0)
+
+    def test_cost_upper_bound_covers_affordable_models(self):
+        free = ModelProfile("free", quality=0.6, est_latency_ms=1, general_purpose=False)
+        paid = ModelProfile("paid", quality=0.9, prompt_cost_per_1k=1.0,
+                            completion_cost_per_1k=1.0, est_latency_ms=10, local=False,
+                            general_purpose=True)
+        router = self._router([(free, FakeBackend("free")), (paid, FakeBackend("paid"))])
+        request = make_request()
+        self.assertAlmostEqual(router.cost_upper_bound(request, 1.0, 100, 50), 0.15)
+        self.assertEqual(router.cost_upper_bound(request, 0.0, 100, 50), 0.0)
 
     def test_requires_general_and_budget(self):
         free_backend = FakeBackend()
@@ -6497,7 +6851,7 @@ if __name__ == "__main__":
 
 ### `tests/test_store.py`
 
-Zeilen: 152 · SHA-256: `6e573091a66ae0e832aed0d6bd3a8f3f7cfb0190e3371b7d5e48ecad34b34630`
+Zeilen: 180 · SHA-256: `2902f4495be859014dc897588f1dc4f40e5cfd7043068b01d6d675acb1fd18f8`
 
 ```python
 import tempfile
@@ -6591,6 +6945,34 @@ class StoreTests(unittest.TestCase):
         self.assertTrue(any("Fix:" in item for item in self.memory.lessons("calculate")))
         reflections = self.store.list_reflections(kind="calculate")
         self.assertTrue(any(r["resolution"] for r in reflections))
+
+    def test_lessons_deduplicate_by_signature_and_prefer_latest_fix(self):
+        self.memory.record_failure("t1", "calculate", "verification", "expected 16, got 0")
+        sig = error_signature("calculate", "verification", "expected 16, got 0")
+        self.memory.record_recovery("t1", "calculate", sig, "retry with verifier feedback")
+        self.memory.record_recovery("t1", "calculate", sig, "retry with verifier feedback")
+        # An unrelated failure without a fix must still be visible as a pitfall.
+        self.memory.record_failure("t2", "calculate", "timeout", "execution timed out after 5s")
+        sig2 = error_signature("calculate", "timeout", "execution timed out after 5s")
+        lessons = self.memory.lessons("calculate", limit=5)
+        resolved_matches = [item for item in lessons if f"[{sig}]" in item]
+        self.assertEqual(len(resolved_matches), 1)
+        self.assertIn("Fix: retry with verifier feedback", resolved_matches[0])
+        self.assertNotIn("seen 2x", resolved_matches[0])
+        unresolved_matches = [item for item in lessons if f"[{sig2}]" in item]
+        self.assertEqual(len(unresolved_matches), 1)
+        self.assertIn("seen 1x", unresolved_matches[0])
+        self.assertEqual(len(self.memory.lessons("calculate", limit=1)), 1)
+
+    def test_lessons_keep_most_recent_fix_per_signature(self):
+        sig = error_signature("dataset", "verification", "expected 9, got 0")
+        self.memory.record_failure("t1", "dataset", "verification", "expected 9, got 0")
+        self.memory.record_recovery("t1", "dataset", sig, "first fix")
+        self.memory.record_recovery("t1", "dataset", sig, "second fix")
+        lessons = self.memory.lessons("dataset", limit=3)
+        self.assertEqual(len(lessons), 1)
+        self.assertIn("Fix: second fix", lessons[0])
+        self.assertNotIn("first fix", lessons[0])
 
     def test_knowledge_upsert_and_search(self):
         self.memory.add_knowledge("pattern", "verify", "Always verify arithmetic with a second path.",
@@ -6951,7 +7333,7 @@ include = ["agentlab*"]
 
 ### `README.md`
 
-Zeilen: 157 · SHA-256: `58d175c1cc5d8eee4b0fc37e29b8200ce5f966ea6c8518704e03b469ac7ea4bc`
+Zeilen: 160 · SHA-256: `1d266f272ba04811cc2551a5c3fab5a396d971d6906d68faf0f3b05d8bc52091`
 
 ````markdown
 # AgentLab
@@ -7014,7 +7396,7 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab memory errors\|reflections\|lessons\|prompts\|models` | Fehlermuster, Reflexionen, Lehren und Statistiken |
 | `agentlab queue add --goal "<ziel>"` / `--resume-task <id>` | dauerhafte Job-Queue |
 | `agentlab queue work --limit N [--max-steps 1]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht |
-| `agentlab evolve [--candidates N]` | Policy in isolierten Subprozessen gegen Dev-Split verbessern |
+| `agentlab evolve [--candidates N --repeats 3]` | Policy in isolierten Subprozessen gegen Dev-Split verbessern (gepaarte Baseline/Kandidat-Blöcke) |
 | `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md]` | vollständiger reproduzierbarer Benchmark inkl. Evolution und Skalierbarkeit |
 | `agentlab stress` | Skalierbarkeit über Teilezahl und Parallelbreite |
 | `agentlab policy show\|reset` | aktive Policy und Modell-Statistiken |
@@ -7058,8 +7440,8 @@ Der Router wählt zwischen `offline-v1` und dem API-Modell anhand von Qualität,
 - **AgentFactory:** pro Teilschritt Rolle, Prompt und minimale Tool-Liste (`Quantitative Analyst`, `Text Analyst`, `Text Transformer`, `Data Analyst`, `Logical Reasoner`, `Software Engineer`, `Integrator`, `Generalist`).
 - **Worker:** Best-of-k-Parallelkandidaten, unabhängige Verifikation, Mehrheitsvotum, Feedback-Retries, Reflexionen und Lehren.
 - **Verifier:** sicherer AST-Rechner, Text-/Datensatz-/Logik-Neuberechnung, Code-Sandbox mit AST-Allowlist und Ressourcenlimits; deterministischer Integrator.
-- **Budget-Guard:** Tokens, Kosten, Zeit, Agenten, Schritte; Pause/Resume.
-- **Gedächtnis:** SQLite für Aufgaben, Teilschritte, Versuche, Ereignisse, Fehlermuster, Reflexionen, Wissen, Prompt-/Modellstatistiken, Experimente und Jobs.
+- **Budget-Guard:** Tokens, Kosten, Zeit, Agenten, Schritte; Pause/Resume. Vor jedem Worker-Aufruf werden Tokens und Worst-Case-Kosten reserviert, damit parallele Worker das Limit nicht überschreiten.
+- **Gedächtnis:** SQLite für Aufgaben, Teilschritte, Versuche, Ereignisse, Fehlermuster, Reflexionen, Wissen, Prompt-/Modellstatistiken, Experimente und Jobs. Lehren werden pro Fehlersignatur dedupliziert (neueste aufgelöste Lehre zuerst).
 - **Optimierung:** UCB1-Promptwahl, beobachtungsbasierter Modell-Router, isolierte Policy-Evolution mit konservativem Gate.
 
 Details: [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -7070,23 +7452,26 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 | System | Erfolg | Tokens/Aufgabe | Latenz Median (ms) | Fehlerquote |
 |---|---:|---:|---:|---:|
-| Einzelagent (`single`) | 50,0 % | 95,25 | 0,22 | 50,0 % |
-| AgentLab initial (`agentlab_v0`) | 100,0 % | 391,95 | 4,41 | 0,0 % |
-| AgentLab evolviert (`agentlab`) | 100,0 % | 325,48 | 4,07 | 0,0 % |
+| Einzelagent (`single`) | 50,0 % | 95,25 | 0,19 | 50,0 % |
+| AgentLab initial (`agentlab_v0`) | 100,0 % | 392,68 | 5,27 | 0,0 % |
+| AgentLab evolviert (`agentlab`) | 100,0 % | 301,90 | 5,68 | 0,0 % |
 
 - Der Einzelagent scheitert nur an den 10 mehrteiligen Aufgaben; Einzel- und Code-Aufgaben löst er vollständig.
-- AgentLab benötigt Faktor 3,42 Tokens pro Aufgabe, aber nur Faktor 1,71 pro erfolgreicher Lösung (325,48 vs. 190,50).
+- AgentLab benötigt Faktor 3,17 Tokens pro Aufgabe, aber nur Faktor 1,58 pro erfolgreicher Lösung (301,90 vs. 190,50).
 - Iteration 2 (Prompt-Scoping) senkte die Tokens bei 32 Teilen von 14.787,5 auf 3.967,0 (−73,2 %) und bei `multi_part` um 23 %.
+- Iteration 3 (Policy-Evolution mit gepaartem Gate, 3 Wiederholungen) senkte die Test-Tokens von 325,48 auf 301,90 (−7,2 %) bei gleicher Qualität; die Endpolicy `{'explore': {}, 'prompt_strategy': 'fixed_base'}` war in 5/5 unabhängigen Evolutionsläufen identisch.
+- Iteration 4 reserviert Tokens und Worst-Case-Kosten vor jedem Worker-Aufruf; parallele Worker überschreiten das Limit nicht mehr.
+- Latenzwerte sind maschinenabhängig und schwanken auf der geteilten VM; Tokens, Aufrufzahlen, Erfolgsquote und Qualität sind stabil.
 - **Wichtig:** Das Offline-Backend ist ein begrenztes Referenzmodell. Der Benchmark misst Orchestrierungsmechanik, nicht die Überlegenheit von Multi-Agenten mit Frontier-LLMs.
 
 ## Tests
 
 ```bash
 python3 -m unittest discover -s tests
-# 100 Tests, ca. 5,6 s, alle bestanden
+# 111 Tests, ca. 10–11 s, alle bestanden
 ```
 
-Abgedeckt: Werkzeuge/Sandbox, Planung und LLM-Planvalidierung, Store/Gedächtnis, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery, Router/Prompt-UCB/HTTP-Adapter, isolierte Evolution, CLI, Sicherheits- und Lasttests.
+Abgedeckt: Werkzeuge/Sandbox, Planung und LLM-Planvalidierung, Store/Gedächtnis inkl. Lehren-Deduplizierung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, CLI, Sicherheits- und Lasttests.
 
 ## Projektgedächtnis und Berichte
 
@@ -7101,7 +7486,7 @@ Abgedeckt: Werkzeuge/Sandbox, Planung und LLM-Planvalidierung, Store/Gedächtnis
 - [REPORT.md](REPORT.md) — vollständiger Abschlussbericht
 - [SOURCE_CODE.md](SOURCE_CODE.md) — vollständige Quellcode-Anlage (automatisch erzeugt)
 
-Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json) und [benchmarks/results/benchmark_iteration1.json](benchmarks/results/benchmark_iteration1.json).
+Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration3.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
 
 ## Grenzen
 

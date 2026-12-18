@@ -448,29 +448,41 @@ class Store:
         return [dict(row) for row in rows]
 
     def lessons_for(self, kind: str, limit: int = 3) -> list[str]:
-        """Return compact, bounded lessons for prompts: verified fixes first."""
+        """Return compact, bounded lessons for prompts: latest verified fix per signature first."""
         lessons: list[str] = []
+        seen: set[str] = set()
+        fetch_limit = max(12, limit * 4)
         with self._lock:
             resolved = self._conn.execute(
-                "SELECT lesson, resolution FROM reflections WHERE subtask_kind=? "
-                "AND resolution IS NOT NULL ORDER BY id DESC LIMIT ?", (kind, limit),
+                "SELECT error_signature, lesson, resolution FROM reflections WHERE subtask_kind=? "
+                "AND resolution IS NOT NULL ORDER BY id DESC LIMIT ?", (kind, fetch_limit),
             ).fetchall()
             patterns = self._conn.execute(
                 "SELECT signature, occurrences, example, fix_hint FROM error_patterns "
-                "WHERE kind=? ORDER BY occurrences DESC, last_seen DESC LIMIT ?", (kind, limit + 2),
+                "WHERE kind=? ORDER BY occurrences DESC, last_seen DESC LIMIT ?",
+                (kind, fetch_limit),
             ).fetchall()
         for row in resolved:
-            text = f"{row['lesson']} Fix: {row['resolution']}"
-            if text not in lessons:
-                lessons.append(text[:400])
+            signature = row["error_signature"]
+            if signature in seen:
+                continue
+            seen.add(signature)
+            text = f"Pitfall [{signature}]: {row['lesson']} Fix: {row['resolution']}"
+            lessons.append(text[:400])
+            if len(lessons) >= limit:
+                return lessons
         for row in patterns:
+            if len(lessons) >= limit:
+                break
+            if row["signature"] in seen:
+                continue
+            seen.add(row["signature"])
             if row["fix_hint"]:
                 text = f"Pitfall [{row['signature']}]: {row['example'][:160]} Fix: {row['fix_hint']}"
             else:
                 text = (f"Pitfall [{row['signature']}] seen {row['occurrences']}x: "
                         f"{row['example'][:180]}")
-            if len(lessons) < limit and not any(row["signature"] in item for item in lessons):
-                lessons.append(text[:400])
+            lessons.append(text[:400])
         return lessons[:limit]
 
     # ------------------------------------------------------------- knowledge

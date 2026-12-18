@@ -122,6 +122,16 @@ class RouterTests(unittest.TestCase):
         self.assertAlmostEqual(response.cost_usd, 10 * 1.0 / 1000 + 5 * 1.0 / 1000)
         self.assertGreaterEqual(response.latency_ms, 0.0)
 
+    def test_cost_upper_bound_covers_affordable_models(self):
+        free = ModelProfile("free", quality=0.6, est_latency_ms=1, general_purpose=False)
+        paid = ModelProfile("paid", quality=0.9, prompt_cost_per_1k=1.0,
+                            completion_cost_per_1k=1.0, est_latency_ms=10, local=False,
+                            general_purpose=True)
+        router = self._router([(free, FakeBackend("free")), (paid, FakeBackend("paid"))])
+        request = make_request()
+        self.assertAlmostEqual(router.cost_upper_bound(request, 1.0, 100, 50), 0.15)
+        self.assertEqual(router.cost_upper_bound(request, 0.0, 100, 50), 0.0)
+
     def test_requires_general_and_budget(self):
         free_backend = FakeBackend()
         paid_backend = FakeBackend()

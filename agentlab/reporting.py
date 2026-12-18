@@ -121,31 +121,43 @@ def render_benchmark_markdown(result: dict[str, Any]) -> str:
     lines.append("")
     if evolution:
         lines.append(f"- Entwicklungs-Split: `{evolution['split']}`, Seed `{evolution['seed']}`, "
-                     f"{evolution['candidates_evaluated']} Kandidaten.")
+                     f"{evolution['candidates_evaluated']} Kandidaten, "
+                     f"{evolution.get('repeats', 1)} Wiederholungen pro Kandidat.")
         lines.append(f"- Start-Policy: `{evolution['initial_policy']}`.")
         lines.append(f"- Aktive Policy nach Evolution: `{evolution['active_policy']}`.")
         im, fm = evolution["initial_metrics"], evolution["final_metrics"]
         lines.append(f"- Entwicklungs-Metriken: Erfolgsquote {_pct(im['success_rate'])} → "
                      f"{_pct(fm['success_rate'])}; Qualität {im['mean_quality']:.3f} → "
                      f"{fm['mean_quality']:.3f}; Tokens/Aufgabe {im['tokens_per_task']:.1f} → "
-                     f"{fm['tokens_per_task']:.1f}; Latenz/Aufgabe {im['mean_wall_ms']:.1f} → "
-                     f"{fm['mean_wall_ms']:.1f} ms.")
+                     f"{fm['tokens_per_task']:.1f}; Latenz/Aufgabe (Mittel) {im['mean_wall_ms']:.1f} → "
+                     f"{fm['mean_wall_ms']:.1f} ms; Median "
+                     f"{im.get('median_wall_ms', im['mean_wall_ms']):.1f} → "
+                     f"{fm.get('median_wall_ms', fm['mean_wall_ms']):.1f} ms.")
         lines.append(f"- Isolation: {evolution.get('isolation', 'n/a')}.")
         lines.append("")
-        lines.append("| Experiment | Kandidat-Policy | Übernommen | Begründung | Qualität Basis→Kandidat | Tokens/Aufgabe Basis→Kandidat |")
-        lines.append("|---|---|---:|---|---|---|")
+        lines.append("| Experiment | Kandidat-Policy | Übernommen | Begründung | Qualität Basis→Kandidat | Tokens/Aufgabe Basis→Kandidat | Mittlere Latenz gepaart (ms) |")
+        lines.append("|---|---|---:|---|---|---|---:|")
         for exp in evolution["experiments"]:
             metrics = exp.get("metrics") or {}
+            paired_base = exp.get("paired_baseline_metrics") or {}
+            mean_wall = metrics.get("mean_wall_ms")
+            mean_text = f"{mean_wall:.1f}" if isinstance(mean_wall, (int, float)) else "n/a"
+            base_mean = paired_base.get("mean_wall_ms")
+            base_text = f"{base_mean:.1f} → " if isinstance(base_mean, (int, float)) else ""
             lines.append(
                 f"| `{exp['name']}` | `{_cell(exp['candidate'])}` | "
                 f"{'ja' if exp['adopted'] else 'nein'} | {_cell(exp['reason'])} | "
                 f"{metrics.get('mean_quality', 'n/a')} | "
-                f"{metrics.get('tokens_per_task', 'n/a')} |"
+                f"{metrics.get('tokens_per_task', 'n/a')} | {base_text}{mean_text} |"
             )
         lines.append("")
         lines.append("Der Annahme-Gate ist konservativ: keine Verschlechterung von Erfolgsquote oder "
-                     "Qualität; bei gleicher Qualität sind mindestens 1% weniger Tokens und höchstens "
-                     "10% mehr Latenz nötig; ein Qualitätsgewinn darf höchstens 25% mehr Tokens kosten.")
+                     "Qualität; bei gleicher Qualität sind mindestens 2% weniger Tokens und höchstens "
+                     "15% mehr mittlere Latenz nötig; ein Qualitätsgewinn darf höchstens 25% mehr Tokens "
+                     "und 25% mehr mittlere Latenz kosten. Die Latenz wird gepaart gemessen: Baseline "
+                     "und Kandidat laufen abwechselnd in Blöcken innerhalb desselben isolierten "
+                     "Worker-Prozesses. Der Median erwies sich bei dieser ms-skalierten Mischlast "
+                     "als zu rauschanfällig; er wird weiterhin berichtet.")
     else:
         lines.append("Keine Evolutionsdaten enthalten.")
     lines.append("")

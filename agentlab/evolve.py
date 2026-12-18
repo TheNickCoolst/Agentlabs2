@@ -11,6 +11,15 @@ from typing import Any
 
 from .types import Policy
 
+# Conservative acceptance gate. Latency is compared on paired, alternating baseline/candidate
+# evaluations. Measurements showed that mean wall latency is far more stable than the median on
+# this mixed ms-scale workload (the median is dominated by the fastest 18/24 non-code runs and
+# swung by up to 49% between identical paired runs, while paired means stayed within 3%).
+MIN_TOKEN_SAVINGS = 0.02
+MAX_LATENCY_INCREASE = 0.15
+MAX_QUALITY_TOKEN_GUARD = 0.25
+MAX_QUALITY_LATENCY_GUARD = 0.25
+
 CANDIDATE_LIBRARY: list[dict[str, Any]] = [
     {"name": "lean-exploration", "policy": {"explore": {}, "prompt_strategy": "ucb"}},
     {"name": "deep-code-exploration", "policy": {"explore": {"code": 3}, "prompt_strategy": "ucb"}},
@@ -28,14 +37,21 @@ def compact_metrics(summary: dict[str, Any]) -> dict[str, Any]:
         "success_rate": float(summary.get("success_rate", 0.0)),
         "mean_quality": float(summary.get("mean_quality", 0.0)),
         "tokens_per_task": float(summary.get("mean_tokens_per_task", 0.0)),
+        "median_tokens_per_task": float(summary.get("median_tokens_per_task",
+                                                    summary.get("mean_tokens_per_task", 0.0))),
         "mean_wall_ms": float(summary.get("mean_wall_ms", 0.0)),
+        "median_wall_ms": float(summary.get("median_wall_ms", summary.get("mean_wall_ms", 0.0))),
         "error_rate": float(summary.get("error_rate", 1.0)),
     }
 
 
 def run_isolated_eval(policy: Policy, *, split: str = "dev", seed: int = 0, repeats: int = 1,
-                      timeout_s: float = 240.0) -> dict[str, Any]:
-    """Run one policy in a fresh Python process with sanitized env and a temporary workspace."""
+                      timeout_s: float = 240.0, baseline_policy: Policy | None = None) -> dict[str, Any]:
+    """Run one policy in a fresh Python process with sanitized env and a temporary workspace.
+
+    With ``baseline_policy`` the worker evaluates both policies in alternating blocks inside the
+    same process so latency comparisons are paired and less sensitive to machine drift.
+    """
     project_root = Path(__file__).resolve().parent.parent
     worker = Path(__file__).resolve().parent / "sandbox_worker.py"
     started = time.perf_counter()
@@ -53,6 +69,10 @@ def run_isolated_eval(policy: Policy, *, split: str = "dev", seed: int = 0, repe
             "--policy", str(policy_path), "--split", split, "--seed", str(seed),
             "--repeats", str(repeats), "--result", str(result_path),
         ]
+        if baseline_policy is not None:
+            baseline_path = root / "baseline.json"
+            baseline_path.write_text(json.dumps(baseline_policy.to_dict()), encoding="utf-8")
+            command.extend(["--baseline-policy", str(baseline_path)])
         try:
             proc = subprocess.run(
                 command, cwd=str(root), env=env, capture_output=True, text=True,
@@ -76,6 +96,14 @@ def run_isolated_eval(policy: Policy, *, split: str = "dev", seed: int = 0, repe
         return data
 
 
+def _latency_ms(metrics: dict[str, Any]) -> float:
+    """Paired mean wall latency per task; fall back to the median for older metric records."""
+    value = metrics.get("mean_wall_ms")
+    if value is None:
+        value = metrics.get("median_wall_ms", 0.0)
+    return float(value)
+
+
 def adoption_decision(base: dict[str, Any], candidate: dict[str, Any]) -> tuple[bool, str]:
     """Conservative gate: never accept lower quality; require a strict resource or quality win."""
     eps = 1e-9
@@ -87,19 +115,28 @@ def adoption_decision(base: dict[str, Any], candidate: dict[str, Any]) -> tuple[
     quality_gain = (candidate["success_rate"] > base["success_rate"] + eps
                     or candidate["mean_quality"] > base["mean_quality"] + eps)
     if quality_gain:
-        if candidate["tokens_per_task"] > base["tokens_per_task"] * 1.25 + eps:
+        if candidate["tokens_per_task"] > base["tokens_per_task"] * (1.0 + MAX_QUALITY_TOKEN_GUARD) + eps:
             return False, "rejected: quality gain requires more than 25% extra tokens"
-        return True, "adopted: higher success rate or quality within the token guard"
+        if _latency_ms(candidate) > _latency_ms(base) * (1.0 + MAX_QUALITY_LATENCY_GUARD) + eps:
+            return False, "rejected: quality gain requires more than 25% extra mean latency"
+        return True, "adopted: higher success rate or quality within the token and latency guard"
     if base["tokens_per_task"] <= 0:
         return False, "rejected: no token baseline"
     savings = (base["tokens_per_task"] - candidate["tokens_per_task"]) / base["tokens_per_task"]
-    if savings >= 0.01 - eps and candidate["mean_wall_ms"] <= base["mean_wall_ms"] * 1.10 + eps:
-        return True, f"adopted: same quality, {savings * 100:.1f}% fewer tokens, latency within +10%"
-    return False, "rejected: quality equal and no strict token reduction with acceptable latency"
+    if savings < MIN_TOKEN_SAVINGS - eps:
+        return False, (f"rejected: token savings {savings * 100:.1f}% below the "
+                       f"{MIN_TOKEN_SAVINGS * 100:.0f}% threshold")
+    latency_change = (_latency_ms(candidate) - _latency_ms(base)) / max(_latency_ms(base), eps)
+    if latency_change > MAX_LATENCY_INCREASE + eps:
+        return False, (f"rejected: same quality and {savings * 100:.1f}% fewer tokens, but mean "
+                       f"latency +{latency_change * 100:.1f}% exceeds +"
+                       f"{MAX_LATENCY_INCREASE * 100:.0f}%")
+    return True, (f"adopted: same quality, {savings * 100:.1f}% fewer tokens, "
+                  f"mean latency within +{MAX_LATENCY_INCREASE * 100:.0f}%")
 
 
 def run_evolution(home: str | Path, *, seed: int = 0, split: str = "dev",
-                  max_candidates: int | None = None, repeats: int = 1,
+                  max_candidates: int | None = None, repeats: int = 3,
                   timeout_s: float = 240.0, verbose: bool = False) -> dict[str, Any]:
     """Evaluate candidate policies in isolation and hill-climb on the Pareto gate."""
     from .app import AgentLab
@@ -135,26 +172,31 @@ def run_evolution(home: str | Path, *, seed: int = 0, split: str = "dev",
                                     "adopted": False, "reason": reason, "metrics": None})
                 continue
             eval_result = run_isolated_eval(policy, split=split, seed=seed, repeats=repeats,
-                                            timeout_s=timeout_s)
+                                            timeout_s=timeout_s, baseline_policy=active_policy)
             if not eval_result.get("ok"):
                 adopted = False
                 reason = f"rejected: isolated evaluation error: {eval_result.get('error')}"
                 cand_metrics: dict[str, Any] | None = None
+                paired_base_metrics = base_metrics
             else:
                 cand_metrics = compact_metrics(eval_result["summary"])
+                paired_base_metrics = compact_metrics(eval_result.get("baseline_summary",
+                                                                      eval_result["summary"]))
                 if policy == active_policy:
                     adopted, reason = False, "rejected: candidate equals the active policy"
                 else:
-                    adopted, reason = adoption_decision(base_metrics, cand_metrics)
+                    adopted, reason = adoption_decision(paired_base_metrics, cand_metrics)
             app.store.add_experiment(
                 name=candidate["name"], candidate=policy.to_dict(),
-                baseline_policy=active_policy.to_dict(), baseline_metrics=base_metrics,
+                baseline_policy=active_policy.to_dict(), baseline_metrics=paired_base_metrics,
                 candidate_metrics=cand_metrics, adopted=adopted, reason=reason,
             )
             experiments.append({
                 "name": candidate["name"], "candidate": policy.to_dict(),
                 "baseline_policy": active_policy.to_dict(), "adopted": adopted, "reason": reason,
-                "metrics": cand_metrics, "isolation_wall_ms": eval_result.get("wall_ms"),
+                "metrics": cand_metrics, "paired_baseline_metrics": paired_base_metrics,
+                "paired": "baseline_summary" in eval_result,
+                "isolation_wall_ms": eval_result.get("wall_ms"),
             })
             if verbose:
                 print(f"[evolve] {candidate['name']}: {'ADOPT' if adopted else 'reject'} — {reason}")
@@ -165,12 +207,20 @@ def run_evolution(home: str | Path, *, seed: int = 0, split: str = "dev",
         app.store.set_active_policy(active_policy)
         return {
             "split": split, "seed": seed, "repeats": repeats,
+            "gate": {
+                "min_token_savings": MIN_TOKEN_SAVINGS,
+                "max_latency_increase": MAX_LATENCY_INCREASE,
+                "latency_metric": "paired mean wall latency per task",
+                "max_quality_token_guard": MAX_QUALITY_TOKEN_GUARD,
+                "max_quality_latency_guard": MAX_QUALITY_LATENCY_GUARD,
+            },
             "initial_policy": initial_policy.to_dict(), "active_policy": active_policy.to_dict(),
             "initial_metrics": initial_metrics, "final_metrics": base_metrics,
             "candidates_evaluated": len(experiments), "experiments": experiments,
             "isolation": (
                 "subprocess with -I, sanitized environment (no API keys), fresh temporary cwd/HOME, "
-                "offline backend only; not an OS container"
+                "offline backend only; not an OS container. Latency gate uses paired, alternating "
+                "baseline/candidate blocks inside one worker process."
             ),
         }
     finally:

@@ -1,0 +1,1094 @@
+{
+  "meta": {
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "repeats": 3,
+    "split": "dev",
+    "candidates": 6,
+    "gate": {
+      "min_token_savings": 0.02,
+      "max_median_latency_increase": 0.15,
+      "max_quality_token_guard": 0.25,
+      "max_quality_latency_guard": 0.25
+    }
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "elapsed_s": 12.02,
+      "result": {
+        "split": "dev",
+        "seed": 0,
+        "repeats": 3,
+        "gate": {
+          "min_token_savings": 0.02,
+          "max_median_latency_increase": 0.15,
+          "max_quality_token_guard": 0.25,
+          "max_quality_latency_guard": 0.25
+        },
+        "initial_policy": {
+          "explore": {
+            "code": 2
+          },
+          "prompt_strategy": "ucb"
+        },
+        "active_policy": {
+          "explore": {},
+          "prompt_strategy": "fixed_base"
+        },
+        "initial_metrics": {
+          "tasks": 8,
+          "runs": 24,
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "tokens_per_task": 373.38,
+          "median_tokens_per_task": 402.5,
+          "mean_wall_ms": 28.501,
+          "median_wall_ms": 5.67,
+          "error_rate": 0.0
+        },
+        "final_metrics": {
+          "tasks": 8,
+          "runs": 24,
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "tokens_per_task": 280.12,
+          "median_tokens_per_task": 286.5,
+          "mean_wall_ms": 25.02,
+          "median_wall_ms": 5.188,
+          "error_rate": 0.0
+        },
+        "candidates_evaluated": 6,
+        "experiments": [
+          {
+            "name": "lean-exploration",
+            "candidate": {
+              "explore": {},
+              "prompt_strategy": "ucb"
+            },
+            "baseline_policy": {
+              "explore": {
+                "code": 2
+              },
+              "prompt_strategy": "ucb"
+            },
+            "adopted": true,
+            "reason": "adopted: same quality, 19.3% fewer tokens, median latency within +15%",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 301.25,
+              "median_tokens_per_task": 286.5,
+              "mean_wall_ms": 24.453,
+              "median_wall_ms": 4.627,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1630.531
+          },
+          {
+            "name": "deep-code-exploration",
+            "candidate": {
+              "explore": {
+                "code": 3
+              },
+              "prompt_strategy": "ucb"
+            },
+            "baseline_policy": {
+              "explore": {},
+              "prompt_strategy": "ucb"
+            },
+            "adopted": false,
+            "reason": "rejected: token savings -47.9% below the 2% threshold",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 445.58,
+              "median_tokens_per_task": 402.5,
+              "mean_wall_ms": 37.572,
+              "median_wall_ms": 5.676,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1838.149
+          },
+          {
+            "name": "broad-two-way",
+            "candidate": {
+              "explore": {
+                "calculate": 2,
+                "code": 2
+              },
+              "prompt_strategy": "ucb"
+            },
+            "baseline_policy": {
+              "explore": {},
+              "prompt_strategy": "ucb"
+            },
+            "adopted": false,
+            "reason": "rejected: token savings -44.1% below the 2% threshold",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 433.96,
+              "median_tokens_per_task": 501.0,
+              "mean_wall_ms": 27.03,
+              "median_wall_ms": 5.522,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1593.638
+          },
+          {
+            "name": "fixed-base-prompts",
+            "candidate": {
+              "explore": {
+                "code": 2
+              },
+              "prompt_strategy": "fixed_base"
+            },
+            "baseline_policy": {
+              "explore": {},
+              "prompt_strategy": "ucb"
+            },
+            "adopted": false,
+            "reason": "rejected: token savings -17.1% below the 2% threshold",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 352.88,
+              "median_tokens_per_task": 377.0,
+              "mean_wall_ms": 27.207,
+              "median_wall_ms": 6.429,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1616.308
+          },
+          {
+            "name": "lean-fixed-base",
+            "candidate": {
+              "explore": {},
+              "prompt_strategy": "fixed_base"
+            },
+            "baseline_policy": {
+              "explore": {},
+              "prompt_strategy": "ucb"
+            },
+            "adopted": true,
+            "reason": "adopted: same quality, 7.0% fewer tokens, median latency within +15%",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 280.12,
+              "median_tokens_per_task": 286.5,
+              "mean_wall_ms": 25.02,
+              "median_wall_ms": 5.188,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1601.698
+          },
+          {
+            "name": "deep-code-four",
+            "candidate": {
+              "explore": {
+                "code": 4
+              },
+              "prompt_strategy": "ucb"
+            },
+            "baseline_policy": {
+              "explore": {},
+              "prompt_strategy": "fixed_base"
+            },
+            "adopted": false,
+            "reason": "rejected: token savings -84.2% below the 2% threshold",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 516.12,
+              "median_tokens_per_task": 402.5,
+              "mean_wall_ms": 48.209,
+              "median_wall_ms": 6.442,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 2098.016
+          }
+        ],
+        "isolation": "subprocess with -I, sanitized environment (no API keys), fresh temporary cwd/HOME, offline backend only; not an OS container"
+      }
+    },
+    {
+      "seed": 1,
+      "elapsed_s": 12.63,
+      "result": {
+        "split": "dev",
+        "seed": 1,
+        "repeats": 3,
+        "gate": {
+          "min_token_savings": 0.02,
+          "max_median_latency_increase": 0.15,
+          "max_quality_token_guard": 0.25,
+          "max_quality_latency_guard": 0.25
+        },
+        "initial_policy": {
+          "explore": {
+            "code": 2
+          },
+          "prompt_strategy": "ucb"
+        },
+        "active_policy": {
+          "explore": {},
+          "prompt_strategy": "fixed_base"
+        },
+        "initial_metrics": {
+          "tasks": 8,
+          "runs": 24,
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "tokens_per_task": 373.38,
+          "median_tokens_per_task": 402.5,
+          "mean_wall_ms": 29.52,
+          "median_wall_ms": 6.967,
+          "error_rate": 0.0
+        },
+        "final_metrics": {
+          "tasks": 8,
+          "runs": 24,
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "tokens_per_task": 280.12,
+          "median_tokens_per_task": 286.5,
+          "mean_wall_ms": 26.239,
+          "median_wall_ms": 5.245,
+          "error_rate": 0.0
+        },
+        "candidates_evaluated": 6,
+        "experiments": [
+          {
+            "name": "lean-exploration",
+            "candidate": {
+              "explore": {},
+              "prompt_strategy": "ucb"
+            },
+            "baseline_policy": {
+              "explore": {
+                "code": 2
+              },
+              "prompt_strategy": "ucb"
+            },
+            "adopted": true,
+            "reason": "adopted: same quality, 19.3% fewer tokens, median latency within +15%",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 301.25,
+              "median_tokens_per_task": 286.5,
+              "mean_wall_ms": 26.066,
+              "median_wall_ms": 5.296,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1668.799
+          },
+          {
+            "name": "deep-code-exploration",
+            "candidate": {
+              "explore": {
+                "code": 3
+              },
+              "prompt_strategy": "ucb"
+            },
+            "baseline_policy": {
+              "explore": {},
+              "prompt_strategy": "ucb"
+            },
+            "adopted": false,
+            "reason": "rejected: token savings -47.7% below the 2% threshold",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 444.88,
+              "median_tokens_per_task": 402.5,
+              "mean_wall_ms": 38.554,
+              "median_wall_ms": 6.745,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1934.634
+          },
+          {
+            "name": "broad-two-way",
+            "candidate": {
+              "explore": {
+                "calculate": 2,
+                "code": 2
+              },
+              "prompt_strategy": "ucb"
+            },
+            "baseline_policy": {
+              "explore": {},
+              "prompt_strategy": "ucb"
+            },
+            "adopted": false,
+            "reason": "rejected: token savings -44.0% below the 2% threshold",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 433.92,
+              "median_tokens_per_task": 501.0,
+              "mean_wall_ms": 28.346,
+              "median_wall_ms": 7.598,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1635.737
+          },
+          {
+            "name": "fixed-base-prompts",
+            "candidate": {
+              "explore": {
+                "code": 2
+              },
+              "prompt_strategy": "fixed_base"
+            },
+            "baseline_policy": {
+              "explore": {},
+              "prompt_strategy": "ucb"
+            },
+            "adopted": false,
+            "reason": "rejected: token savings -17.1% below the 2% threshold",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 352.88,
+              "median_tokens_per_task": 377.0,
+              "mean_wall_ms": 29.203,
+              "median_wall_ms": 7.788,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1679.359
+          },
+          {
+            "name": "lean-fixed-base",
+            "candidate": {
+              "explore": {},
+              "prompt_strategy": "fixed_base"
+            },
+            "baseline_policy": {
+              "explore": {},
+              "prompt_strategy": "ucb"
+            },
+            "adopted": true,
+            "reason": "adopted: same quality, 7.0% fewer tokens, median latency within +15%",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 280.12,
+              "median_tokens_per_task": 286.5,
+              "mean_wall_ms": 26.239,
+              "median_wall_ms": 5.245,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1693.645
+          },
+          {
+            "name": "deep-code-four",
+            "candidate": {
+              "explore": {
+                "code": 4
+              },
+              "prompt_strategy": "ucb"
+            },
+            "baseline_policy": {
+              "explore": {},
+              "prompt_strategy": "fixed_base"
+            },
+            "adopted": false,
+            "reason": "rejected: token savings -84.2% below the 2% threshold",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 516.12,
+              "median_tokens_per_task": 402.5,
+              "mean_wall_ms": 50.511,
+              "median_wall_ms": 4.979,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 2247.461
+          }
+        ],
+        "isolation": "subprocess with -I, sanitized environment (no API keys), fresh temporary cwd/HOME, offline backend only; not an OS container"
+      }
+    },
+    {
+      "seed": 2,
+      "elapsed_s": 12.99,
+      "result": {
+        "split": "dev",
+        "seed": 2,
+        "repeats": 3,
+        "gate": {
+          "min_token_savings": 0.02,
+          "max_median_latency_increase": 0.15,
+          "max_quality_token_guard": 0.25,
+          "max_quality_latency_guard": 0.25
+        },
+        "initial_policy": {
+          "explore": {
+            "code": 2
+          },
+          "prompt_strategy": "ucb"
+        },
+        "active_policy": {
+          "explore": {},
+          "prompt_strategy": "ucb"
+        },
+        "initial_metrics": {
+          "tasks": 8,
+          "runs": 24,
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "tokens_per_task": 373.38,
+          "median_tokens_per_task": 402.5,
+          "mean_wall_ms": 27.358,
+          "median_wall_ms": 4.571,
+          "error_rate": 0.0
+        },
+        "final_metrics": {
+          "tasks": 8,
+          "runs": 24,
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "tokens_per_task": 301.25,
+          "median_tokens_per_task": 286.5,
+          "mean_wall_ms": 25.106,
+          "median_wall_ms": 5.043,
+          "error_rate": 0.0
+        },
+        "candidates_evaluated": 6,
+        "experiments": [
+          {
+            "name": "lean-exploration",
+            "candidate": {
+              "explore": {},
+              "prompt_strategy": "ucb"
+            },
+            "baseline_policy": {
+              "explore": {
+                "code": 2
+              },
+              "prompt_strategy": "ucb"
+            },
+            "adopted": true,
+            "reason": "adopted: same quality, 19.3% fewer tokens, median latency within +15%",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 301.25,
+              "median_tokens_per_task": 286.5,
+              "mean_wall_ms": 25.106,
+              "median_wall_ms": 5.043,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1601.234
+          },
+          {
+            "name": "deep-code-exploration",
+            "candidate": {
+              "explore": {
+                "code": 3
+              },
+              "prompt_strategy": "ucb"
+            },
+            "baseline_policy": {
+              "explore": {},
+              "prompt_strategy": "ucb"
+            },
+            "adopted": false,
+            "reason": "rejected: token savings -47.6% below the 2% threshold",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 444.79,
+              "median_tokens_per_task": 402.5,
+              "mean_wall_ms": 39.432,
+              "median_wall_ms": 5.962,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 2028.284
+          },
+          {
+            "name": "broad-two-way",
+            "candidate": {
+              "explore": {
+                "calculate": 2,
+                "code": 2
+              },
+              "prompt_strategy": "ucb"
+            },
+            "baseline_policy": {
+              "explore": {},
+              "prompt_strategy": "ucb"
+            },
+            "adopted": false,
+            "reason": "rejected: token savings -44.1% below the 2% threshold",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 434.0,
+              "median_tokens_per_task": 501.0,
+              "mean_wall_ms": 35.25,
+              "median_wall_ms": 7.13,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1901.626
+          },
+          {
+            "name": "fixed-base-prompts",
+            "candidate": {
+              "explore": {
+                "code": 2
+              },
+              "prompt_strategy": "fixed_base"
+            },
+            "baseline_policy": {
+              "explore": {},
+              "prompt_strategy": "ucb"
+            },
+            "adopted": false,
+            "reason": "rejected: token savings -17.1% below the 2% threshold",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 352.88,
+              "median_tokens_per_task": 377.0,
+              "mean_wall_ms": 30.403,
+              "median_wall_ms": 6.961,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1820.235
+          },
+          {
+            "name": "lean-fixed-base",
+            "candidate": {
+              "explore": {},
+              "prompt_strategy": "fixed_base"
+            },
+            "baseline_policy": {
+              "explore": {},
+              "prompt_strategy": "ucb"
+            },
+            "adopted": false,
+            "reason": "rejected: same quality and 7.0% fewer tokens, but median latency +47.5% exceeds +15%",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 280.12,
+              "median_tokens_per_task": 286.5,
+              "mean_wall_ms": 30.005,
+              "median_wall_ms": 7.436,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1844.8
+          },
+          {
+            "name": "deep-code-four",
+            "candidate": {
+              "explore": {
+                "code": 4
+              },
+              "prompt_strategy": "ucb"
+            },
+            "baseline_policy": {
+              "explore": {},
+              "prompt_strategy": "ucb"
+            },
+            "adopted": false,
+            "reason": "rejected: token savings -71.3% below the 2% threshold",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 516.12,
+              "median_tokens_per_task": 402.5,
+              "mean_wall_ms": 47.835,
+              "median_wall_ms": 6.438,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 2106.845
+          }
+        ],
+        "isolation": "subprocess with -I, sanitized environment (no API keys), fresh temporary cwd/HOME, offline backend only; not an OS container"
+      }
+    },
+    {
+      "seed": 3,
+      "elapsed_s": 12.38,
+      "result": {
+        "split": "dev",
+        "seed": 3,
+        "repeats": 3,
+        "gate": {
+          "min_token_savings": 0.02,
+          "max_median_latency_increase": 0.15,
+          "max_quality_token_guard": 0.25,
+          "max_quality_latency_guard": 0.25
+        },
+        "initial_policy": {
+          "explore": {
+            "code": 2
+          },
+          "prompt_strategy": "ucb"
+        },
+        "active_policy": {
+          "explore": {
+            "code": 2
+          },
+          "prompt_strategy": "ucb"
+        },
+        "initial_metrics": {
+          "tasks": 8,
+          "runs": 24,
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "tokens_per_task": 373.38,
+          "median_tokens_per_task": 402.5,
+          "mean_wall_ms": 26.179,
+          "median_wall_ms": 4.655,
+          "error_rate": 0.0
+        },
+        "final_metrics": {
+          "tasks": 8,
+          "runs": 24,
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "tokens_per_task": 373.38,
+          "median_tokens_per_task": 402.5,
+          "mean_wall_ms": 26.179,
+          "median_wall_ms": 4.655,
+          "error_rate": 0.0
+        },
+        "candidates_evaluated": 6,
+        "experiments": [
+          {
+            "name": "lean-exploration",
+            "candidate": {
+              "explore": {},
+              "prompt_strategy": "ucb"
+            },
+            "baseline_policy": {
+              "explore": {
+                "code": 2
+              },
+              "prompt_strategy": "ucb"
+            },
+            "adopted": false,
+            "reason": "rejected: same quality and 19.3% fewer tokens, but median latency +16.2% exceeds +15%",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 301.25,
+              "median_tokens_per_task": 286.5,
+              "mean_wall_ms": 26.54,
+              "median_wall_ms": 5.409,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1690.683
+          },
+          {
+            "name": "deep-code-exploration",
+            "candidate": {
+              "explore": {
+                "code": 3
+              },
+              "prompt_strategy": "ucb"
+            },
+            "baseline_policy": {
+              "explore": {
+                "code": 2
+              },
+              "prompt_strategy": "ucb"
+            },
+            "adopted": false,
+            "reason": "rejected: token savings -19.1% below the 2% threshold",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 444.88,
+              "median_tokens_per_task": 402.5,
+              "mean_wall_ms": 35.775,
+              "median_wall_ms": 5.816,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1839.864
+          },
+          {
+            "name": "broad-two-way",
+            "candidate": {
+              "explore": {
+                "calculate": 2,
+                "code": 2
+              },
+              "prompt_strategy": "ucb"
+            },
+            "baseline_policy": {
+              "explore": {
+                "code": 2
+              },
+              "prompt_strategy": "ucb"
+            },
+            "adopted": false,
+            "reason": "rejected: token savings -16.2% below the 2% threshold",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 433.88,
+              "median_tokens_per_task": 501.0,
+              "mean_wall_ms": 28.459,
+              "median_wall_ms": 6.567,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1630.938
+          },
+          {
+            "name": "fixed-base-prompts",
+            "candidate": {
+              "explore": {
+                "code": 2
+              },
+              "prompt_strategy": "fixed_base"
+            },
+            "baseline_policy": {
+              "explore": {
+                "code": 2
+              },
+              "prompt_strategy": "ucb"
+            },
+            "adopted": false,
+            "reason": "rejected: same quality and 5.5% fewer tokens, but median latency +27.6% exceeds +15%",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 352.88,
+              "median_tokens_per_task": 377.0,
+              "mean_wall_ms": 27.543,
+              "median_wall_ms": 5.938,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1603.52
+          },
+          {
+            "name": "lean-fixed-base",
+            "candidate": {
+              "explore": {},
+              "prompt_strategy": "fixed_base"
+            },
+            "baseline_policy": {
+              "explore": {
+                "code": 2
+              },
+              "prompt_strategy": "ucb"
+            },
+            "adopted": false,
+            "reason": "rejected: same quality and 25.0% fewer tokens, but median latency +33.5% exceeds +15%",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 280.12,
+              "median_tokens_per_task": 286.5,
+              "mean_wall_ms": 25.655,
+              "median_wall_ms": 6.214,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1692.783
+          },
+          {
+            "name": "deep-code-four",
+            "candidate": {
+              "explore": {
+                "code": 4
+              },
+              "prompt_strategy": "ucb"
+            },
+            "baseline_policy": {
+              "explore": {
+                "code": 2
+              },
+              "prompt_strategy": "ucb"
+            },
+            "adopted": false,
+            "reason": "rejected: token savings -38.2% below the 2% threshold",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 516.12,
+              "median_tokens_per_task": 402.5,
+              "mean_wall_ms": 55.038,
+              "median_wall_ms": 5.84,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 2298.057
+          }
+        ],
+        "isolation": "subprocess with -I, sanitized environment (no API keys), fresh temporary cwd/HOME, offline backend only; not an OS container"
+      }
+    },
+    {
+      "seed": 4,
+      "elapsed_s": 11.9,
+      "result": {
+        "split": "dev",
+        "seed": 4,
+        "repeats": 3,
+        "gate": {
+          "min_token_savings": 0.02,
+          "max_median_latency_increase": 0.15,
+          "max_quality_token_guard": 0.25,
+          "max_quality_latency_guard": 0.25
+        },
+        "initial_policy": {
+          "explore": {
+            "code": 2
+          },
+          "prompt_strategy": "ucb"
+        },
+        "active_policy": {
+          "explore": {},
+          "prompt_strategy": "fixed_base"
+        },
+        "initial_metrics": {
+          "tasks": 8,
+          "runs": 24,
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "tokens_per_task": 373.38,
+          "median_tokens_per_task": 402.5,
+          "mean_wall_ms": 25.74,
+          "median_wall_ms": 5.518,
+          "error_rate": 0.0
+        },
+        "final_metrics": {
+          "tasks": 8,
+          "runs": 24,
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "tokens_per_task": 280.12,
+          "median_tokens_per_task": 286.5,
+          "mean_wall_ms": 23.531,
+          "median_wall_ms": 5.489,
+          "error_rate": 0.0
+        },
+        "candidates_evaluated": 6,
+        "experiments": [
+          {
+            "name": "lean-exploration",
+            "candidate": {
+              "explore": {},
+              "prompt_strategy": "ucb"
+            },
+            "baseline_policy": {
+              "explore": {
+                "code": 2
+              },
+              "prompt_strategy": "ucb"
+            },
+            "adopted": true,
+            "reason": "adopted: same quality, 19.3% fewer tokens, median latency within +15%",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 301.25,
+              "median_tokens_per_task": 286.5,
+              "mean_wall_ms": 24.639,
+              "median_wall_ms": 5.86,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1588.879
+          },
+          {
+            "name": "deep-code-exploration",
+            "candidate": {
+              "explore": {
+                "code": 3
+              },
+              "prompt_strategy": "ucb"
+            },
+            "baseline_policy": {
+              "explore": {},
+              "prompt_strategy": "ucb"
+            },
+            "adopted": false,
+            "reason": "rejected: token savings -47.7% below the 2% threshold",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 444.88,
+              "median_tokens_per_task": 402.5,
+              "mean_wall_ms": 36.137,
+              "median_wall_ms": 5.851,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1800.854
+          },
+          {
+            "name": "broad-two-way",
+            "candidate": {
+              "explore": {
+                "calculate": 2,
+                "code": 2
+              },
+              "prompt_strategy": "ucb"
+            },
+            "baseline_policy": {
+              "explore": {},
+              "prompt_strategy": "ucb"
+            },
+            "adopted": false,
+            "reason": "rejected: token savings -44.0% below the 2% threshold",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 433.88,
+              "median_tokens_per_task": 501.0,
+              "mean_wall_ms": 27.368,
+              "median_wall_ms": 5.594,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1600.733
+          },
+          {
+            "name": "fixed-base-prompts",
+            "candidate": {
+              "explore": {
+                "code": 2
+              },
+              "prompt_strategy": "fixed_base"
+            },
+            "baseline_policy": {
+              "explore": {},
+              "prompt_strategy": "ucb"
+            },
+            "adopted": false,
+            "reason": "rejected: token savings -17.1% below the 2% threshold",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 352.88,
+              "median_tokens_per_task": 377.0,
+              "mean_wall_ms": 27.65,
+              "median_wall_ms": 5.645,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1631.855
+          },
+          {
+            "name": "lean-fixed-base",
+            "candidate": {
+              "explore": {},
+              "prompt_strategy": "fixed_base"
+            },
+            "baseline_policy": {
+              "explore": {},
+              "prompt_strategy": "ucb"
+            },
+            "adopted": true,
+            "reason": "adopted: same quality, 7.0% fewer tokens, median latency within +15%",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 280.12,
+              "median_tokens_per_task": 286.5,
+              "mean_wall_ms": 23.531,
+              "median_wall_ms": 5.489,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 1598.474
+          },
+          {
+            "name": "deep-code-four",
+            "candidate": {
+              "explore": {
+                "code": 4
+              },
+              "prompt_strategy": "ucb"
+            },
+            "baseline_policy": {
+              "explore": {},
+              "prompt_strategy": "fixed_base"
+            },
+            "adopted": false,
+            "reason": "rejected: token savings -84.2% below the 2% threshold",
+            "metrics": {
+              "tasks": 8,
+              "runs": 24,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "tokens_per_task": 516.12,
+              "median_tokens_per_task": 402.5,
+              "mean_wall_ms": 47.298,
+              "median_wall_ms": 4.587,
+              "error_rate": 0.0
+            },
+            "isolation_wall_ms": 2098.035
+          }
+        ],
+        "isolation": "subprocess with -I, sanitized environment (no API keys), fresh temporary cwd/HOME, offline backend only; not an OS container"
+      }
+    }
+  ]
+}

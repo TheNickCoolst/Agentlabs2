@@ -1,9 +1,11 @@
 import json
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
 from agentlab.agents import Worker
+from agentlab.budget import RunGuard
 from agentlab.engine import Engine
 from agentlab.memory import Memory
 from agentlab.models import ModelResponse, OfflineBackend
@@ -11,7 +13,7 @@ from agentlab.prompts import PromptRegistry
 from agentlab.router import ModelRouter
 from agentlab.store import Store
 from agentlab.types import (
-    Budget, ModelError, ModelProfile, Policy, UnsupportedError,
+    Budget, BudgetPaused, ModelError, ModelProfile, Policy, UnsupportedError, Usage,
 )
 
 THREE_PART_GOAL = (
@@ -250,18 +252,21 @@ class PauseResumeTests(unittest.TestCase):
         self.assertEqual(len(self.h.store.list_attempts(task["id"])), 1)
 
     def test_token_budget_pause_and_resume_with_larger_budget(self):
+        # A 50-token limit cannot cover even one reserved call (prompt + max completion);
+        # the reservation guard pauses before any model call instead of overshooting.
         task = self.h.engine.run(THREE_PART_GOAL,
                                  budget=Budget(max_parallel=1, max_tokens=50, max_seconds=120))
         tid = task["id"]
         self.assertEqual(task["status"], "paused", task.get("error"))
-        self.assertEqual(task["usage"]["model_calls"], 1)
-        self.assertGreaterEqual(task["usage"]["prompt_tokens"], 50)
+        self.assertEqual(task["usage"]["model_calls"], 0)
+        self.assertEqual(task["usage"]["prompt_tokens"], 0)
         done = [r for r in self.h.store.list_subtasks(tid) if r["status"] == "done"]
-        self.assertEqual(len(done), 1)
+        self.assertEqual(len(done), 0)
         resumed = self.h.engine.resume(tid, max_tokens=5000)
         self.assertEqual(resumed["status"], "completed", resumed.get("error"))
         self.assertEqual(resumed["answer"], THREE_PART_ANSWER)
         self.assertEqual(resumed["usage"]["model_calls"], 3)
+        self.assertLessEqual(resumed["usage"]["prompt_tokens"] + resumed["usage"]["completion_tokens"], 5000)
         self.assertIn("token budget", task["error"])
 
     def test_agent_budget_pauses_and_resumes(self):
@@ -336,6 +341,90 @@ class FatalBackend:
     def complete(self, request):
         self.calls += 1
         raise UnsupportedError("backend does not support this operation", model="fatal")
+
+
+class SlowOfflineBackend(OfflineBackend):
+    """Offline backend with a delay so parallel calls overlap while reservations are held."""
+
+    def __init__(self, delay: float = 0.25):
+        self.delay = delay
+
+    def complete(self, request):
+        time.sleep(self.delay)
+        return super().complete(request)
+
+
+class BudgetReservationTests(unittest.TestCase):
+    def test_run_guard_reserves_tokens_and_cost(self):
+        guard = RunGuard(Usage(), Budget(max_tokens=1000, max_seconds=120))
+        first = guard.reserve_model_call(200, 300)
+        self.assertEqual(first, (500, 0.0))
+        self.assertEqual(guard.remaining_cost(), 0.0)
+        second = guard.reserve_model_call(200, 300)
+        self.assertEqual(second, (500, 0.0))
+        with self.assertRaises(BudgetPaused):
+            guard.reserve_model_call(1, 1)
+        guard.settle_model_call(first, prompt_tokens=180, completion_tokens=20,
+                                cost_usd=0.0, latency_ms=1.0)
+        self.assertEqual(guard.snapshot().total_tokens, 200)
+        self.assertEqual(guard.snapshot().model_calls, 1)
+        guard.release_model_call(second)
+        guard.reserve_model_call(700, 100)  # 200 recorded + 800 reserved = 1000
+        with self.assertRaises(BudgetPaused):
+            guard.reserve_model_call(1, 0)
+
+        cost_guard = RunGuard(Usage(), Budget(max_tokens=10000, max_cost_usd=0.01, max_seconds=120))
+        reservation = cost_guard.reserve_model_call(100, 100, 0.006)
+        self.assertAlmostEqual(cost_guard.remaining_cost(), 0.004)
+        with self.assertRaises(BudgetPaused):
+            cost_guard.reserve_model_call(100, 100, 0.005)
+        cost_guard.release_model_call(reservation)
+        self.assertAlmostEqual(cost_guard.remaining_cost(), 0.01)
+
+    def test_cost_budget_pauses_before_overspend_and_resumes(self):
+        h = EngineHarness(
+            backend=OfflineBackend(),
+            profile=ModelProfile("paid-local-test", quality=0.9, prompt_cost_per_1k=1.0,
+                                 completion_cost_per_1k=1.0, general_purpose=False, local=False),
+        )
+        try:
+            task = h.engine.run(THREE_PART_GOAL, budget=Budget(max_cost_usd=0.5, max_parallel=2))
+            self.assertEqual(task["status"], "paused", task.get("error"))
+            self.assertIn("cost budget", task["error"])
+            self.assertEqual(task["usage"]["model_calls"], 0)
+            self.assertEqual(task["usage"]["cost_usd"], 0.0)
+            resumed = h.engine.resume(task["id"], max_cost_usd=10.0)
+            self.assertEqual(resumed["status"], "completed", resumed.get("error"))
+            self.assertEqual(resumed["answer"], THREE_PART_ANSWER)
+            self.assertEqual(resumed["usage"]["model_calls"], 3)
+            self.assertGreater(resumed["usage"]["cost_usd"], 0.0)
+            self.assertLess(resumed["usage"]["cost_usd"], 10.0)
+        finally:
+            h.close()
+
+    def test_parallel_workers_cannot_overshoot_token_budget(self):
+        h = EngineHarness(backend=SlowOfflineBackend(),
+                          profile=ModelProfile("slow-offline", quality=0.8,
+                                               general_purpose=False))
+        try:
+            task = h.engine.run(THREE_PART_GOAL,
+                                budget=Budget(max_parallel=3, max_tokens=1500, max_seconds=120))
+            self.assertEqual(task["status"], "paused", task.get("error"))
+            self.assertIn("token budget", task["error"])
+            used = task["usage"]["prompt_tokens"] + task["usage"]["completion_tokens"]
+            self.assertLessEqual(used, 1500)
+            self.assertGreaterEqual(task["usage"]["model_calls"], 1)
+            self.assertLessEqual(task["usage"]["model_calls"], 2)
+            self.assertLess(task["usage"]["model_calls"], 3)  # third parallel worker was paused
+            done = [r for r in h.store.list_subtasks(task["id"]) if r["status"] == "done"]
+            self.assertEqual(len(done), task["usage"]["model_calls"])
+            resumed = h.engine.resume(task["id"], max_tokens=5000)
+            self.assertEqual(resumed["status"], "completed", resumed.get("error"))
+            self.assertEqual(resumed["answer"], THREE_PART_ANSWER)
+            final_used = resumed["usage"]["prompt_tokens"] + resumed["usage"]["completion_tokens"]
+            self.assertLessEqual(final_used, 5000)
+        finally:
+            h.close()
 
 
 class ReflectionAndPromptLearningTests(unittest.TestCase):

@@ -10,6 +10,7 @@ from typing import Any
 
 from .budget import RunGuard
 from .memory import Memory
+from .models import estimate_tokens
 from .planner import compose_answer
 from .prompts import PromptRegistry, build_user_prompt, compose_system_prompt
 from .router import ModelRouter
@@ -179,11 +180,27 @@ class Worker:
             requires_general=(self.subtask.kind == "general"),
         )
         attempt_no = retry_round + 1
+        # Reserve tokens (estimated prompt + maximum completion) and worst-case cost before the
+        # call. Parallel candidates then cannot jointly exceed the run budget.
+        prompt_estimate = estimate_tokens(system_prompt + "\n" + user_prompt)
+        reserve_cost = 0.0
         try:
-            response = self.router.complete(request, remaining_cost_usd=self.guard.remaining_cost())
+            reserve_cost = self.router.cost_upper_bound(
+                request, self.guard.remaining_cost(), prompt_estimate, request.max_output_tokens)
         except BudgetPaused:
             raise
+        except ModelError:
+            reserve_cost = 0.0
+        reservation = self.guard.reserve_model_call(
+            prompt_estimate, request.max_output_tokens, reserve_cost)
+        try:
+            response = self.router.complete(
+                request, remaining_cost_usd=self.guard.remaining_cost() + reservation[1])
+        except BudgetPaused:
+            self.guard.release_model_call(reservation)
+            raise
         except ModelError as exc:
+            self.guard.release_model_call(reservation)
             model_name = exc.model or "none"
             self.store.add_attempt(
                 task_id=self.task_id, subtask_id=self.subtask.id, role=self.spec.role,
@@ -197,8 +214,14 @@ class Worker:
                 "variant": variant, "verified": False, "answer": "", "detail": str(exc),
                 "error": str(exc), "retryable": bool(exc.retryable), "model": model_name,
             }
-        self.guard.add_model_usage(response.prompt_tokens, response.completion_tokens,
-                                   response.cost_usd, response.latency_ms)
+        except BaseException:
+            self.guard.release_model_call(reservation)
+            raise
+        self.guard.settle_model_call(
+            reservation, prompt_tokens=response.prompt_tokens,
+            completion_tokens=response.completion_tokens, cost_usd=response.cost_usd,
+            latency_ms=response.latency_ms,
+        )
         self.guard.add_tool_calls(1)
         try:
             verification = verify_subtask(self.subtask, response.text, self.plan, self.dep_results)

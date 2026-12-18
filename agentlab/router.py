@@ -94,6 +94,21 @@ class ModelRouter:
     def select(self, request: ModelRequest, remaining_cost_usd: float = 0.0) -> ModelProfile:
         return self._ordered_entries(request, remaining_cost_usd, request.role)[0].profile
 
+    def cost_upper_bound(self, request: ModelRequest, remaining_cost_usd: float,
+                         prompt_tokens: int, completion_tokens: int) -> float:
+        """Worst-case cost over all currently affordable models for this request.
+
+        Used by the worker to reserve cost atomically before a call, including any retryable
+        fallback model the router might select.
+        """
+        ordered = self._ordered_entries(request, remaining_cost_usd, request.role)
+        bounds = [
+            prompt_tokens * entry.profile.prompt_cost_per_1k / 1000.0
+            + completion_tokens * entry.profile.completion_cost_per_1k / 1000.0
+            for entry in ordered
+        ]
+        return max(bounds, default=0.0)
+
     def complete(self, request: ModelRequest, remaining_cost_usd: float = 0.0) -> ModelResponse:
         ordered = self._ordered_entries(request, remaining_cost_usd, request.role)
         last_error: ModelError | None = None
