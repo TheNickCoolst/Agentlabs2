@@ -5,7 +5,7 @@ AgentLab ist ein ausführbares, fortsetzbares und selbstoptimierendes Multi-Agen
 - **Version:** 0.1.0
 - **Abhängigkeiten:** nur Python ≥ 3.10 Standardbibliothek
 - **Standard-Backend:** deterministisches Offline-Referenzmodell (kostenlos, lokal, ohne Netzwerk)
-- **Optional:** jedes OpenAI-kompatible Modell (z. B. lokales Ollama) per Umgebungsvariablen
+- **Optional:** jedes OpenAI-kompatible Modell per Umgebungsvariablen; getestet mit lokalem llama.cpp und `Qwen2.5-1.5B-Instruct`
 
 ## Schnellstart
 
@@ -59,7 +59,8 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab queue add --goal "<ziel>"` / `--resume-task <id>` | dauerhafte Job-Queue |
 | `agentlab queue work --limit N [--max-steps 1]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht |
 | `agentlab evolve [--candidates N --repeats 3]` | Policy in isolierten Subprozessen gegen Dev-Split verbessern (gepaarte Baseline/Kandidat-Blöcke) |
-| `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md]` | vollständiger reproduzierbarer Benchmark inkl. Evolution und Skalierbarkeit |
+| `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md]` | vollständiger reproduzierbarer Offline-Benchmark inkl. Evolution und Skalierbarkeit |
+| `agentlab benchmark-online --base-url URL --model NAME [--repeats 1]` | echte LLM-Evaluation auf Korpus + Freitextaufgaben, schreibt `BENCHMARKS_ONLINE.md` |
 | `agentlab stress` | Skalierbarkeit über Teilezahl und Parallelbreite |
 | `agentlab policy show\|reset` | aktive Policy und Modell-Statistiken |
 | `agentlab init` | Home-Verzeichnis und Datenbank initialisieren |
@@ -94,7 +95,31 @@ export AGENTLAB_LOCAL=1                                # 1 = kostenlos/lokal
 # python3 -m agentlab run --max-cost-usd 0.50 "..."
 ```
 
-Der Router wählt zwischen `offline-v1` und dem API-Modell anhand von Qualität, beobachtetem Erfolg, Kosten und Latenz. Bei `--max-cost-usd 0` werden kostenpflichtige Modelle blockiert. **Hinweis:** Der Online-Adapter wurde gegen einen lokalen Test-HTTP-Server geprüft, nicht gegen ein echtes LLM; siehe `BENCHMARKS.md` und `ROADMAP.md`.
+Der Router wählt zwischen `offline-v1` und dem API-Modell anhand von Qualität, beobachtetem Erfolg, Kosten und Latenz. Bei `--max-cost-usd 0` werden kostenpflichtige Modelle blockiert. Der Adapter ergänzt für echte Modelle knappe Formatregeln je Aufgabentyp und extrahiert Code aus Markdown-Fences.
+
+### Getestete lokale Online-Evaluation (R-01)
+
+In Iteration 6 lief `Qwen2.5-1.5B-Instruct` (Q4_K_M) über `llama-server` b13435 auf CPU (2 Threads, Kontext 2048, 1 Slot). Die Schritte sind in [BENCHMARKS_ONLINE.md](BENCHMARKS_ONLINE.md) dokumentiert; Modell und Binärdatei liegen ignoriert unter `.llm/` (nicht im Repository).
+
+```bash
+# Server starten (Beispiel; Pfade ggf. anpassen):
+LD_LIBRARY_PATH=.llm/llama/llama-b13435 .llm/llama/llama-b13435/llama-server \
+  -m .llm/models/qwen2.5-1.5b-instruct-q4_k_m.gguf \
+  --host 127.0.0.1 --port 11434 -c 2048 -t 2 -np 1 --no-webui
+# In einem zweiten Terminal:
+python3 -m agentlab benchmark-online --base-url http://127.0.0.1:11434/v1 \
+  --model qwen2.5-1.5b-instruct --repeats 1 --seed 20261218 \
+  --out benchmarks/results/benchmark_online.json --md BENCHMARKS_ONLINE.md
+```
+
+Gemessen wurden 30 Aufgaben (20 Korpus-Testaufgaben + 10 neue Freitextaufgaben mit deterministischen Rubrics), Temperatur 0.0, eine Wiederholung, echte `usage`-Tokens:
+
+| System | Erfolg | Qualität | Tokens/Aufgabe | Tokens/Erfolg | Wanduhr Mittel (ms) | Fehlerquote | Kosten (USD) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Einzelagent (`single`) | 36,7 % | 0,378 | 284,2 | 775,2 | 2.569 | 0,0 % | 0 |
+| AgentLab (`agentlab`) | 43,3 % | 0,517 | 1.387,2 | 3.201,3 | 17.216 | 13,3 % | 0 |
+
+AgentLab verbesserte Erfolg (+6,7 Prozentpunkte) und Qualität (+0,139), kostete aber 4,88-mal so viele Tokens und 6,70-mal so viel Wanduhrzeit. Auf Freitext war es schlechter (70 % vs. 80 %); die 95-%-Konfidenzintervalle überlappen. Details, Fehleranalyse und Grenzen: [BENCHMARKS_ONLINE.md](BENCHMARKS_ONLINE.md).
 
 ## Architektur in Kürze
 
@@ -109,6 +134,8 @@ Der Router wählt zwischen `offline-v1` und dem API-Modell anhand von Qualität,
 Details: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Gemessene Ergebnisse (Offline-Referenzbackend)
+
+> Die echte LLM-Messung steht getrennt in [BENCHMARKS_ONLINE.md](BENCHMARKS_ONLINE.md). Die folgenden Zahlen nutzen ausschließlich das Offline-Referenzbackend.
 
 Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabellen und Grenzen in [BENCHMARKS.md](BENCHMARKS.md):
 
@@ -131,10 +158,10 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 ```bash
 python3 -m unittest discover -s tests
-# 125 Tests, ca. 10,7–11,1 s, alle bestanden
+# 133 Tests, ca. 14 s, alle bestanden
 ```
 
-Abgedeckt: Werkzeuge/Sandbox, Planung und LLM-Planvalidierung, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung und Nutzungsgewichtung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, CLI, Sicherheits- und Lasttests.
+Abgedeckt: Werkzeuge/Sandbox, Planung und LLM-Planvalidierung, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung und Nutzungsgewichtung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.
 
 ## Projektgedächtnis und Berichte
 
@@ -142,21 +169,23 @@ Abgedeckt: Werkzeuge/Sandbox, Planung und LLM-Planvalidierung, Plan-Reparatur, S
 - [ARCHITECTURE.md](ARCHITECTURE.md) — Architektur, Datenfluss, Sicherheitsgrenzen, Alternativen
 - [PROGRESS.md](PROGRESS.md) — Iterationsprotokoll, Prüfstand, Wiederaufnahme
 - [EXPERIMENTS.md](EXPERIMENTS.md) — Hypothesen, Experimente, Ablationen, negative Ergebnisse
-- [BENCHMARKS.md](BENCHMARKS.md) — automatisch erzeugter Benchmark-Bericht
+- [BENCHMARKS.md](BENCHMARKS.md) — automatisch erzeugter Offline-Benchmark-Bericht
+- [BENCHMARKS_ONLINE.md](BENCHMARKS_ONLINE.md) — automatisch erzeugter Bericht der echten lokalen LLM-Evaluation
 - [KNOWLEDGE.md](KNOWLEDGE.md) — Literaturanalyse mit Quellen, eigene Erkenntnisse, offene Fragen
 - [ERRORS.md](ERRORS.md) — tatsächliche Fehler, Ursachen, Behebungen, bekannte Risiken
 - [ROADMAP.md](ROADMAP.md) — priorisierte nächste Schritte mit Akzeptanzkriterien
 - [REPORT.md](REPORT.md) — vollständiger Abschlussbericht
 - [SOURCE_CODE.md](SOURCE_CODE.md) — vollständige Quellcode-Anlage (automatisch erzeugt)
 
-Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Iterations-5-Experimente `iteration5_experiments.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
+Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), [benchmarks/results/benchmark_online.json](benchmarks/results/benchmark_online.json), archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Iterations-5-Experimente `iteration5_experiments.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
 
 ## Grenzen
 
-- Kein Benchmark mit echtem LLM; Online-Adapter nur mit Testserver geprüft.
-- Code-Sandbox ist Prozessisolation, kein Container; nicht für feindlichen Code ohne zusätzliche Härtung geeignet.
-- `general`-Aufgaben haben keinen deterministischen Qualitätsprüfer (nur Nicht-Leer-Prüfung).
-- Kleine Stichprobe (20 Testaufgaben, 3 Wiederholungen); keine Signifikanzaussage.
+- Die Online-Messung nutzt ein kleines quantisiertes CPU-Modell (`Qwen2.5-1.5B-Instruct`, Q4_K_M), 30 Aufgaben und eine greedy Wiederholung; die Konfidenzintervalle überlappen, Aussagen sind nicht statistisch signifikant. Kein gehostetes oder Frontier-Modell getestet.
+- AgentLab war auf Freitext schlechter als der Einzelagent (70 % vs. 80 %); der LLM-Planer zerlegte einfache Aufgaben teils falsch oder zu fein, und `escalate_general` kann wegen des Nicht-Leer-Verifiers falsche Antworten als verifiziert markieren.
+- Code-Sandbox ist Prozessisolation, kein Container; nicht für feindlichen Code ohne zusätzliche Härtung geeignet. Sie blockiert u. a. `print`; dadurch scheiterte T-C3 mit Modell-Demoausgaben.
+- `general`-Aufgaben haben keinen deterministischen Qualitätsprüfer (nur Nicht-Leer-Prüfung); externe Rubrics bewerten Freitext separat.
+- Kleine Stichproben (offline 20 Testaufgaben, 3 Wiederholungen; online 30 Aufgaben, 1 Wiederholung); keine Signifikanzaussage.
 - Policy-Evolution optimiert Policy-Daten, nicht beliebigen Quellcode; der Gate ist durch gepaarte Mehrfachmessung stabilisiert, Latenz bleibt aber maschinenabhängig.
-- Plan-Reparatur und Lehren-Gewichtung sind mit simuliertem Planer bzw. kontrolliertem Speicherexperiment belegt, nicht mit echtem LLM.
-- Tokenzahlen des Offline-Backends sind Schätzungen aus Zeichenlängen; Bootstrap-Intervalle zeigen die Unsicherheit der kleinen Stichprobe, ersetzen aber keine Signifikanztests.
+- Lehren-Gewichtung ist mit kontrolliertem Speicherexperiment belegt, nicht mit kontrolliertem LLM-Experiment; Plan-Reparatur wurde online beobachtet (28-mal `escalate_general`), aber nicht isoliert gemessen.
+- Tokenzahlen des Offline-Backends sind Schätzungen aus Zeichenlängen; online sind es echte Usage-Werte. Bootstrap-Intervalle zeigen die Unsicherheit der kleinen Stichprobe, ersetzen aber keine Signifikanztests.

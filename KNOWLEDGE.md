@@ -59,7 +59,7 @@ Die Recherche wurde mit Websuche und einem spezialisierten Recherche-Agenten dur
 
 ## 5. Eigene gemessene Erkenntnisse (AgentLab)
 
-Alle Zahlen aus `benchmarks/results/benchmark.json`, Seed `20261218`, Test-Split, 3 Wiederholungen, Offline-Backend. Details in `BENCHMARKS.md` und `EXPERIMENTS.md`.
+Die Zahlen E-1 bis E-10 stammen aus `benchmarks/results/benchmark.json` (Seed `20261218`, Test-Split, 3 Wiederholungen, Offline-Backend). E-11 bis E-13 stammen aus `benchmarks/results/benchmark_online.json` (30 Aufgaben, echte lokale LLM-Aufrufe, 1 Wiederholung). Details in `BENCHMARKS.md`, `BENCHMARKS_ONLINE.md` und `EXPERIMENTS.md`.
 
 - **E-1:** AgentLab (evolvierte Policy) erreicht 100 % Erfolgsquote auf 20 Testaufgaben (60 Läufe) gegenüber 50 % des Einzelagenten-Baselines (erfolgreich bei Einzel- und Code-Aufgaben, 0 % bei Multi-Part). Das ist ein Architekturvergleich unter einem begrenzten Offline-Modell, kein LLM-Vergleich.
 - **E-2:** Der Preis dafür sind im finalen Lauf 301,9 vs. 95,2 Tokens pro Aufgabe (Faktor 3,17); pro erfolgreicher Lösung 301,9 vs. 190,5 Tokens (Faktor 1,58), weil der Einzelagent die Hälfte der Aufgaben nicht löst. In Iteration 2 lagen die Werte bei 325,5 Tokens (Faktor 3,42 / 1,71).
@@ -71,17 +71,21 @@ Alle Zahlen aus `benchmarks/results/benchmark.json`, Seed `20261218`, Test-Split
 - **E-8:** Eine deterministische Plan-Reparatur (Neu-Etikettieren, Aufteilen nummerierter Teile, Eskalation an ein allgemeines Modell) rettete in einem simulierten Planerversagen 16 von 16 Testaufgaben (0 % → 100 % Erfolg). Der Preis war ein zusätzlicher fehlgeschlagener General-Aufruf pro Aufgabe (70,0 → 449,7 Tokens im Mittel). Die Reparatur selbst kostet keine Modellaufrufe.
 - **E-9:** Lehren-Nützlichkeit lässt sich ohne Modelltraining messen: Verbucht man je injizierter Lehre, ob die Runde verifiziert wurde, trennen sich hilfreiche (3/3) und schädliche (0/4) Lehren. Eine schädliche Lehre wurde pensioniert und aus dem Prompt entfernt (Lehren-Tokens 68 → 35). Die Übertragung auf echte Modellqualität ist offen.
 - **E-10:** Bei 20 Testaufgaben sind Token-Mittelwerte nur grob bestimmt: Das 95-%-Bootstrap-Intervall für `agentlab` reicht von 239,8 bis 361,6 Tokens/Aufgabe (±20 %), die Erfolgsquote ist bei 100 % gesättigt. Kleine Unterschiede zwischen Systemen oder Iterationen sind daher nicht als signifikant zu werten.
+- **E-11:** Mit einem echten lokalen `Qwen2.5-1.5B-Instruct` (Q4_K_M, CPU) verbesserte AgentLab auf 30 Aufgaben Erfolg (36,7 % → 43,3 %) und Qualität (0,378 → 0,517) gegenüber dem Einzelagenten, kostete aber 4,88× Tokens pro Aufgabe (284,2 → 1.387,2) und 6,70× Wanduhrzeit (2,57 s → 17,22 s). Die 95-%-Konfidenzintervalle überlappen (Erfolg 20,0–53,3 % vs. 26,7–63,3 %); mit einer Wiederholung ist das kein signifikanter Nachweis.
+- **E-12:** Auf neuen Freitextaufgaben war AgentLab mit echtem LLM schlechter (70 % vs. 80 %) und teurer (728,9 vs. 223,0 Tokens pro Aufgabe). Der LLM-Planer zerlegte einfache Fragen teils falsch oder zu fein (`part4=Yes`), und `escalate_general` lieferte bei FT-8 eine falsche Antwort. Mehr Agenten und Verifier sind kein kostenloser Gewinn.
+- **E-13:** Der Nicht-Leer-Verifier für `general` ist mit echten LLMs zu schwach: 28-mal `escalate_general` markierte teils falsche/falsch formatierte Antworten intern als verifiziert (z. B. T-S1 und T-S4), die externe Bewertung deckte es auf. Code-Fences mussten extrahiert werden; `print`-Demoaufrufe scheiterten an der Sandbox (T-C3).
 
 ## 6. Offene Fragen
 
-1. Wie verhält sich AgentLab mit echten lokalen LLMs (z. B. Ollama) auf offenen Aufgaben, insbesondere bei `general`-Verifikation und LLM-Plänen?
-2. Bringt UCB-Prompt-Optimierung mit stochastischen Modellen messbare Qualitätsgewinne, oder dominiert Overfitting auf wenige Dev-Aufgaben?
-3. Welche Kandidatenzahl und welcher Router-Score sind bei echten Kosten-/Latenzprofilen optimal?
-4. Wie zuverlässig ist der LLM-Planner bei mehrstufigen Abhängigkeiten und fehlerhaften JSON-Ausgaben in der Praxis?
-5. Wie schlägt sich AgentLab auf externen Benchmarks (z. B. SWE-bench Lite, GAIA), und wie hoch sind reale Kosten pro erfolgreicher Aufgabe?
-6. Welche Speicherstrategie (Fehlersignaturen, lexikalische Suche, später Embeddings) verbessert die Übertragung auf neue Aufgaben messbar, ohne veraltete oder falsche Lehren zu injizieren? Die Nutzungsgewichtung ist implementiert, der Übertragungsgewinn mit echtem LLM ist offen.
-7. Wie lässt sich die Code-Sandbox durch Container/Namespace-Isolation härten, ohne die Einfachheit der CLI zu verlieren?
-8. Welche Replanungsstrategien helfen bei echten LLM-Plänen (Teilresultat bewerten, Hilfsberechnung einfügen), und wann lohnt sich Replanung gegenüber einfachem Retry?
+1. Wie verhält sich AgentLab mit größeren/gehosteten LLMs, mehr Wiederholungen und mehr Aufgaben? Der Lauf mit `Qwen2.5-1.5B-Instruct` (30 Aufgaben, 1 Wiederholung) ist ein erster Nachweis, keine belastbare Statistik.
+2. Wie kann `general` inhaltlich geprüft werden (deterministische Rubric, Testfälle, Cross-Check), ohne dass Eskalation falsche Antworten als verifiziert durchlässt?
+3. Bringt UCB-Prompt-Optimierung mit stochastischen Modellen messbare Qualitätsgewinne, oder dominiert Overfitting auf wenige Dev-Aufgaben?
+4. Welche Kandidatenzahl und welcher Router-Score sind bei echten Kosten-/Latenzprofilen optimal? Wie kalibriert man die Budgetreservierung an echten Usage-Werten?
+5. Wie zuverlässig ist der LLM-Planner bei mehrstufigen Abhängigkeiten und fehlerhaften JSON-Ausgaben in der Praxis? Wie verhindert man Überzerlegung einfacher Freitextaufgaben?
+6. Wie schlägt sich AgentLab auf externen Benchmarks (z. B. SWE-bench Lite, GAIA), und wie hoch sind reale Kosten pro erfolgreicher Aufgabe?
+7. Welche Speicherstrategie (Fehlersignaturen, lexikalische Suche, später Embeddings) verbessert die Übertragung auf neue Aufgaben messbar, ohne veraltete oder falsche Lehren zu injizieren? Die Nutzungsgewichtung ist implementiert, der Übertragungsgewinn mit echtem LLM ist offen.
+8. Wie lässt sich die Code-Sandbox durch Container/Namespace-Isolation härten, ohne die Einfachheit der CLI zu verlieren? Soll harmloses `print` erlaubt oder Demo-Code vor der Prüfung entfernt werden?
+9. Welche Replanungsstrategien helfen bei echten LLM-Plänen (Teilresultat bewerten, Hilfsberechnung einfügen), und wann lohnt sich Replanung gegenüber einfachem Retry?
 
 ## 7. Quellen
 

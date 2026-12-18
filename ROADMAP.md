@@ -2,7 +2,7 @@
 
 Priorisierung nach erwartetem Nutzen und Risiko. Jede Änderung braucht eine vorab festgelegte Metrik, Tests und einen Eintrag in `EXPERIMENTS.md`/`PROGRESS.md`.
 
-## Erledigt (Version 0.1.0, Iterationen 0–4)
+## Erledigt (Version 0.1.0, Iterationen 0–6)
 
 - [x] Recherche und Schwachstellenanalyse existierender Multi-Agenten-Systeme (`KNOWLEDGE.md`)
 - [x] Deterministischer Planner, optionaler LLM-Planner mit Schema-/DAG-Validierung
@@ -21,16 +21,17 @@ Priorisierung nach erwartetem Nutzen und Risiko. Jede Änderung braucht eine vor
 - [x] Lehren-Nützlichkeit: Bewertung injizierter Lehren nach erfolgreichen Folgeversuchen, Rangfolge nach Laplace-Nutzen, Pensionierung bei ≥ 3 Injektionen und < 20 % Erfolg (Iteration 5, R-06 Teil 2)
 - [x] Budgetreservierung auch für den optionalen LLM-Planer; Pause vor dem Aufruf mit `planner_pending` und erneute Planung beim Resume (Iteration 5, R-10 Teil 2)
 - [x] 95-%-Bootstrap-Konfidenzintervalle über Aufgaben im Benchmark und in `BENCHMARKS.md` (Iteration 5, R-04 Teil 1)
-- [x] 125 automatisierte Tests (Unit, Integration, Sicherheit, Last, CLI, Evolution, Budgetreservierung, Replanung, Planerbudget, Lehrengewichtung)
+- [x] Evaluation mit echtem lokalen LLM über den OpenAI-kompatiblen Adapter (Iteration 6, R-01): llama.cpp b13435 + Qwen2.5-1.5B-Instruct Q4_K_M, 20 Korpus-Testaufgaben + 10 neue Freitextaufgaben mit deterministischen Rubrics, echte Usage-Tokens, Latenz und Kosten; Bericht `BENCHMARKS_ONLINE.md`, Rohdaten `benchmarks/results/benchmark_online.json`
+- [x] 133 automatisierte Tests (Unit, Integration, Sicherheit, Last, CLI, Evolution, Budgetreservierung, Replanung, Planerbudget, Lehrengewichtung, Rubric-Grading, Online-Adapter/Online-Modus)
 - [x] Projektgedächtnis, Bericht, Quellcode-Anlage, Git-Zwischenstände
 
 ## P0 — Als Nächstes (hoher Nutzen, klare Metrik)
 
-### R-01: Evaluation mit echten LLMs (lokal und optional gehostet)
-- **Ziel:** End-to-End-Nachweis mit einem echten Modell über den OpenAI-kompatiblen Adapter, z. B. Ollama mit einem kleinen lokalen Instruct-Modell. In der Entwicklungs-VM war weder Ollama noch ein Modell-Endpunkt verfügbar.
-- **Metriken:** Erfolgsquote, Qualität, Tokens (echte Usage-Zahlen), Latenz, Kosten/Erfolg auf einer Teilmenge des Korpus plus neuen Freitextaufgaben; Vergleich Einzelagent vs. AgentLab.
-- **Akzeptanz:** reproduzierbarer Bericht `BENCHMARKS_ONLINE.md` mit Modellname/Version, Seed/Temperatur, Rohdaten; keine Offline-Zahlen als Online-Ergebnisse ausgeben.
-- **Risiko:** Prompt-Format für strukturierte Arten muss mit echtem Modell geprüft werden; `general` braucht einen geeigneten Prüfmechanismus.
+### R-01: Evaluation mit echten LLMs — Teil 1 erledigt in Iteration 6
+- **Erledigt:** End-to-End-Lauf mit `Qwen2.5-1.5B-Instruct` (Q4_K_M, SHA-256 `6a1a2eb6…9407e`) über `llama-server` b13435, CPU, 2 Threads, Kontext 2048, 1 Slot, Temperatur 0.0, Seed `20261218`. 30 Aufgaben = 20 gehaltene Korpus-Testaufgaben + 10 neue Freitextaufgaben (deterministische Rubrics).
+- **Ergebnis:** `single` 36,7 % Erfolg / Qualität 0,378 / 284,2 echte Tokens pro Aufgabe / 2,57 s; `agentlab` 43,3 % / 0,517 / 1.387,2 Tokens / 17,22 s, 5,20 Modellaufrufe, 13,3 % Fehlerquote, 0 USD (lokal). Auf Freitext war AgentLab schlechter (70 % vs. 80 %); die 95-%-Konfidenzintervalle überlappen. Details: `BENCHMARKS_ONLINE.md`, Rohdaten `benchmarks/results/benchmark_online.json`.
+- **Gefundene Lücken:** `general`-Verifikation prüft nur nicht-leer (Eskalation kann falsche Antworten als verifiziert markieren); 28-mal `escalate_general`; `print` in Modellcode wird von der Sandbox abgelehnt; LLM-Planer zerlegt einfache Freitextaufgaben teils falsch/zu fein; Format-Hinweise im Adapter nötig.
+- **Offen:** gehostete/größere Modelle, ≥ 3 Wiederholungen und mehr Aufgaben für belastbare Statistik, deterministischer Prüfer für `general`, Prompt-Optimierung mit stochastischen Modellen (R-05).
 
 ### R-02: Gehärtete Code-Sandbox
 - **Ziel:** Ausführung von Modellcode in einem Container/Namespace mit read-only Root, ohne Netzwerk, mit Ressourcenlimits und Seccomp/AppArmor. `unshare` ist auf der VM vorhanden, `docker`, `podman`, `bwrap` nicht; Namespace-Rechte wurden nicht geprüft.
@@ -60,7 +61,8 @@ Priorisierung nach erwartetem Nutzen und Risiko. Jede Änderung braucht eine vor
 ### R-07: Hierarchische Planung und Replanung (Teil 1 erledigt)
 - Erledigt (Iteration 5): deterministische Reparatur fehlgeschlagener Teilschritte in fester Reihenfolge `reclassify` → `split` → `escalate_general`, jede Strategie höchstens einmal pro Teilschritt, harter Deckel `max_replans` (0..8, Standard 2), Ereignis `plan_repaired`, Plan-Synchronisierung in SQLite; Tests in `tests/test_replan.py`.
 - Nachweis: simuliertes Planerversagen auf 16 Testaufgaben: 0 % → 100 % Erfolg, 16 Reparaturen, mittlere Tokens 70,0 → 449,7 (ein zusätzlicher fehlgeschlagener General-Aufruf je Aufgabe).
-- Offen: hierarchische Replanung mit echtem LLM (Teilresultate bewerten, Hilfsberechnungen einfügen), Replanung über mehrere Teilschritte hinweg, Lernen erfolgreicher Reparaturmuster.
+- Beobachtung mit echtem LLM (Iteration 6): 28 Reparaturen, ausschließlich `escalate_general`; `reclassify` und `split` wurden nicht ausgelöst. Eskalation rettete einzelne Aufgaben (z. B. T-S5, FT-2), markierte aber wegen des Nicht-Leer-Verifiers auch inhaltlich falsche Antworten als verifiziert.
+- Offen: hierarchische Replanung mit echtem LLM (Teilresultate bewerten, Hilfsberechnungen einfügen), Replanung über mehrere Teilschritte hinweg, Lernen erfolgreicher Reparaturmuster, Prüfer für allgemeine Antworten.
 - **Metrik:** Erfolgsquote bei Aufgaben, die initial fehlschlagen; Zusatzkosten; Endlosschleifen-Schutz.
 - **Akzeptanz:** Replanung nur bei nachweisbarem Nutzen; DAG- und Budget-Invarianten bleiben getestet.
 
@@ -105,8 +107,9 @@ Priorisierung nach erwartetem Nutzen und Risiko. Jede Änderung braucht eine vor
 
 ## Checkpoint-Anweisungen
 
-- **Zustand:** Code und Tests im Repository; finaler Benchmark in `benchmarks/results/benchmark.json`; archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration3.json`; Stabilitätsläufe `evolution_stability*.json`; Berichte und Gedächtnis im Wurzelverzeichnis.
+- **Zustand:** Code und Tests im Repository; finaler Offline-Benchmark in `benchmarks/results/benchmark.json`; Online-Benchmark in `benchmarks/results/benchmark_online.json`; archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`; Iterations-5-Experimente `iteration5_experiments.json`; Stabilitätsläufe `evolution_stability*.json`; Berichte und Gedächtnis im Wurzelverzeichnis.
 - **Standard-Home** (`~/.agentlab`) enthält keine für die Fortsetzung nötigen Projektgegenstände; alle Benchmarks nutzten temporäre Verzeichnisse.
-- **Starten:** `python3 -m unittest discover -s tests` (125 Tests) und `python3 -m agentlab --help`.
-- **Nächster Schritt:** R-01 (echtes Modell) und R-04 (Korpus/Statistik) für Aussagekraft; R-02 vor jedem Einsatz mit nicht vertrauenswürdigem Modellcode; R-06/R-07 für Gedächtnis und Replanung.
+- **Starten:** `python3 -m unittest discover -s tests` (133 Tests) und `python3 -m agentlab --help`.
+- **Online-Modell:** Modell und llama.cpp liegen ignoriert unter `.llm/` (nicht im Repository); Start: `.llm/llama/llama-b13435/llama-server -m .llm/models/qwen2.5-1.5b-instruct-q4_k_m.gguf --host 127.0.0.1 --port 11434 -c 2048 -t 2 -np 1 --no-webui` mit `LD_LIBRARY_PATH=.llm/llama/llama-b13435`. Danach `python3 -m agentlab benchmark-online ...` (siehe `BENCHMARKS_ONLINE.md`).
+- **Nächster Schritt:** R-02 (Container-Sandbox) vor Einsatz mit nicht vertrauenswürdigem Modellcode; R-04 (Korpus ≥ 100 Aufgaben, mehrere Seeds) und größere/gehostete Modelle für Aussagekraft; `general`-Verifikation und Prompt-Optimierung (R-05) auf echten Modellen.
 - **Bei Zeitlimit:** Dieses Dokument, `PROGRESS.md`, `EXPERIMENTS.md`, `ERRORS.md` und `git log` reichen zur Wiederaufnahme; keine manuellen Zwischenschritte nötig.

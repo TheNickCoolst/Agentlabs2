@@ -2,8 +2,8 @@
 
 Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `python3 scripts/build_report.py`. Keine manuellen Auslassungen.
 
-- Erzeugt: 2026-12-18T15:16:21Z
-- Dateien: 36; Zeilen: 7998; Bytes: 380903
+- Erzeugt: 2026-12-18T16:14:20Z
+- Dateien: 39; Zeilen: 9042; Bytes: 433471
 - Umfang: Paket `agentlab/`, Tests `tests/`, dieses Skript, `pyproject.toml`, `README.md`.
 - Nicht enthalten: generierte Berichte (`BENCHMARKS.md`, `REPORT.md`), Gedächtnisdateien, Benchmark-Rohdaten (JSON), Wheel-Artefakte.
 
@@ -14,31 +14,34 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `agentlab/__init__.py` | 7 | `90151aabec969db7486ef19de325676123892655db77b7e98db4fd8ee307e64b` |
 | `agentlab/__main__.py` | 4 | `307299fda7b77d22c64cb51430ec75e5f59d78e9c948786afb3b2544fe45e4b7` |
 | `agentlab/agents.py` | 259 | `f85ecbf058db37766d88138986d2a68f0b3031e09df2c8f003fdc8a1aa4d87eb` |
-| `agentlab/app.py` | 110 | `ede18e52d47d4e2659004d9a0e7a8a332e7a019478802126cd610cb9a07a38e8` |
-| `agentlab/benchmarks.py` | 391 | `08d5fced97a9091b65520a2a8410daa794ac2670dd2d32c94060cbbf6186440d` |
+| `agentlab/app.py` | 133 | `f7c432d5b532498af561aea19b23a06c273527ee0bba34b3341196d18f44933f` |
+| `agentlab/benchmarks.py` | 463 | `b9658383dad7a8f393353ca4b5120023c34bb3e8985839ea2b35821822979fb9` |
 | `agentlab/budget.py` | 137 | `9b6950624aa2bb679512d91de6b254c2a7bbf0a36b17c64b1005486ae4066986` |
-| `agentlab/cli.py` | 559 | `e5e97ee10c98efc921ea7c6df095e0abb7bac99bb6fb70ff8ba20047d5ad2adc` |
-| `agentlab/corpus.py` | 202 | `6ef614cc9ea2f5e1e877153fe8fd30e4688ab17110165fc92bc4838e7242887e` |
+| `agentlab/cli.py` | 610 | `8b32e238d1da26fec078d9684270575e79e030ed2942c8756d1e167bcd1a6a9f` |
+| `agentlab/corpus.py` | 204 | `3de527689e26679ff6c097f6587a069c89a66d5c4db9bd5b2642566329effce5` |
 | `agentlab/engine.py` | 408 | `906ac9ac6c4a69cbadc0a1aaae449e9bbccc00f4cb2ea6203e98b86df1c49a15` |
 | `agentlab/evolve.py` | 227 | `5642efae6a2c7e854201d2e1108a9f89a60c23e579a2165bf2dc192e59248f1e` |
+| `agentlab/freetext.py` | 97 | `254bccd471ebbb9b257102fa7dd88be584af61af687918b14da280394cb81156` |
 | `agentlab/memory.py` | 75 | `62c52fc2347538e0cfa99ecf56135d745ea823a69d3d47ff442750d4c87e23e2` |
-| `agentlab/models.py` | 163 | `316f4310a9d94b63835f917d4f7eccd44201f213893a76bfb6abc013122fb178` |
+| `agentlab/models.py` | 222 | `6084c9d05cdb20d8b0df54e941c223113ac15d52ff9b6a1b567daee2885382a3` |
+| `agentlab/online_eval.py` | 208 | `35d883e99d25a721a923384ba3142e881214de1b46b772a0deed440e43757eb5` |
 | `agentlab/planner.py` | 444 | `7b8d26104bde7f8dd31de2220a9c168e5b6aa6af73cb52f9e8d3c387ce4256b6` |
 | `agentlab/prompts.py` | 144 | `6bd4b130b7549ed62b5e03b88a1ee2bf62604742876682bb8ca1d8ceaab8bdf9` |
-| `agentlab/reporting.py` | 260 | `22b356fc98408833badbc39dcb93925a7c474432edefecaad9c141efb476eb22` |
+| `agentlab/reporting.py` | 525 | `54896b0bf7b44b2d041a1a39fe64122f32246d22b1b55a8d03bf69a1ec6b3ea7` |
 | `agentlab/router.py` | 140 | `7e5e1c382bd747283047c6a3b654027adfab5f3d441da96a0ad40f5e7e6c42be` |
 | `agentlab/sandbox_worker.py` | 63 | `d565fcbd777fd6f889c0f385ad3739170a1311e60fd606aee3862f9caf9df174` |
 | `agentlab/store.py` | 699 | `ecc9b52f017a8394591541ac5fc1930bc02086e9b989183f5fc8032b712ba278` |
-| `agentlab/tools.py` | 565 | `b8058db41fcd9e94828529d55eca20458a0508974dcd439b58f6ce71a56a555a` |
+| `agentlab/tools.py` | 576 | `3a34c28b2b54328ec19615885805ee254d7175f865fc9086fd6f667c9c91cb80` |
 | `agentlab/types.py` | 329 | `41a6d419caae9ada1d9d9a9bd5e04b5dc0752c0c5997222503a1817bb3a41346` |
-| `agentlab/verification.py` | 146 | `420a419ec8985411164dc1c3638ef771c0e33b35553b6fecec4861f0f61dfe9a` |
+| `agentlab/verification.py` | 148 | `0ba133511685d01d00f313bcd29d4fa3dd8edab4bce4884eb510b192a8387860` |
 | `tests/test_benchmarks.py` | 155 | `d266d723114fac2b2497ae6a1854072467ff974169e0e9b9133b0abb24d55dd3` |
 | `tests/test_cli.py` | 126 | `191f1dfe55cc240fd1cd5a26186181d5bd99826d4135304ba30682e11516709f` |
 | `tests/test_engine.py` | 582 | `8d4c336ad684f15f11ec593a511abca914d17ef3e132ff11feb3279b89897c92` |
 | `tests/test_evolve.py` | 174 | `3e5b16607fe282f35d3d12254df11bf3c2c919ec15816d19155cde6c8ba2280e` |
 | `tests/test_load.py` | 72 | `2f04449b783eef9a7bedbb92dad700a4860f0f4e6fea339368cb6ba4441cbaad` |
+| `tests/test_online_eval.py` | 224 | `7cdb6dbe75872ec531e93174c3aed9872362b6f913e2771741390f86a794dcf2` |
 | `tests/test_planner.py` | 168 | `b49a877efee55a03db8dd5f35cf86e2a0e2af7613da80307c6d20aec6d933bdc` |
-| `tests/test_prompts_router.py` | 254 | `a727d1515dfada439983741c8a39d9ff7bdcf945dbfe0aac6f10fe45396992af` |
+| `tests/test_prompts_router.py` | 255 | `ce513e0f159d18d58ff000749e55297ec550190e36688aadd3eda4e656fdca2f` |
 | `tests/test_replan.py` | 248 | `1cdcfa759410d1ab05ad1193644f80691b68ddac63add6c718c3473b3fc5f631` |
 | `tests/test_security.py` | 83 | `8b8be9f1e292b80fcfab2d8bb59dc17f043d4643954bdf394b5f9d367c013e21` |
 | `tests/test_store.py` | 206 | `788a5e82b30099a050cb7418cdda4e9dc344f2c1c3efde33883df8afa63158b8` |
@@ -46,7 +49,7 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `scripts/build_report.py` | 88 | `686551b4ef3cd382a138fd8745af0d49b6148912258f1c9f17eccb811bfdd41e` |
 | `scripts/experiment_iteration5.py` | 162 | `1e6ee5e3bf2d3eca39783ef17f18cf984b0b5f1883cacce0f27d7e2a3b3bd76c` |
 | `pyproject.toml` | 18 | `4b903a6be2950e20cd8d658720d5c601b96ed21e34e6388f41aa52172461905c` |
-| `README.md` | 162 | `0d89193da48fae3045c39d2c21c7946389adf6a8d7ee127cf3505539259f9598` |
+| `README.md` | 191 | `e92bdb44d00ba51dee64d0f52f21f7d19fa3d6b308452974990f938e870a938e` |
 
 ## Vollständiger Quelltext
 
@@ -343,7 +346,7 @@ def seed_for(seed: int, *parts: str) -> int:
 
 ### `agentlab/app.py`
 
-Zeilen: 110 · SHA-256: `ede18e52d47d4e2659004d9a0e7a8a332e7a019478802126cd610cb9a07a38e8`
+Zeilen: 133 · SHA-256: `f7c432d5b532498af561aea19b23a06c273527ee0bba34b3341196d18f44933f`
 
 ```python
 """High-level AgentLab facade: configuration, router setup and engine wiring."""
@@ -367,18 +370,37 @@ def default_home() -> Path:
     return Path(raw).expanduser() if raw else (Path.home() / ".agentlab")
 
 
+def build_online_backend(env: Mapping[str, str] | None = None,
+                         timeout_s: float | None = None) -> OpenAICompatibleBackend:
+    """Build the configured real-model backend; used by the online benchmark baseline."""
+    env = os.environ if env is None else env
+    base_url = str(env.get("AGENTLAB_BASE_URL", "")).strip()
+    model_id = str(env.get("AGENTLAB_MODEL", "")).strip()
+    if not base_url or not model_id:
+        raise ValueError("online model requires AGENTLAB_BASE_URL and AGENTLAB_MODEL")
+    if timeout_s is None:
+        timeout_s = max(1.0, float(env.get("AGENTLAB_MODEL_TIMEOUT_S", "60")))
+    return OpenAICompatibleBackend(
+        base_url=base_url, model=model_id, api_key=str(env.get("AGENTLAB_API_KEY", "")),
+        timeout_s=max(1.0, float(timeout_s)),
+    )
+
+
 def build_router(store: Store, env: Mapping[str, str] | None = None,
-                 offline_only: bool = False) -> ModelRouter:
+                 offline_only: bool = False, include_offline: bool = True) -> ModelRouter:
     env = os.environ if env is None else env
     router = ModelRouter(store)
-    router.add(
-        ModelProfile(
-            name="offline-v1", quality=0.72, prompt_cost_per_1k=0.0,
-            completion_cost_per_1k=0.0, est_latency_ms=2.0, local=True,
-            general_purpose=False, provider="offline",
-        ),
-        OfflineBackend(),
-    )
+    if offline_only:
+        include_offline = True
+    if include_offline:
+        router.add(
+            ModelProfile(
+                name="offline-v1", quality=0.72, prompt_cost_per_1k=0.0,
+                completion_cost_per_1k=0.0, est_latency_ms=2.0, local=True,
+                general_purpose=False, provider="offline",
+            ),
+            OfflineBackend(),
+        )
     if offline_only:
         return router
     base_url = str(env.get("AGENTLAB_BASE_URL", "")).strip()
@@ -404,9 +426,12 @@ def build_router(store: Store, env: Mapping[str, str] | None = None,
                 ),
                 backend,
             )
-        except ValueError:
+        except ValueError as exc:
             # Invalid optional configuration must not break the offline default.
-            pass
+            if not include_offline:
+                raise ValueError(f"invalid online model configuration: {exc}") from exc
+    if not router.entries:
+        raise ValueError("online-only mode requires AGENTLAB_BASE_URL and AGENTLAB_MODEL")
     return router
 
 
@@ -416,7 +441,8 @@ class AgentLab:
     def __init__(self, home: str | Path | None = None, *, env: Mapping[str, str] | None = None,
                  seed: int = 0, policy_override: Policy | None = None,
                  budget_default: Budget | None = None, planner: str = "auto",
-                 router: ModelRouter | None = None, offline_only: bool = False):
+                 router: ModelRouter | None = None, offline_only: bool = False,
+                 include_offline: bool = True):
         self.home = Path(home).expanduser() if home is not None else default_home()
         self.home.mkdir(parents=True, exist_ok=True)
         self.store = Store(self.home / "agentlab.db")
@@ -425,7 +451,7 @@ class AgentLab:
         self.active_policy = (policy or Policy()).validate()
         self.prompts = PromptRegistry(self.store, self.active_policy.prompt_strategy)
         self.router = router if router is not None else build_router(
-            self.store, env=env, offline_only=offline_only)
+            self.store, env=env, offline_only=offline_only, include_offline=include_offline)
         self.budget_default = budget_default or Budget()
         self.seed = int(seed)
         self.engine = Engine(
@@ -460,13 +486,15 @@ class AgentLab:
 
 ### `agentlab/benchmarks.py`
 
-Zeilen: 391 · SHA-256: `08d5fced97a9091b65520a2a8410daa794ac2670dd2d32c94060cbbf6186440d`
+Zeilen: 463 · SHA-256: `b9658383dad7a8f393353ca4b5120023c34bb3e8985839ea2b35821822979fb9`
 
 ```python
 """Objective grading, single-agent baseline, benchmark runner and scalability tests."""
 from __future__ import annotations
 
+import os
 import random
+import re
 import statistics
 import tempfile
 import time
@@ -475,10 +503,10 @@ from pathlib import Path
 from typing import Any
 
 from .corpus import BenchmarkTask, tasks_for_split
-from .models import OfflineBackend, estimate_tokens
+from .models import ModelBackend, OfflineBackend, estimate_tokens
 from .prompts import ROLE_PROMPTS
-from .tools import run_code_tests
-from .types import Budget, ModelRequest, Policy, UnsupportedError, Usage
+from .tools import extract_python_code, run_code_tests
+from .types import Budget, ModelError, ModelRequest, Policy, Usage
 from .verification import metrics_equal, parse_key_values, parse_part_answers
 
 
@@ -499,12 +527,49 @@ def canonical_compare(got: str, expected: str) -> bool:
         return " ".join(got_clean.split()) == " ".join(exp_clean.split())
 
 
+def grade_rubric(answer: str, checks: tuple[dict[str, Any], ...] | list[dict[str, Any]]) -> dict[str, Any]:
+    """Grade free text against deterministic, pre-declared rubric checks."""
+    text = (answer or "").strip()
+    if not text:
+        return {"success": False, "score": 0.0, "detail": "empty answer"}
+    passed = 0
+    failed: list[str] = []
+    for index, check in enumerate(checks):
+        name = str(check.get("name", f"check{index + 1}"))
+        kind = str(check.get("type", ""))
+        flags = 0 if check.get("ignore_case") is False else re.I
+        ok = False
+        if kind == "fullmatch":
+            ok = re.fullmatch(str(check.get("pattern", "")), text, flags=flags) is not None
+        elif kind == "regex":
+            ok = re.search(str(check.get("pattern", "")), text, flags=flags | re.M) is not None
+        elif kind == "contains":
+            ok = re.search(str(check.get("pattern", "")), text, flags=flags) is not None
+        elif kind == "word_count":
+            words = len(text.split())
+            low = int(check.get("min", 1))
+            high = int(check.get("max", 10**9))
+            ok = low <= words <= high
+        elif kind == "equals":
+            ok = text.lower() == str(check.get("value", "")).strip().lower()
+        if ok:
+            passed += 1
+        else:
+            failed.append(name)
+    total = len(checks)
+    score = passed / total if total else 0.0
+    detail = f"rubric {passed}/{total}" + (f"; failed: {','.join(failed)}" if failed else "")
+    return {"success": total > 0 and passed == total, "score": round(score, 4), "detail": detail}
+
+
 def grade_task(task: BenchmarkTask, answer: str, status: str, error: str = "") -> dict[str, Any]:
     """Deterministic benchmark grading, independent of AgentLab's internal verifiers."""
     if status != "completed":
         return {"success": False, "score": 0.0, "detail": (error or f"status={status}")[:300]}
+    if task.grading == "rubric":
+        return grade_rubric(answer, task.rubric)
     if task.grading == "code":
-        result = run_code_tests(answer, list(task.tests))
+        result = run_code_tests(extract_python_code(answer), list(task.tests))
         if not result.ok:
             return {"success": False, "score": 0.0, "detail": result.error[:300]}
         if result.total == 0:
@@ -534,7 +599,7 @@ def grade_task(task: BenchmarkTask, answer: str, status: str, error: str = "") -
 class SingleAgentRunner:
     """Conventional single-pass baseline: one prompt, one model call, no planner or tools."""
 
-    def __init__(self, backend: OfflineBackend | None = None):
+    def __init__(self, backend: ModelBackend | None = None):
         self.backend = backend or OfflineBackend()
 
     def run(self, goal: str) -> dict[str, Any]:
@@ -549,24 +614,26 @@ class SingleAgentRunner:
         cpu_started = time.process_time()
         try:
             response = self.backend.complete(request)
-        except UnsupportedError as exc:
+        except ModelError as exc:
+            elapsed_ms = (time.perf_counter() - started) * 1000
             usage = Usage(prompt_tokens=estimate_tokens(system_prompt + user_prompt),
-                          model_calls=1, agents=1)
+                          model_calls=1, agents=1, latency_ms=elapsed_ms)
             return {
                 "status": "failed", "answer": "", "error": str(exc), "usage": usage.to_dict(),
-                "wall_ms": (time.perf_counter() - started) * 1000,
+                "wall_ms": elapsed_ms,
                 "cpu_ms": (time.process_time() - cpu_started) * 1000,
             }
+        elapsed_ms = (time.perf_counter() - started) * 1000
         usage = Usage(
             prompt_tokens=response.prompt_tokens, completion_tokens=response.completion_tokens,
             cost_usd=response.cost_usd, model_calls=1, tool_calls=0, agents=1,
-            latency_ms=response.latency_ms,
+            latency_ms=response.latency_ms if response.latency_ms > 0 else elapsed_ms,
         )
         return {
             "status": "completed" if response.text.strip() else "failed",
             "answer": response.text.strip(), "error": "" if response.text.strip() else "empty answer",
             "usage": usage.to_dict(),
-            "wall_ms": (time.perf_counter() - started) * 1000,
+            "wall_ms": elapsed_ms,
             "cpu_ms": (time.process_time() - cpu_started) * 1000,
         }
 
@@ -579,34 +646,52 @@ class SystemSpec:
     policy: Policy | None
     parallel: int = 4
     description: str = ""
+    online: bool = False
+    planner: str = "auto"
+    max_attempts: int = 3
 
 
 def evaluate_system(system: SystemSpec, tasks: list[BenchmarkTask], *, seed: int,
-                    repeats: int) -> list[dict[str, Any]]:
+                    repeats: int, env: dict[str, str] | None = None) -> list[dict[str, Any]]:
     """Run every task `repeats` times, with a fresh home directory per repeat."""
-    from .app import AgentLab
+    from .app import AgentLab, build_online_backend
 
+    run_env = dict(os.environ if env is None else env)
     records: list[dict[str, Any]] = []
     for repeat in range(repeats):
         if system.kind == "single":
-            runner = SingleAgentRunner()
+            runner = SingleAgentRunner(
+                build_online_backend(run_env) if system.online else None)
             app = None
             tmp_ctx = None
         else:
             tmp_ctx = tempfile.TemporaryDirectory(prefix=f"agentlab-bench-{system.name}-")
-            budget = Budget(max_parallel=system.parallel, max_tokens=30000, max_seconds=120.0)
-            app = AgentLab(tmp_ctx.name, offline_only=True, seed=seed + repeat,
-                           policy_override=system.policy, budget_default=budget)
+            budget = Budget(
+                max_parallel=system.parallel, max_tokens=30000,
+                max_seconds=300.0 if system.online else 120.0,
+                max_attempts=system.max_attempts,
+            )
+            app = AgentLab(
+                tmp_ctx.name, offline_only=not system.online,
+                include_offline=not system.online, env=run_env, seed=seed + repeat,
+                policy_override=system.policy, budget_default=budget, planner=system.planner,
+            )
             runner = None
         try:
             for task in tasks:
                 wall_started = time.perf_counter()
                 cpu_started = time.process_time()
+                plan_repairs: list[dict[str, Any]] = []
                 try:
                     if system.kind == "single":
                         raw = runner.run(task.goal)  # type: ignore[union-attr]
                     else:
                         task_row = app.run(task.goal)  # type: ignore[union-attr]
+                        plan_repairs = [
+                            event["data"] for event in
+                            app.store.list_events(task_row["id"], limit=10000)  # type: ignore[union-attr]
+                            if event["type"] == "plan_repaired"
+                        ]
                         raw = {
                             "status": task_row["status"], "answer": task_row.get("answer") or "",
                             "error": task_row.get("error") or "", "usage": task_row["usage"],
@@ -629,6 +714,8 @@ def evaluate_system(system: SystemSpec, tasks: list[BenchmarkTask], *, seed: int
                     "agents": usage["agents"], "cost_usd": usage["cost_usd"],
                     "backend_latency_ms": usage["latency_ms"],
                     "wall_ms": round(wall_ms, 3), "cpu_ms": round(cpu_ms, 3),
+                    "plan_repairs": len(plan_repairs),
+                    "plan_repair_strategies": [str(item.get("strategy", "")) for item in plan_repairs],
                     "answer_preview": raw["answer"][:240],
                     "error": (raw.get("error") or "")[:240],
                 })
@@ -698,12 +785,23 @@ def summarize_records(records: list[dict[str, Any]]) -> dict[str, Any]:
         "mean_quality": round(sum(float(r["score"]) for r in records) / n, 4),
         "mean_tokens_per_task": round(sum(tokens) / n, 2),
         "total_tokens": sum(tokens),
+        "total_prompt_tokens": sum(int(r.get("prompt_tokens", 0)) for r in records),
+        "total_completion_tokens": sum(int(r.get("completion_tokens", 0)) for r in records),
+        "mean_prompt_tokens_per_task": round(
+            sum(int(r.get("prompt_tokens", 0)) for r in records) / n, 2),
+        "mean_completion_tokens_per_task": round(
+            sum(int(r.get("completion_tokens", 0)) for r in records) / n, 2),
         "median_tokens_per_task": round(statistics.median(tokens), 2),
         "tokens_per_success": round(sum(tokens) / len(successes), 2) if successes else None,
         "mean_wall_ms": round(sum(wall) / n, 3),
         "median_wall_ms": round(statistics.median(wall), 3),
+        "mean_backend_latency_ms": round(
+            sum(float(r.get("backend_latency_ms", 0.0)) for r in records) / n, 3),
+        "total_backend_latency_ms": round(
+            sum(float(r.get("backend_latency_ms", 0.0)) for r in records), 3),
         "mean_cpu_ms": round(sum(cpu) / n, 3),
         "total_cpu_ms": round(sum(cpu), 3),
+        "total_plan_repairs": sum(int(r.get("plan_repairs", 0)) for r in records),
         "mean_model_calls": round(sum(int(r["model_calls"]) for r in records) / n, 3),
         "mean_tool_calls": round(sum(int(r["tool_calls"]) for r in records) / n, 3),
         "mean_agents": round(sum(int(r["agents"]) for r in records) / n, 3),
@@ -1002,7 +1100,7 @@ class RunGuard:
 
 ### `agentlab/cli.py`
 
-Zeilen: 559 · SHA-256: `e5e97ee10c98efc921ea7c6df095e0abb7bac99bb6fb70ff8ba20047d5ad2adc`
+Zeilen: 610 · SHA-256: `8b32e238d1da26fec078d9684270575e79e030ed2942c8756d1e167bcd1a6a9f`
 
 ```python
 """Command line interface for AgentLab."""
@@ -1017,6 +1115,7 @@ from typing import Any
 from .app import AgentLab, default_home
 from .benchmarks import run_full_benchmark, run_scalability
 from .evolve import run_evolution
+from .online_eval import run_online_benchmark
 from .store import Store
 from .types import AgentLabError, Budget, Policy
 
@@ -1350,6 +1449,36 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_benchmark_online(args: argparse.Namespace) -> int:
+    result = run_online_benchmark(
+        base_url=args.base_url or "", model=args.model or "", repeats=args.repeats,
+        seed=args.seed, include_freetext=not args.skip_freetext, out_path=args.out,
+        md_path=args.md, timeout_s=args.timeout,
+        prompt_cost_per_1k=args.prompt_cost_per_1k,
+        completion_cost_per_1k=args.completion_cost_per_1k,
+        model_meta={"file": args.model_file, "sha256": args.model_sha256,
+                    "runtime": args.runtime},
+        progress=(lambda msg: print(msg, flush=True)),
+    )
+    if args.json:
+        _print_json({"summaries": result["summaries"], "subsets": result["subsets"],
+                     "meta": result["meta"]})
+    else:
+        print(f"Online benchmark model={result['meta']['model']} "
+              f"tasks={result['meta']['task_count']} repeats={args.repeats}")
+        print(f"{'system':<18} {'success':>8} {'quality':>8} {'tok/task':>9} "
+              f"{'err':>7} {'wall_ms':>10} {'cost_usd':>10}")
+        for name, s in result["summaries"].items():
+            print(f"{name:<18} {s['success_rate']:>8.3f} {s['mean_quality']:>8.3f} "
+                  f"{s['mean_tokens_per_task']:>9.1f} {s['error_rate']:>7.3f} "
+                  f"{s['mean_wall_ms']:>10.1f} {s['total_cost_usd']:>10.6f}")
+        if args.out:
+            print(f"JSON written: {args.out}")
+        if args.md:
+            print(f"Markdown written: {args.md}")
+    return 0
+
+
 def cmd_stress(args: argparse.Namespace) -> int:
     try:
         parts = tuple(int(x) for x in args.parts.split(",") if x.strip())
@@ -1528,6 +1657,26 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_benchmark)
 
+    p = sub.add_parser("benchmark-online",
+                       help="evaluate a real OpenAI-compatible LLM on corpus + free-text tasks")
+    p.add_argument("--base-url", default=None,
+                   help="OpenAI-compatible base URL (default: AGENTLAB_BASE_URL)")
+    p.add_argument("--model", default=None, help="model id (default: AGENTLAB_MODEL)")
+    p.add_argument("--repeats", type=int, default=1)
+    p.add_argument("--seed", type=int, default=20261218)
+    p.add_argument("--timeout", type=float, default=120.0, help="HTTP timeout per model call (s)")
+    p.add_argument("--skip-freetext", action="store_true",
+                   help="use only the 20 held-out corpus tasks")
+    p.add_argument("--prompt-cost-per-1k", type=float, default=0.0)
+    p.add_argument("--completion-cost-per-1k", type=float, default=0.0)
+    p.add_argument("--model-file", default="", help="model filename for the report")
+    p.add_argument("--model-sha256", default="", help="model checksum for the report")
+    p.add_argument("--runtime", default="llama.cpp OpenAI-compatible server")
+    p.add_argument("--out", default="benchmarks/results/benchmark_online.json")
+    p.add_argument("--md", default="BENCHMARKS_ONLINE.md")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_benchmark_online)
+
     p = sub.add_parser("stress", help="scalability test across parts and parallel widths")
     p.add_argument("--parts", default="2,4,8,16,32")
     p.add_argument("--parallel", default="1,4,8")
@@ -1568,13 +1717,14 @@ if __name__ == "__main__":
 
 ### `agentlab/corpus.py`
 
-Zeilen: 202 · SHA-256: `6ef614cc9ea2f5e1e877153fe8fd30e4688ab17110165fc92bc4838e7242887e`
+Zeilen: 204 · SHA-256: `3de527689e26679ff6c097f6587a069c89a66d5c4db9bd5b2642566329effce5`
 
 ```python
 """Reproducible benchmark corpus with hand-written ground truth (no oracle leakage into agents)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -1583,10 +1733,11 @@ class BenchmarkTask:
     category: str
     split: str
     goal: str
-    grading: str  # "parts" | "scalar" | "code"
+    grading: str  # "parts" | "scalar" | "code" | "rubric"
     expected: dict[str, str] | str | None = None
     tests: tuple[str, ...] = field(default_factory=tuple)
     tags: tuple[str, ...] = field(default_factory=tuple)
+    rubric: tuple[dict[str, Any], ...] = field(default_factory=tuple)
 
 
 def _multi(task_id: str, split: str, parts: list[str], expected: list[str]) -> BenchmarkTask:
@@ -2424,6 +2575,110 @@ def run_evolution(home: str | Path, *, seed: int = 0, split: str = "dev",
         app.close()
 ```
 
+### `agentlab/freetext.py`
+
+Zeilen: 97 · SHA-256: `254bccd471ebbb9b257102fa7dd88be584af61af687918b14da280394cb81156`
+
+```python
+"""New free-text evaluation tasks with deterministic rubric grading (R-01)."""
+from __future__ import annotations
+
+from typing import Any
+
+from .corpus import BenchmarkTask, tasks_for_split
+
+
+def _rubric_task(task_id: str, goal: str, checks: list[dict[str, Any]]) -> BenchmarkTask:
+    return BenchmarkTask(
+        id=task_id, category="freetext", split="online", goal=goal, grading="rubric",
+        rubric=tuple(checks),
+    )
+
+
+def _exact(pattern: str, *, ignore_case: bool = True) -> list[dict[str, Any]]:
+    return [{"name": "exact_answer", "type": "fullmatch", "pattern": pattern,
+             "ignore_case": ignore_case}]
+
+
+FREETEXT_TASKS: list[BenchmarkTask] = [
+    _rubric_task(
+        "FT-1",
+        "What is the capital of France? Answer with exactly one word.",
+        _exact(r"paris[.!]?"),
+    ),
+    _rubric_task(
+        "FT-2",
+        "A box has 12 red balls and 8 blue balls. How many balls are in the box in total? "
+        "Answer with only the number.",
+        _exact(r"20[.!]?"),
+    ),
+    _rubric_task(
+        "FT-3",
+        "Which planet is closest to the Sun? Answer with exactly one word.",
+        _exact(r"mercury[.!]?"),
+    ),
+    _rubric_task(
+        "FT-4",
+        "Write the sentence 'Agents work together.' in uppercase letters. "
+        "Return only the uppercase sentence.",
+        _exact(r"AGENTS WORK TOGETHER\.?", ignore_case=False),
+    ),
+    _rubric_task(
+        "FT-5",
+        "How many times does the letter 'a' appear in the word 'banana'? "
+        "Answer with only the number.",
+        _exact(r"3[.!]?"),
+    ),
+    _rubric_task(
+        "FT-6",
+        "Classify the sentiment of this sentence as positive or negative: "
+        "'The service was fast and friendly.' Answer with exactly one word.",
+        _exact(r"positive[.!]?"),
+    ),
+    _rubric_task(
+        "FT-7",
+        "All cats are animals. Some animals are black. Does it follow that some cats are black? "
+        "Answer only yes or no.",
+        _exact(r"no[.!]?"),
+    ),
+    _rubric_task(
+        "FT-8",
+        "A train travels at 60 kilometers per hour for 2 hours. How far does it travel? "
+        "Answer with only the number.",
+        _exact(r"120[.!]?"),
+    ),
+    _rubric_task(
+        "FT-9",
+        "Translate 'Good morning' into German. Answer with only the translation.",
+        _exact(r"guten\s+morgen[.!]?"),
+    ),
+    _rubric_task(
+        "FT-10",
+        "Summarize this text in at most 8 words: 'A small team of agents plans each task, "
+        "checks every answer, and learns from mistakes.' Return only the summary without "
+        "quotation marks.",
+        [
+            {"name": "length_1_to_8_words", "type": "word_count", "min": 1, "max": 8},
+            {"name": "mentions_agents", "type": "contains", "pattern": r"\b(agents?|team)\b"},
+            {"name": "mentions_planning", "type": "contains",
+             "pattern": r"\bplans?\b|\bplanning\b"},
+            {"name": "mentions_checking", "type": "contains",
+             "pattern": r"\bchecks?\b|\bverif(?:y|ies|ication)\b"},
+            {"name": "mentions_learning", "type": "contains",
+             "pattern": r"\blearns?\b|\blearning\b|\bmistakes?\b"},
+        ],
+    ),
+]
+
+
+def online_tasks(include_freetext: bool = True) -> list[BenchmarkTask]:
+    """Return the held-out corpus test split plus the new free-text tasks."""
+    tasks = tasks_for_split("test")
+    if include_freetext:
+        tasks = tasks + list(FREETEXT_TASKS)
+    return tasks
+```
+
 ### `agentlab/memory.py`
 
 Zeilen: 75 · SHA-256: `62c52fc2347538e0cfa99ecf56135d745ea823a69d3d47ff442750d4c87e23e2`
@@ -2508,7 +2763,7 @@ class Memory:
 
 ### `agentlab/models.py`
 
-Zeilen: 163 · SHA-256: `316f4310a9d94b63835f917d4f7eccd44201f213893a76bfb6abc013122fb178`
+Zeilen: 222 · SHA-256: `6084c9d05cdb20d8b0df54e941c223113ac15d52ff9b6a1b567daee2885382a3`
 
 ```python
 """Model backends: offline reference model and optional OpenAI-compatible HTTP model."""
@@ -2612,6 +2867,61 @@ class OfflineBackend:
         )
 
 
+ONLINE_FORMAT_GUIDANCE: dict[str, str] = {
+    "calculate": (
+        "Required output format: a single number only (for example 42). "
+        "Do not write words, formulas, steps, or units."
+    ),
+    "text_stats": (
+        "Required output format: one line only, exactly word_count=<number>; "
+        "sentence_count=<number>; longest_word=<word>. Use semicolons and key=value "
+        "pairs; no prose and no code."
+    ),
+    "text_transform": (
+        "Required output format: only the transformed text. No quotes, labels, "
+        "explanations, or code."
+    ),
+    "dataset": (
+        "Required output format: one line only, semicolon-separated key=value pairs in the "
+        "requested order, for example total=10; mean=5; range=4. No commas between metrics, "
+        "no prose, no code."
+    ),
+    "logic": (
+        "Required output format: only the final answer: true, false, or the next number. "
+        "No explanation."
+    ),
+    "code": (
+        "Required output format: only one fenced Python code block that defines the requested "
+        "function. Do not add print calls, demo code, or prose outside the block."
+    ),
+    "general": (
+        "Required output format: follow the task's requested format and length limit exactly. "
+        "Return only the final answer with no extra explanation."
+    ),
+    "single": (
+        "Required output format rules (do not repeat these rules):\n"
+        "- Arithmetic or logic: only the final number, true, or false.\n"
+        "- Text statistics: only one line word_count=<number>; sentence_count=<number>; "
+        "longest_word=<word>.\n"
+        "- Text transformation: only the transformed text.\n"
+        "- Dataset metrics: only one line of key=value pairs separated by semicolons, in the "
+        "requested order, for example total=10; mean=5; range=4.\n"
+        "- Multi-part task: only one line part1=<answer> | part2=<answer> | ...\n"
+        "- Python code: only one fenced Python code block with the requested function; no "
+        "print calls or demo code.\n"
+        "- Other tasks: follow the requested format and length limit exactly.\n"
+        "Think silently and return only the final answer."
+    ),
+    "plan": (
+        "Planning hint: use kind 'general' for factual knowledge, explanations, summaries, "
+        "translations, and other open-ended work. Use calculate only for arithmetic, logic "
+        "only for sequence or boolean puzzles, text_stats only for word/sentence statistics, "
+        "text_transform only for explicit text transforms, dataset only for numeric datasets, "
+        "and code only for Python function specifications."
+    ),
+}
+
+
 class OpenAICompatibleBackend:
     """Minimal stdlib client for OpenAI-compatible /chat/completions endpoints (incl. Ollama)."""
 
@@ -2627,10 +2937,14 @@ class OpenAICompatibleBackend:
         self.timeout_s = timeout_s
 
     def complete(self, request: ModelRequest) -> ModelResponse:
+        system_content = request.system_prompt
+        guidance = ONLINE_FORMAT_GUIDANCE.get(request.kind)
+        if guidance and guidance not in system_content:
+            system_content = f"{system_content}\n\n{guidance}" if system_content else guidance
         payload = {
             "model": self.model,
             "messages": [
-                {"role": "system", "content": request.system_prompt},
+                {"role": "system", "content": system_content},
                 {"role": "user", "content": request.user_prompt},
             ],
             "temperature": request.temperature,
@@ -2674,6 +2988,221 @@ class OpenAICompatibleBackend:
             completion_tokens=completion_tokens, cost_usd=0.0, latency_ms=0.0,
             model=self.model,
         )
+```
+
+### `agentlab/online_eval.py`
+
+Zeilen: 208 · SHA-256: `35d883e99d25a721a923384ba3142e881214de1b46b772a0deed440e43757eb5`
+
+```python
+"""Evaluation with a real OpenAI-compatible LLM: corpus plus new free-text tasks (R-01)."""
+from __future__ import annotations
+
+import json
+import os
+import platform
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any, Callable, Mapping
+
+from .benchmarks import SystemSpec, evaluate_system, summarize_records
+from .corpus import BenchmarkTask
+from .freetext import online_tasks
+from .types import Policy
+
+
+ONLINE_LIMITATIONS = [
+    "Kleine Stichprobe: 30 Aufgaben (20 Korpus + 10 Freitext) und standardmäßig eine greedy Wiederholung.",
+    "Die Ergebnisse gelten für dieses kompakte quantisierte lokale Modell und den CPU-Host, nicht für Frontier-LLMs.",
+    "Die Freitextbewertung nutzt feste deterministische Rubrics; andere gültige Formulierungen können an strengen Prüfungen scheitern.",
+    "Der lokale Modellserver hat einen Inferenz-Slot; clientseitige Parallelität beschleunigt die Generierung nicht.",
+    "Es wurde kein gehostetes oder kostenpflichtiges LLM evaluiert; die Kosten enthalten weder Hardware noch Strom.",
+    "Es wird keine statistische Signifikanz behauptet; die Konfidenzintervalle beschreiben nur die Streuung über Aufgaben.",
+]
+ONLINE_TOKENS_NOTE = (
+    "echte prompt_tokens und completion_tokens aus dem usage-Feld der OpenAI-kompatiblen Antwort; "
+    "Schätzung nur als Fallback, wenn der Server usage weglässt"
+)
+ONLINE_COSTS_NOTE = (
+    "aus echten Tokens und konfigurierten Preisen berechnet; lokales Modell standardmäßig 0 USD "
+    "(keine API-Abrechnung, Hardware/Strom nicht gemessen)"
+)
+
+
+def default_online_systems() -> list[SystemSpec]:
+    evolved_policy = Policy(explore={}, prompt_strategy="fixed_base")
+    return [
+        SystemSpec(
+            "single", "single", None, 1,
+            "Einzelagent-Baseline: ein echter Modellaufruf pro Aufgabe, kein Planer, keine "
+            "Verifikation, keine Wiederholungen.", online=True,
+        ),
+        SystemSpec(
+            "agentlab", "agentlab", evolved_policy, 4,
+            "AgentLab mit der stabilen offline-evolvierten Policy (feste Basis-Prompts, keine "
+            "zusätzlichen Kandidaten), nur echtes Modell, strukturierter/LLM-Planer, Verifier "
+            "und begrenzte Wiederholungen.",
+            online=True, planner="auto", max_attempts=3,
+        ),
+    ]
+
+
+def online_env(base_url: str, model: str, *, timeout_s: float = 120.0,
+               prompt_cost_per_1k: float = 0.0, completion_cost_per_1k: float = 0.0,
+               base_env: Mapping[str, str] | None = None) -> dict[str, str]:
+    """Create an environment that registers only the configured real model."""
+    env = dict(os.environ if base_env is None else base_env)
+    env.update({
+        "AGENTLAB_BASE_URL": base_url.rstrip("/"),
+        "AGENTLAB_MODEL": model,
+        "AGENTLAB_MODEL_QUALITY": "0.99",
+        "AGENTLAB_MODEL_LATENCY_MS": "0",
+        "AGENTLAB_MODEL_TIMEOUT_S": str(max(1.0, float(timeout_s))),
+        "AGENTLAB_LOCAL": "1",
+        "AGENTLAB_PROMPT_COST_PER_1K": str(max(0.0, float(prompt_cost_per_1k))),
+        "AGENTLAB_COMPLETION_COST_PER_1K": str(max(0.0, float(completion_cost_per_1k))),
+    })
+    return env
+
+
+def probe_openai_server(base_url: str, timeout_s: float = 5.0) -> dict[str, Any]:
+    """Read non-sensitive server metadata from llama.cpp-compatible endpoints if available."""
+    base = base_url.rstrip("/")
+    root = base[:-3] if base.endswith("/v1") else base
+    info: dict[str, Any] = {}
+    try:
+        with urllib.request.urlopen(f"{root}/props", timeout=timeout_s) as response:
+            data = json.loads(response.read(200_000).decode("utf-8", errors="replace"))
+        if isinstance(data, dict):
+            for key in ("build_info", "model_path", "total_slots"):
+                if key in data:
+                    value = data[key]
+                    info[key] = Path(str(value)).name if key == "model_path" else value
+            settings = data.get("default_generation_settings")
+            if isinstance(settings, dict) and isinstance(settings.get("n_ctx"), int):
+                info["n_ctx"] = settings["n_ctx"]
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError, json.JSONDecodeError):
+        pass
+    try:
+        with urllib.request.urlopen(f"{base}/models", timeout=timeout_s) as response:
+            data = json.loads(response.read(200_000).decode("utf-8", errors="replace"))
+        models = data.get("data") if isinstance(data, dict) else None
+        if isinstance(models, list):
+            info["served_model_ids"] = [
+                Path(str(item.get("id", ""))).name for item in models if isinstance(item, dict)
+            ]
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError, json.JSONDecodeError):
+        pass
+    return info
+
+
+def run_online_benchmark(
+    *, base_url: str, model: str, repeats: int = 1, seed: int = 20261218,
+    include_freetext: bool = True, out_path: str | Path | None = None,
+    md_path: str | Path | None = None, timeout_s: float = 120.0,
+    prompt_cost_per_1k: float = 0.0, completion_cost_per_1k: float = 0.0,
+    model_meta: dict[str, Any] | None = None,
+    tasks: list[BenchmarkTask] | None = None,
+    env: Mapping[str, str] | None = None,
+    progress: Callable[[str], None] | None = None,
+) -> dict[str, Any]:
+    """Run the real-LLM benchmark and write measured raw data plus Markdown."""
+    if not (base_url or "").strip() or not (model or "").strip():
+        raise ValueError("online benchmark requires base_url and model")
+    if repeats < 1:
+        raise ValueError("repeats must be >= 1")
+    task_list = list(tasks) if tasks is not None else online_tasks(include_freetext)
+    corpus_count = sum(1 for task in task_list if task.category != "freetext")
+    freetext_count = len(task_list) - corpus_count
+    run_env = online_env(
+        base_url, model, timeout_s=timeout_s, prompt_cost_per_1k=prompt_cost_per_1k,
+        completion_cost_per_1k=completion_cost_per_1k, base_env=env,
+    )
+    systems = default_online_systems()
+    all_records: list[dict[str, Any]] = []
+    summaries: dict[str, Any] = {}
+    subsets: dict[str, Any] = {}
+    for system in systems:
+        if progress:
+            progress(f"online benchmark: start {system.name} on {len(task_list)} tasks "
+                     f"({repeats} repeat(s))")
+        started = time.perf_counter()
+        records = evaluate_system(system, task_list, seed=seed, repeats=repeats, env=run_env)
+        all_records.extend(records)
+        summaries[system.name] = summarize_records(records)
+        corpus_records = [r for r in records if r.get("category") != "freetext"]
+        freetext_records = [r for r in records if r.get("category") == "freetext"]
+        subsets[system.name] = {
+            "corpus": summarize_records(corpus_records) if corpus_records else {},
+            "freetext": summarize_records(freetext_records) if freetext_records else {},
+        }
+        if progress:
+            row = summaries[system.name]
+            progress(
+                f"online benchmark: done {system.name} in {time.perf_counter() - started:.1f}s "
+                f"success={row['success_rate']:.3f} quality={row['mean_quality']:.3f} "
+                f"tokens/task={row['mean_tokens_per_task']:.1f}"
+            )
+    server_info = probe_openai_server(base_url)
+    generated_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    meta: dict[str, Any] = {
+        "benchmark": "AgentLab real-LLM evaluation (R-01)",
+        "backend": "openai-compatible chat completions endpoint",
+        "provider": "openai-compatible",
+        "model": model,
+        "base_url": base_url.rstrip("/"),
+        "temperature": 0.0,
+        "split": "held-out corpus test split + new free-text tasks",
+        "task_count": len(task_list),
+        "corpus_task_count": corpus_count,
+        "freetext_task_count": freetext_count,
+        "repeats": repeats,
+        "seed": seed,
+        "generated_at": generated_at,
+        "systems": [
+            {
+                "name": s.name, "kind": s.kind, "parallel": s.parallel,
+                "policy": s.policy.to_dict() if s.policy else None,
+                "description": s.description, "online": s.online,
+                "planner": s.planner, "max_attempts": s.max_attempts,
+            } for s in systems
+        ],
+        "model_meta": dict(model_meta or {}),
+        "server": server_info,
+        "host": {
+            "platform": platform.platform(),
+            "cpu_count": os.cpu_count(),
+            "python": platform.python_version(),
+        },
+        "pricing": {
+            "prompt_cost_per_1k": float(prompt_cost_per_1k),
+            "completion_cost_per_1k": float(completion_cost_per_1k),
+            "currency": "USD",
+        },
+        "tokens": ONLINE_TOKENS_NOTE,
+        "costs": ONLINE_COSTS_NOTE,
+        "limitations": list(ONLINE_LIMITATIONS),
+    }
+    result: dict[str, Any] = {
+        "meta": meta,
+        "summaries": summaries,
+        "subsets": subsets,
+        "records": all_records,
+    }
+    if md_path:
+        meta["markdown_report"] = str(md_path)
+    if out_path:
+        meta["json_report"] = str(out_path)
+    if md_path:
+        from .reporting import render_online_benchmark_markdown
+        Path(md_path).write_text(render_online_benchmark_markdown(result), encoding="utf-8")
+    if out_path:
+        path = Path(out_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+    return result
 ```
 
 ### `agentlab/planner.py`
@@ -3280,12 +3809,13 @@ def build_user_prompt(*, goal: str, subtask: Subtask, context: list[dict],
 
 ### `agentlab/reporting.py`
 
-Zeilen: 260 · SHA-256: `22b356fc98408833badbc39dcb93925a7c474432edefecaad9c141efb476eb22`
+Zeilen: 525 · SHA-256: `54896b0bf7b44b2d041a1a39fe64122f32246d22b1b55a8d03bf69a1ec6b3ea7`
 
 ```python
 """Markdown rendering for reproducible benchmark artifacts (no hand-entered numbers)."""
 from __future__ import annotations
 
+from collections import Counter
 from typing import Any
 
 
@@ -3541,6 +4071,270 @@ def render_benchmark_markdown(result: dict[str, Any]) -> str:
                  "Online-Adapter sind vorhanden, aber hier nicht gemessen.")
     lines.append("- Die Stichprobe ist klein (20 Testaufgaben, 3 Wiederholungen). "
                  "Unterschiede von einem Prozentpunkt sind nicht statistisch belastbar.")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def render_online_benchmark_markdown(result: dict[str, Any]) -> str:
+    """Render the real-LLM report exclusively from measured records and metadata."""
+    meta = result["meta"]
+    summaries = result["summaries"]
+    subsets = result.get("subsets") or {}
+    systems = meta["systems"]
+    records = result.get("records") or []
+    model_meta = meta.get("model_meta") or {}
+    server = meta.get("server") or {}
+    host = meta.get("host") or {}
+    lines: list[str] = []
+    lines.append("# BENCHMARKS_ONLINE")
+    lines.append("")
+    lines.append("Dieser Bericht wird automatisch aus einem echten Lauf mit einem lokalen "
+                 "OpenAI-kompatiblen Modell erzeugt (`python3 -m agentlab benchmark-online`). "
+                 "Alle Zahlen stammen aus den Rohdaten; nichts ist manuell eingetragen.")
+    lines.append("")
+    lines.append("## 1. Methodik")
+    lines.append("")
+    model_line = f"- **Modell:** `{meta['model']}`"
+    if model_meta.get("file"):
+        model_line += f" (Datei `{model_meta['file']}`"
+        if model_meta.get("sha256"):
+            model_line += f", SHA-256 `{model_meta['sha256']}`"
+        model_line += ")"
+    lines.append(model_line + ".")
+    if model_meta.get("runtime"):
+        lines.append(f"- **Laufzeit:** {model_meta['runtime']}.")
+    if server:
+        server_bits = []
+        if server.get("build_info"):
+            server_bits.append(f"Build `{server['build_info']}`")
+        if server.get("total_slots") is not None:
+            server_bits.append(f"{server['total_slots']} Inferenz-Slot(s)")
+        if server.get("n_ctx") is not None:
+            server_bits.append(f"Kontext {server['n_ctx']} Tokens")
+        if server_bits:
+            lines.append("- **Server:** " + ", ".join(server_bits) + ".")
+    lines.append(f"- **Endpunkt:** `{meta.get('base_url', '')}` (OpenAI-kompatibel, "
+                 "`/chat/completions`).")
+    lines.append(f"- **Datensatz:** {meta['task_count']} Aufgaben = {meta['corpus_task_count']} "
+                 f"gehaltene Korpus-Testaufgaben + {meta['freetext_task_count']} neue "
+                 f"Freitextaufgaben; {meta['repeats']} Wiederholung(en), Seed `{meta['seed']}`, "
+                 f"Temperatur `{meta.get('temperature', 0.0)}` (greedy).")
+    lines.append("- **Bewertung:** unabhängige, deterministische Ground-Truth-Prüfung. Zahlen mit "
+                 "Toleranz `1e-6`, Metrik-Dictionaries, exakte Texttransformationen, Code-Checks "
+                 "in isolierten Subprozessen; Freitext gegen vorab festgelegte Rubric-Checks "
+                 "(z. B. exakte Antwort, Wortgrenze, Schlüsselbegriffe). `success` verlangt volle "
+                 "Punktzahl; `Qualität` ist der Anteil bestandener Prüfungen.")
+    lines.append("- **Tokens:** echte `prompt_tokens` und `completion_tokens` aus dem "
+                 "`usage`-Feld der Modellantwort (keine Zeichenlängen-Schätzung).")
+    lines.append("- **Latenz:** Wanduhrzeit pro Aufgabe inklusive Planung, Verifikation, SQLite und "
+                 "Code-Sandbox; zusätzlich die Summe der Backend-Latenz aller Modellaufrufe.")
+    lines.append("- **Kosten:** aus echten Tokens und konfigurierten Preisen; lokales Modell "
+                 "standardmäßig 0 USD (keine API-Abrechnung, Strom/Hardware nicht gemessen).")
+    lines.append(f"- **Host:** {host.get('cpu_count', 'n/a')} CPU-Kerne, "
+                 f"`{host.get('platform', 'n/a')}`, Python {host.get('python', 'n/a')}.")
+    lines.append("- **Systeme:**")
+    for system in systems:
+        policy = system.get("policy")
+        pol = f", Policy `{policy}`" if policy else ""
+        lines.append(f"  - `{system['name']}` ({system['kind']}, parallel={system['parallel']}, "
+                     f"planner={system.get('planner', 'auto')}{pol}): {system['description']}")
+    lines.append("")
+    lines.append("> **Gültigkeit der Aussage:** Gemessen wird ein kleines, quantisiertes lokales "
+                 "Modell auf CPU. Die Zahlen zeigen das Zusammenspiel von AgentLab mit einem echten "
+                 "LLM auf dieser festen Stichprobe. Sie sind kein Nachweis für Frontier-Modelle und "
+                 "keine statistisch signifikante Aussage.")
+    lines.append("")
+    lines.append("## 2. Gesamtergebnisse")
+    lines.append("")
+    lines.append("| System | Erfolgsquote | Qualität | Tokens/Aufgabe | Tokens/Erfolg | "
+                 "Prompt-Tokens/Aufgabe | Completion-Tokens/Aufgabe | Fehlerquote | "
+                 "Latenz Mittel (ms) | Latenz Median (ms) | Backend-Latenz Mittel (ms) | "
+                 "Modellaufrufe/Aufgabe | Agenten/Aufgabe | Kosten (USD) |")
+    lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+    for system in systems:
+        name = system["name"]
+        row = summaries.get(name, {})
+        lines.append(
+            f"| `{name}` | {_pct(row.get('success_rate', 0))} | "
+            f"{row.get('mean_quality', 0):.3f} | {row.get('mean_tokens_per_task', 0):.1f} | "
+            f"{_cell(row.get('tokens_per_success'))} | "
+            f"{row.get('mean_prompt_tokens_per_task', 0):.1f} | "
+            f"{row.get('mean_completion_tokens_per_task', 0):.1f} | "
+            f"{_pct(row.get('error_rate', 0))} | {row.get('mean_wall_ms', 0):.1f} | "
+            f"{row.get('median_wall_ms', 0):.1f} | "
+            f"{row.get('mean_backend_latency_ms', 0):.1f} | "
+            f"{row.get('mean_model_calls', 0):.2f} | {row.get('mean_agents', 0):.2f} | "
+            f"{row.get('total_cost_usd', 0.0):.6f} |"
+        )
+    lines.append("")
+    ci_parts = []
+    for system in systems:
+        name = system["name"]
+        ci = summaries.get(name, {}).get("ci95")
+        if not ci:
+            continue
+        ci_parts.append(
+            f"`{name}`: Erfolg {_pct(ci['success_rate'][0])}–{_pct(ci['success_rate'][1])}, "
+            f"Qualität {ci['mean_quality'][0]:.3f}–{ci['mean_quality'][1]:.3f}, "
+            f"Tokens/Aufgabe {ci['mean_tokens_per_task'][0]:.1f}–"
+            f"{ci['mean_tokens_per_task'][1]:.1f}"
+        )
+    if ci_parts:
+        lines.append("95-%-Bootstrap-Konfidenzintervalle (Cluster = Aufgabe, 1000 Resamples): "
+                     + "; ".join(ci_parts) + ".")
+        lines.append("")
+    single = summaries.get("single", {})
+    if single:
+        lines.append("### Vergleich zum Einzelagenten")
+        lines.append("")
+        for system in systems:
+            name = system["name"]
+            if name == "single" or name not in summaries:
+                continue
+            row = summaries[name]
+            delta_success = (row["success_rate"] - single["success_rate"]) * 100
+            delta_quality = row["mean_quality"] - single["mean_quality"]
+            token_factor = (row["mean_tokens_per_task"] / single["mean_tokens_per_task"]
+                            if single["mean_tokens_per_task"] else None)
+            latency_factor = (row["mean_wall_ms"] / single["mean_wall_ms"]
+                              if single["mean_wall_ms"] else None)
+            lines.append(
+                f"- `{name}` gegenüber `single`: {delta_success:+.1f} Prozentpunkte "
+                f"Erfolgsquote, {delta_quality:+.3f} Qualität, Faktor {_cell(token_factor)} "
+                f"Tokens/Aufgabe, Faktor {_cell(latency_factor)} Wanduhrzeit/Aufgabe."
+            )
+        lines.append("")
+    lines.append("### Ergebnisse nach Aufgabenkategorie")
+    lines.append("")
+    categories = sorted({cat for row in summaries.values() for cat in row.get("categories", {})})
+    lines.append("| System | " + " | ".join(categories) + " |")
+    lines.append("|---" * (len(categories) + 1) + "|")
+    for system in systems:
+        name = system["name"]
+        row = summaries.get(name, {})
+        cells = []
+        for cat in categories:
+            item = row.get("categories", {}).get(cat)
+            if item:
+                cells.append(
+                    f"{_pct(item['success_rate'])} / {item['mean_quality']:.3f} / "
+                    f"{item['mean_tokens']:.1f} Tok./Aufgabe / {item['mean_wall_ms']:.0f} ms"
+                )
+            else:
+                cells.append("n/a")
+        lines.append(f"| `{name}` | " + " | ".join(cells) + " |")
+    lines.append("")
+    lines.append("Format: Erfolgsquote / Qualität / Tokens pro Aufgabe / mittlere Wanduhrzeit.")
+    lines.append("")
+    lines.append("## 3. Korpus und Freitext getrennt")
+    lines.append("")
+    lines.append("| System | Teil | Aufgaben | Erfolgsquote | Qualität | Tokens/Aufgabe | "
+                 "Latenz Mittel (ms) | Backend-Latenz Mittel (ms) |")
+    lines.append("|---|---|---:|---:|---:|---:|---:|---:|")
+    for system in systems:
+        name = system["name"]
+        for label, key in (("Korpus-Test", "corpus"), ("Freitext", "freetext")):
+            row = (subsets.get(name) or {}).get(key) or {}
+            if not row:
+                continue
+            lines.append(
+                f"| `{name}` | {label} | {row.get('tasks', 0)} | "
+                f"{_pct(row.get('success_rate', 0))} | {row.get('mean_quality', 0):.3f} | "
+                f"{row.get('mean_tokens_per_task', 0):.1f} | "
+                f"{row.get('mean_wall_ms', 0):.1f} | "
+                f"{row.get('mean_backend_latency_ms', 0):.1f} |"
+            )
+    lines.append("")
+    lines.append("## 4. Plan-Reparaturen")
+    lines.append("")
+    repair_rows = [r for r in records if int(r.get("plan_repairs", 0)) > 0]
+    if repair_rows:
+        lines.append("| System | Aufgabe | Reparaturen | Strategien |")
+        lines.append("|---|---|---:|---|")
+        for rec in repair_rows:
+            strategies = ", ".join(rec.get("plan_repair_strategies") or []) or "n/a"
+            lines.append(f"| `{rec['system']}` | `{rec['task_id']}` | "
+                         f"{rec.get('plan_repairs', 0)} | {_cell(strategies)} |")
+        counter = Counter(
+            strategy for rec in repair_rows
+            for strategy in (rec.get("plan_repair_strategies") or [])
+        )
+        lines.append("")
+        lines.append("Summe der Reparaturstrategien: "
+                     + ", ".join(f"`{k}`: {v}" for k, v in sorted(counter.items())) + ".")
+    else:
+        lines.append("Keine Plan-Reparaturen nötig.")
+    lines.append("")
+    lines.append("## 5. Fehleranalyse")
+    lines.append("")
+    failed = [r for r in records if not r.get("success")]
+    if not failed:
+        lines.append("Keine fehlgeschlagenen Läufe.")
+    else:
+        lines.append(f"{len(failed)} von {len(records)} Läufen haben nicht die volle Punktzahl erreicht.")
+        lines.append("")
+        lines.append("| System | Aufgabe | Kategorie | Status | Qualität | Detail | Antwortvorschau |")
+        lines.append("|---|---|---|---|---:|---|---|")
+        for rec in failed:
+            lines.append(
+                f"| `{rec['system']}` | `{rec['task_id']}` | {rec.get('category', '')} | "
+                f"{rec.get('status', '')} | {float(rec.get('score', 0.0)):.2f} | "
+                f"{_cell(str(rec.get('detail', ''))[:220])} | "
+                f"{_cell(str(rec.get('answer_preview', ''))[:180])} |"
+            )
+    lines.append("")
+    lines.append("## 6. Kosten")
+    lines.append("")
+    for system in systems:
+        name = system["name"]
+        row = summaries.get(name, {})
+        system_records = [r for r in records if r.get("system") == name]
+        successes = sum(1 for r in system_records if r.get("success"))
+        total_cost = float(row.get("total_cost_usd", 0.0))
+        cost_per_success = total_cost / successes if successes else None
+        lines.append(
+            f"- `{name}`: Gesamtkosten {total_cost:.6f} USD, "
+            f"Kosten pro Erfolg {_cell(cost_per_success)} USD, "
+            f"{row.get('total_tokens', 0)} echte Tokens."
+        )
+    lines.append("")
+    pricing = meta.get("pricing") or {}
+    lines.append(f"Konfigurierte Preise: `{pricing.get('prompt_cost_per_1k', 0.0)}` USD pro 1k "
+                 f"Prompt-Tokens und `{pricing.get('completion_cost_per_1k', 0.0)}` USD pro 1k "
+                 "Completion-Tokens. Bei einem lokalen Modell entstehen keine API-Gebühren; "
+                 "Strom- und Hardwarekosten sind nicht enthalten und wurden nicht gemessen.")
+    lines.append("")
+    lines.append("## 7. Rohdaten und Reproduktion")
+    lines.append("")
+    lines.append("- Vollständige Einzelaufzeichnungen: "
+                 f"`{meta.get('json_report', 'benchmarks/results/benchmark_online.json')}`.")
+    if model_meta.get("file"):
+        lines.append(f"- Modelldatei: `{model_meta['file']}`"
+                     + (f", SHA-256 `{model_meta['sha256']}`." if model_meta.get("sha256") else "."))
+    lines.append("- Reproduktion (Server muss laufen, z. B. `llama-server -m <model.gguf> "
+                 "--host 127.0.0.1 --port 11434 -c 2048 -t 2 -np 1 --no-webui`):")
+    lines.append("")
+    lines.append("```bash")
+    lines.append(f"export AGENTLAB_BASE_URL=\"{meta.get('base_url', '')}\"")
+    lines.append(f"export AGENTLAB_MODEL=\"{meta['model']}\"")
+    lines.append(f"python3 -m agentlab benchmark-online --repeats {meta['repeats']} "
+                 f"--seed {meta['seed']} --out benchmarks/results/benchmark_online.json "
+                 "--md BENCHMARKS_ONLINE.md")
+    lines.append("```")
+    lines.append("")
+    lines.append("- Jeder Lauf nutzt frische temporäre Home-Verzeichnisse; Gesprächsspuren und "
+                 "Speicherinhalte der Benchmark-Läufe werden nicht dauerhaft abgelegt.")
+    lines.append("- Der Offline-Referenzbenchmark bleibt getrennt in `BENCHMARKS.md` dokumentiert; "
+                 "Offline-Zahlen werden nicht als Online-Ergebnisse verwendet.")
+    lines.append("")
+    lines.append("## 8. Grenzen der Aussage")
+    lines.append("")
+    for item in meta.get("limitations", []):
+        lines.append(f"- {item}")
+    lines.append("- Freitextaufgaben sind neu und nicht Teil des Offline-Korpus; die Ground Truth "
+                 "ist handgeschrieben und die Rubrics sind vor der Messung festgelegt.")
+    lines.append("- Der Bericht ersetzt keine statistische Signifikanzprüfung; die "
+                 "Konfidenzintervalle sind Bootstrap-Intervalle über Aufgaben.")
     lines.append("")
     return "\n".join(lines)
 ```
@@ -4470,7 +5264,7 @@ class Store:
 
 ### `agentlab/tools.py`
 
-Zeilen: 565 · SHA-256: `b8058db41fcd9e94828529d55eca20458a0508974dcd439b58f6ce71a56a555a`
+Zeilen: 576 · SHA-256: `3a34c28b2b54328ec19615885805ee254d7175f865fc9086fd6f667c9c91cb80`
 
 ```python
 """Bounded deterministic tools used by agents, verifiers and code checks."""
@@ -4920,6 +5714,17 @@ def _limit_resources(cpu_seconds: int) -> None:
         resource.setrlimit(resource.RLIMIT_NOFILE, (16, 16))
     except (ValueError, OSError):
         pass
+
+
+def extract_python_code(text: str) -> str:
+    """Return the first fenced Python block, or the stripped text when no fence is present."""
+    raw = (text or "").strip()
+    if not raw:
+        return ""
+    match = re.search(r"```(?:python|py)?[ \t]*\r?\n?(.*?)```", raw, flags=re.I | re.S)
+    if match:
+        return match.group(1).strip()
+    return raw
 
 
 def run_code_tests(code: str, tests: list[str], timeout_s: float = 3.0) -> SandboxResult:
@@ -5378,7 +6183,7 @@ class AgentSpec:
 
 ### `agentlab/verification.py`
 
-Zeilen: 146 · SHA-256: `420a419ec8985411164dc1c3638ef771c0e33b35553b6fecec4861f0f61dfe9a`
+Zeilen: 148 · SHA-256: `0ba133511685d01d00f313bcd29d4fa3dd8edab4bce4884eb510b192a8387860`
 
 ```python
 """Independent, deterministic verifiers for every subtask kind."""
@@ -5389,7 +6194,8 @@ import re
 from typing import Any
 
 from .tools import (
-    dataset_metrics, logic_solve, run_code_tests, safe_calc, text_stats, transform_text,
+    dataset_metrics, extract_python_code, logic_solve, run_code_tests, safe_calc, text_stats,
+    transform_text,
 )
 from .types import Plan, Subtask, ToolError, VerificationResult
 
@@ -5491,14 +6297,15 @@ def verify_subtask(subtask: Subtask, answer: str, plan: Plan | None = None,
             if not isinstance(tests, list):
                 return VerificationResult(False, 0.0, "code checks must be a list")
             required_name = str(subtask.inputs.get("function_name", "") or "")
+            code = extract_python_code(text)
             try:
-                tree = ast.parse(text)
+                tree = ast.parse(code)
             except SyntaxError as exc:
                 return VerificationResult(False, 0.0, f"Python syntax error: {exc.msg}")
             defined = {node.name for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)}
             if required_name and required_name not in defined:
                 return VerificationResult(False, 0.0, f"required function {required_name} is missing")
-            result = run_code_tests(text, tests)
+            result = run_code_tests(code, tests)
             if not result.ok:
                 return VerificationResult(False, 0.0, f"code sandbox rejected the solution: {result.error}")
             if result.total == 0:
@@ -6673,6 +7480,237 @@ if __name__ == "__main__":
     unittest.main()
 ```
 
+### `tests/test_online_eval.py`
+
+Zeilen: 224 · SHA-256: `7cdb6dbe75872ec531e93174c3aed9872362b6f913e2771741390f86a794dcf2`
+
+```python
+import json
+import tempfile
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from agentlab.app import AgentLab, build_router
+from agentlab.benchmarks import grade_task, summarize_records
+from agentlab.corpus import BenchmarkTask
+from agentlab.freetext import FREETEXT_TASKS, online_tasks
+from agentlab.models import OpenAICompatibleBackend
+from agentlab.online_eval import online_env, run_online_benchmark
+from agentlab.store import Store
+from agentlab.tools import extract_python_code
+from agentlab.types import ModelRequest, Subtask
+from agentlab.verification import verify_subtask
+
+
+class _OnlineHandler(BaseHTTPRequestHandler):
+    requests = []
+
+    def _send(self, payload, status=200):
+        data = json.dumps(payload).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        if self.path == "/props":
+            self._send({"build_info": "fake-build", "total_slots": 1,
+                        "default_generation_settings": {"n_ctx": 2048}})
+        elif self.path == "/v1/models":
+            self._send({"data": [{"id": "fake-model"}]})
+        else:
+            self._send({"error": "not found"}, 404)
+
+    def do_POST(self):
+        length = int(self.headers.get("Content-Length", "0"))
+        body = json.loads(self.rfile.read(length).decode("utf-8"))
+        type(self).requests.append(body)
+        system = body["messages"][0]["content"]
+        user = body["messages"][1]["content"]
+        if "planning component" in system or "Return the JSON plan" in user:
+            content = json.dumps({"subtasks": [{
+                "id": "s1", "title": "Calculate", "kind": "calculate",
+                "instruction": "Calculate: 6 * 7", "depends_on": [],
+            }]})
+        elif "6 * 7" in user:
+            content = "42"
+        else:
+            content = "ok"
+        self._send({
+            "choices": [{"message": {"content": content}}],
+            "usage": {"prompt_tokens": 17, "completion_tokens": 3},
+        })
+
+    def log_message(self, *args):
+        pass
+
+
+class RubricAndFreetextTests(unittest.TestCase):
+    def test_freetext_tasks_integrity(self):
+        self.assertEqual(len(FREETEXT_TASKS), 10)
+        ids = [task.id for task in FREETEXT_TASKS]
+        self.assertEqual(len(ids), len(set(ids)))
+        for task in FREETEXT_TASKS:
+            self.assertEqual(task.category, "freetext")
+            self.assertEqual(task.grading, "rubric")
+            self.assertTrue(task.rubric)
+            self.assertTrue(task.goal.strip())
+        self.assertEqual(len(online_tasks()), 30)
+        self.assertEqual(len(online_tasks(include_freetext=False)), 20)
+
+    def test_grade_rubric_full_partial_and_fail(self):
+        by_id = {task.id: task for task in FREETEXT_TASKS}
+        self.assertTrue(grade_task(by_id["FT-1"], "Paris", "completed")["success"])
+        self.assertFalse(grade_task(by_id["FT-1"], "Lyon", "completed")["success"])
+        self.assertFalse(grade_task(by_id["FT-4"], "agents work together.", "completed")["success"])
+        self.assertTrue(grade_task(by_id["FT-4"], "AGENTS WORK TOGETHER.", "completed")["success"])
+        good = grade_task(
+            by_id["FT-10"], "Agents plan tasks, check answers, learn from mistakes.", "completed")
+        self.assertTrue(good["success"], good)
+        self.assertEqual(good["score"], 1.0)
+        too_long = grade_task(
+            by_id["FT-10"], "Agents plan tasks, check answers, and learn from mistakes.", "completed")
+        self.assertFalse(too_long["success"])
+        self.assertAlmostEqual(too_long["score"], 0.8)
+        self.assertIn("length_1_to_8_words", too_long["detail"])
+        self.assertFalse(grade_task(by_id["FT-1"], "", "completed")["success"])
+
+    def test_code_fence_extraction_and_grading(self):
+        fenced = "```python\ndef f(x):\n    return x + 1\n```"
+        self.assertEqual(extract_python_code(fenced), "def f(x):\n    return x + 1")
+        self.assertEqual(extract_python_code("def f(x):\n    return x"), "def f(x):\n    return x")
+        task = BenchmarkTask("c", "code", "test", "g", "code", tests=("f(1) == 2",))
+        grade = grade_task(task, fenced, "completed")
+        self.assertTrue(grade["success"], grade)
+        subtask = Subtask(id="c", title="t", kind="code", instruction="g",
+                          inputs={"function_name": "f", "tests": ["f(1) == 2"]})
+        verification = verify_subtask(subtask, fenced)
+        self.assertTrue(verification.passed, verification.message)
+
+
+class OnlineEvaluationTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        handler = type("Handler", (_OnlineHandler,), {"requests": []})
+        self.handler = handler
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.base_url = f"http://127.0.0.1:{self.server.server_port}/v1"
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=2)
+        self.tmp.cleanup()
+
+    def test_online_only_router_and_missing_config(self):
+        env = online_env(self.base_url, "fake-model", timeout_s=5)
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Store(Path(tmp) / "a.db")
+            try:
+                names = [item["name"] for item in build_router(
+                    store, env=env, include_offline=False).describe()]
+                self.assertEqual(names, ["api:fake-model"])
+                offline_names = [item["name"] for item in build_router(
+                    store, env=env, offline_only=True).describe()]
+                self.assertEqual(offline_names, ["offline-v1"])
+                with self.assertRaises(ValueError):
+                    build_router(store, env={}, include_offline=False)
+            finally:
+                store.close()
+        with tempfile.TemporaryDirectory() as tmp:
+            app = AgentLab(tmp, env=env, include_offline=False)
+            try:
+                self.assertEqual([item["name"] for item in app.router.describe()],
+                                 ["api:fake-model"])
+            finally:
+                app.close()
+
+    def test_backend_adds_format_and_planning_guidance(self):
+        backend = OpenAICompatibleBackend(self.base_url, "fake-model", timeout_s=5)
+        request = ModelRequest(
+            role="Planner", kind="plan", instruction="plan", system_prompt="sys",
+            user_prompt="Return the JSON plan now.", goal="g", max_output_tokens=128,
+        )
+        backend.complete(request)
+        sent = self.handler.requests[-1]
+        self.assertIn("Planning hint", sent["messages"][0]["content"])
+        self.assertIn("use kind 'general'", sent["messages"][0]["content"])
+
+    def test_run_online_benchmark_with_fake_server(self):
+        task = BenchmarkTask("X-1", "single_part", "test", "What is 6 * 7?", "scalar", "42")
+        out_path = Path(self.tmp.name) / "online.json"
+        md_path = Path(self.tmp.name) / "ONLINE.md"
+        progress = []
+        result = run_online_benchmark(
+            base_url=self.base_url, model="fake-model", repeats=1, seed=7,
+            tasks=[task], out_path=out_path, md_path=md_path, timeout_s=5,
+            model_meta={"file": "fake.gguf", "sha256": "abc", "runtime": "fake-runtime"},
+            progress=progress.append,
+        )
+        self.assertEqual(len(progress), 4)
+        self.assertEqual(result["meta"]["task_count"], 1)
+        self.assertEqual(result["meta"]["corpus_task_count"], 1)
+        self.assertEqual(result["meta"]["freetext_task_count"], 0)
+        self.assertEqual(result["meta"]["server"]["build_info"], "fake-build")
+        for name in ("single", "agentlab"):
+            summary = result["summaries"][name]
+            self.assertEqual(summary["success_rate"], 1.0)
+            self.assertEqual(summary["mean_quality"], 1.0)
+            self.assertEqual(summary["mean_tokens_per_task"], 20.0)
+            self.assertEqual(summary["total_prompt_tokens"], 17)
+            self.assertEqual(summary["total_completion_tokens"], 3)
+            self.assertEqual(summary["total_cost_usd"], 0.0)
+            self.assertGreater(summary["mean_backend_latency_ms"], 0.0)
+            self.assertEqual(summary["total_plan_repairs"], 0)
+        self.assertEqual(result["summaries"]["agentlab"]["mean_model_calls"], 1.0)
+        self.assertEqual(len(result["records"]), 2)
+        self.assertTrue(out_path.exists())
+        self.assertTrue(md_path.exists())
+        markdown = md_path.read_text(encoding="utf-8")
+        for text in ("# BENCHMARKS_ONLINE", "fake-model", "`single`", "`agentlab`",
+                     "Korpus und Freitext getrennt", "0.000000", "fake.gguf", "abc"):
+            self.assertIn(text, markdown)
+        saved = json.loads(out_path.read_text(encoding="utf-8"))
+        self.assertEqual(saved["meta"]["model"], "fake-model")
+        self.assertEqual(len(self.handler.requests), 2)
+        for sent in self.handler.requests:
+            self.assertIn("output format", sent["messages"][0]["content"].lower())
+        self.assertTrue(any("multi-part task" in sent["messages"][0]["content"].lower()
+                            for sent in self.handler.requests))
+        self.assertTrue(any("final number" in sent["messages"][0]["content"].lower()
+                            for sent in self.handler.requests))
+
+    def test_missing_online_config_raises(self):
+        task = BenchmarkTask("X-1", "single_part", "test", "What is 6 * 7?", "scalar", "42")
+        with self.assertRaises(ValueError):
+            run_online_benchmark(base_url="", model="fake-model", tasks=[task])
+        with self.assertRaises(ValueError):
+            run_online_benchmark(base_url=self.base_url, model="", tasks=[task])
+
+    def test_summary_extra_fields_are_backward_compatible(self):
+        records = [{
+            "system": "s", "task_id": "a", "category": "single_part", "repeat": 0,
+            "status": "completed", "success": True, "score": 1.0, "tokens": 10,
+            "prompt_tokens": 7, "completion_tokens": 3, "model_calls": 1, "tool_calls": 0,
+            "agents": 1, "cost_usd": 0.0, "backend_latency_ms": 2.5, "wall_ms": 3.0,
+            "cpu_ms": 1.0, "detail": "", "answer_preview": "", "error": "",
+        }]
+        summary = summarize_records(records)
+        self.assertEqual(summary["total_prompt_tokens"], 7)
+        self.assertEqual(summary["total_completion_tokens"], 3)
+        self.assertEqual(summary["mean_backend_latency_ms"], 2.5)
+        self.assertEqual(summary["total_plan_repairs"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
+```
+
 ### `tests/test_planner.py`
 
 Zeilen: 168 · SHA-256: `b49a877efee55a03db8dd5f35cf86e2a0e2af7613da80307c6d20aec6d933bdc`
@@ -6850,7 +7888,7 @@ if __name__ == "__main__":
 
 ### `tests/test_prompts_router.py`
 
-Zeilen: 254 · SHA-256: `a727d1515dfada439983741c8a39d9ff7bdcf945dbfe0aac6f10fe45396992af`
+Zeilen: 255 · SHA-256: `ce513e0f159d18d58ff000749e55297ec550190e36688aadd3eda4e656fdca2f`
 
 ```python
 import json
@@ -7095,6 +8133,7 @@ class OpenAICompatibleBackendTests(unittest.TestCase):
             self.assertEqual(sent["body"]["model"], "test-model")
             self.assertEqual(sent["body"]["max_tokens"], 123)
             self.assertEqual([m["role"] for m in sent["body"]["messages"]], ["system", "user"])
+            self.assertIn("output format", sent["body"]["messages"][0]["content"].lower())
             handler.fail_next = True
             with self.assertRaises(ModelError) as ctx:
                 backend.complete(request)
@@ -8133,7 +9172,7 @@ include = ["agentlab*"]
 
 ### `README.md`
 
-Zeilen: 162 · SHA-256: `0d89193da48fae3045c39d2c21c7946389adf6a8d7ee127cf3505539259f9598`
+Zeilen: 191 · SHA-256: `e92bdb44d00ba51dee64d0f52f21f7d19fa3d6b308452974990f938e870a938e`
 
 ````markdown
 # AgentLab
@@ -8143,7 +9182,7 @@ AgentLab ist ein ausführbares, fortsetzbares und selbstoptimierendes Multi-Agen
 - **Version:** 0.1.0
 - **Abhängigkeiten:** nur Python ≥ 3.10 Standardbibliothek
 - **Standard-Backend:** deterministisches Offline-Referenzmodell (kostenlos, lokal, ohne Netzwerk)
-- **Optional:** jedes OpenAI-kompatible Modell (z. B. lokales Ollama) per Umgebungsvariablen
+- **Optional:** jedes OpenAI-kompatible Modell per Umgebungsvariablen; getestet mit lokalem llama.cpp und `Qwen2.5-1.5B-Instruct`
 
 ## Schnellstart
 
@@ -8197,7 +9236,8 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab queue add --goal "<ziel>"` / `--resume-task <id>` | dauerhafte Job-Queue |
 | `agentlab queue work --limit N [--max-steps 1]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht |
 | `agentlab evolve [--candidates N --repeats 3]` | Policy in isolierten Subprozessen gegen Dev-Split verbessern (gepaarte Baseline/Kandidat-Blöcke) |
-| `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md]` | vollständiger reproduzierbarer Benchmark inkl. Evolution und Skalierbarkeit |
+| `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md]` | vollständiger reproduzierbarer Offline-Benchmark inkl. Evolution und Skalierbarkeit |
+| `agentlab benchmark-online --base-url URL --model NAME [--repeats 1]` | echte LLM-Evaluation auf Korpus + Freitextaufgaben, schreibt `BENCHMARKS_ONLINE.md` |
 | `agentlab stress` | Skalierbarkeit über Teilezahl und Parallelbreite |
 | `agentlab policy show\|reset` | aktive Policy und Modell-Statistiken |
 | `agentlab init` | Home-Verzeichnis und Datenbank initialisieren |
@@ -8232,7 +9272,31 @@ export AGENTLAB_LOCAL=1                                # 1 = kostenlos/lokal
 # python3 -m agentlab run --max-cost-usd 0.50 "..."
 ```
 
-Der Router wählt zwischen `offline-v1` und dem API-Modell anhand von Qualität, beobachtetem Erfolg, Kosten und Latenz. Bei `--max-cost-usd 0` werden kostenpflichtige Modelle blockiert. **Hinweis:** Der Online-Adapter wurde gegen einen lokalen Test-HTTP-Server geprüft, nicht gegen ein echtes LLM; siehe `BENCHMARKS.md` und `ROADMAP.md`.
+Der Router wählt zwischen `offline-v1` und dem API-Modell anhand von Qualität, beobachtetem Erfolg, Kosten und Latenz. Bei `--max-cost-usd 0` werden kostenpflichtige Modelle blockiert. Der Adapter ergänzt für echte Modelle knappe Formatregeln je Aufgabentyp und extrahiert Code aus Markdown-Fences.
+
+### Getestete lokale Online-Evaluation (R-01)
+
+In Iteration 6 lief `Qwen2.5-1.5B-Instruct` (Q4_K_M) über `llama-server` b13435 auf CPU (2 Threads, Kontext 2048, 1 Slot). Die Schritte sind in [BENCHMARKS_ONLINE.md](BENCHMARKS_ONLINE.md) dokumentiert; Modell und Binärdatei liegen ignoriert unter `.llm/` (nicht im Repository).
+
+```bash
+# Server starten (Beispiel; Pfade ggf. anpassen):
+LD_LIBRARY_PATH=.llm/llama/llama-b13435 .llm/llama/llama-b13435/llama-server \
+  -m .llm/models/qwen2.5-1.5b-instruct-q4_k_m.gguf \
+  --host 127.0.0.1 --port 11434 -c 2048 -t 2 -np 1 --no-webui
+# In einem zweiten Terminal:
+python3 -m agentlab benchmark-online --base-url http://127.0.0.1:11434/v1 \
+  --model qwen2.5-1.5b-instruct --repeats 1 --seed 20261218 \
+  --out benchmarks/results/benchmark_online.json --md BENCHMARKS_ONLINE.md
+```
+
+Gemessen wurden 30 Aufgaben (20 Korpus-Testaufgaben + 10 neue Freitextaufgaben mit deterministischen Rubrics), Temperatur 0.0, eine Wiederholung, echte `usage`-Tokens:
+
+| System | Erfolg | Qualität | Tokens/Aufgabe | Tokens/Erfolg | Wanduhr Mittel (ms) | Fehlerquote | Kosten (USD) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Einzelagent (`single`) | 36,7 % | 0,378 | 284,2 | 775,2 | 2.569 | 0,0 % | 0 |
+| AgentLab (`agentlab`) | 43,3 % | 0,517 | 1.387,2 | 3.201,3 | 17.216 | 13,3 % | 0 |
+
+AgentLab verbesserte Erfolg (+6,7 Prozentpunkte) und Qualität (+0,139), kostete aber 4,88-mal so viele Tokens und 6,70-mal so viel Wanduhrzeit. Auf Freitext war es schlechter (70 % vs. 80 %); die 95-%-Konfidenzintervalle überlappen. Details, Fehleranalyse und Grenzen: [BENCHMARKS_ONLINE.md](BENCHMARKS_ONLINE.md).
 
 ## Architektur in Kürze
 
@@ -8247,6 +9311,8 @@ Der Router wählt zwischen `offline-v1` und dem API-Modell anhand von Qualität,
 Details: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Gemessene Ergebnisse (Offline-Referenzbackend)
+
+> Die echte LLM-Messung steht getrennt in [BENCHMARKS_ONLINE.md](BENCHMARKS_ONLINE.md). Die folgenden Zahlen nutzen ausschließlich das Offline-Referenzbackend.
 
 Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabellen und Grenzen in [BENCHMARKS.md](BENCHMARKS.md):
 
@@ -8269,10 +9335,10 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 ```bash
 python3 -m unittest discover -s tests
-# 125 Tests, ca. 10,7–11,1 s, alle bestanden
+# 133 Tests, ca. 14 s, alle bestanden
 ```
 
-Abgedeckt: Werkzeuge/Sandbox, Planung und LLM-Planvalidierung, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung und Nutzungsgewichtung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, CLI, Sicherheits- und Lasttests.
+Abgedeckt: Werkzeuge/Sandbox, Planung und LLM-Planvalidierung, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung und Nutzungsgewichtung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.
 
 ## Projektgedächtnis und Berichte
 
@@ -8280,22 +9346,24 @@ Abgedeckt: Werkzeuge/Sandbox, Planung und LLM-Planvalidierung, Plan-Reparatur, S
 - [ARCHITECTURE.md](ARCHITECTURE.md) — Architektur, Datenfluss, Sicherheitsgrenzen, Alternativen
 - [PROGRESS.md](PROGRESS.md) — Iterationsprotokoll, Prüfstand, Wiederaufnahme
 - [EXPERIMENTS.md](EXPERIMENTS.md) — Hypothesen, Experimente, Ablationen, negative Ergebnisse
-- [BENCHMARKS.md](BENCHMARKS.md) — automatisch erzeugter Benchmark-Bericht
+- [BENCHMARKS.md](BENCHMARKS.md) — automatisch erzeugter Offline-Benchmark-Bericht
+- [BENCHMARKS_ONLINE.md](BENCHMARKS_ONLINE.md) — automatisch erzeugter Bericht der echten lokalen LLM-Evaluation
 - [KNOWLEDGE.md](KNOWLEDGE.md) — Literaturanalyse mit Quellen, eigene Erkenntnisse, offene Fragen
 - [ERRORS.md](ERRORS.md) — tatsächliche Fehler, Ursachen, Behebungen, bekannte Risiken
 - [ROADMAP.md](ROADMAP.md) — priorisierte nächste Schritte mit Akzeptanzkriterien
 - [REPORT.md](REPORT.md) — vollständiger Abschlussbericht
 - [SOURCE_CODE.md](SOURCE_CODE.md) — vollständige Quellcode-Anlage (automatisch erzeugt)
 
-Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Iterations-5-Experimente `iteration5_experiments.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
+Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), [benchmarks/results/benchmark_online.json](benchmarks/results/benchmark_online.json), archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Iterations-5-Experimente `iteration5_experiments.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
 
 ## Grenzen
 
-- Kein Benchmark mit echtem LLM; Online-Adapter nur mit Testserver geprüft.
-- Code-Sandbox ist Prozessisolation, kein Container; nicht für feindlichen Code ohne zusätzliche Härtung geeignet.
-- `general`-Aufgaben haben keinen deterministischen Qualitätsprüfer (nur Nicht-Leer-Prüfung).
-- Kleine Stichprobe (20 Testaufgaben, 3 Wiederholungen); keine Signifikanzaussage.
+- Die Online-Messung nutzt ein kleines quantisiertes CPU-Modell (`Qwen2.5-1.5B-Instruct`, Q4_K_M), 30 Aufgaben und eine greedy Wiederholung; die Konfidenzintervalle überlappen, Aussagen sind nicht statistisch signifikant. Kein gehostetes oder Frontier-Modell getestet.
+- AgentLab war auf Freitext schlechter als der Einzelagent (70 % vs. 80 %); der LLM-Planer zerlegte einfache Aufgaben teils falsch oder zu fein, und `escalate_general` kann wegen des Nicht-Leer-Verifiers falsche Antworten als verifiziert markieren.
+- Code-Sandbox ist Prozessisolation, kein Container; nicht für feindlichen Code ohne zusätzliche Härtung geeignet. Sie blockiert u. a. `print`; dadurch scheiterte T-C3 mit Modell-Demoausgaben.
+- `general`-Aufgaben haben keinen deterministischen Qualitätsprüfer (nur Nicht-Leer-Prüfung); externe Rubrics bewerten Freitext separat.
+- Kleine Stichproben (offline 20 Testaufgaben, 3 Wiederholungen; online 30 Aufgaben, 1 Wiederholung); keine Signifikanzaussage.
 - Policy-Evolution optimiert Policy-Daten, nicht beliebigen Quellcode; der Gate ist durch gepaarte Mehrfachmessung stabilisiert, Latenz bleibt aber maschinenabhängig.
-- Plan-Reparatur und Lehren-Gewichtung sind mit simuliertem Planer bzw. kontrolliertem Speicherexperiment belegt, nicht mit echtem LLM.
-- Tokenzahlen des Offline-Backends sind Schätzungen aus Zeichenlängen; Bootstrap-Intervalle zeigen die Unsicherheit der kleinen Stichprobe, ersetzen aber keine Signifikanztests.
+- Lehren-Gewichtung ist mit kontrolliertem Speicherexperiment belegt, nicht mit kontrolliertem LLM-Experiment; Plan-Reparatur wurde online beobachtet (28-mal `escalate_general`), aber nicht isoliert gemessen.
+- Tokenzahlen des Offline-Backends sind Schätzungen aus Zeichenlängen; online sind es echte Usage-Werte. Bootstrap-Intervalle zeigen die Unsicherheit der kleinen Stichprobe, ersetzen aber keine Signifikanztests.
 ````

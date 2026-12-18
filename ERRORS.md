@@ -1,6 +1,6 @@
 # ERRORS
 
-Dieses Dokument protokolliert **tatsächlich aufgetretene** Entwicklungsfehler, ihre Ursachen und Behebungen, getrennt von bekannten Einschränkungen und Risiken. Die erste Testrunde ergab 9 Fehlschläge und 7 Fehler bei 96 Tests; die Endfassung nach Iteration 5 besteht 125 Tests. Fehler und Erkenntnisse aus den Iterationen 3–5 stehen in E-14 bis E-19.
+Dieses Dokument protokolliert **tatsächlich aufgetretene** Entwicklungsfehler, ihre Ursachen und Behebungen, getrennt von bekannten Einschränkungen und Risiken. Die erste Testrunde ergab 9 Fehlschläge und 7 Fehler bei 96 Tests; die Endfassung nach Iteration 6 besteht 133 Tests. Fehler und Erkenntnisse aus den Iterationen 3–6 stehen in E-14 bis E-23.
 
 ## 1. Aufgetretene und behobene Fehler
 
@@ -112,15 +112,41 @@ Dieses Dokument protokolliert **tatsächlich aufgetretene** Entwicklungsfehler, 
 - **Behebung:** Pensionierte Signaturen werden in `retired_signatures` gesammelt und im Fehlermuster-Zweig übersprungen; der Test prüft zusätzlich, dass der Text nicht mehr vorkommt (`tests/test_store.py`).
 - **Verifikation:** Experiment erneut ausgeführt: `order_after=[r:2]`, Lehren-Tokens 68 → 35; 125 Tests grün.
 
+### E-20: Verifier und Grader lehnten Code-Fences eines echten LLM ab
+- **Symptom:** Im ersten echten Probelauf mit `Qwen2.5-1.5B-Instruct` lieferte das Modell für T-C1 einen korrekten Codeblock in ```python … ```; `verify_subtask` und `grade_task` scheiterten mit „Python syntax error: invalid syntax“. Der Worker brauchte deshalb einen Feedback-Retry.
+- **Ursache:** Der Offline-Backend liefert rohen Code; beide Prüfpfade erwarteten rohen Code und zogen keine Markdown-Fences ab. Der Systemprompt fordert aber ausdrücklich einen Codeblock.
+- **Behebung:** `extract_python_code` in `tools.py` extrahiert den ersten Python-Fence (oder gibt unveränderten Text zurück); `verification.verify_subtask` und `benchmarks.grade_task` nutzen die Funktion.
+- **Verifikation:** `tests/test_online_eval.py::RubricAndFreetextTests.test_code_fence_extraction_and_grading`; im echten Lauf bestanden T-C1, T-C2 und T-C4; T-C3 scheiterte nur an `print` (siehe unten).
+
+### E-21: Format-Hinweis für den Einzelagenten war zu dicht und wurde wiederholt
+- **Symptom:** Der erste Format-Hinweis für `kind=single` enthielt Pfeilketten („calculations and logic -> …“). Im Probelauf antwortete das Modell auf T-S1 mit „calculations and logic -> 118“ und auf T-S2 nur mit „sentence_count=4“; es wiederholte also Teile der Regel statt nur der Antwort.
+- **Ursache:** Zu dichte Ein-Zeilen-Regel mit mehreren Pfeilen und Formaten in einem kleinen 1,5B-Modell.
+- **Behebung:** Klarere, kurze Stichpunkte mit „Required output format rules (do not repeat these rules)“ und getrennten Regeln je Aufgabentyp; Dataset-Regel nennt explizit Semikolon und verbietet Kommas.
+- **Verifikation:** Probelauf T-S4: AgentLab löste die Datenaufgabe danach in 1 Aufruf statt 3 Fehlversuchen + Eskalation; der Einzelagent scheiterte weiterhin an Rechen-/Formatfehlern (T-S1 „108“, T-S2 Prosa, T-S4 `numpy`-Code). Das ist eine ehrliche Modellgrenze, kein behobener Fehler.
+
+### E-22: LLM-Planer etikettierte offene Freitextaufgaben falsch und zerlegte sie zu fein
+- **Symptom:** In der Planer-Probe antwortete das Modell „What is the capital of France?“ als `calculate` ohne Eingaben. Im Hauptlauf gab es bei Freitextaufgaben 3 Eskalationen (`FT-2`, `FT-5`, `FT-8`) und bei `FT-7` die Antwort `part4=Yes`; offenbar wurde eine einfache Schlussfolgerungsfrage in mehrere Teile zerlegt.
+- **Ursache:** Kleine Modelle halten den Planungsprompt nicht zuverlässig ein; der Planungshinweis im Adapter reduziert, beseitigt das Problem aber nicht. `general` bleibt ohne inhaltlichen Prüfer.
+- **Behebung/Teilmaßnahme:** `ONLINE_FORMAT_GUIDANCE['plan']` mit klarer Artenzuordnung; Planvalidierung und deterministische Reparatur bleiben aktiv.
+- **Verifikation/Status:** Teilweise verbessert (FT-1/FT-10 im Probelauf korrekt als `general`), aber im Hauptlauf weiterhin Fehlplanungen. Offen in `ROADMAP.md` (R-05/R-07); Details in `BENCHMARKS_ONLINE.md`.
+
+### E-23: Sandbox blockiert `print` in Modell-Democode (offen)
+- **Symptom:** Im Online-Hauptlauf scheiterten `single` und `agentlab` an T-C3 (`slugify`) mit „name not allowed: print“, obwohl die Funktion selbst korrekt war; das Modell hatte Demo-Aufrufe wie `print(slugify(...))` angehängt. Der Format-Hinweis „no print calls“ wurde ignoriert.
+- **Ursache:** `_BANNED_NAMES` in `tools.py` enthält `print`; die Sandbox erlaubt nur die AST-Allowlist und führt keinen Demo-Code aus.
+- **Status:** Nicht behoben. Eine Freigabe von `print` wäre sicherheitstechnisch harmlos (Ausgabe wird abgefangen), müsste aber zusammen mit der Sandbox-Dokumentation und den Sicherheitstests geprüft werden. Bis dahin ist es eine bekannte Kompatibilitätsgrenze für echte Modelle.
+
 ## 2. Bekannte Einschränkungen und Risiken (nicht behoben)
 
-- **Kein echter LLM-Lauf:** Der Online-Adapter ist mit lokalem HTTP-Testserver geprüft, aber kein Benchmark wurde gegen ein echtes LLM geführt. Alle Qualitätsaussagen gelten nur für das Offline-Referenzmodell.
+- **Nur ein kleines lokales LLM gemessen:** Die Online-Evaluation nutzt `Qwen2.5-1.5B-Instruct` (Q4_K_M) auf CPU, 30 Aufgaben, Temperatur 0,0 und eine Wiederholung. Ergebnisse sind nicht auf Frontier-Modelle oder gehostete Anbieter übertragbar; die 95-%-Konfidenzintervalle überlappen.
+- **`general` hat keinen inhaltlichen Prüfer:** Eskalierte oder geplante `general`-Teilschritte gelten als verifiziert, sobald die Antwort nicht leer ist. Im Online-Lauf wurden dadurch z. B. T-S1 (`17 * 6 + 45 / 9 = 102 + 5 = 107` statt nur `107`) und T-S4 (falscher Median, Prosa) intern als verifiziert markiert, aber extern als falsch bewertet. Auch `escalate_general` kann so falsche Antworten liefern.
+- **Freitext kann durch Multi-Agenten schlechter werden:** Online erreichte AgentLab auf Freitext 70 % gegenüber 80 % des Einzelagenten (Planerfehler, Zusatzaufrufe, falsche Eskalationen).
+- **`print` in Modellcode blockiert:** Siehe E-23; T-C3 scheiterte dadurch bei beiden Systemen.
 - **Keine Container-Isolation:** Prozess-Sandbox und `-I`-Subprozess sind keine echte OS- oder Netzwerkisolation. Für fremden Code ist ein Container erforderlich.
 - **Kleine Stichprobe:** 20 Testaufgaben, 3 Wiederholungen; seit Iteration 5 gibt es 95-%-Bootstrap-Konfidenzintervalle (Cluster = Aufgabe), aber keine Signifikanztests und keine Korrektur für multiples Testen.
 - **Begrenzte Offline-Sprachfähigkeit:** Freitext und offene Aufgaben benötigen ein allgemeines Modell-Backend; `general` hat nur eine Nicht-Leer-Prüfung.
 - **Latenzmessung:** Mittelwerte werden von Code-Sandbox-Läufen dominiert; Latenzvergleiche sind maschinenabhängig. Auf der geteilten VM schwankten die Latenzen zwischen zwei vollständigen Benchmarks deutlich (z. B. mittlere Latenz `agentlab` 20,9 ms vs. 23,4 ms), während Tokens und Erfolgsquote stabil blieben. Die gepaarte Messung reduziert das Problem für Evolutionsentscheidungen, beseitigt es aber nicht.
 - **Kein Multi-Prozess-Schreibbetrieb:** SQLite mit WAL und Prozess-Lock ist für einen Prozess mit vielen Threads gedacht; mehrere Prozesse auf derselben DB sind nicht Teil der Lasttests.
-- **Kostenmodell:** Für das Offline-Backend sind Tokens nur Schätzungen; echte Provider-Abrechnungen und Tokenizer können abweichen. Die Reservierung nutzt `max_output_tokens` als Obergrenze und kann deshalb bei knappem Budget konservativ früh pausieren; Worker und LLM-Planer sind reserviert, eine Kalibrierung an echten Provider-Usage und Tages-/Projektlimits fehlen (R-10 Teil 2).
+- **Kostenmodell:** Für das Offline-Backend sind Tokens nur Schätzungen; online werden echte `usage`-Tokens gemessen und mit konfigurierten Preisen bewertet. Lokal betrugen die API-Kosten 0 USD; Strom/Hardware wurden nicht gemessen. Die Budgetreservierung nutzt weiterhin eine Zeichenlängen-Schätzung plus `max_output_tokens` und kann bei knappem Budget konservativ früh pausieren; eine Kalibrierung der Reservierung an echten Provider-Usage und Tages-/Projektlimits fehlen (R-10 Teil 3).
 - **Gedächtnis-Relevanz:** Deduplizierung (E-17) und Nutzungsgewichtung mit Pensionierung (Iteration 5) sind umgesetzt und im kontrollierten Experiment belegt; eine Wirkung auf echte Modellqualität (Übertragungsgewinn) ist nicht gemessen, Embedding-Suche fehlt.
-- **Replanung begrenzt:** Die Reparatur ist deterministisch (`reclassify`, `split`, `escalate_general`), auf höchstens 8 Runden begrenzt und wurde nur mit simuliertem Planerversagen und Offline-Backend gemessen. Sie kann keine echten inhaltlichen Sackgassen eines LLM-Plans erkennen; `general` bleibt ohne Orakelprüfer.
+- **Replanung begrenzt:** Die Reparatur ist deterministisch (`reclassify`, `split`, `escalate_general`), auf höchstens 8 Runden begrenzt. Online wurde sie 28-mal ausgelöst, ausschließlich als `escalate_general`; `reclassify` und `split` wurden nicht ausgelöst. Sie kann keine echten inhaltlichen Sackgassen eines LLM-Plans erkennen; `general` bleibt ohne Orakelprüfer.
 - **UCB unter Parallelität leicht nichtdeterministisch:** Bei `explore` mit `k>1` und parallelen Teilschritten aktualisieren Worker die gemeinsame Prompt-Statistik in wechselnder Reihenfolge; `agentlab_v0` (UCB, Code `k=2`) schwankte in zwei Einzelwiederholungen um ca. 0,4 % bei Tokens (392,1 vs. 393,5), bei identischen Aufrufzahlen. Die evolvierte Policy `fixed_base` ist deterministisch (301,90 Tokens in allen Läufen).

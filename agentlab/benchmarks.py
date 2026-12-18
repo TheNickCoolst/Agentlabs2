@@ -1,7 +1,9 @@
 """Objective grading, single-agent baseline, benchmark runner and scalability tests."""
 from __future__ import annotations
 
+import os
 import random
+import re
 import statistics
 import tempfile
 import time
@@ -10,10 +12,10 @@ from pathlib import Path
 from typing import Any
 
 from .corpus import BenchmarkTask, tasks_for_split
-from .models import OfflineBackend, estimate_tokens
+from .models import ModelBackend, OfflineBackend, estimate_tokens
 from .prompts import ROLE_PROMPTS
-from .tools import run_code_tests
-from .types import Budget, ModelRequest, Policy, UnsupportedError, Usage
+from .tools import extract_python_code, run_code_tests
+from .types import Budget, ModelError, ModelRequest, Policy, Usage
 from .verification import metrics_equal, parse_key_values, parse_part_answers
 
 
@@ -34,12 +36,49 @@ def canonical_compare(got: str, expected: str) -> bool:
         return " ".join(got_clean.split()) == " ".join(exp_clean.split())
 
 
+def grade_rubric(answer: str, checks: tuple[dict[str, Any], ...] | list[dict[str, Any]]) -> dict[str, Any]:
+    """Grade free text against deterministic, pre-declared rubric checks."""
+    text = (answer or "").strip()
+    if not text:
+        return {"success": False, "score": 0.0, "detail": "empty answer"}
+    passed = 0
+    failed: list[str] = []
+    for index, check in enumerate(checks):
+        name = str(check.get("name", f"check{index + 1}"))
+        kind = str(check.get("type", ""))
+        flags = 0 if check.get("ignore_case") is False else re.I
+        ok = False
+        if kind == "fullmatch":
+            ok = re.fullmatch(str(check.get("pattern", "")), text, flags=flags) is not None
+        elif kind == "regex":
+            ok = re.search(str(check.get("pattern", "")), text, flags=flags | re.M) is not None
+        elif kind == "contains":
+            ok = re.search(str(check.get("pattern", "")), text, flags=flags) is not None
+        elif kind == "word_count":
+            words = len(text.split())
+            low = int(check.get("min", 1))
+            high = int(check.get("max", 10**9))
+            ok = low <= words <= high
+        elif kind == "equals":
+            ok = text.lower() == str(check.get("value", "")).strip().lower()
+        if ok:
+            passed += 1
+        else:
+            failed.append(name)
+    total = len(checks)
+    score = passed / total if total else 0.0
+    detail = f"rubric {passed}/{total}" + (f"; failed: {','.join(failed)}" if failed else "")
+    return {"success": total > 0 and passed == total, "score": round(score, 4), "detail": detail}
+
+
 def grade_task(task: BenchmarkTask, answer: str, status: str, error: str = "") -> dict[str, Any]:
     """Deterministic benchmark grading, independent of AgentLab's internal verifiers."""
     if status != "completed":
         return {"success": False, "score": 0.0, "detail": (error or f"status={status}")[:300]}
+    if task.grading == "rubric":
+        return grade_rubric(answer, task.rubric)
     if task.grading == "code":
-        result = run_code_tests(answer, list(task.tests))
+        result = run_code_tests(extract_python_code(answer), list(task.tests))
         if not result.ok:
             return {"success": False, "score": 0.0, "detail": result.error[:300]}
         if result.total == 0:
@@ -69,7 +108,7 @@ def grade_task(task: BenchmarkTask, answer: str, status: str, error: str = "") -
 class SingleAgentRunner:
     """Conventional single-pass baseline: one prompt, one model call, no planner or tools."""
 
-    def __init__(self, backend: OfflineBackend | None = None):
+    def __init__(self, backend: ModelBackend | None = None):
         self.backend = backend or OfflineBackend()
 
     def run(self, goal: str) -> dict[str, Any]:
@@ -84,24 +123,26 @@ class SingleAgentRunner:
         cpu_started = time.process_time()
         try:
             response = self.backend.complete(request)
-        except UnsupportedError as exc:
+        except ModelError as exc:
+            elapsed_ms = (time.perf_counter() - started) * 1000
             usage = Usage(prompt_tokens=estimate_tokens(system_prompt + user_prompt),
-                          model_calls=1, agents=1)
+                          model_calls=1, agents=1, latency_ms=elapsed_ms)
             return {
                 "status": "failed", "answer": "", "error": str(exc), "usage": usage.to_dict(),
-                "wall_ms": (time.perf_counter() - started) * 1000,
+                "wall_ms": elapsed_ms,
                 "cpu_ms": (time.process_time() - cpu_started) * 1000,
             }
+        elapsed_ms = (time.perf_counter() - started) * 1000
         usage = Usage(
             prompt_tokens=response.prompt_tokens, completion_tokens=response.completion_tokens,
             cost_usd=response.cost_usd, model_calls=1, tool_calls=0, agents=1,
-            latency_ms=response.latency_ms,
+            latency_ms=response.latency_ms if response.latency_ms > 0 else elapsed_ms,
         )
         return {
             "status": "completed" if response.text.strip() else "failed",
             "answer": response.text.strip(), "error": "" if response.text.strip() else "empty answer",
             "usage": usage.to_dict(),
-            "wall_ms": (time.perf_counter() - started) * 1000,
+            "wall_ms": elapsed_ms,
             "cpu_ms": (time.process_time() - cpu_started) * 1000,
         }
 
@@ -114,34 +155,52 @@ class SystemSpec:
     policy: Policy | None
     parallel: int = 4
     description: str = ""
+    online: bool = False
+    planner: str = "auto"
+    max_attempts: int = 3
 
 
 def evaluate_system(system: SystemSpec, tasks: list[BenchmarkTask], *, seed: int,
-                    repeats: int) -> list[dict[str, Any]]:
+                    repeats: int, env: dict[str, str] | None = None) -> list[dict[str, Any]]:
     """Run every task `repeats` times, with a fresh home directory per repeat."""
-    from .app import AgentLab
+    from .app import AgentLab, build_online_backend
 
+    run_env = dict(os.environ if env is None else env)
     records: list[dict[str, Any]] = []
     for repeat in range(repeats):
         if system.kind == "single":
-            runner = SingleAgentRunner()
+            runner = SingleAgentRunner(
+                build_online_backend(run_env) if system.online else None)
             app = None
             tmp_ctx = None
         else:
             tmp_ctx = tempfile.TemporaryDirectory(prefix=f"agentlab-bench-{system.name}-")
-            budget = Budget(max_parallel=system.parallel, max_tokens=30000, max_seconds=120.0)
-            app = AgentLab(tmp_ctx.name, offline_only=True, seed=seed + repeat,
-                           policy_override=system.policy, budget_default=budget)
+            budget = Budget(
+                max_parallel=system.parallel, max_tokens=30000,
+                max_seconds=300.0 if system.online else 120.0,
+                max_attempts=system.max_attempts,
+            )
+            app = AgentLab(
+                tmp_ctx.name, offline_only=not system.online,
+                include_offline=not system.online, env=run_env, seed=seed + repeat,
+                policy_override=system.policy, budget_default=budget, planner=system.planner,
+            )
             runner = None
         try:
             for task in tasks:
                 wall_started = time.perf_counter()
                 cpu_started = time.process_time()
+                plan_repairs: list[dict[str, Any]] = []
                 try:
                     if system.kind == "single":
                         raw = runner.run(task.goal)  # type: ignore[union-attr]
                     else:
                         task_row = app.run(task.goal)  # type: ignore[union-attr]
+                        plan_repairs = [
+                            event["data"] for event in
+                            app.store.list_events(task_row["id"], limit=10000)  # type: ignore[union-attr]
+                            if event["type"] == "plan_repaired"
+                        ]
                         raw = {
                             "status": task_row["status"], "answer": task_row.get("answer") or "",
                             "error": task_row.get("error") or "", "usage": task_row["usage"],
@@ -164,6 +223,8 @@ def evaluate_system(system: SystemSpec, tasks: list[BenchmarkTask], *, seed: int
                     "agents": usage["agents"], "cost_usd": usage["cost_usd"],
                     "backend_latency_ms": usage["latency_ms"],
                     "wall_ms": round(wall_ms, 3), "cpu_ms": round(cpu_ms, 3),
+                    "plan_repairs": len(plan_repairs),
+                    "plan_repair_strategies": [str(item.get("strategy", "")) for item in plan_repairs],
                     "answer_preview": raw["answer"][:240],
                     "error": (raw.get("error") or "")[:240],
                 })
@@ -233,12 +294,23 @@ def summarize_records(records: list[dict[str, Any]]) -> dict[str, Any]:
         "mean_quality": round(sum(float(r["score"]) for r in records) / n, 4),
         "mean_tokens_per_task": round(sum(tokens) / n, 2),
         "total_tokens": sum(tokens),
+        "total_prompt_tokens": sum(int(r.get("prompt_tokens", 0)) for r in records),
+        "total_completion_tokens": sum(int(r.get("completion_tokens", 0)) for r in records),
+        "mean_prompt_tokens_per_task": round(
+            sum(int(r.get("prompt_tokens", 0)) for r in records) / n, 2),
+        "mean_completion_tokens_per_task": round(
+            sum(int(r.get("completion_tokens", 0)) for r in records) / n, 2),
         "median_tokens_per_task": round(statistics.median(tokens), 2),
         "tokens_per_success": round(sum(tokens) / len(successes), 2) if successes else None,
         "mean_wall_ms": round(sum(wall) / n, 3),
         "median_wall_ms": round(statistics.median(wall), 3),
+        "mean_backend_latency_ms": round(
+            sum(float(r.get("backend_latency_ms", 0.0)) for r in records) / n, 3),
+        "total_backend_latency_ms": round(
+            sum(float(r.get("backend_latency_ms", 0.0)) for r in records), 3),
         "mean_cpu_ms": round(sum(cpu) / n, 3),
         "total_cpu_ms": round(sum(cpu), 3),
+        "total_plan_repairs": sum(int(r.get("plan_repairs", 0)) for r in records),
         "mean_model_calls": round(sum(int(r["model_calls"]) for r in records) / n, 3),
         "mean_tool_calls": round(sum(int(r["tool_calls"]) for r in records) / n, 3),
         "mean_agents": round(sum(int(r["agents"]) for r in records) / n, 3),

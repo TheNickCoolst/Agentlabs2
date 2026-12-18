@@ -19,18 +19,37 @@ def default_home() -> Path:
     return Path(raw).expanduser() if raw else (Path.home() / ".agentlab")
 
 
+def build_online_backend(env: Mapping[str, str] | None = None,
+                         timeout_s: float | None = None) -> OpenAICompatibleBackend:
+    """Build the configured real-model backend; used by the online benchmark baseline."""
+    env = os.environ if env is None else env
+    base_url = str(env.get("AGENTLAB_BASE_URL", "")).strip()
+    model_id = str(env.get("AGENTLAB_MODEL", "")).strip()
+    if not base_url or not model_id:
+        raise ValueError("online model requires AGENTLAB_BASE_URL and AGENTLAB_MODEL")
+    if timeout_s is None:
+        timeout_s = max(1.0, float(env.get("AGENTLAB_MODEL_TIMEOUT_S", "60")))
+    return OpenAICompatibleBackend(
+        base_url=base_url, model=model_id, api_key=str(env.get("AGENTLAB_API_KEY", "")),
+        timeout_s=max(1.0, float(timeout_s)),
+    )
+
+
 def build_router(store: Store, env: Mapping[str, str] | None = None,
-                 offline_only: bool = False) -> ModelRouter:
+                 offline_only: bool = False, include_offline: bool = True) -> ModelRouter:
     env = os.environ if env is None else env
     router = ModelRouter(store)
-    router.add(
-        ModelProfile(
-            name="offline-v1", quality=0.72, prompt_cost_per_1k=0.0,
-            completion_cost_per_1k=0.0, est_latency_ms=2.0, local=True,
-            general_purpose=False, provider="offline",
-        ),
-        OfflineBackend(),
-    )
+    if offline_only:
+        include_offline = True
+    if include_offline:
+        router.add(
+            ModelProfile(
+                name="offline-v1", quality=0.72, prompt_cost_per_1k=0.0,
+                completion_cost_per_1k=0.0, est_latency_ms=2.0, local=True,
+                general_purpose=False, provider="offline",
+            ),
+            OfflineBackend(),
+        )
     if offline_only:
         return router
     base_url = str(env.get("AGENTLAB_BASE_URL", "")).strip()
@@ -56,9 +75,12 @@ def build_router(store: Store, env: Mapping[str, str] | None = None,
                 ),
                 backend,
             )
-        except ValueError:
+        except ValueError as exc:
             # Invalid optional configuration must not break the offline default.
-            pass
+            if not include_offline:
+                raise ValueError(f"invalid online model configuration: {exc}") from exc
+    if not router.entries:
+        raise ValueError("online-only mode requires AGENTLAB_BASE_URL and AGENTLAB_MODEL")
     return router
 
 
@@ -68,7 +90,8 @@ class AgentLab:
     def __init__(self, home: str | Path | None = None, *, env: Mapping[str, str] | None = None,
                  seed: int = 0, policy_override: Policy | None = None,
                  budget_default: Budget | None = None, planner: str = "auto",
-                 router: ModelRouter | None = None, offline_only: bool = False):
+                 router: ModelRouter | None = None, offline_only: bool = False,
+                 include_offline: bool = True):
         self.home = Path(home).expanduser() if home is not None else default_home()
         self.home.mkdir(parents=True, exist_ok=True)
         self.store = Store(self.home / "agentlab.db")
@@ -77,7 +100,7 @@ class AgentLab:
         self.active_policy = (policy or Policy()).validate()
         self.prompts = PromptRegistry(self.store, self.active_policy.prompt_strategy)
         self.router = router if router is not None else build_router(
-            self.store, env=env, offline_only=offline_only)
+            self.store, env=env, offline_only=offline_only, include_offline=include_offline)
         self.budget_default = budget_default or Budget()
         self.seed = int(seed)
         self.engine = Engine(

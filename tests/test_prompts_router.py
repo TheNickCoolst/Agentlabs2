@@ -240,6 +240,7 @@ class OpenAICompatibleBackendTests(unittest.TestCase):
             self.assertEqual(sent["body"]["model"], "test-model")
             self.assertEqual(sent["body"]["max_tokens"], 123)
             self.assertEqual([m["role"] for m in sent["body"]["messages"]], ["system", "user"])
+            self.assertIn("output format", sent["body"]["messages"][0]["content"].lower())
             handler.fail_next = True
             with self.assertRaises(ModelError) as ctx:
                 backend.complete(request)

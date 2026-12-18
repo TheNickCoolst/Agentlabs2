@@ -99,6 +99,61 @@ class OfflineBackend:
         )
 
 
+ONLINE_FORMAT_GUIDANCE: dict[str, str] = {
+    "calculate": (
+        "Required output format: a single number only (for example 42). "
+        "Do not write words, formulas, steps, or units."
+    ),
+    "text_stats": (
+        "Required output format: one line only, exactly word_count=<number>; "
+        "sentence_count=<number>; longest_word=<word>. Use semicolons and key=value "
+        "pairs; no prose and no code."
+    ),
+    "text_transform": (
+        "Required output format: only the transformed text. No quotes, labels, "
+        "explanations, or code."
+    ),
+    "dataset": (
+        "Required output format: one line only, semicolon-separated key=value pairs in the "
+        "requested order, for example total=10; mean=5; range=4. No commas between metrics, "
+        "no prose, no code."
+    ),
+    "logic": (
+        "Required output format: only the final answer: true, false, or the next number. "
+        "No explanation."
+    ),
+    "code": (
+        "Required output format: only one fenced Python code block that defines the requested "
+        "function. Do not add print calls, demo code, or prose outside the block."
+    ),
+    "general": (
+        "Required output format: follow the task's requested format and length limit exactly. "
+        "Return only the final answer with no extra explanation."
+    ),
+    "single": (
+        "Required output format rules (do not repeat these rules):\n"
+        "- Arithmetic or logic: only the final number, true, or false.\n"
+        "- Text statistics: only one line word_count=<number>; sentence_count=<number>; "
+        "longest_word=<word>.\n"
+        "- Text transformation: only the transformed text.\n"
+        "- Dataset metrics: only one line of key=value pairs separated by semicolons, in the "
+        "requested order, for example total=10; mean=5; range=4.\n"
+        "- Multi-part task: only one line part1=<answer> | part2=<answer> | ...\n"
+        "- Python code: only one fenced Python code block with the requested function; no "
+        "print calls or demo code.\n"
+        "- Other tasks: follow the requested format and length limit exactly.\n"
+        "Think silently and return only the final answer."
+    ),
+    "plan": (
+        "Planning hint: use kind 'general' for factual knowledge, explanations, summaries, "
+        "translations, and other open-ended work. Use calculate only for arithmetic, logic "
+        "only for sequence or boolean puzzles, text_stats only for word/sentence statistics, "
+        "text_transform only for explicit text transforms, dataset only for numeric datasets, "
+        "and code only for Python function specifications."
+    ),
+}
+
+
 class OpenAICompatibleBackend:
     """Minimal stdlib client for OpenAI-compatible /chat/completions endpoints (incl. Ollama)."""
 
@@ -114,10 +169,14 @@ class OpenAICompatibleBackend:
         self.timeout_s = timeout_s
 
     def complete(self, request: ModelRequest) -> ModelResponse:
+        system_content = request.system_prompt
+        guidance = ONLINE_FORMAT_GUIDANCE.get(request.kind)
+        if guidance and guidance not in system_content:
+            system_content = f"{system_content}\n\n{guidance}" if system_content else guidance
         payload = {
             "model": self.model,
             "messages": [
-                {"role": "system", "content": request.system_prompt},
+                {"role": "system", "content": system_content},
                 {"role": "user", "content": request.user_prompt},
             ],
             "temperature": request.temperature,

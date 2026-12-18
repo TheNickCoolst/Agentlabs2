@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -10,10 +11,11 @@ class BenchmarkTask:
     category: str
     split: str
     goal: str
-    grading: str  # "parts" | "scalar" | "code"
+    grading: str  # "parts" | "scalar" | "code" | "rubric"
     expected: dict[str, str] | str | None = None
     tests: tuple[str, ...] = field(default_factory=tuple)
     tags: tuple[str, ...] = field(default_factory=tuple)
+    rubric: tuple[dict[str, Any], ...] = field(default_factory=tuple)
 
 
 def _multi(task_id: str, split: str, parts: list[str], expected: list[str]) -> BenchmarkTask:

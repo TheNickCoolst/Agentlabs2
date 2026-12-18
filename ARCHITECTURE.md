@@ -56,20 +56,22 @@ AgentLab trennt **Kontrolle**, **Ausführung**, **Verifikation**, **Gedächtnis*
 | `agentlab/store.py` | SQLite-Schema und Zugriffe, Transaktionen, WAL, Job-Queue, Experimente |
 | `agentlab/memory.py` | Fehlersignaturen, Reflexionen, Lehren, Wissensspeicher, Episoden |
 | `agentlab/prompts.py` | Rollenprompts, vier Varianten, UCB1-Auswahl, Prompt-Zusammenbau |
-| `agentlab/models.py` | Offline-Referenzbackend, OpenAI-kompatibler HTTP-Adapter, Token-Schätzung |
+| `agentlab/models.py` | Offline-Referenzbackend, OpenAI-kompatibler HTTP-Adapter mit Format-/Planungshinweisen je Aufgabentyp, Token-Schätzung |
 | `agentlab/router.py` | Modellauswahl nach Qualität, beobachtetem Erfolg, Kosten, Latenz; Fallback |
-| `agentlab/tools.py` | sicherer Rechner, Textstatistik, Texttransformation, Datensatzmetriken, Logik, Code-Sandbox, Code-Rezepte |
+| `agentlab/tools.py` | sicherer Rechner, Textstatistik, Texttransformation, Datensatzmetriken, Logik, Code-Sandbox, Code-Fence-Extraktion, Code-Rezepte |
 | `agentlab/planner.py` | strukturierte Zerlegung, Code-Checks, LLM-Plan-Parsing, Planvalidierung, deterministische Plan-Reparatur, Komposition |
 | `agentlab/verification.py` | unabhängige Prüfer je Teilschrittart |
 | `agentlab/agents.py` | `AgentFactory`, `Worker` mit Kandidaten, Feedback-Retries, Reflexion, Votum |
 | `agentlab/engine.py` | DAG-Ausführung, Planung, Batch-Steuerung, Pause/Resume, Abschluss |
-| `agentlab/app.py` | Fassade `AgentLab`, Home-Verwaltung, Router-Aufbau aus Umgebungsvariablen |
-| `agentlab/corpus.py` | 28 Benchmark-Aufgaben mit handgeschriebener Ground Truth (Dev/Test) |
-| `agentlab/benchmarks.py` | Bewertung, Einzelagenten-Baseline, Systemläufe, Kennzahlen, Skalierbarkeit |
+| `agentlab/app.py` | Fassade `AgentLab`, Home-Verwaltung, Router-Aufbau aus Umgebungsvariablen, Nur-Online-Modus |
+| `agentlab/corpus.py` | 28 Benchmark-Aufgaben mit handgeschriebener Ground Truth (Dev/Test), optionales Rubric-Feld |
+| `agentlab/freetext.py` | 10 neue Freitextaufgaben mit deterministischen Rubric-Checks (R-01) |
+| `agentlab/benchmarks.py` | Bewertung inkl. Rubric-Grading und Code-Fence-Extraktion, Einzelagenten-Baseline (offline/online), Systemläufe, Kennzahlen, Skalierbarkeit |
+| `agentlab/online_eval.py` | echte LLM-Evaluation mit OpenAI-kompatiblem Endpunkt, Nur-Online-Umgebung, Server-Metadaten, Gesamtbericht |
 | `agentlab/evolve.py` | Kandidatenbibliothek, isolierte Subprozess-Evaluation, Annahme-Gate, Hill-Climbing |
 | `agentlab/sandbox_worker.py` | vertrauenswürdiger Kindprozess für die isolierte Policy-Evaluation |
-| `agentlab/reporting.py` | automatische Erzeugung von `BENCHMARKS.md` aus Rohdaten |
-| `agentlab/cli.py` | Kommandozeile für Run, Resume, Status, Trace, Wissen, Gedächtnis, Queue, Evolution, Benchmark, Stress, Policy |
+| `agentlab/reporting.py` | automatische Erzeugung von `BENCHMARKS.md` und `BENCHMARKS_ONLINE.md` aus Rohdaten |
+| `agentlab/cli.py` | Kommandozeile für Run, Resume, Status, Trace, Wissen, Gedächtnis, Queue, Evolution, Benchmark, Online-Benchmark, Stress, Policy |
 
 ## 3. Planung und Aufgabenzerlegung
 
@@ -215,7 +217,9 @@ Jeder Eintrag hat ein `ModelProfile` (Qualität, Prompt-/Completion-Kosten pro 1
 3. Score: `Qualität − λ_Kosten·geschätzte Kosten − λ_Latenz·Latenz`.
 4. Absteigend sortiert; bei temporären Fehlern wird der nächste Kandidat versucht, bei nicht-wiederholbaren Fehlern sofort abgebrochen.
 
-Standardmäßig ist nur `offline-v1` registriert. Über `AGENTLAB_BASE_URL`, `AGENTLAB_MODEL` und optionale Variablen wird ein OpenAI-kompatibler Endpunkt (z. B. lokales Ollama) ergänzt. Kostenlose lokale Endpunkte sind erlaubt; kostenpflichtige Modelle benötigen ein explizites Kostenbudget.
+Standardmäßig ist nur `offline-v1` registriert. Über `AGENTLAB_BASE_URL`, `AGENTLAB_MODEL` und optionale Variablen wird ein OpenAI-kompatibler Endpunkt (z. B. lokales Ollama oder llama.cpp) ergänzt. Kostenlose lokale Endpunkte sind erlaubt; kostenpflichtige Modelle benötigen ein explizites Kostenbudget. Für die ehrliche Online-Evaluation kann `include_offline=False` (bzw. `build_router(..., include_offline=False)`) den Offline-Fallback vollständig entfernen, damit ausschließlich das echte Modell antwortet.
+
+Der OpenAI-Adapter ergänzt für echte Modelle knappe Formatregeln je Aufgabentyp (z. B. nur eine Zahl bei `calculate`, `key=value`-Paare mit Semikolon bei `text_stats`/`dataset`, ein Python-Codeblock bei `code`) und einen Planungshinweis, der offene Aufgaben als `general` einordnet. Diese Hinweise verändern das Offline-Backend und die Offline-Benchmarkzahlen nicht. Markdown-Code-Fences aus Modellantworten werden vor Syntaxprüfung, Sandbox und Bewertung entfernt (`extract_python_code`).
 
 ### 8.2 Prompt-Optimierung
 
@@ -258,7 +262,8 @@ Kandidatenbibliothek: `lean-exploration` (`explore={}`), `deep-code-exploration`
 - **Systeme:** `single`, `agentlab_v0` (Anfangspolicy `explore.code=2`), `agentlab` (evolvierte Policy, im finalen Lauf `explore={}`, `fixed_base`), `agentlab_serial` (`max_parallel=1`). Jeder Lauf nutzt frische temporäre Homes; drei Wiederholungen mit Seed `20261218`. Evolution nutzt den Dev-Split mit 3 Wiederholungen pro Kandidat und gepaarter Baseline.
 - **Kennzahlen:** Erfolgsquote, mittlere Qualität, Tokens/Aufgabe, Tokens/Erfolg, Fehlerquote, Latenz (Mittel/Median), CPU-Zeit, Modell-/Tool-Aufrufe, Agenten, `pass^k`, Konsistenz über Wiederholungen, Kategorien; 95-%-Bootstrap-Konfidenzintervalle (Cluster = Aufgabe, 1000 Resamples, fester Seed) für Erfolg, Tokens und Qualität.
 - **Skalierbarkeit:** synthetische Aufgaben mit 2, 4, 8, 16, 32 unabhängigen Rechen-Teilschritten, Parallelbreiten 1, 4, 8, zwei Wiederholungen.
-- **Grenzen:** Tokens sind für das Offline-Backend aus Zeichenlängen geschätzt; Latenzen sind maschinenabhängig; die Stichprobe ist klein; das Offline-Backend ist kein allgemeines LLM.
+- **Online-Evaluation (R-01):** `agentlab benchmark-online` nutzt denselben Bewertungsansatz, aber einen echten OpenAI-kompatiblen Endpunkt, nur das echte Modell (`include_offline=False`), die 20 gehaltenen Korpus-Testaufgaben plus 10 neue Freitextaufgaben (`freetext.py`) mit deterministischen Rubric-Checks. Gemessen werden echte `usage`-Tokens, Wanduhr- und Backend-Latenz, Modellaufrufe, Fehlerquote und Kosten aus konfigurierten Preisen (lokal 0 USD). Der Einzelagent erhält denselben Format-Hinweis wie die Worker; AgentLab nutzt die stabile Offline-Policy `explore={}`, `fixed_base` und `planner=auto`. Ergebnisse und Fehleranalyse stehen ausschließlich in `BENCHMARKS_ONLINE.md` und `benchmarks/results/benchmark_online.json`, getrennt von den Offline-Zahlen.
+- **Grenzen:** Tokens sind für das Offline-Backend aus Zeichenlängen geschätzt (online echte Usage-Werte); Latenzen sind maschinenabhängig; die Stichproben sind klein; das Offline-Backend ist kein allgemeines LLM; die Online-Messung nutzt ein kleines quantisiertes CPU-Modell mit einer Wiederholung und ist nicht statistisch signifikant.
 
 ## 11. Verworfene oder zurückgestellte Alternativen
 

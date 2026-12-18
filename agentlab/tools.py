@@ -447,6 +447,17 @@ def _limit_resources(cpu_seconds: int) -> None:
         pass
 
 
+def extract_python_code(text: str) -> str:
+    """Return the first fenced Python block, or the stripped text when no fence is present."""
+    raw = (text or "").strip()
+    if not raw:
+        return ""
+    match = re.search(r"```(?:python|py)?[ \t]*\r?\n?(.*?)```", raw, flags=re.I | re.S)
+    if match:
+        return match.group(1).strip()
+    return raw
+
+
 def run_code_tests(code: str, tests: list[str], timeout_s: float = 3.0) -> SandboxResult:
     """Run validated Python in a fresh, resource-limited subprocess and evaluate checks."""
     started = time.perf_counter()

@@ -6,7 +6,8 @@ import re
 from typing import Any
 
 from .tools import (
-    dataset_metrics, logic_solve, run_code_tests, safe_calc, text_stats, transform_text,
+    dataset_metrics, extract_python_code, logic_solve, run_code_tests, safe_calc, text_stats,
+    transform_text,
 )
 from .types import Plan, Subtask, ToolError, VerificationResult
 
@@ -108,14 +109,15 @@ def verify_subtask(subtask: Subtask, answer: str, plan: Plan | None = None,
             if not isinstance(tests, list):
                 return VerificationResult(False, 0.0, "code checks must be a list")
             required_name = str(subtask.inputs.get("function_name", "") or "")
+            code = extract_python_code(text)
             try:
-                tree = ast.parse(text)
+                tree = ast.parse(code)
             except SyntaxError as exc:
                 return VerificationResult(False, 0.0, f"Python syntax error: {exc.msg}")
             defined = {node.name for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)}
             if required_name and required_name not in defined:
                 return VerificationResult(False, 0.0, f"required function {required_name} is missing")
-            result = run_code_tests(text, tests)
+            result = run_code_tests(code, tests)
             if not result.ok:
                 return VerificationResult(False, 0.0, f"code sandbox rejected the solution: {result.error}")
             if result.total == 0:

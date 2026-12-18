@@ -10,6 +10,7 @@ from typing import Any
 from .app import AgentLab, default_home
 from .benchmarks import run_full_benchmark, run_scalability
 from .evolve import run_evolution
+from .online_eval import run_online_benchmark
 from .store import Store
 from .types import AgentLabError, Budget, Policy
 
@@ -343,6 +344,36 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_benchmark_online(args: argparse.Namespace) -> int:
+    result = run_online_benchmark(
+        base_url=args.base_url or "", model=args.model or "", repeats=args.repeats,
+        seed=args.seed, include_freetext=not args.skip_freetext, out_path=args.out,
+        md_path=args.md, timeout_s=args.timeout,
+        prompt_cost_per_1k=args.prompt_cost_per_1k,
+        completion_cost_per_1k=args.completion_cost_per_1k,
+        model_meta={"file": args.model_file, "sha256": args.model_sha256,
+                    "runtime": args.runtime},
+        progress=(lambda msg: print(msg, flush=True)),
+    )
+    if args.json:
+        _print_json({"summaries": result["summaries"], "subsets": result["subsets"],
+                     "meta": result["meta"]})
+    else:
+        print(f"Online benchmark model={result['meta']['model']} "
+              f"tasks={result['meta']['task_count']} repeats={args.repeats}")
+        print(f"{'system':<18} {'success':>8} {'quality':>8} {'tok/task':>9} "
+              f"{'err':>7} {'wall_ms':>10} {'cost_usd':>10}")
+        for name, s in result["summaries"].items():
+            print(f"{name:<18} {s['success_rate']:>8.3f} {s['mean_quality']:>8.3f} "
+                  f"{s['mean_tokens_per_task']:>9.1f} {s['error_rate']:>7.3f} "
+                  f"{s['mean_wall_ms']:>10.1f} {s['total_cost_usd']:>10.6f}")
+        if args.out:
+            print(f"JSON written: {args.out}")
+        if args.md:
+            print(f"Markdown written: {args.md}")
+    return 0
+
+
 def cmd_stress(args: argparse.Namespace) -> int:
     try:
         parts = tuple(int(x) for x in args.parts.split(",") if x.strip())
@@ -520,6 +551,26 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--skip-scalability", action="store_true")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_benchmark)
+
+    p = sub.add_parser("benchmark-online",
+                       help="evaluate a real OpenAI-compatible LLM on corpus + free-text tasks")
+    p.add_argument("--base-url", default=None,
+                   help="OpenAI-compatible base URL (default: AGENTLAB_BASE_URL)")
+    p.add_argument("--model", default=None, help="model id (default: AGENTLAB_MODEL)")
+    p.add_argument("--repeats", type=int, default=1)
+    p.add_argument("--seed", type=int, default=20261218)
+    p.add_argument("--timeout", type=float, default=120.0, help="HTTP timeout per model call (s)")
+    p.add_argument("--skip-freetext", action="store_true",
+                   help="use only the 20 held-out corpus tasks")
+    p.add_argument("--prompt-cost-per-1k", type=float, default=0.0)
+    p.add_argument("--completion-cost-per-1k", type=float, default=0.0)
+    p.add_argument("--model-file", default="", help="model filename for the report")
+    p.add_argument("--model-sha256", default="", help="model checksum for the report")
+    p.add_argument("--runtime", default="llama.cpp OpenAI-compatible server")
+    p.add_argument("--out", default="benchmarks/results/benchmark_online.json")
+    p.add_argument("--md", default="BENCHMARKS_ONLINE.md")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_benchmark_online)
 
     p = sub.add_parser("stress", help="scalability test across parts and parallel widths")
     p.add_argument("--parts", default="2,4,8,16,32")

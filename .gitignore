@@ -7,3 +7,5 @@ __pycache__/
 benchmarks/results/tmp/
 dist/
 build/
+
+.llm/

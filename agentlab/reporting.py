@@ -1,6 +1,7 @@
 """Markdown rendering for reproducible benchmark artifacts (no hand-entered numbers)."""
 from __future__ import annotations
 
+from collections import Counter
 from typing import Any
 
 
@@ -256,5 +257,269 @@ def render_benchmark_markdown(result: dict[str, Any]) -> str:
                  "Online-Adapter sind vorhanden, aber hier nicht gemessen.")
     lines.append("- Die Stichprobe ist klein (20 Testaufgaben, 3 Wiederholungen). "
                  "Unterschiede von einem Prozentpunkt sind nicht statistisch belastbar.")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def render_online_benchmark_markdown(result: dict[str, Any]) -> str:
+    """Render the real-LLM report exclusively from measured records and metadata."""
+    meta = result["meta"]
+    summaries = result["summaries"]
+    subsets = result.get("subsets") or {}
+    systems = meta["systems"]
+    records = result.get("records") or []
+    model_meta = meta.get("model_meta") or {}
+    server = meta.get("server") or {}
+    host = meta.get("host") or {}
+    lines: list[str] = []
+    lines.append("# BENCHMARKS_ONLINE")
+    lines.append("")
+    lines.append("Dieser Bericht wird automatisch aus einem echten Lauf mit einem lokalen "
+                 "OpenAI-kompatiblen Modell erzeugt (`python3 -m agentlab benchmark-online`). "
+                 "Alle Zahlen stammen aus den Rohdaten; nichts ist manuell eingetragen.")
+    lines.append("")
+    lines.append("## 1. Methodik")
+    lines.append("")
+    model_line = f"- **Modell:** `{meta['model']}`"
+    if model_meta.get("file"):
+        model_line += f" (Datei `{model_meta['file']}`"
+        if model_meta.get("sha256"):
+            model_line += f", SHA-256 `{model_meta['sha256']}`"
+        model_line += ")"
+    lines.append(model_line + ".")
+    if model_meta.get("runtime"):
+        lines.append(f"- **Laufzeit:** {model_meta['runtime']}.")
+    if server:
+        server_bits = []
+        if server.get("build_info"):
+            server_bits.append(f"Build `{server['build_info']}`")
+        if server.get("total_slots") is not None:
+            server_bits.append(f"{server['total_slots']} Inferenz-Slot(s)")
+        if server.get("n_ctx") is not None:
+            server_bits.append(f"Kontext {server['n_ctx']} Tokens")
+        if server_bits:
+            lines.append("- **Server:** " + ", ".join(server_bits) + ".")
+    lines.append(f"- **Endpunkt:** `{meta.get('base_url', '')}` (OpenAI-kompatibel, "
+                 "`/chat/completions`).")
+    lines.append(f"- **Datensatz:** {meta['task_count']} Aufgaben = {meta['corpus_task_count']} "
+                 f"gehaltene Korpus-Testaufgaben + {meta['freetext_task_count']} neue "
+                 f"Freitextaufgaben; {meta['repeats']} Wiederholung(en), Seed `{meta['seed']}`, "
+                 f"Temperatur `{meta.get('temperature', 0.0)}` (greedy).")
+    lines.append("- **Bewertung:** unabhängige, deterministische Ground-Truth-Prüfung. Zahlen mit "
+                 "Toleranz `1e-6`, Metrik-Dictionaries, exakte Texttransformationen, Code-Checks "
+                 "in isolierten Subprozessen; Freitext gegen vorab festgelegte Rubric-Checks "
+                 "(z. B. exakte Antwort, Wortgrenze, Schlüsselbegriffe). `success` verlangt volle "
+                 "Punktzahl; `Qualität` ist der Anteil bestandener Prüfungen.")
+    lines.append("- **Tokens:** echte `prompt_tokens` und `completion_tokens` aus dem "
+                 "`usage`-Feld der Modellantwort (keine Zeichenlängen-Schätzung).")
+    lines.append("- **Latenz:** Wanduhrzeit pro Aufgabe inklusive Planung, Verifikation, SQLite und "
+                 "Code-Sandbox; zusätzlich die Summe der Backend-Latenz aller Modellaufrufe.")
+    lines.append("- **Kosten:** aus echten Tokens und konfigurierten Preisen; lokales Modell "
+                 "standardmäßig 0 USD (keine API-Abrechnung, Strom/Hardware nicht gemessen).")
+    lines.append(f"- **Host:** {host.get('cpu_count', 'n/a')} CPU-Kerne, "
+                 f"`{host.get('platform', 'n/a')}`, Python {host.get('python', 'n/a')}.")
+    lines.append("- **Systeme:**")
+    for system in systems:
+        policy = system.get("policy")
+        pol = f", Policy `{policy}`" if policy else ""
+        lines.append(f"  - `{system['name']}` ({system['kind']}, parallel={system['parallel']}, "
+                     f"planner={system.get('planner', 'auto')}{pol}): {system['description']}")
+    lines.append("")
+    lines.append("> **Gültigkeit der Aussage:** Gemessen wird ein kleines, quantisiertes lokales "
+                 "Modell auf CPU. Die Zahlen zeigen das Zusammenspiel von AgentLab mit einem echten "
+                 "LLM auf dieser festen Stichprobe. Sie sind kein Nachweis für Frontier-Modelle und "
+                 "keine statistisch signifikante Aussage.")
+    lines.append("")
+    lines.append("## 2. Gesamtergebnisse")
+    lines.append("")
+    lines.append("| System | Erfolgsquote | Qualität | Tokens/Aufgabe | Tokens/Erfolg | "
+                 "Prompt-Tokens/Aufgabe | Completion-Tokens/Aufgabe | Fehlerquote | "
+                 "Latenz Mittel (ms) | Latenz Median (ms) | Backend-Latenz Mittel (ms) | "
+                 "Modellaufrufe/Aufgabe | Agenten/Aufgabe | Kosten (USD) |")
+    lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+    for system in systems:
+        name = system["name"]
+        row = summaries.get(name, {})
+        lines.append(
+            f"| `{name}` | {_pct(row.get('success_rate', 0))} | "
+            f"{row.get('mean_quality', 0):.3f} | {row.get('mean_tokens_per_task', 0):.1f} | "
+            f"{_cell(row.get('tokens_per_success'))} | "
+            f"{row.get('mean_prompt_tokens_per_task', 0):.1f} | "
+            f"{row.get('mean_completion_tokens_per_task', 0):.1f} | "
+            f"{_pct(row.get('error_rate', 0))} | {row.get('mean_wall_ms', 0):.1f} | "
+            f"{row.get('median_wall_ms', 0):.1f} | "
+            f"{row.get('mean_backend_latency_ms', 0):.1f} | "
+            f"{row.get('mean_model_calls', 0):.2f} | {row.get('mean_agents', 0):.2f} | "
+            f"{row.get('total_cost_usd', 0.0):.6f} |"
+        )
+    lines.append("")
+    ci_parts = []
+    for system in systems:
+        name = system["name"]
+        ci = summaries.get(name, {}).get("ci95")
+        if not ci:
+            continue
+        ci_parts.append(
+            f"`{name}`: Erfolg {_pct(ci['success_rate'][0])}–{_pct(ci['success_rate'][1])}, "
+            f"Qualität {ci['mean_quality'][0]:.3f}–{ci['mean_quality'][1]:.3f}, "
+            f"Tokens/Aufgabe {ci['mean_tokens_per_task'][0]:.1f}–"
+            f"{ci['mean_tokens_per_task'][1]:.1f}"
+        )
+    if ci_parts:
+        lines.append("95-%-Bootstrap-Konfidenzintervalle (Cluster = Aufgabe, 1000 Resamples): "
+                     + "; ".join(ci_parts) + ".")
+        lines.append("")
+    single = summaries.get("single", {})
+    if single:
+        lines.append("### Vergleich zum Einzelagenten")
+        lines.append("")
+        for system in systems:
+            name = system["name"]
+            if name == "single" or name not in summaries:
+                continue
+            row = summaries[name]
+            delta_success = (row["success_rate"] - single["success_rate"]) * 100
+            delta_quality = row["mean_quality"] - single["mean_quality"]
+            token_factor = (row["mean_tokens_per_task"] / single["mean_tokens_per_task"]
+                            if single["mean_tokens_per_task"] else None)
+            latency_factor = (row["mean_wall_ms"] / single["mean_wall_ms"]
+                              if single["mean_wall_ms"] else None)
+            lines.append(
+                f"- `{name}` gegenüber `single`: {delta_success:+.1f} Prozentpunkte "
+                f"Erfolgsquote, {delta_quality:+.3f} Qualität, Faktor {_cell(token_factor)} "
+                f"Tokens/Aufgabe, Faktor {_cell(latency_factor)} Wanduhrzeit/Aufgabe."
+            )
+        lines.append("")
+    lines.append("### Ergebnisse nach Aufgabenkategorie")
+    lines.append("")
+    categories = sorted({cat for row in summaries.values() for cat in row.get("categories", {})})
+    lines.append("| System | " + " | ".join(categories) + " |")
+    lines.append("|---" * (len(categories) + 1) + "|")
+    for system in systems:
+        name = system["name"]
+        row = summaries.get(name, {})
+        cells = []
+        for cat in categories:
+            item = row.get("categories", {}).get(cat)
+            if item:
+                cells.append(
+                    f"{_pct(item['success_rate'])} / {item['mean_quality']:.3f} / "
+                    f"{item['mean_tokens']:.1f} Tok./Aufgabe / {item['mean_wall_ms']:.0f} ms"
+                )
+            else:
+                cells.append("n/a")
+        lines.append(f"| `{name}` | " + " | ".join(cells) + " |")
+    lines.append("")
+    lines.append("Format: Erfolgsquote / Qualität / Tokens pro Aufgabe / mittlere Wanduhrzeit.")
+    lines.append("")
+    lines.append("## 3. Korpus und Freitext getrennt")
+    lines.append("")
+    lines.append("| System | Teil | Aufgaben | Erfolgsquote | Qualität | Tokens/Aufgabe | "
+                 "Latenz Mittel (ms) | Backend-Latenz Mittel (ms) |")
+    lines.append("|---|---|---:|---:|---:|---:|---:|---:|")
+    for system in systems:
+        name = system["name"]
+        for label, key in (("Korpus-Test", "corpus"), ("Freitext", "freetext")):
+            row = (subsets.get(name) or {}).get(key) or {}
+            if not row:
+                continue
+            lines.append(
+                f"| `{name}` | {label} | {row.get('tasks', 0)} | "
+                f"{_pct(row.get('success_rate', 0))} | {row.get('mean_quality', 0):.3f} | "
+                f"{row.get('mean_tokens_per_task', 0):.1f} | "
+                f"{row.get('mean_wall_ms', 0):.1f} | "
+                f"{row.get('mean_backend_latency_ms', 0):.1f} |"
+            )
+    lines.append("")
+    lines.append("## 4. Plan-Reparaturen")
+    lines.append("")
+    repair_rows = [r for r in records if int(r.get("plan_repairs", 0)) > 0]
+    if repair_rows:
+        lines.append("| System | Aufgabe | Reparaturen | Strategien |")
+        lines.append("|---|---|---:|---|")
+        for rec in repair_rows:
+            strategies = ", ".join(rec.get("plan_repair_strategies") or []) or "n/a"
+            lines.append(f"| `{rec['system']}` | `{rec['task_id']}` | "
+                         f"{rec.get('plan_repairs', 0)} | {_cell(strategies)} |")
+        counter = Counter(
+            strategy for rec in repair_rows
+            for strategy in (rec.get("plan_repair_strategies") or [])
+        )
+        lines.append("")
+        lines.append("Summe der Reparaturstrategien: "
+                     + ", ".join(f"`{k}`: {v}" for k, v in sorted(counter.items())) + ".")
+    else:
+        lines.append("Keine Plan-Reparaturen nötig.")
+    lines.append("")
+    lines.append("## 5. Fehleranalyse")
+    lines.append("")
+    failed = [r for r in records if not r.get("success")]
+    if not failed:
+        lines.append("Keine fehlgeschlagenen Läufe.")
+    else:
+        lines.append(f"{len(failed)} von {len(records)} Läufen haben nicht die volle Punktzahl erreicht.")
+        lines.append("")
+        lines.append("| System | Aufgabe | Kategorie | Status | Qualität | Detail | Antwortvorschau |")
+        lines.append("|---|---|---|---|---:|---|---|")
+        for rec in failed:
+            lines.append(
+                f"| `{rec['system']}` | `{rec['task_id']}` | {rec.get('category', '')} | "
+                f"{rec.get('status', '')} | {float(rec.get('score', 0.0)):.2f} | "
+                f"{_cell(str(rec.get('detail', ''))[:220])} | "
+                f"{_cell(str(rec.get('answer_preview', ''))[:180])} |"
+            )
+    lines.append("")
+    lines.append("## 6. Kosten")
+    lines.append("")
+    for system in systems:
+        name = system["name"]
+        row = summaries.get(name, {})
+        system_records = [r for r in records if r.get("system") == name]
+        successes = sum(1 for r in system_records if r.get("success"))
+        total_cost = float(row.get("total_cost_usd", 0.0))
+        cost_per_success = total_cost / successes if successes else None
+        lines.append(
+            f"- `{name}`: Gesamtkosten {total_cost:.6f} USD, "
+            f"Kosten pro Erfolg {_cell(cost_per_success)} USD, "
+            f"{row.get('total_tokens', 0)} echte Tokens."
+        )
+    lines.append("")
+    pricing = meta.get("pricing") or {}
+    lines.append(f"Konfigurierte Preise: `{pricing.get('prompt_cost_per_1k', 0.0)}` USD pro 1k "
+                 f"Prompt-Tokens und `{pricing.get('completion_cost_per_1k', 0.0)}` USD pro 1k "
+                 "Completion-Tokens. Bei einem lokalen Modell entstehen keine API-Gebühren; "
+                 "Strom- und Hardwarekosten sind nicht enthalten und wurden nicht gemessen.")
+    lines.append("")
+    lines.append("## 7. Rohdaten und Reproduktion")
+    lines.append("")
+    lines.append("- Vollständige Einzelaufzeichnungen: "
+                 f"`{meta.get('json_report', 'benchmarks/results/benchmark_online.json')}`.")
+    if model_meta.get("file"):
+        lines.append(f"- Modelldatei: `{model_meta['file']}`"
+                     + (f", SHA-256 `{model_meta['sha256']}`." if model_meta.get("sha256") else "."))
+    lines.append("- Reproduktion (Server muss laufen, z. B. `llama-server -m <model.gguf> "
+                 "--host 127.0.0.1 --port 11434 -c 2048 -t 2 -np 1 --no-webui`):")
+    lines.append("")
+    lines.append("```bash")
+    lines.append(f"export AGENTLAB_BASE_URL=\"{meta.get('base_url', '')}\"")
+    lines.append(f"export AGENTLAB_MODEL=\"{meta['model']}\"")
+    lines.append(f"python3 -m agentlab benchmark-online --repeats {meta['repeats']} "
+                 f"--seed {meta['seed']} --out benchmarks/results/benchmark_online.json "
+                 "--md BENCHMARKS_ONLINE.md")
+    lines.append("```")
+    lines.append("")
+    lines.append("- Jeder Lauf nutzt frische temporäre Home-Verzeichnisse; Gesprächsspuren und "
+                 "Speicherinhalte der Benchmark-Läufe werden nicht dauerhaft abgelegt.")
+    lines.append("- Der Offline-Referenzbenchmark bleibt getrennt in `BENCHMARKS.md` dokumentiert; "
+                 "Offline-Zahlen werden nicht als Online-Ergebnisse verwendet.")
+    lines.append("")
+    lines.append("## 8. Grenzen der Aussage")
+    lines.append("")
+    for item in meta.get("limitations", []):
+        lines.append(f"- {item}")
+    lines.append("- Freitextaufgaben sind neu und nicht Teil des Offline-Korpus; die Ground Truth "
+                 "ist handgeschrieben und die Rubrics sind vor der Messung festgelegt.")
+    lines.append("- Der Bericht ersetzt keine statistische Signifikanzprüfung; die "
+                 "Konfidenzintervalle sind Bootstrap-Intervalle über Aufgaben.")
     lines.append("")
     return "\n".join(lines)

@@ -1,13 +1,52 @@
 # EXPERIMENTS
 
-Alle hier genannten eigenen Zahlen stammen aus gespeicherten Rohdaten: finaler Stand `benchmarks/results/benchmark.json` (Iteration 5), archivierte frühere Läufe `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Stabilitätsläufe `evolution_stability*.json` sowie die Iterations-5-Experimente `iteration5_experiments.json` (Skript `scripts/experiment_iteration5.py`). Reproduktion des finalen Laufs:
+Alle hier genannten eigenen Zahlen stammen aus gespeicherten Rohdaten: Online-Evaluation `benchmarks/results/benchmark_online.json` (Iteration 6, R-01), finaler Offline-Stand `benchmarks/results/benchmark.json` (Iteration 5), archivierte frühere Läufe `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Stabilitätsläufe `evolution_stability*.json` sowie die Iterations-5-Experimente `iteration5_experiments.json` (Skript `scripts/experiment_iteration5.py`). Reproduktion:
 
 ```bash
+# Offline-Referenzbenchmark
 python3 -m agentlab benchmark --repeats 3 --seed 20261218 \
   --out benchmarks/results/benchmark.json --md BENCHMARKS.md
+# Online-Evaluation mit laufendem lokalem OpenAI-kompatiblem Modellserver
+python3 -m agentlab benchmark-online --base-url http://127.0.0.1:11434/v1 \
+  --model qwen2.5-1.5b-instruct --repeats 1 --seed 20261218 \
+  --out benchmarks/results/benchmark_online.json --md BENCHMARKS_ONLINE.md
 ```
 
-## 0. Aktueller Stand (Iteration 5) — Zusammenfassung
+## 0. Aktueller Stand (Iteration 6) — Echte lokale LLM-Evaluation (R-01)
+
+**Frage:** Verbessert AgentLab mit einem echten, kleinen lokalen LLM Erfolgsquote und Qualität gegenüber einem Einzelagenten mit demselben Modell – und zu welchem Preis an echten Tokens, Latenz und Kosten?
+
+**Aufbau:** `llama.cpp` `1.2.0-dev` (Build `b13435`, Commit `0c93da0d7`) als lokaler OpenAI-kompatibler Server (`127.0.0.1:11434/v1`, CPU, 2 Threads, Kontext 2048, 1 Slot); Modell `Qwen2.5-1.5B-Instruct`, Q4_K_M, Datei `qwen2.5-1.5b-instruct-q4_k_m.gguf`, SHA-256 `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e`. Host: 2 CPU-Kerne, 3,8 GB RAM. Datensatz: 20 gehaltene Korpus-Testaufgaben + 10 neue Freitextaufgaben (`FT-1` bis `FT-10`, deterministische Rubrics, handgeschriebene Ground Truth). Temperatur 0,0 (greedy), Seed `20261218`, 1 Wiederholung, frische temporäre Homes. Systeme: `single` (ein Modellaufruf, kein Planner/Verifier/Retry) und `agentlab` (nur echtes Modell, `include_offline=False`, Policy `explore={}`, `fixed_base`, `planner=auto`, `max_attempts=3`, `max_replans=2`, parallele Breite 4). Der OpenAI-Adapter ergänzt knappe Formatregeln je Aufgabentyp und einen Planungshinweis; Code-Fences werden vor Prüfung und Bewertung extrahiert. Kosten: lokales Modell, konfigurierte Preise 0 USD pro 1k Tokens; Strom/Hardware nicht gemessen.
+
+**Ergebnis (30 Aufgaben je System, 60 Records, echte `usage`-Tokens):**
+
+| System | Erfolg | Qualität | Tokens/Aufgabe | Tokens/Erfolg | Fehlerquote | Latenz Mittel / Median (ms) | Backend-Latenz Mittel (ms) | Modellaufrufe/Aufgabe | Agenten/Aufgabe | Kosten (USD) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `single` | 36,7 % | 0,378 | 284,2 | 775,2 | 0,0 % | 2.569 / 1.884 | 2.569 | 1,00 | 1,00 | 0 |
+| `agentlab` | 43,3 % | 0,517 | 1.387,2 | 3.201,3 | 13,3 % | 17.216 / 11.227 | 32.490 | 5,20 | 2,73 | 0 |
+
+95-%-Bootstrap-Konfidenzintervalle (Cluster = Aufgabe): `single` Erfolg 20,0–53,3 %, Qualität 0,200–0,544, Tokens/Aufgabe 260,8–307,6; `agentlab` Erfolg 26,7–63,3 %, Qualität 0,355–0,683, Tokens/Aufgabe 1.019,2–1.741,4. Gesamttokens: `single` 8.527 (7.689 Prompt + 838 Completion), `agentlab` 41.617 (37.405 Prompt + 4.212 Completion).
+
+**Vergleich:** `agentlab` gegenüber `single` +6,7 Prozentpunkte Erfolgsquote, +0,139 Qualität, Faktor 4,88 Tokens/Aufgabe, Faktor 4,13 Tokens pro Erfolg, Faktor 6,70 Wanduhrzeit pro Aufgabe. Die Erfolgs-Konfidenzintervalle überlappen; mit 30 Aufgaben und einer Wiederholung ist der Unterschied nicht statistisch belastbar. Die mittlere Backend-Latenz von `agentlab` (Summe der Aufrufe) liegt über der Wanduhrzeit, weil parallele Worker-Aufrufe gleichzeitig auf den einen Server-Slot warten; die Wanduhrzeit ist die relevante Dauer.
+
+**Getrennt nach Korpus und Freitext:**
+
+| System | Teil | Aufgaben | Erfolg | Qualität | Tokens/Aufgabe | Latenz Mittel (ms) |
+|---|---|---:|---:|---:|---:|---:|
+| `single` | Korpus-Test | 20 | 15,0 % | 0,167 | 314,9 | 3.474 |
+| `single` | Freitext | 10 | 80,0 % | 0,800 | 223,0 | 760 |
+| `agentlab` | Korpus-Test | 20 | 30,0 % | 0,425 | 1.716,4 | 21.627 |
+| `agentlab` | Freitext | 10 | 70,0 % | 0,700 | 728,9 | 8.396 |
+
+**Kategorien (Erfolg / Qualität / Tokens):** `code` both 75,0 % / 0,750 (single 371,5; agentlab 772,8); `freetext` single 80,0 % / 0,800 / 223,0 vs. agentlab 70,0 % / 0,700 / 728,9; `multi_part` single 0,0 % / 0,033 / 340,8 vs. agentlab 0,0 % / 0,250 / 2.700,7 (4 von 10 Aufgaben endeten `failed`); `single_part` single 0,0 % / 0,000 / 233,8 vs. agentlab 50,0 % / 0,500 / 705,0.
+
+**Reparaturen und Fehler:** 28 Plan-Reparaturen, alle `escalate_general` (je 2 bei den 10 `multi_part`-Aufgaben, je 1 bei T-S1, T-S2, T-S4, T-S5, T-C3, FT-2, FT-5, FT-8); `reclassify` und `split` wurden nicht ausgelöst. Eskalation rettete T-S5 und FT-2, konnte aber wegen des Nicht-Leer-Verifiers falsche oder falsch formatierte Antworten als „verifiziert“ durchlassen (z. B. T-S1 `17 * 6 + 45 / 9 = 102 + 5 = 107`, T-S4 `mean: 12.5, median: 15, range: 15`). 4 `agentlab`-Aufgaben endeten `failed` (T-M1, T-M3, T-M8, T-M10), meist wegen falscher Datensatzmetriken/Rechenwerte nach ausgeschöpftem `max_replans`. Code T-C3 scheiterte bei beiden Systemen an `print`-Demoaufrufen, die die AST-Sandbox ablehnt. Die übrigen Fehler sind Modellgrenzen: falsche Arithmetik (z. B. T-S1 `108`, FT-5 `1`/`4`, FT-8 `240`), Formatabweichungen (Prosa statt Zahl/Key-Value, Anführungszeichen, `numpy`-Code) und die falsche Schlussfolgerung `Yes` bei FT-7 (AgentLab zerlegte die Frage zudem in Teile mit `part4=Yes`).
+
+**Bewertung der Hypothese:** Teilweise bestätigt. AgentLab erhöht Erfolg und Qualität auf dem Korpus deutlich (Korpus-Erfolg 15 % → 30 %, Qualität 0,167 → 0,425), aber nicht auf Freitext (80 % → 70 %). Der Preis ist hoch (4,88× Tokens, 6,70× Wanduhrzeit, 13,3 % Fehlerquote). Die kleine Stichprobe und überlappende Intervalle verbieten eine Signifikanzaussage. Der Lauf bestätigt die in R-01 genannten Risiken: Formatregeln für echte Modelle sind nötig, und `general` braucht einen inhaltlichen Prüfer.
+
+**Rohdaten und Bericht:** `benchmarks/results/benchmark_online.json` (60 Records), automatisch erzeugter Bericht `BENCHMARKS_ONLINE.md` (Modell, Laufzeit, Server, Seed, Temperatur, Tabellen, Fehler, Reproduktion). Die Offline-Zahlen in `BENCHMARKS.md` bleiben getrennt und wurden nicht mit Online-Zahlen vermischt.
+
+## 0.1 Iteration 5 (archiviert) — Zusammenfassung
 
 **Finaler Benchmark (Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed 20261218, 240 Records):** Tokens, Erfolg und Qualität sind gegenüber Iteration 4 unverändert: `agentlab` 100,0 % Erfolg, Qualität 1,000, 301,90 Tokens/Aufgabe, 301,90 Tokens/Erfolg, 2,10 Modellaufrufe, 2,60 Agenten; `agentlab_v0` 100,0 %, 392,35 Tokens; `single` 50,0 %, 95,25 Tokens; `agentlab_serial` 301,90 Tokens. Policy: `{'explore': {}, 'prompt_strategy': 'fixed_base'}`. Latenzen dieses Laufs: `agentlab` Mittel 21,07 ms / Median 4,68 ms, `agentlab_serial` 20,65 / 4,96 ms, `single` 0,31 / 0,23 ms (geteilte VM; Latenzunterschiede werden nicht als Effekt interpretiert). Kategorien `agentlab`: `code` 322,75; `multi_part` 412,60; `single_part` 103,50 Tokens. Skalierbarkeit: 30/30 Läufe erfolgreich.
 
@@ -38,7 +77,7 @@ Die Intervalle zeigen die Grenzen der kleinen Stichprobe: Der Token-Mittelwert v
 
 **Tests:** 125/125 bestanden (`python3 -m unittest discover -s tests`, ca. 10,7–11,1 s).
 
-## 0.1 Iteration 4 (archiviert) — Zusammenfassung
+## 0.2 Iteration 4 (archiviert) — Zusammenfassung
 
 **Finaler Benchmark (Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed 20261218, 240 Records):**
 
@@ -92,9 +131,11 @@ Die folgenden Abschnitte 3–7 dokumentieren die Experimente der Iterationen 1�
 | H5 | Mehr Parallelität senkt die Wanduhrzeit bei unabhängigen Teilen | **teilweise bestätigt**: bei 32 Teilen Faktor 1,31 (Breite 4 vs. 1); Breite 8 bringt keinen Zusatznutzen |
 | H6 | Isolierte Policy-Evolution findet eine ressourceneffizientere Policy ohne Qualitätsverlust | **bestätigt**: Dev-Tokens 373,4 → 301,3 (−19,3 %), Qualität unverändert 1,0 |
 | H7 | Der UCB-Prompt-Optimierer verbessert die Qualität auf dem Offline-Backend | **nicht bestätigt / nicht testbar**: Prompttext ändert die deterministische Rechenlogik nicht; nur Promptlänge beeinflusst Tokens. Mechanismus separat mit skriptgesteuertem Backend getestet |
-| H8 | Der Annahme-Gate ist robust gegenüber Latenzrauschen | **in Iteration 2 widerlegt, in Iteration 3 gelöst**: ungepaarte Einzelmessung lehnte `lean-fixed-base` ab (3/5 stabile Endpolicy); gepaarte mittlere Latenz über 3 Wiederholungen erreicht 5/5 (Abschnitt 0.1) |
+| H8 | Der Annahme-Gate ist robust gegenüber Latenzrauschen | **in Iteration 2 widerlegt, in Iteration 3 gelöst**: ungepaarte Einzelmessung lehnte `lean-fixed-base` ab (3/5 stabile Endpolicy); gepaarte mittlere Latenz über 3 Wiederholungen erreicht 5/5 (Abschnitt 0.2) |
 | H9 | Deterministische Plan-Reparatur rettet Aufgaben mit falsch etikettiertem LLM-Plan | **bestätigt im simulierten Szenario**: 0 % → 100 % Erfolg auf 16 Aufgaben, 16 Reparaturen, 0 Modellaufrufe für die Reparatur selbst (Kosten sind die fehlgeschlagenen Versuche); mit echtem LLM nicht getestet |
 | H10 | Nutzungsgewichtete Lehren verdrängen schädliche Lehren und senken den Prompt-Overhead | **bestätigt im kontrollierten Speicherexperiment**: schädliche Lehre pensioniert, Lehren-Tokens 68 → 35; Wirkung auf echte Modellqualität nicht getestet |
+| H11 | AgentLab verbessert mit einem echten kleinen lokalen LLM Erfolg und Qualität gegenüber dem Einzelagenten, kostet aber mehr Tokens und Latenz; auf Freitext kann der Mehraufwand schaden | **teilweise bestätigt (30 Aufgaben, 1 Wiederholung)**: Erfolg 36,7 % → 43,3 %, Qualität 0,378 → 0,517, aber 4,88× Tokens, 6,70× Wanduhrzeit; Freitext 80 % → 70 %; Konfidenzintervalle überlappen (Abschnitt 0) |
+| H12 | `escalate_general` mit Nicht-Leer-Verifier kann fehlerhafte strukturierte Ergebnisse als verifiziert durchlassen | **bestätigt im Online-Lauf**: 28 Eskalationen; T-S1 und T-S4 intern verifiziert, extern falsch bewertet; 4 Aufgaben endeten `failed` (Abschnitt 0) |
 
 ## 2. Versuchsaufbau
 
