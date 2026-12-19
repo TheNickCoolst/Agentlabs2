@@ -22,8 +22,9 @@ AgentLab ist ein lauffähiges Multi-Agenten-System in Python, das Aufgaben zerle
 - **Iteration 5 (Replanung, Gedächtnis, Statistik):** Deterministische Plan-Reparatur rettete im simulierten Planerversagen 16/16 Testaufgaben (0 % → 100 % Erfolg) mit einem zusätzlichen fehlgeschlagenen Aufruf pro Aufgabe. Nutzungsgewichtete Lehren pensionierten eine schädliche Lehre (Lehren-Tokens 68 → 35). Auch der LLM-Planer reserviert Budget vor dem Aufruf. 95-%-Bootstrap-Konfidenzintervalle: `agentlab` Tokens/Aufgabe 239,8–361,6, `single` Erfolgsquote 30,0–70,0 %.
 - **Iteration 6 (echtes lokales LLM, R-01):** Evaluation mit `Qwen2.5-1.5B-Instruct` (Q4_K_M) über `llama-server` b13435, CPU, auf 30 Aufgaben (20 Korpus-Test + 10 neue Freitextaufgaben mit deterministischen Rubrics), Temperatur 0,0, Seed `20261218`, 1 Wiederholung. `agentlab`: 43,3 % Erfolg, Qualität 0,517, 1.387,2 echte Tokens/Aufgabe, 17,22 s Wanduhr, 13,3 % Fehlerquote, 0 USD; `single`: 36,7 %, 0,378, 284,2 Tokens, 2,57 s, 0 % Fehler. Also +6,7 Prozentpunkte Erfolg, +0,139 Qualität, aber 4,88× Tokens und 6,70× Wanduhrzeit; auf Freitext war AgentLab schlechter (70 % vs. 80 %); die 95-%-Konfidenzintervalle überlappen. Details: [BENCHMARKS_ONLINE.md](BENCHMARKS_ONLINE.md), Rohdaten `benchmarks/results/benchmark_online.json`.
 - **Iteration 7 (gehärtete Sandbox, R-02):** Die Code-Sandbox läuft standardmäßig in unprivilegierten User-, Mount-, Netz- und PID-Namespaces (`unshare --user --mount --net --pid --fork --map-root-user`): Root read-only (`EROFS`), kein Netz (`ENETUNREACH`), `/tmp` als 8-MiB-tmpfs, eigener PID-Namespace; automatischer Fallback auf die Prozess-Sandbox, `strict` verweigert Ausführung ohne Namespaces, `off` deaktiviert sie. Median-Overhead je Code-Prüfung +20,00 ms (75,36 → 95,36 ms, Faktor 1,265). Der Offline-Benchmark blieb bei Erfolg, Qualität und Tokens für `single`, `agentlab` und `agentlab_serial` identisch zu Iteration 5 (Latenz `agentlab` 24,91 ms Mittel / 7,36 ms Median). Rohdaten: `benchmarks/results/sandbox_overhead.json`.
-- **Tests:** 136/136 automatisierte Tests bestanden (Unit, Integration, Sicherheit inkl. Namespace-Sandbox, Last, CLI, Evolution, Budgetreservierung, Plan-Reparatur, Planerbudget, Lehrengewichtung, Rubric-Grading, Online-Adapter/Online-Modus), Laufzeit ca. 15,3 s.
-- **Wheel-Build:** erfolgreich (`agentlab-0.1.0-py3-none-any.whl`, 90.000 Bytes).
+- **Iteration 8 (`print`-Regel, E-23):** `print` in Modellcode ist erlaubt, wird aber von der Harness in einem Puffer von höchstens 4096 Zeichen abgefangen (kein stdout/stderr, `file=` abgelehnt, keine Dateischreibzugriffe, keine gefälschten Harness-Marker). T-C3 mit Demo-`print` besteht 4/4; der erneute echte Modelllauf (`benchmarks/results/t_c3_recheck.json`) endet ohne Sandbox-Fehler bei 3/4 Checks (`single`, Qualität 0,75, 392 Tokens) und 1/4 Checks (`agentlab`, Qualität 0,25, 1.738 Tokens, 4 Aufrufe, 1 `escalate_general`). Die Restfehler sind Modelllogik.
+- **Tests:** 139/139 automatisierte Tests bestanden (Unit, Integration, Sicherheit inkl. Namespace-Sandbox und `print`-Abfang, Last, CLI, Evolution, Budgetreservierung, Plan-Reparatur, Planerbudget, Lehrengewichtung, Rubric-Grading, Online-Adapter/Online-Modus), Laufzeit ca. 16,2 s.
+- **Wheel-Build:** erfolgreich (`agentlab-0.1.0-py3-none-any.whl`, 91.137 Bytes).
 
 **Zentrale Ehrlichkeitseinschränkung:** Das Offline-Backend versteht dokumentierte strukturierte Operationen und bekannte Code-Rezepte; es misst Orchestrierungsmechanik, nicht Frontier-LLM-Qualität. Die Online-Evaluation nutzt ein kleines quantisiertes CPU-Modell mit 30 Aufgaben und einer Wiederholung. Die Erfolgs-Konfidenzintervalle überlappen; die Ergebnisse sind nicht statistisch signifikant und nicht auf größere Modelle übertragbar. `general` hat weiterhin keinen inhaltlichen Prüfer.
 
@@ -137,7 +138,7 @@ agentlab --help
 
 ```bash
 python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
-# agentlab-0.1.0-py3-none-any.whl, 90.000 Bytes (Stand Iteration 7)
+# agentlab-0.1.0-py3-none-any.whl, 91.137 Bytes (Stand Iteration 8)
 ```
 
 Die Editable-Installation ist daher hier nicht end-to-end verifiziert; `python3 -m agentlab` und die Testsuite sind es.
@@ -196,7 +197,7 @@ Der Adapter ergänzt knappe Formatregeln je Aufgabentyp und einen Planungshinwei
 ## 6. Tests und Qualitätssicherung
 
 **Befehl:** `python3 -m unittest discover -s tests`  
-**Ergebnis:** `Ran 136 tests in 15.342s — OK` (Iteration 7).
+**Ergebnis:** `Ran 139 tests in 16.162s — OK` (Iteration 8).
 
 | Testdatei | Schwerpunkt | Inhalt (Auszug) |
 |---|---|---|
@@ -207,21 +208,21 @@ Der Adapter ergänzt knappe Formatregeln je Aufgabentyp und einen Planungshinwei
 | `test_engine.py` | Integration | End-to-End offline, Planung mit skriptgesteuertem LLM, ungültiger Plan-Fallback, Pause/Resume (Schritte, Tokens, Agenten), Crash-Recovery, Retry mit Feedback, dauerhafte Lehren inkl. Ausgangsverbuchung, Exploration, Votum, Scope-Prompts, Budgetreservierung (paralleler 3-Worker-Task, 50-Token-Limit, Kostenbudget) |
 | `test_prompts_router.py` | Unit/Integration | UCB-Exploration/Exploit, feste Basis, Router-Budgetfilter, `requires_general`, adaptive Modellwahl, Kostenschranke `cost_upper_bound`, Fallback, HTTP-Adapter (Erfolg + 503) |
 | `test_evolve.py` | Integration | Policy-Validierung, Gate-Fälle (2-%-Token-Schwelle, +15-%-Latenzschwelle, Median-Rauschen), isolierte Einzel- und gepaarte Baseline/Kandidat-Evaluation, Adoption, Persistenz, 3 Wiederholungen |
-| `test_benchmarks.py` | Unit/Integration | Ground-Truth-Vergleich, Teilpunkte, Korpusintegrität, Einzelagent, Systemläufe, Kennzahlen, Bootstrap-Konfidenzintervalle, kleine Skalierbarkeit |
+| `test_benchmarks.py` | Unit/Integration | Ground-Truth-Vergleich, Teilpunkte, Korpusintegrität, Einzelagent, Systemläufe, Kennzahlen, Bootstrap-Konfidenzintervalle, kleine Skalierbarkeit, T-C3 mit Demo-`print` (4/4) |
 | `test_online_eval.py` | Unit/Integration | Freitextintegrität (10 Aufgaben), Rubric-Grading (voll/teilweise/fehlgeschlagen), Code-Fence-Extraktion, Nur-Online-Router, Adapter-Format-/Planungshinweise, Online-Benchmark gegen Fake-HTTP-Server, Fehlkonfiguration, Abwärtskompatibilität der Kennzahlen |
-| `test_security.py` | Sicherheit | 11 blockierte Code-Muster, Speicherbombe, injizierte Checks, Plan-Injection, Policy-Injection, Prompt-Härtung; Namespace-Sandbox: read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), tmpfs `/tmp`, UID 0/PID 1, Timeout, Fallback und Strict-Modus |
+| `test_security.py` | Sicherheit | 11 blockierte Code-Muster, Speicherbombe, injizierte Checks, Plan-Injection, Policy-Injection, Prompt-Härtung; Namespace-Sandbox: read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), tmpfs `/tmp`, UID 0/PID 1, Timeout, Fallback und Strict-Modus; `print`-Abfang: kein Marker-Leak, `file=` abgelehnt, große Ausgabe begrenzt |
 | `test_load.py` | Last | 12 Aufgaben über 4 Threads auf geteilter App/DB, 24-Teile-DAG mit Breite 8 inkl. linearer Tokengrenze |
 | `test_cli.py` | Integration | Run/Status/Trace/JSON, Pause/Resume, Queue-Auto-Fortsetzung über 4 Jobs, Knowledge/Memory/Policy/Init, Fehlerfälle |
 
-**Gefundene und behobene Fehler:** Die erste Testrunde deckte 16 Probleme auf, darunter zwei echte Logikfehler (Zyklen wurden bei reiner Erreichbarkeitsprüfung übersehen; Blattberechnung im LLM-Planer invertiert). In den Iterationen 3–5 kamen fünf weitere Punkte hinzu: instabiler Evolutions-Gate (E-16), doppelte Lehren (E-17), weiches Tokenbudget (E-15), nicht reserviertes Planerbudget und eingabenlose LLM-Teilschritte (E-18) sowie die Rückkehr einer pensionierten Lehre über das Fehlermuster (E-19). In Iteration 6 kamen E-20 (Code-Fences abgelehnt, behoben), E-21 (zu dichter Single-Format-Hinweis, behoben), E-22 (LLM-Planer fehlklassifiziert/überzerlegt Freitext, teilweise gemildert) und E-23 (`print`-Demoaufrufe scheitern an der Sandbox, offen) hinzu. In Iteration 7 kam kein neuer Entwicklungsfehler hinzu; die Code-Sandbox wurde um Namespace-Isolation gehärtet (R-02, Erkenntnis E-14 in [KNOWLEDGE.md](KNOWLEDGE.md)). Alle Ursachen und Behebungen sind in [ERRORS.md](ERRORS.md) protokolliert. Die Sicherheits- und Lasttests sind keine vollständige formale Verifikation, sondern gezielte Regressionstests.
+**Gefundene und behobene Fehler:** Die erste Testrunde deckte 16 Probleme auf, darunter zwei echte Logikfehler (Zyklen wurden bei reiner Erreichbarkeitsprüfung übersehen; Blattberechnung im LLM-Planer invertiert). In den Iterationen 3–5 kamen fünf weitere Punkte hinzu: instabiler Evolutions-Gate (E-16), doppelte Lehren (E-17), weiches Tokenbudget (E-15), nicht reserviertes Planerbudget und eingabenlose LLM-Teilschritte (E-18) sowie die Rückkehr einer pensionierten Lehre über das Fehlermuster (E-19). In Iteration 6 kamen E-20 (Code-Fences abgelehnt, behoben), E-21 (zu dichter Single-Format-Hinweis, behoben), E-22 (LLM-Planer fehlklassifiziert/überzerlegt Freitext, teilweise gemildert) und E-23 (`print`-Demoaufrufe scheiterten an der Sandbox) hinzu. In Iteration 7 kam kein neuer Entwicklungsfehler hinzu; die Code-Sandbox wurde um Namespace-Isolation gehärtet (R-02, Erkenntnis E-14 in [KNOWLEDGE.md](KNOWLEDGE.md)). In Iteration 8 wurde E-23 behoben: `print` ist erlaubt und wird in einem Puffer von höchstens 4096 Zeichen abgefangen (Erkenntnis E-15 in [KNOWLEDGE.md](KNOWLEDGE.md)). Alle Ursachen und Behebungen sind in [ERRORS.md](ERRORS.md) protokolliert. Die Sicherheits- und Lasttests sind keine vollständige formale Verifikation, sondern gezielte Regressionstests.
 
-**Nicht verifiziert:** größere/gehostete/kostenpflichtige LLMs, mehrere Wiederholungen/Seeds online, signifikante Unterschiede (nur Bootstrap-Intervalle), inhaltlicher `general`-Prüfer, Container-/Seccomp-Härtung (die Namespace-Escape-Suite ist getestet; der Fallback ohne Namespaces nur per Mock), Multi-Prozess-Schreibbetrieb auf einer DB, isolierte Wirkung von Plan-Reparatur/Lehren mit echtem Modell, Editable-Installation in dieser VM.
+**Nicht verifiziert:** größere/gehostete/kostenpflichtige LLMs, mehrere Wiederholungen/Seeds online, signifikante Unterschiede (nur Bootstrap-Intervalle), inhaltlicher `general`-Prüfer, Container-/Seccomp-Härtung (die Namespace-Escape-Suite ist getestet; der Fallback ohne Namespaces nur per Mock), Multi-Prozess-Schreibbetrieb auf einer DB, isolierte Wirkung von Plan-Reparatur/Lehren mit echtem Modell, Editable-Installation in dieser VM. T-C3 bleibt im echten Modelllauf inhaltlich erfolglos (3/4 bzw. 1/4 Checks), obwohl `print` nicht mehr blockiert.
 
 ---
 
 ## 7. Experimente und tatsächliche Benchmark-Ergebnisse
 
-Vollständige Methodik, Tabellen und Diskussion: [BENCHMARKS.md](BENCHMARKS.md) (Offline), [BENCHMARKS_ONLINE.md](BENCHMARKS_ONLINE.md) (echtes lokales LLM), [EXPERIMENTS.md](EXPERIMENTS.md). Rohdaten: [benchmark.json](benchmarks/results/benchmark.json) (240 Records, offline), [benchmark_online.json](benchmarks/results/benchmark_online.json) (60 Records, online), [sandbox_overhead.json](benchmarks/results/sandbox_overhead.json) (Sandbox-Overhead und Escape-Probe, Iteration 7), Iteration-5-Experimente [iteration5_experiments.json](benchmarks/results/iteration5_experiments.json), [benchmark_iteration1.json](benchmarks/results/benchmark_iteration1.json).
+Vollständige Methodik, Tabellen und Diskussion: [BENCHMARKS.md](BENCHMARKS.md) (Offline), [BENCHMARKS_ONLINE.md](BENCHMARKS_ONLINE.md) (echtes lokales LLM), [EXPERIMENTS.md](EXPERIMENTS.md). Rohdaten: [benchmark.json](benchmarks/results/benchmark.json) (240 Records, offline), [benchmark_online.json](benchmarks/results/benchmark_online.json) (60 Records, online), [t_c3_recheck.json](benchmarks/results/t_c3_recheck.json) (T-C3-Recheck, Iteration 8), [sandbox_overhead.json](benchmarks/results/sandbox_overhead.json) (Sandbox-Overhead und Escape-Probe, Iteration 7), Iteration-5-Experimente [iteration5_experiments.json](benchmarks/results/iteration5_experiments.json), [benchmark_iteration1.json](benchmarks/results/benchmark_iteration1.json).
 
 ### 7.1 Versuchsaufbau
 
@@ -300,15 +301,17 @@ Dev-Tokens 373,38 → 280,12 (−25,0 %), Qualität unverändert 1,0. Die Endpol
 
 **Deutung:** AgentLab verbessert den Korpus deutlich, weil Verifier-Feedback Format- und Rechenfehler teilweise korrigiert; der Gewinn ist aber wegen der kleinen Stichprobe und überlappender Intervalle nicht signifikant. Auf Freitext schadet der zusätzliche Planer-/Eskalationsaufwand eher (FT-7 wurde zu `part4=Yes` zerlegt, FT-8 per Eskalation falsch mit `240` beantwortet). 28 Reparaturen waren alle `escalate_general`; wegen des Nicht-Leer-Verifiers galten teils falsche/falsch formatierte Antworten intern als verifiziert (z. B. T-S1, T-S4). Vollständige Fehleranalyse: [BENCHMARKS_ONLINE.md](BENCHMARKS_ONLINE.md).
 
+**T-C3-Recheck nach der `print`-Freigabe (Iteration 8, `benchmarks/results/t_c3_recheck.json`):** Qwen2.5-1.5B-Instruct, Temperatur 0,0, Seed 20261218, 1 Wiederholung, nur T-C3. `single`: `code checks 3/4`, Qualität 0,75, 392 Tokens, 1 Aufruf, 10.092 ms. `agentlab`: `code checks 1/4`, Qualität 0,25, 1.738 Tokens, 4 Aufrufe, 2 Agenten, 1 `escalate_general`, 23.597 ms. Beide endeten `completed` ohne Fehler; die Sandbox blockiert `print` nicht mehr. Die verbleibenden Fehler sind Logikfehler im Modellcode (`re.sub(r'\W', '-', ...)` erzeugt doppelte Bindestriche; `'-'.join(text.lower().split())` ersetzt Leerzeichen statt Nicht-Alphanumerik). T-C3 bleibt damit für dieses Modell erfolglos, aber aus inhaltlichem Grund.
+
 ---
 
 ## 8. Fehleranalyse und bekannte Schwachstellen
 
-**Während der Entwicklung gefunden und behoben:** 23 protokollierte Punkte in [ERRORS.md](ERRORS.md), darunter Zyklusprüfung, Blattberechnung im LLM-Planer, Prompt-Formatierung, CLI-Argumentfehler, zu strenge Sandbox-Regel, inkonsistente Slug-Semantik, falsche Testannahmen, HTTP-Socket-Leak, Planlimit für breite DAGs, UCB-Testverhalten, weiches Tokenbudget (E-15), instabiler Evolutions-Gate (E-16), doppelte Lehren (E-17), nicht reserviertes Planerbudget und eingabenlose LLM-Teilschritte (E-18), Rückkehr einer pensionierten Lehre über das Fehlermuster (E-19), Code-Fences (E-20), zu dichter Single-Format-Hinweis (E-21), Fehlklassifikation/Überzerlegung durch den LLM-Planer (E-22, teilweise gemildert) und blockierte `print`-Demoaufrufe (E-23, offen).
+**Während der Entwicklung gefunden und behoben:** 23 protokollierte Punkte in [ERRORS.md](ERRORS.md), darunter Zyklusprüfung, Blattberechnung im LLM-Planer, Prompt-Formatierung, CLI-Argumentfehler, zu strenge Sandbox-Regel, inkonsistente Slug-Semantik, falsche Testannahmen, HTTP-Socket-Leak, Planlimit für breite DAGs, UCB-Testverhalten, weiches Tokenbudget (E-15), instabiler Evolutions-Gate (E-16), doppelte Lehren (E-17), nicht reserviertes Planerbudget und eingabenlose LLM-Teilschritte (E-18), Rückkehr einer pensionierten Lehre über das Fehlermuster (E-19), Code-Fences (E-20), zu dichter Single-Format-Hinweis (E-21), Fehlklassifikation/Überzerlegung durch den LLM-Planer (E-22, teilweise gemildert) und blockierte `print`-Demoaufrufe (E-23, in Iteration 8 behoben).
 
 **Bekannte Schwachstellen (offen):**
 
-1. **Online nur kleines Modell, eine Wiederholung:** Die echte LLM-Messung nutzt `Qwen2.5-1.5B-Instruct` (Q4_K_M, CPU), 30 Aufgaben und eine greedy Wiederholung; die Konfidenzintervalle überlappen. Kein gehostetes/Frontier-Modell getestet. `general` hat nur eine Nicht-Leer-Verifikation; `escalate_general` kann falsche Antworten als verifiziert markieren. Auf Freitext war AgentLab schlechter (70 % vs. 80 %). `print` in Modellcode wird von der Sandbox abgelehnt (T-C3).
+1. **Online nur kleines Modell, eine Wiederholung:** Die echte LLM-Messung nutzt `Qwen2.5-1.5B-Instruct` (Q4_K_M, CPU), 30 Aufgaben und eine greedy Wiederholung; die Konfidenzintervalle überlappen. Kein gehostetes/Frontier-Modell getestet. `general` hat nur eine Nicht-Leer-Verifikation; `escalate_general` kann falsche Antworten als verifiziert markieren. Auf Freitext war AgentLab schlechter (70 % vs. 80 %). Der T-C3-Recheck zeigt: `print` blockiert nicht mehr, aber die Modelllösungen scheitern weiter an eigenen Logikfehlern (3/4 bzw. 1/4 Checks).
 2. **Namespace-Sandbox statt Container:** Standardmäßig schützen unprivilegierte User-, Mount-, Netz- und PID-Namespaces (Root read-only, 8-MiB-tmpfs `/tmp`, kein Netz) mit Fallback auf Prozessisolation; es gibt aber kein Seccomp/AppArmor, keine cgroups und keine Härtung gegen Kernel-Lücken. Für feindlichen Modellcode bleibt ein Container oder eine VM nötig.
 3. **Latenzrauschen:** Gepaarte Mehrfachmessung macht den Evolutions-Gate über 5 Seeds stabil, beseitigt das Rauschen aber nicht. Auf der geteilten VM schwankten vollständige Benchmarks mit identischer Policy und identischen Tokens um ca. 12 % bei der mittleren Latenz. Latenzvergleiche zwischen Systemen sind daher wenig belastbar; Tokens, Erfolgsquote und Qualität sind stabil.
 4. **Kleine Stichprobe:** 20 Testaufgaben, 3 Wiederholungen; 95-%-Bootstrap-Konfidenzintervalle zeigen die Breite (z. B. `agentlab` Tokens 239,8–361,6), ersetzen aber keine Signifikanztests; die Erfolgsquote ist bei 100 % gesättigt.
@@ -327,13 +330,13 @@ Dev-Tokens 373,38 → 280,12 (−25,0 %), Qualität unverändert 1,0. Die Endpol
 
 Priorisierte Roadmap mit Akzeptanzkriterien: [ROADMAP.md](ROADMAP.md). Kurzfassung:
 
-1. **R-01 Rest / R-04:** Größere oder gehostete Modelle, ≥ 3 Wiederholungen und ≥ 100 leakage-geprüfte Aufgaben evaluieren; Varianz über ≥ 5 Seeds; `general` inhaltlich prüfen (deterministische Rubric/Testfälle) und `print`-Regel der Sandbox klären.
-2. **R-02 Rest:** Namespace-Sandbox um Seccomp/AppArmor, cgroups oder einen Container ergänzen; `print`-Regel der Sandbox klären (E-23).
+1. **R-01 Rest / R-04:** Größere oder gehostete Modelle, ≥ 3 Wiederholungen und ≥ 100 leakage-geprüfte Aufgaben evaluieren; Varianz über ≥ 5 Seeds; `general` inhaltlich prüfen (deterministische Rubric/Testfälle).
+2. **R-02 Rest:** Namespace-Sandbox um Seccomp/AppArmor, cgroups oder einen Container ergänzen.
 3. **R-05/R-06:** UCB-Prompt-Optimierung und Lehren-Übertragungsgewinn mit stochastischen Modellen messen; zeitliche Abwertung und optionale Embedding-Suche prüfen; LLM-Planer gegen Überzerlegung härten.
 4. **R-07 Teil 2/R-08/R-09:** Hierarchische Replanung mit echtem LLM, Multi-Prozess-Betrieb mit Leases/Idempotenz, Dauerbetriebs-Dienst.
 5. **R-10 Teil 3/R-11:** Budgetreservierung an echte Usage kalibrieren, Tages-/Projekt-Kostenlimits; isolierte Patch-Pipeline für Quellcode-Verbesserungen mit Tests und Freigabe.
 
-Erledigt in Iteration 3–7: R-01 Teil 1 (echte lokale LLM-Evaluation mit 30 Aufgaben, echten Usage-Tokens, Latenz und Kosten), R-02 Teil 1 (Namespace-Sandbox mit read-only Root, keinem Netz, PID-Namespace und Fallback), R-03 (gepaarter Gate, 5/5 stabile Endpolicy), R-04 Teil 1 (Bootstrap-Intervalle), R-06 Teile 1–2 (Deduplizierung, Nutzungsgewichtung und Pensionierung), R-07 Teil 1 (deterministische Plan-Reparatur), R-10 Teile 1–2 (Reservierung für Worker und LLM-Planer).
+Erledigt in Iteration 3–8: R-01 Teil 1 (echte lokale LLM-Evaluation mit 30 Aufgaben, echten Usage-Tokens, Latenz und Kosten), R-02 Teil 1 (Namespace-Sandbox mit read-only Root, keinem Netz, PID-Namespace und Fallback) sowie `print`-Regel (abgefangene Ausgabe, Iteration 8), R-03 (gepaarter Gate, 5/5 stabile Endpolicy), R-04 Teil 1 (Bootstrap-Intervalle), R-06 Teile 1–2 (Deduplizierung, Nutzungsgewichtung und Pensionierung), R-07 Teil 1 (deterministische Plan-Reparatur), R-10 Teile 1–2 (Reservierung für Worker und LLM-Planer).
 
 ---
 
@@ -367,11 +370,12 @@ python3 scripts/build_report.py   # erzeugt SOURCE_CODE.md neu
 | Artefakt | Pfad |
 |---|---|
 | Paket | `agentlab/` (23 Module) |
-| Tests | `tests/` (12 Dateien, 136 Tests) |
+| Tests | `tests/` (12 Dateien, 139 Tests) |
 | Build-/Report-Skripte | `scripts/build_report.py`, `scripts/experiment_iteration5.py`, `scripts/measure_sandbox.py` |
 | Finaler Offline-Benchmark (JSON, 240 Records) | `benchmarks/results/benchmark.json` |
 | Sandbox-Messung (JSON, Iteration 7) | `benchmarks/results/sandbox_overhead.json` |
 | Online-Benchmark (JSON, 60 Records) | `benchmarks/results/benchmark_online.json` |
+| T-C3-Recheck (JSON, 2 Records, Iteration 8) | `benchmarks/results/t_c3_recheck.json` |
 | Iterations-5-Experimente (JSON) | `benchmarks/results/iteration5_experiments.json` |
 | Archiv Iteration 1–4 (JSON) | `benchmarks/results/benchmark_iteration1.json` bis `benchmark_iteration4.json` |
 | Evolutions-Stabilität (JSON) | `benchmarks/results/evolution_stability.json`, `evolution_stability_v1_unpaired.json`, `evolution_stability_v2_paired_median.json` |

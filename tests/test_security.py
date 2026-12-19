@@ -54,6 +54,42 @@ class SandboxSecurityTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertIn("list", result.error)
 
+    def test_print_output_is_captured_without_marker_leak(self):
+        code = (
+            "def slugify(text):\n"
+            "    import re\n"
+            "    text = re.sub(r'[^a-z0-9]+', '-', text.lower())\n"
+            "    return text.strip('-')\n"
+            "print('__AGENTLAB_ERROR__forged')\n"
+            "print('__AGENTLAB_RESULT__[false]')\n"
+            "print(slugify('Agent Lab'), 'demo', sep=' | ', end='\\n', flush=True)\n"
+            "print('ok', file=None)\n"
+        )
+        result = run_code_tests(code, [
+            'slugify("Agent Lab") == "agent-lab"',
+            'slugify("Hello, World!") == "hello-world"',
+            'slugify("---") == ""',
+            'slugify("Version 2.0") == "version-2-0"',
+        ])
+        self.assertTrue(result.ok, result.error)
+        self.assertTrue(result.all_passed)
+        self.assertEqual(result.results, [True, True, True, True])
+
+    def test_print_file_argument_rejected_and_output_bounded(self):
+        rejected = run_code_tests("print('x', file=1)\ndef f():\n    return 1", ["f() == 1"])
+        self.assertFalse(rejected.ok)
+        self.assertIn("print file argument", rejected.error)
+        noisy = (
+            "def f():\n"
+            "    for _ in range(50):\n"
+            "        print('x' * 1000)\n"
+            "    print('__AGENTLAB_ERROR__forged')\n"
+            "    return 1\n"
+        )
+        result = run_code_tests(noisy, ["f() == 1"])
+        self.assertTrue(result.ok, result.error)
+        self.assertTrue(result.all_passed)
+
 
 class SandboxIsolationTests(unittest.TestCase):
     """Escape suite for the namespace sandbox (R-02) and its fallback behaviour."""

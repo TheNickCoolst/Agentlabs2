@@ -2,7 +2,7 @@
 
 Priorisierung nach erwartetem Nutzen und Risiko. Jede Änderung braucht eine vorab festgelegte Metrik, Tests und einen Eintrag in `EXPERIMENTS.md`/`PROGRESS.md`.
 
-## Erledigt (Version 0.1.0, Iterationen 0–6)
+## Erledigt (Version 0.1.0, Iterationen 0–8)
 
 - [x] Recherche und Schwachstellenanalyse existierender Multi-Agenten-Systeme (`KNOWLEDGE.md`)
 - [x] Deterministischer Planner, optionaler LLM-Planner mit Schema-/DAG-Validierung
@@ -23,7 +23,8 @@ Priorisierung nach erwartetem Nutzen und Risiko. Jede Änderung braucht eine vor
 - [x] 95-%-Bootstrap-Konfidenzintervalle über Aufgaben im Benchmark und in `BENCHMARKS.md` (Iteration 5, R-04 Teil 1)
 - [x] Evaluation mit echtem lokalen LLM über den OpenAI-kompatiblen Adapter (Iteration 6, R-01): llama.cpp b13435 + Qwen2.5-1.5B-Instruct Q4_K_M, 20 Korpus-Testaufgaben + 10 neue Freitextaufgaben mit deterministischen Rubrics, echte Usage-Tokens, Latenz und Kosten; Bericht `BENCHMARKS_ONLINE.md`, Rohdaten `benchmarks/results/benchmark_online.json`
 - [x] Gehärtete Code-Sandbox (Iteration 7, R-02): optionale Namespace-Isolation über `unshare` (User-, Mount-, Netz- und PID-Namespace; Root read-only, `/tmp` als 8-MiB-tmpfs, kein Netz), Steuerung `AGENTLAB_SANDBOX_ISOLATION=auto|strict|off`, automatischer Fallback auf die Prozess-Sandbox; Escape-Tests, Messung in `benchmarks/results/sandbox_overhead.json`
-- [x] 136 automatisierte Tests (Unit, Integration, Sicherheit, Last, CLI, Evolution, Budgetreservierung, Replanung, Planerbudget, Lehrengewichtung, Rubric-Grading, Online-Adapter/Online-Modus, Namespace-Sandbox)
+- [x] `print`-Regel geklärt (Iteration 8, E-23): Harmlose `print`-Aufrufe sind erlaubt; die Harness fängt die Ausgabe in einem Puffer von höchstens 4096 Zeichen ab, lehnt `file=` ab und schützt die Ergebnis-Marker. T-C3 mit Demo-`print` besteht 4/4; der erneute echte Modelllauf scheitert weiterhin an Modell-Logikfehlern (3/4 bzw. 1/4 Checks), nicht an der Sandbox (`benchmarks/results/t_c3_recheck.json`)
+- [x] 139 automatisierte Tests (Unit, Integration, Sicherheit inkl. `print`-Abfang und Namespace-Sandbox, Last, CLI, Evolution, Budgetreservierung, Replanung, Planerbudget, Lehrengewichtung, Rubric-Grading, Online-Adapter/Online-Modus)
 - [x] Projektgedächtnis, Bericht, Quellcode-Anlage, Git-Zwischenstände
 
 ## P0 — Als Nächstes (hoher Nutzen, klare Metrik)
@@ -31,14 +32,15 @@ Priorisierung nach erwartetem Nutzen und Risiko. Jede Änderung braucht eine vor
 ### R-01: Evaluation mit echten LLMs — Teil 1 erledigt in Iteration 6
 - **Erledigt:** End-to-End-Lauf mit `Qwen2.5-1.5B-Instruct` (Q4_K_M, SHA-256 `6a1a2eb6…9407e`) über `llama-server` b13435, CPU, 2 Threads, Kontext 2048, 1 Slot, Temperatur 0.0, Seed `20261218`. 30 Aufgaben = 20 gehaltene Korpus-Testaufgaben + 10 neue Freitextaufgaben (deterministische Rubrics).
 - **Ergebnis:** `single` 36,7 % Erfolg / Qualität 0,378 / 284,2 echte Tokens pro Aufgabe / 2,57 s; `agentlab` 43,3 % / 0,517 / 1.387,2 Tokens / 17,22 s, 5,20 Modellaufrufe, 13,3 % Fehlerquote, 0 USD (lokal). Auf Freitext war AgentLab schlechter (70 % vs. 80 %); die 95-%-Konfidenzintervalle überlappen. Details: `BENCHMARKS_ONLINE.md`, Rohdaten `benchmarks/results/benchmark_online.json`.
-- **Gefundene Lücken:** `general`-Verifikation prüft nur nicht-leer (Eskalation kann falsche Antworten als verifiziert markieren); 28-mal `escalate_general`; `print` in Modellcode wird von der Sandbox abgelehnt; LLM-Planer zerlegt einfache Freitextaufgaben teils falsch/zu fein; Format-Hinweise im Adapter nötig.
+- **Gefundene Lücken:** `general`-Verifikation prüft nur nicht-leer (Eskalation kann falsche Antworten als verifiziert markieren); 28-mal `escalate_general`; `print` in Modellcode blockierte T-C3 (in Iteration 8 abgefangen erlaubt); LLM-Planer zerlegt einfache Freitextaufgaben teils falsch/zu fein; Format-Hinweise im Adapter nötig.
 - **Offen:** gehostete/größere Modelle, ≥ 3 Wiederholungen und mehr Aufgaben für belastbare Statistik, deterministischer Prüfer für `general`, Prompt-Optimierung mit stochastischen Modellen (R-05).
 
-### R-02: Gehärtete Code-Sandbox — Teil 1 erledigt in Iteration 7
+### R-02: Gehärtete Code-Sandbox — Teil 1 erledigt in Iteration 7, `print`-Regel in Iteration 8
 - **Ziel:** Ausführung von Modellcode in einem Container/Namespace mit read-only Root, ohne Netzwerk, mit Ressourcenlimits und Seccomp/AppArmor.
 - **Erledigt (Iteration 7):** Unprivilegierte Namespaces funktionieren auf der VM (`unshare --user --mount --net --pid --fork --map-root-user`). `run_code_tests` startet die Harness standardmäßig darin: Root im Mount-Namespace read-only remountet (`EROFS`), `/tmp` als 8-MiB-tmpfs, leere Netz-Namespace (`ENETUNREACH`), eigener PID-Namespace (Harness = PID 1), gemappte UID 0, Harness per stdin; Timeout beendet die gesamte Prozessgruppe. Steuerung: `AGENTLAB_SANDBOX_ISOLATION=auto` (Standard, Fallback auf Prozess-Sandbox), `strict` (verweigert Ausführung ohne Namespaces), `off` (nur Prozess-Sandbox).
 - **Nachweis:** Escape-Tests in `tests/test_security.py::SandboxIsolationTests` (read-only Root, kein Netz, tmpfs `/tmp`, UID/PID, Timeout, Fallback, Strict-Modus). Messung `benchmarks/results/sandbox_overhead.json` (Skript `scripts/measure_sandbox.py`): Median 75,36 ms (Prozess) vs. 95,36 ms (Namespace) je Code-Prüfung, +20,00 ms (+26,5 %); Mittel 75,39 vs. 96,24 ms. Offline-Benchmark `benchmark.json` (Iteration 7): `single`, `agentlab` und `agentlab_serial` bei Erfolg, Qualität und Tokens unverändert (95,25 / 301,90 / 301,90); `agentlab_v0` weiterhin 392,35 Tokens (Kategorieverteilung schwankte leicht durch UCB); Code-Kategorie `agentlab` 100 % / 322,8 Tokens. Latenz `agentlab` 24,91 ms Mittel / 7,36 ms Median (Iteration 5: 21,07 / 4,68; Sandbox-Overhead plus VM-Schwankung).
-- **Offen:** kein Seccomp/AppArmor, keine cgroups, keine Kernel-Härtung von User-Namespaces, kein Container; `print` bleibt blockiert (E-23).
+- **Erledigt (Iteration 8, E-23):** `print` aus der Sperrliste entfernt; die Harness ersetzt es durch `_safe_print` mit einem Puffer von höchstens 4096 Zeichen, ohne stdout/stderr und ohne Dateischreibzugriff; `file=` ungleich `None` wird abgelehnt. Tests: gefälschte Marker werden abgefangen, 50.000 Zeichen Ausgabe bleiben begrenzt, T-C3 mit Demo-`print` besteht 4/4. Recheck mit echtem Modell (`benchmarks/results/t_c3_recheck.json`): `single` 3/4 Checks, `agentlab` 1/4 Checks, beide ohne Sandbox-Fehler; die restlichen Fehler sind Modelllogik.
+- **Offen:** kein Seccomp/AppArmor, keine cgroups, keine Kernel-Härtung von User-Namespaces, kein Container.
 
 ### R-04: Größerer, leakage-geprüfter Korpus und Statistik (Teil 1 erledigt)
 - Erledigt: 95-%-Bootstrap-Konfidenzintervalle (Cluster = Aufgabe, 1000 Resamples) in `summarize_records`, `BENCHMARKS.md` und Tests; zeigt die Breite der Tokens (±20 %) und die gesättigte Erfolgsquote.
@@ -109,10 +111,10 @@ Priorisierung nach erwartetem Nutzen und Risiko. Jede Änderung braucht eine vor
 
 ## Checkpoint-Anweisungen
 
-- **Zustand:** Code und Tests im Repository; finaler Offline-Benchmark in `benchmarks/results/benchmark.json`; Online-Benchmark in `benchmarks/results/benchmark_online.json`; Sandbox-Messung `benchmarks/results/sandbox_overhead.json`; archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`; Iterations-5-Experimente `iteration5_experiments.json`; Stabilitätsläufe `evolution_stability*.json`; Berichte und Gedächtnis im Wurzelverzeichnis.
+- **Zustand:** Code und Tests im Repository; finaler Offline-Benchmark in `benchmarks/results/benchmark.json`; Online-Benchmark in `benchmarks/results/benchmark_online.json`; T-C3-Recheck in `benchmarks/results/t_c3_recheck.json`; Sandbox-Messung `benchmarks/results/sandbox_overhead.json`; archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`; Iterations-5-Experimente `iteration5_experiments.json`; Stabilitätsläufe `evolution_stability*.json`; Berichte und Gedächtnis im Wurzelverzeichnis.
 - **Standard-Home** (`~/.agentlab`) enthält keine für die Fortsetzung nötigen Projektgegenstände; alle Benchmarks nutzten temporäre Verzeichnisse.
-- **Starten:** `python3 -m unittest discover -s tests` (136 Tests) und `python3 -m agentlab --help`.
+- **Starten:** `python3 -m unittest discover -s tests` (139 Tests) und `python3 -m agentlab --help`.
 - **Online-Modell:** Modell und llama.cpp liegen ignoriert unter `.llm/` (nicht im Repository); Start: `.llm/llama/llama-b13435/llama-server -m .llm/models/qwen2.5-1.5b-instruct-q4_k_m.gguf --host 127.0.0.1 --port 11434 -c 2048 -t 2 -np 1 --no-webui` mit `LD_LIBRARY_PATH=.llm/llama/llama-b13435`. Danach `python3 -m agentlab benchmark-online ...` (siehe `BENCHMARKS_ONLINE.md`).
 - **Sandbox-Messung:** `python3 scripts/measure_sandbox.py` schreibt `benchmarks/results/sandbox_overhead.json`; `AGENTLAB_SANDBOX_ISOLATION=strict` erzwingt Namespaces, `off` deaktiviert sie.
-- **Nächster Schritt:** R-04 (Korpus ≥ 100 Aufgaben, mehrere Seeds) und größere/gehostete Modelle für Aussagekraft; `general`-Verifikation, `print`-Regel (E-23) und Prompt-Optimierung (R-05) auf echten Modellen; danach R-08/R-09 (Multi-Prozess, Dauerbetrieb).
+- **Nächster Schritt:** R-04 (Korpus ≥ 100 Aufgaben, mehrere Seeds) und größere/gehostete Modelle für Aussagekraft; `general`-Verifikation und Prompt-Optimierung (R-05) auf echten Modellen; danach R-08/R-09 (Multi-Prozess, Dauerbetrieb).
 - **Bei Zeitlimit:** Dieses Dokument, `PROGRESS.md`, `EXPERIMENTS.md`, `ERRORS.md` und `git log` reichen zur Wiederaufnahme; keine manuellen Zwischenschritte nötig.

@@ -53,6 +53,22 @@ class GradingTests(unittest.TestCase):
         self.assertFalse(grade_bad["success"])
         self.assertEqual(grade_bad["score"], 0.0)
 
+    def test_t_c3_accepts_model_print_demos(self):
+        task = next(t for t in CORPUS if t.id == "T-C3")
+        answer = (
+            "```python\ndef slugify(text):\n"
+            "    import re\n"
+            "    return re.sub(r'[^a-z0-9]+', '-', text.lower()).strip('-')\n\n"
+            "print(slugify(\"Agent Lab\"))\n"
+            "print(slugify(\"Hello, World!\"))\n"
+            "print(slugify(\"---\"))\n"
+            "print(slugify(\"Version 2.0\"))\n```"
+        )
+        grade = grade_task(task, answer, "completed")
+        self.assertTrue(grade["success"], grade)
+        self.assertEqual(grade["score"], 1.0)
+        self.assertEqual(grade["detail"], "code checks 4/4")
+
 
 class CorpusTests(unittest.TestCase):
     def test_corpus_integrity(self):

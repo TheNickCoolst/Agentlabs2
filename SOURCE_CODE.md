@@ -2,8 +2,8 @@
 
 Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `python3 scripts/build_report.py`. Keine manuellen Auslassungen.
 
-- Erzeugt: 2026-12-18T17:10:35Z
-- Dateien: 40; Zeilen: 9310; Bytes: 446015
+- Erzeugt: 2026-12-19T11:59:51Z
+- Dateien: 40; Zeilen: 9401; Bytes: 450742
 - Umfang: Paket `agentlab/`, Tests `tests/`, dieses Skript, `pyproject.toml`, `README.md`.
 - Nicht enthalten: generierte Berichte (`BENCHMARKS.md`, `REPORT.md`), Gedächtnisdateien, Benchmark-Rohdaten (JSON), Wheel-Artefakte.
 
@@ -31,10 +31,10 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `agentlab/router.py` | 140 | `7e5e1c382bd747283047c6a3b654027adfab5f3d441da96a0ad40f5e7e6c42be` |
 | `agentlab/sandbox_worker.py` | 63 | `d565fcbd777fd6f889c0f385ad3739170a1311e60fd606aee3862f9caf9df174` |
 | `agentlab/store.py` | 699 | `ecc9b52f017a8394591541ac5fc1930bc02086e9b989183f5fc8032b712ba278` |
-| `agentlab/tools.py` | 661 | `7c069bb839b71e2bf03517d8e91de987d9c0ec2de8ab6fc38d02606565c38f68` |
+| `agentlab/tools.py` | 699 | `b78a9d3806a046f4ddcccd6c9d7edc1b6faf1245dc3edcdfe4f64bc17b256d4f` |
 | `agentlab/types.py` | 329 | `41a6d419caae9ada1d9d9a9bd5e04b5dc0752c0c5997222503a1817bb3a41346` |
 | `agentlab/verification.py` | 148 | `0ba133511685d01d00f313bcd29d4fa3dd8edab4bce4884eb510b192a8387860` |
-| `tests/test_benchmarks.py` | 155 | `d266d723114fac2b2497ae6a1854072467ff974169e0e9b9133b0abb24d55dd3` |
+| `tests/test_benchmarks.py` | 171 | `aa9f722480859f642c80f66575b50f1983f72d0c42bffedb19fdc4fbb2fdd1f8` |
 | `tests/test_cli.py` | 126 | `191f1dfe55cc240fd1cd5a26186181d5bd99826d4135304ba30682e11516709f` |
 | `tests/test_engine.py` | 582 | `8d4c336ad684f15f11ec593a511abca914d17ef3e132ff11feb3279b89897c92` |
 | `tests/test_evolve.py` | 174 | `3e5b16607fe282f35d3d12254df11bf3c2c919ec15816d19155cde6c8ba2280e` |
@@ -43,14 +43,14 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `tests/test_planner.py` | 168 | `b49a877efee55a03db8dd5f35cf86e2a0e2af7613da80307c6d20aec6d933bdc` |
 | `tests/test_prompts_router.py` | 255 | `ce513e0f159d18d58ff000749e55297ec550190e36688aadd3eda4e656fdca2f` |
 | `tests/test_replan.py` | 248 | `1cdcfa759410d1ab05ad1193644f80691b68ddac63add6c718c3473b3fc5f631` |
-| `tests/test_security.py` | 155 | `e68ae7c2aa0bc46d596e936f6d165fe0200ef236a374784cab0e4df1643ae035` |
+| `tests/test_security.py` | 191 | `4b3671d8937025a161fc1e1217bd73326df6e9c3ac7db3c1b9e04fabe2473ed3` |
 | `tests/test_store.py` | 206 | `788a5e82b30099a050cb7418cdda4e9dc344f2c1c3efde33883df8afa63158b8` |
 | `tests/test_tools.py` | 168 | `39a9eab038118fdd16f2d64d06258d94566b154150559251ec5363855d1dd080` |
 | `scripts/build_report.py` | 88 | `686551b4ef3cd382a138fd8745af0d49b6148912258f1c9f17eccb811bfdd41e` |
 | `scripts/experiment_iteration5.py` | 162 | `1e6ee5e3bf2d3eca39783ef17f18cf984b0b5f1883cacce0f27d7e2a3b3bd76c` |
 | `scripts/measure_sandbox.py` | 110 | `92f60e8cdb2e910d576f67ca1a2f93e46d87957857f8476bc1526be9a1370519` |
 | `pyproject.toml` | 18 | `4b903a6be2950e20cd8d658720d5c601b96ed21e34e6388f41aa52172461905c` |
-| `README.md` | 192 | `36c333661031e59b9bc248de0bcb763190d9b6d5a45aef20e3fc538fe57cdae2` |
+| `README.md` | 193 | `7469e0509424a7237cada237293987679bf25868255cdca96614a73aca61de38` |
 
 ## Vollständiger Quelltext
 
@@ -5265,7 +5265,7 @@ class Store:
 
 ### `agentlab/tools.py`
 
-Zeilen: 661 · SHA-256: `7c069bb839b71e2bf03517d8e91de987d9c0ec2de8ab6fc38d02606565c38f68`
+Zeilen: 699 · SHA-256: `b78a9d3806a046f4ddcccd6c9d7edc1b6faf1245dc3edcdfe4f64bc17b256d4f`
 
 ```python
 """Bounded deterministic tools used by agents, verifiers and code checks."""
@@ -5635,8 +5635,9 @@ _BANNED_NAMES = {
     "eval", "exec", "compile", "open", "input", "__import__", "globals", "locals",
     "vars", "getattr", "setattr", "delattr", "breakpoint", "exit", "quit", "help",
     "memoryview", "type", "object", "super", "classmethod", "staticmethod", "property",
-    "print", "os", "sys", "subprocess", "socket", "pathlib", "shutil", "tempfile",
+    "os", "sys", "subprocess", "socket", "pathlib", "shutil", "tempfile",
 }
+_PRINT_CAPTURE_LIMIT = 4096
 _SAFE_TEST_BUILTINS = (
     "len", "range", "sum", "min", "max", "abs", "sorted", "enumerate", "zip",
     "list", "dict", "set", "tuple", "int", "float", "str", "bool", "any", "all",
@@ -5834,15 +5835,52 @@ def run_code_tests(code: str, tests: list[str], timeout_s: float = 3.0) -> Sandb
         "import builtins, json\n"
         f"_code = json.loads({json.dumps(json.dumps(code))})\n"
         f"_tests = json.loads({json.dumps(json.dumps(tests))})\n"
-        "_ns = {}\n"
+        f"_print_limit = {_PRINT_CAPTURE_LIMIT}\n"
+        "_printed = []\n"
+        "_printed_chars = 0\n"
+        "def _safe_print(*args, sep=' ', end='\\n', file=None, flush=False):\n"
+        "    global _printed_chars\n"
+        "    if file is not None:\n"
+        "        raise ValueError('print file argument is not allowed')\n"
+        "    if sep is None:\n"
+        "        sep = ' '\n"
+        "    if end is None:\n"
+        "        end = '\\n'\n"
+        "    if not isinstance(sep, str) or not isinstance(end, str):\n"
+        "        raise TypeError('sep and end must be strings')\n"
+        "    remaining = _print_limit - _printed_chars\n"
+        "    if remaining <= 0:\n"
+        "        return None\n"
+        "    parts = []\n"
+        "    for index, arg in enumerate(args):\n"
+        "        if index:\n"
+        "            parts.append(sep[:remaining])\n"
+        "            remaining -= len(parts[-1])\n"
+        "            if remaining <= 0:\n"
+        "                break\n"
+        "        text = str(arg)\n"
+        "        parts.append(text[:remaining])\n"
+        "        remaining -= len(parts[-1])\n"
+        "        if remaining <= 0:\n"
+        "            break\n"
+        "    if remaining > 0:\n"
+        "        parts.append(end[:remaining])\n"
+        "    captured = ''.join(parts)\n"
+        "    _printed_chars += len(captured)\n"
+        "    _printed.append(captured)\n"
+        "    return None\n"
+        "_solution_builtins = dict(vars(builtins))\n"
+        "_solution_builtins['print'] = _safe_print\n"
+        "_ns = {'__builtins__': _solution_builtins}\n"
         "try:\n"
         "    exec(compile(_code, 'solution.py', 'exec'), _ns)\n"
         "except Exception as _exc:\n"
         "    print('__AGENTLAB_ERROR__' + type(_exc).__name__ + ': ' + str(_exc)[:300])\n"
         "    raise SystemExit(0)\n"
         f"_safe = {{n: getattr(builtins, n) for n in {_SAFE_TEST_BUILTINS!r}}}\n"
+        "_safe['print'] = _safe_print\n"
         "_globals = {'__builtins__': _safe}\n"
-        "_globals.update(_ns)\n"
+        "_globals.update({k: v for k, v in _ns.items() if k != '__builtins__'})\n"
         "_results = []\n"
         "for _test in _tests:\n"
         "    try:\n"
@@ -6424,7 +6462,7 @@ def verify_subtask(subtask: Subtask, answer: str, plan: Plan | None = None,
 
 ### `tests/test_benchmarks.py`
 
-Zeilen: 155 · SHA-256: `d266d723114fac2b2497ae6a1854072467ff974169e0e9b9133b0abb24d55dd3`
+Zeilen: 171 · SHA-256: `aa9f722480859f642c80f66575b50f1983f72d0c42bffedb19fdc4fbb2fdd1f8`
 
 ```python
 import tempfile
@@ -6481,6 +6519,22 @@ class GradingTests(unittest.TestCase):
         grade_bad = grade_task(task, "def f(x):\n    return __import__('os')", "completed")
         self.assertFalse(grade_bad["success"])
         self.assertEqual(grade_bad["score"], 0.0)
+
+    def test_t_c3_accepts_model_print_demos(self):
+        task = next(t for t in CORPUS if t.id == "T-C3")
+        answer = (
+            "```python\ndef slugify(text):\n"
+            "    import re\n"
+            "    return re.sub(r'[^a-z0-9]+', '-', text.lower()).strip('-')\n\n"
+            "print(slugify(\"Agent Lab\"))\n"
+            "print(slugify(\"Hello, World!\"))\n"
+            "print(slugify(\"---\"))\n"
+            "print(slugify(\"Version 2.0\"))\n```"
+        )
+        grade = grade_task(task, answer, "completed")
+        self.assertTrue(grade["success"], grade)
+        self.assertEqual(grade["score"], 1.0)
+        self.assertEqual(grade["detail"], "code checks 4/4")
 
 
 class CorpusTests(unittest.TestCase):
@@ -8491,7 +8545,7 @@ if __name__ == "__main__":
 
 ### `tests/test_security.py`
 
-Zeilen: 155 · SHA-256: `e68ae7c2aa0bc46d596e936f6d165fe0200ef236a374784cab0e4df1643ae035`
+Zeilen: 191 · SHA-256: `4b3671d8937025a161fc1e1217bd73326df6e9c3ac7db3c1b9e04fabe2473ed3`
 
 ```python
 import json
@@ -8549,6 +8603,42 @@ class SandboxSecurityTests(unittest.TestCase):
         result = run_code_tests("def f():\n    return 1", "f() == 1")  # type: ignore[arg-type]
         self.assertFalse(result.ok)
         self.assertIn("list", result.error)
+
+    def test_print_output_is_captured_without_marker_leak(self):
+        code = (
+            "def slugify(text):\n"
+            "    import re\n"
+            "    text = re.sub(r'[^a-z0-9]+', '-', text.lower())\n"
+            "    return text.strip('-')\n"
+            "print('__AGENTLAB_ERROR__forged')\n"
+            "print('__AGENTLAB_RESULT__[false]')\n"
+            "print(slugify('Agent Lab'), 'demo', sep=' | ', end='\\n', flush=True)\n"
+            "print('ok', file=None)\n"
+        )
+        result = run_code_tests(code, [
+            'slugify("Agent Lab") == "agent-lab"',
+            'slugify("Hello, World!") == "hello-world"',
+            'slugify("---") == ""',
+            'slugify("Version 2.0") == "version-2-0"',
+        ])
+        self.assertTrue(result.ok, result.error)
+        self.assertTrue(result.all_passed)
+        self.assertEqual(result.results, [True, True, True, True])
+
+    def test_print_file_argument_rejected_and_output_bounded(self):
+        rejected = run_code_tests("print('x', file=1)\ndef f():\n    return 1", ["f() == 1"])
+        self.assertFalse(rejected.ok)
+        self.assertIn("print file argument", rejected.error)
+        noisy = (
+            "def f():\n"
+            "    for _ in range(50):\n"
+            "        print('x' * 1000)\n"
+            "    print('__AGENTLAB_ERROR__forged')\n"
+            "    return 1\n"
+        )
+        result = run_code_tests(noisy, ["f() == 1"])
+        self.assertTrue(result.ok, result.error)
+        self.assertTrue(result.all_passed)
 
 
 class SandboxIsolationTests(unittest.TestCase):
@@ -9447,7 +9537,7 @@ include = ["agentlab*"]
 
 ### `README.md`
 
-Zeilen: 192 · SHA-256: `36c333661031e59b9bc248de0bcb763190d9b6d5a45aef20e3fc538fe57cdae2`
+Zeilen: 193 · SHA-256: `7469e0509424a7237cada237293987679bf25868255cdca96614a73aca61de38`
 
 ````markdown
 # AgentLab
@@ -9578,7 +9668,7 @@ AgentLab verbesserte Erfolg (+6,7 Prozentpunkte) und Qualität (+0,139), kostete
 - **Planner:** strukturierte Zerlegung für Code-Specs, nummerierte Multi-Part-Aufgaben und Einzeloperationen; optionaler LLM-Planner mit strikter JSON-/DAG-Validierung; deterministische Plan-Reparatur bei Teilschrittfehlern (`reclassify`, `split`, `escalate_general`, begrenzt durch `--max-replans`, Standard 2).
 - **AgentFactory:** pro Teilschritt Rolle, Prompt und minimale Tool-Liste (`Quantitative Analyst`, `Text Analyst`, `Text Transformer`, `Data Analyst`, `Logical Reasoner`, `Software Engineer`, `Integrator`, `Generalist`).
 - **Worker:** Best-of-k-Parallelkandidaten, unabhängige Verifikation, Mehrheitsvotum, Feedback-Retries, Reflexionen und Lehren.
-- **Verifier:** sicherer AST-Rechner, Text-/Datensatz-/Logik-Neuberechnung, Code-Sandbox mit AST-Allowlist, Ressourcenlimits und Namespace-Isolation (`unshare`: read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`; Fallback auf Prozess-Sandbox); deterministischer Integrator.
+- **Verifier:** sicherer AST-Rechner, Text-/Datensatz-/Logik-Neuberechnung, Code-Sandbox mit AST-Allowlist, Ressourcenlimits und Namespace-Isolation (`unshare`: read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`; Fallback auf Prozess-Sandbox; harmloses `print` wird in einen begrenzten Puffer abgefangen); deterministischer Integrator.
 - **Budget-Guard:** Tokens, Kosten, Zeit, Agenten, Schritte; Pause/Resume. Vor jedem Worker- und Planeraufruf werden Tokens und Worst-Case-Kosten reserviert, damit parallele Aufrufe das Limit nicht überschreiten.
 - **Gedächtnis:** SQLite für Aufgaben, Teilschritte, Versuche, Ereignisse, Fehlermuster, Reflexionen, Lehren-Erfolgsbilanz, Wissen, Prompt-/Modellstatistiken, Experimente und Jobs. Lehren werden pro Fehlersignatur dedupliziert, nach gemessenem Nutzen sortiert und bei wiederholtem Misserfolg pensioniert.
 - **Optimierung:** UCB1-Promptwahl, beobachtungsbasierter Modell-Router, isolierte Policy-Evolution mit konservativem Gate.
@@ -9604,6 +9694,7 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 - Iteration 4 reserviert Tokens und Worst-Case-Kosten vor jedem Worker-Aufruf; parallele Worker überschreiten das Limit nicht mehr.
 - Iteration 5: Plan-Reparatur rettete im simulierten Planerversagen 16/16 Testaufgaben (0 % → 100 %); Lehren-Pensionierung senkte den Lehren-Prompt-Anteil im kontrollierten Experiment von 68 auf 35 Tokens; auch der LLM-Planer reserviert Budget vor dem Aufruf; 95-%--Bootstrap-Konfidenzintervalle zeigen die Unsicherheit (z. B. `agentlab` Tokens/Aufgabe 239,8–361,6, `single` Erfolg 30–70 %).
 - Iteration 7 (R-02): Die Code-Sandbox läuft standardmäßig in unprivilegierten Namespaces (read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) mit automatischem Fallback auf die Prozess-Sandbox. Der Median-Overhead je Code-Prüfung stieg von 75,36 auf 95,36 ms (+20,00 ms); Erfolg, Qualität und Tokens des Offline-Benchmarks blieben für `single`, `agentlab` und `agentlab_serial` unverändert (Latenz `agentlab` 24,91 ms Mittel / 7,36 ms Median, u. a. durch Sandbox-Overhead und VM-Schwankung).
+- Iteration 8 (E-23): Die Code-Sandbox erlaubt harmlose `print`-Aufrufe, fängt die Ausgabe aber in einem Puffer von höchstens 4096 Zeichen ab (kein stdout/stderr, `file=` abgelehnt). T-C3 mit Demo-`print` besteht 4/4. Der erneute echte Modelllauf auf T-C3 (`benchmarks/results/t_c3_recheck.json`) endet ohne Sandbox-Fehler bei 3/4 Checks (`single`) bzw. 1/4 Checks (`agentlab`); die restlichen Fehler sind Logikfehler des Modells.
 - Latenzwerte sind maschinenabhängig und schwanken auf der geteilten VM; Tokens, Aufrufzahlen, Erfolgsquote und Qualität sind stabil.
 - **Wichtig:** Das Offline-Backend ist ein begrenztes Referenzmodell. Der Benchmark misst Orchestrierungsmechanik, nicht die Überlegenheit von Multi-Agenten mit Frontier-LLMs.
 
@@ -9611,10 +9702,10 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 ```bash
 python3 -m unittest discover -s tests
-# 136 Tests, ca. 15 s, alle bestanden
+# 139 Tests, ca. 16 s, alle bestanden
 ```
 
-Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation und Fallback, Planung und LLM-Planvalidierung, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung und Nutzungsgewichtung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.
+Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung und Nutzungsgewichtung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.
 
 ## Projektgedächtnis und Berichte
 
@@ -9630,13 +9721,13 @@ Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation und Fallback, Planung und
 - [REPORT.md](REPORT.md) — vollständiger Abschlussbericht
 - [SOURCE_CODE.md](SOURCE_CODE.md) — vollständige Quellcode-Anlage (automatisch erzeugt)
 
-Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), [benchmarks/results/benchmark_online.json](benchmarks/results/benchmark_online.json), [benchmarks/results/sandbox_overhead.json](benchmarks/results/sandbox_overhead.json), archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Iterations-5-Experimente `iteration5_experiments.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
+Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), [benchmarks/results/benchmark_online.json](benchmarks/results/benchmark_online.json), [benchmarks/results/t_c3_recheck.json](benchmarks/results/t_c3_recheck.json), [benchmarks/results/sandbox_overhead.json](benchmarks/results/sandbox_overhead.json), archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Iterations-5-Experimente `iteration5_experiments.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
 
 ## Grenzen
 
 - Die Online-Messung nutzt ein kleines quantisiertes CPU-Modell (`Qwen2.5-1.5B-Instruct`, Q4_K_M), 30 Aufgaben und eine greedy Wiederholung; die Konfidenzintervalle überlappen, Aussagen sind nicht statistisch signifikant. Kein gehostetes oder Frontier-Modell getestet.
 - AgentLab war auf Freitext schlechter als der Einzelagent (70 % vs. 80 %); der LLM-Planer zerlegte einfache Aufgaben teils falsch oder zu fein, und `escalate_general` kann wegen des Nicht-Leer-Verifiers falsche Antworten als verifiziert markieren.
-- Code-Sandbox nutzt standardmäßig Namespace-Isolation (read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) mit Fallback auf Prozessisolation, ist aber kein Container und hat keinen Seccomp-/AppArmor-Filter; nicht für feindlichen Code ohne zusätzliche Härtung geeignet. Sie blockiert weiterhin `print`; dadurch scheiterte T-C3 mit Modell-Demoausgaben.
+- Code-Sandbox nutzt standardmäßig Namespace-Isolation (read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) mit Fallback auf Prozessisolation, ist aber kein Container und hat keinen Seccomp-/AppArmor-Filter; nicht für feindlichen Code ohne zusätzliche Härtung geeignet. `print` ist erlaubt, wird aber in einen Puffer von höchstens 4096 Zeichen abgefangen und schreibt nie auf stdout/stderr oder in Dateien. Beim T-C3-Recheck mit echtem Modell scheiterten die Lösungen weiterhin an eigenen Logikfehlern (3/4 bzw. 1/4 Checks).
 - `general`-Aufgaben haben keinen deterministischen Qualitätsprüfer (nur Nicht-Leer-Prüfung); externe Rubrics bewerten Freitext separat.
 - Kleine Stichproben (offline 20 Testaufgaben, 3 Wiederholungen; online 30 Aufgaben, 1 Wiederholung); keine Signifikanzaussage.
 - Policy-Evolution optimiert Policy-Daten, nicht beliebigen Quellcode; der Gate ist durch gepaarte Mehrfachmessung stabilisiert, Latenz bleibt aber maschinenabhängig.

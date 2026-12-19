@@ -2,12 +2,12 @@
 
 ## Aktueller Stand
 
-- **Datum:** 2026-12-18 (UTC)
-- **Version:** 0.1.0, Iteration 7; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
+- **Datum:** 2026-12-19 (UTC)
+- **Version:** 0.1.0, Iteration 8; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
 - **Branch:** `freebuff/bf7df2327b0d6c551b520f81`
 - **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4, `1773473` Iteration 5 (Plan-Reparatur, Lehren-Nützlichkeit, Planerbudget, Bootstrap-Intervalle), `5a5744b` Iteration 6 (R-01 Online-Evaluation mit echtem lokalen LLM), `3f7a518` Iteration 7 (R-02 Namespace-Sandbox).
-- **Tests:** 136/136 bestanden, Laufzeit ca. 15 s (15,342 s; `python3 -m unittest discover -s tests`)
-- **Benchmark:** Offline-Referenz `benchmarks/results/benchmark.json` / `BENCHMARKS.md` (Iteration 7, 240 Records; Erfolg, Qualität und Tokens für `single`, `agentlab` und `agentlab_serial` identisch zu Iteration 5, Latenz höher); echte lokale LLM-Evaluation `benchmarks/results/benchmark_online.json` / `BENCHMARKS_ONLINE.md` (Iteration 6, 60 Records); Sandbox-Messung `benchmarks/results/sandbox_overhead.json` (Iteration 7).
+- **Tests:** 139/139 bestanden, Laufzeit ca. 16 s (16,162 s; `python3 -m unittest discover -s tests`)
+- **Benchmark:** Offline-Referenz `benchmarks/results/benchmark.json` / `BENCHMARKS.md` (Iteration 7, 240 Records; Erfolg, Qualität und Tokens für `single`, `agentlab` und `agentlab_serial` identisch zu Iteration 5, Latenz höher); echte lokale LLM-Evaluation `benchmarks/results/benchmark_online.json` / `BENCHMARKS_ONLINE.md` (Iteration 6, 60 Records); T-C3-Recheck `benchmarks/results/t_c3_recheck.json` (Iteration 8); Sandbox-Messung `benchmarks/results/sandbox_overhead.json` (Iteration 7).
 - **Resumierbarkeit:** keine laufenden Hintergrundprozesse, keine offenen Jobs im Projekt-Home; alle Benchmarks liefen in temporären Verzeichnissen. Lokaler Modellserver und Modell liegen ignoriert unter `.llm/` und sind nach einem Neustart manuell zu starten.
 
 ## Iterationsprotokoll
@@ -83,7 +83,7 @@
   - Vergleich: +6,7 Prozentpunkte Erfolg, +0,139 Qualität, Faktor 4,88 Tokens/Aufgabe, Faktor 4,13 Tokens/Erfolg, Faktor 6,70 Wanduhrzeit; Konfidenzintervalle überlappen.
   - Korpus-Test (20): `single` 15,0 % / Qualität 0,167 / 314,9 Tokens; `agentlab` 30,0 % / 0,425 / 1.716,4 Tokens. Freitext (10): `single` 80,0 % / 0,800 / 223,0 Tokens; `agentlab` 70,0 % / 0,700 / 728,9 Tokens.
   - Kategorien: `code` beide 75,0 % (T-C3 scheiterte an `print`-Demoaufrufen); `multi_part` `single` 0 % / 0,033, `agentlab` 0 % / 0,250 (4 Aufgaben `failed`: T-M1, T-M3, T-M8, T-M10); `single_part` `single` 0 % / 0,000, `agentlab` 50,0 % / 0,500; `freetext` `single` 80,0 %, `agentlab` 70,0 %.
-- **Gefundene Fehler/Lücken:** E-20 Code-Fences abgelehnt (behoben), E-21 zu dichter Single-Format-Hinweis (behoben), E-22 LLM-Planer fehlklassifiziert/überzerlegt Freitext (teilweise gemildert, offen), E-23 `print` in Sandbox blockiert (offen); `general`-Verifier nur nicht-leer (Eskalation kann falsche Antworten als verifiziert markieren). Details in `ERRORS.md`.
+- **Gefundene Fehler/Lücken:** E-20 Code-Fences abgelehnt (behoben), E-21 zu dichter Single-Format-Hinweis (behoben), E-22 LLM-Planer fehlklassifiziert/überzerlegt Freitext (teilweise gemildert, offen), E-23 `print` in Sandbox blockiert (in Iteration 8 behoben); `general`-Verifier nur nicht-leer (Eskalation kann falsche Antworten als verifiziert markieren). Details in `ERRORS.md`.
 - **Tests:** Neue Datei `tests/test_online_eval.py` (8 Tests: Freitextintegrität, Rubric-Grading, Code-Fences, Nur-Online-Router, Adapter-Hinweise, Fake-Server-Benchmark, Fehlkonfiguration, Abwärtskompatibilität der Kennzahlen), Erweiterung in `tests/test_prompts_router.py`. **133/133 Tests bestanden (14,2 s).**
 - **Rohdaten/Bericht:** `benchmarks/results/benchmark_online.json`, `BENCHMARKS_ONLINE.md`. Modellserver nach dem Lauf beendet; die Dateien unter `.llm/` sind nicht versioniert.
 
@@ -98,14 +98,29 @@
 - **Tests:** 136/136 bestanden (15,342 s; 3 neue Tests in `tests/test_security.py`).
 - **Wheel:** `agentlab-0.1.0-py3-none-any.whl`, 90.000 Bytes (`python3 -m pip wheel . --no-build-isolation --no-deps -w dist/`).
 
+### Iteration 8 — `print`-Regel in der Code-Sandbox (E-23, abgeschlossen)
+
+- **Problem:** `print` stand in `_BANNED_NAMES`; Modell-Demoaufrufe wie in T-C3 wurden mit „name not allowed: print“ abgelehnt, bevor die Checks liefen (E-23).
+- **Änderung (`agentlab/tools.py`):** `print` aus `_BANNED_NAMES` entfernt. Die Harness definiert `_safe_print` und ersetzt damit `print` in den Builtins der Lösung und der Checks. Die Ausgabe wird in einem Speicherpuffer von höchstens 4096 Zeichen gesammelt; danach wird sie verworfen. Es gibt keinen Schreibzugriff auf stdout/stderr oder Dateien. `file=` ungleich `None` wird mit `ValueError` abgelehnt, `flush` ignoriert. Harness-Marker (`__AGENTLAB_ERROR__`, `__AGENTLAB_RESULT__`) können nicht gefälscht werden; die Test-Globals erhalten nur die eingeschränkten Builtins plus `print`.
+- **Sicherheitstests (`tests/test_security.py::SandboxSecurityTests`):** Demo-`print` mit gefälschten Markern läuft durch, T-C3-Checks 4/4, `sep`/`end`/`flush` und `file=None` funktionieren; `file=1` wird abgelehnt; 50-mal 1000 Zeichen Ausgabe bleiben begrenzt und ein danach gedruckter falscher Fehlermarker wird nicht wirksam.
+- **T-C3-Regression (`tests/test_benchmarks.py::GradingTests.test_t_c3_accepts_model_print_demos`):** Korrekte `slugify`-Lösung mit vier Demo-`print`-Aufrufen → `code checks 4/4`.
+- **T-C3-Recheck mit echtem Modell (`benchmarks/results/t_c3_recheck.json`):** Qwen2.5-1.5B-Instruct Q4_K_M, Temperatur 0,0, Seed 20261218, 1 Wiederholung, nur T-C3, sonst gleiches Setup wie Iteration 6.
+  - `single`: `completed`, `code checks 3/4`, Qualität 0,75, 392 Tokens (294 Prompt + 98 Completion), 1 Modellaufruf, 10.092 ms Wanduhr, Fehler leer.
+  - `agentlab`: `completed`, `code checks 1/4`, Qualität 0,25, 1.738 Tokens (1.563 Prompt + 175 Completion), 4 Modellaufrufe, 2 Agenten, 1 Plan-Reparatur (`escalate_general`), 23.597 ms Wanduhr, Fehler leer.
+  - **Bewertung:** Die Sandbox blockiert nicht mehr; beide Antworten enthalten Demo-`print` und werden jetzt inhaltlich bewertet. Die verbleibenden Fehler sind Modelllogik: `re.sub(r'\W', '-', ...)` erzeugt doppelte Bindestriche (daher 3/4), und `'-'.join(text.lower().split())` ersetzt Leerzeichen statt Nicht-Alphanumerik (daher 1/4). `success` bleibt für beide `false`, nun aber aus inhaltlichem Grund.
+- **Tests:** 139/139 bestanden (16,162 s; 3 neue Tests: zwei Sicherheitstests, ein T-C3-Regressionstest).
+- **Wheel:** `agentlab-0.1.0-py3-none-any.whl`, 91.137 Bytes (`python3 -m pip wheel . --no-build-isolation --no-deps -w dist/`).
+
 ## Was verifiziert wurde
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m unittest discover -s tests` | 136 Tests bestanden, 0 Fehler (ca. 15 s) |
+| `python3 -m unittest discover -s tests` | 139 Tests bestanden, 0 Fehler (ca. 16 s) |
 | Online-Evaluation mit echtem lokalen LLM (Qwen2.5-1.5B-Instruct, 30 Aufgaben, 1 Wiederholung) | abgeschlossen, 60 Records, echte Usage-Tokens, JSON + `BENCHMARKS_ONLINE.md`, 0 USD API-Kosten |
 | vollständiger Offline-Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI; Iteration 7: Erfolg/Qualität/Tokens für `single`, `agentlab`, `agentlab_serial` unverändert |
 | Namespace-Sandbox (Escape-Suite, Fallback, Strict-Modus, Timeout) | 3 neue Tests bestanden: read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), 8-MiB-tmpfs `/tmp`, UID 0 / PID 1, Prozessgruppen-Kill, Fallback und `strict`-Verweigerung |
+| `print`-Abfang in der Sandbox (E-23) | 2 neue Sicherheitstests + T-C3-Regressionstest: gefälschte Marker werden abgefangen, `file=1` abgelehnt, 50.000 Zeichen Ausgabe begrenzt, Demo-`print` in T-C3 4/4 |
+| T-C3-Recheck mit echtem Modell (`benchmarks/results/t_c3_recheck.json`) | `single`: `code checks 3/4`, Qualität 0,75, 392 Tokens; `agentlab`: `code checks 1/4`, Qualität 0,25, 1.738 Tokens, 4 Aufrufe, 1 Reparatur; beide `completed` ohne Sandbox-Fehler |
 | Sandbox-Overhead (`scripts/measure_sandbox.py`) | Median 75,36 ms (Prozess) vs. 95,36 ms (Namespace), +20,00 ms je Code-Prüfung; Kompatibilität 1/1 in beiden Modi; Rohdaten `benchmarks/results/sandbox_overhead.json` |
 | Evolutions-Stabilität (5 Seeds, 3 Wiederholungen, 6 Kandidaten) | 5/5 `lean-exploration`, 5/5 `lean-fixed-base`, 5/5 Endpolicy `fixed_base` |
 | Skalierbarkeit (2–32 Teile, Breiten 1/4/8, 2 Wiederholungen) | 30/30 Läufe erfolgreich, Daten im Benchmark-JSON |
@@ -114,7 +129,7 @@
 | Plan-Reparatur | Unit-Tests + Engine-Szenarien; simuliertes Planerversagen 0 % → 100 % auf 16 Aufgaben; Deckel `max_replans` geprüft |
 | Lehren-Deduplizierung und -Gewichtung | eine Lehre pro Signatur, hilfreiche vor schädlicher, schädliche pensioniert und entfernt; Engine verbucht Ausgänge |
 | Bootstrap-Konfidenzintervalle | deterministisch, umschließen den Mittelwert, in Benchmark-Zusammenfassung und Bericht |
-| `python3 -m pip wheel . --no-build-isolation --no-deps -w dist/` | erfolgreich nach Iteration 7: `agentlab-0.1.0-py3-none-any.whl`, 90.000 Bytes |
+| `python3 -m pip wheel . --no-build-isolation --no-deps -w dist/` | erfolgreich nach Iteration 8: `agentlab-0.1.0-py3-none-any.whl`, 91.137 Bytes |
 | CLI-Rauchtest (Run, Pause, Resume, Queue, Status, Trace, Knowledge, Policy) | durch `tests/test_cli.py` abgedeckt, bestanden |
 
 ## Was nicht verifiziert wurde
@@ -122,7 +137,7 @@
 - Kein Lauf mit einem größeren, gehosteten oder kostenpflichtigen LLM; die Online-Messung nutzt ein kleines quantisiertes CPU-Modell, 30 Aufgaben und eine Wiederholung. Keine statistische Signifikanz (Konfidenzintervalle überlappen); keine Mehrfach-Seed-Varianz online.
 - `general` hat weiterhin keinen inhaltlichen Prüfer; `escalate_general` kann falsche Antworten als verifiziert durchlassen. Plan-Reparatur und Lehren-Gewichtung sind mit echtem LLM beobachtet, aber nicht isoliert (mit/ohne) gemessen.
 - Kein `pip install -e .` in der Systemumgebung (PEP 668) und keine vollständige Editable-Installation in einer venv (kein `setuptools` in der VM-venv); Wheel-Build ist verifiziert.
-- Namespace-Sandbox statt Container: kein Seccomp/AppArmor, keine cgroups, keine Kernel-Härtung von User-Namespaces; alle Dateien bleiben lesbar (nur schreibgeschützt). Der Fallback ohne Namespaces ist nur per Mock getestet, nicht auf einer Maschine ohne User-Namespaces. Keine echten Multi-Prozess-Lasttests auf einer gemeinsamen SQLite-Datei; Sandbox blockiert `print` (T-C3).
+- Namespace-Sandbox statt Container: kein Seccomp/AppArmor, keine cgroups, keine Kernel-Härtung von User-Namespaces; alle Dateien bleiben lesbar (nur schreibgeschützt). Der Fallback ohne Namespaces ist nur per Mock getestet, nicht auf einer Maschine ohne User-Namespaces. `print` ist erlaubt und wird abgefangen; T-C3 bleibt im echten Modelllauf dennoch inhaltlich erfolglos (3/4 bzw. 1/4 Checks). Keine echten Multi-Prozess-Lasttests auf einer gemeinsamen SQLite-Datei.
 - Bootstrap-Intervalle vorhanden, aber keine Signifikanztests und keine Korrektur für multiples Testen; Stichprobe klein (offline 20 Testaufgaben, online 30 Aufgaben).
 - Kein Test mit kostenpflichtigem Online-Modell; Reservierung ist mit Offline-Backend und skriptgesteuertem Fake-Kostenprofil getestet; Kalibrierung der Schätzung an echte Provider-Usage und Tages-/Projektlimits offen (echte Usage wird online gemessen und berichtet).
 - Wirkung der Lehren-Gewichtung auf echte Modellqualität (Übertragungsgewinn) nicht isoliert gemessen.
@@ -130,7 +145,7 @@
 ## Wiederaufnahme nach Unterbrechung
 
 1. Repository-Zustand prüfen: `git status`, `git log --oneline -6`.
-2. Tests: `python3 -m unittest discover -s tests` (136 Tests, ca. 15 s).
+2. Tests: `python3 -m unittest discover -s tests` (139 Tests, ca. 16 s).
 3. Offene Aufgaben: `ROADMAP.md` lesen; höchste Priorität wählen und eine messbare Hypothese formulieren.
 4. Falls eine konkrete AgentLab-Aufgabe unterbrochen wurde: `python3 -m agentlab status`, dann `python3 -m agentlab resume <task_id> --max-steps 20` (bei Token-/Kosten-/Agentenpause zusätzlich das entsprechende Limit erhöhen; bei `planner_pending` genügt ein ausreichendes Budget). Queue: `queue list`, `queue work --limit 20`.
 5. Benchmark nach Änderungen mit dem Befehl in `EXPERIMENTS.md` wiederholen; Sandbox-Messung mit `python3 scripts/measure_sandbox.py`; online zuerst `.llm/llama/llama-b13435/llama-server` mit dem Modell unter `.llm/models/` starten (siehe `BENCHMARKS_ONLINE.md`), danach `python3 -m agentlab benchmark-online ...`; Experimente mit `python3 scripts/experiment_iteration5.py`; Ergebnisse in `EXPERIMENTS.md`, `PROGRESS.md`, `ERRORS.md`, `ROADMAP.md` nachführen; Git-Zwischenstand erstellen.
@@ -138,7 +153,7 @@
 ## Bekannte offene Punkte (Kurzfassung)
 
 - Größere/gehostete LLMs, mehr Wiederholungen/Aufgaben und belastbare Statistik; `general`-Verifikation; LLM-Planerqualität (R-01 Rest, R-04, R-05).
-- Klärung der `print`-Regel (E-23); Sandbox-Härtung jenseits von Namespaces (Seccomp/AppArmor, cgroups, Container) (R-02 Rest).
+- Sandbox-Härtung jenseits von Namespaces (Seccomp/AppArmor, cgroups, Container) (R-02 Rest).
 - Prompt-Optimierung mit stochastischen Modellen (R-05).
 - Lehren-Übertragungsgewinn mit echtem Modell, zeitliche Abwertung, Embedding-Suche (R-06 Teil 3).
 - Hierarchische Replanung mit echtem LLM (R-07 Teil 2), Multi-Prozess-Betrieb (R-08), Dauerbetrieb (R-09).

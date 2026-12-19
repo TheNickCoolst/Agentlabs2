@@ -1,6 +1,6 @@
 # EXPERIMENTS
 
-Alle hier genannten eigenen Zahlen stammen aus gespeicherten Rohdaten: Sandbox-Messung `benchmarks/results/sandbox_overhead.json` (Iteration 7, R-02), Online-Evaluation `benchmarks/results/benchmark_online.json` (Iteration 6, R-01), finaler Offline-Stand `benchmarks/results/benchmark.json` (Iteration 7), archivierte frühere Läufe `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Stabilitätsläufe `evolution_stability*.json` sowie die Iterations-5-Experimente `iteration5_experiments.json` (Skript `scripts/experiment_iteration5.py`). Reproduktion:
+Alle hier genannten eigenen Zahlen stammen aus gespeicherten Rohdaten: T-C3-Recheck `benchmarks/results/t_c3_recheck.json` (Iteration 8, E-23), Sandbox-Messung `benchmarks/results/sandbox_overhead.json` (Iteration 7, R-02), Online-Evaluation `benchmarks/results/benchmark_online.json` (Iteration 6, R-01), finaler Offline-Stand `benchmarks/results/benchmark.json` (Iteration 7), archivierte frühere Läufe `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Stabilitätsläufe `evolution_stability*.json` sowie die Iterations-5-Experimente `iteration5_experiments.json` (Skript `scripts/experiment_iteration5.py`). Reproduktion:
 
 ```bash
 # Offline-Referenzbenchmark
@@ -14,7 +14,26 @@ python3 -m agentlab benchmark-online --base-url http://127.0.0.1:11434/v1 \
   --out benchmarks/results/benchmark_online.json --md BENCHMARKS_ONLINE.md
 ```
 
-## 0. Aktueller Stand (Iteration 7) — Gehärtete Namespace-Sandbox (R-02)
+## 0. Aktueller Stand (Iteration 8) — `print`-Regel in der Code-Sandbox (E-23)
+
+**Frage:** Lassen sich harmlose `print`-Aufrufe in Modellcode sicher erlauben, ohne dass Ausgabe Harness-Marker fälscht, Dateien schreibt oder Speicher sprengt – und besteht T-C3 danach?
+
+**Änderung:** `print` aus `_BANNED_NAMES` entfernt. Die Harness ersetzt `print` durch `_safe_print`: Ausgabe wird in einem Speicherpuffer von höchstens 4096 Zeichen gesammelt und danach verworfen; stdout/stderr und Dateien bleiben unberührt. `file=` ungleich `None` wird mit `ValueError` abgelehnt, `flush` ignoriert. Die eingeschränkten Builtins der Checks enthalten zusätzlich nur diesen abgefangenen `print`.
+
+**Sicherheitstests (`tests/test_security.py::SandboxSecurityTests`, 2 neue Tests):** Demo-`print` mit gefälschten Markern (`__AGENTLAB_ERROR__`, `__AGENTLAB_RESULT__`) und T-C3-Checks → 4/4 bestanden, kein Marker-Leak; `file=1` → Fehler „print file argument is not allowed“; 50-mal 1000 Zeichen Ausgabe → begrenzt, anschließender falscher Fehlermarker ohne Wirkung. Regressionstest in `tests/test_benchmarks.py::GradingTests` prüft T-C3 mit Demo-`print` → `code checks 4/4`.
+
+**T-C3-Recheck mit echtem Modell (`benchmarks/results/t_c3_recheck.json`):** Qwen2.5-1.5B-Instruct Q4_K_M, Temperatur 0,0, Seed 20261218, 1 Wiederholung, 1 Aufgabe (T-C3), sonst gleiches Setup wie Iteration 6.
+
+| System | Status | Checks | Qualität | Tokens (Prompt + Completion) | Modellaufrufe | Agenten | Plan-Reparaturen | Wanduhr (ms) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `single` | completed | 3/4 | 0,75 | 392 (294 + 98) | 1 | 1 | 0 | 10.092 |
+| `agentlab` | completed | 1/4 | 0,25 | 1.738 (1.563 + 175) | 4 | 2 | 1 (`escalate_general`) | 23.597 |
+
+Beide Läufe endeten ohne Fehler (`error` leer); `print` blockiert nicht mehr. Die Antworten scheitern an eigenen Logikfehlern: `single` nutzt `re.sub(r'\W', '-', ...)` und erzeugt bei `Hello, World!` doppelte Bindestriche (3/4); `agentlab` nutzt `'-'.join(text.lower().split())` und ersetzt Leerzeichen statt Nicht-Alphanumerik (1/4). `success` bleibt für beide `false`, nun aus inhaltlichem Grund.
+
+**Bewertung:** Die `print`-Freigabe ist sicher umsetzbar und verbessert die Kompatibilität mit Modell-Democode; sie löst aber nicht die Modellqualität auf T-C3. Rohdaten: `benchmarks/results/t_c3_recheck.json`.
+
+## 0.1 Iteration 7 (archiviert) — Gehärtete Namespace-Sandbox (R-02)
 
 **Frage:** Lässt sich die Code-Sandbox ohne Container mit unprivilegierten Linux-Namespaces so härten, dass Modellcode die Host-Dateien nicht ändern und kein Netzwerk erreichen kann – und welchen Preis zahlen Latenz und Kompatibilität?
 
@@ -46,7 +65,7 @@ Erfolg, Qualität und Tokens sind für `single`, `agentlab` und `agentlab_serial
 
 **Rohdaten:** `benchmarks/results/sandbox_overhead.json`, aktualisiertes `benchmarks/results/benchmark.json` und `BENCHMARKS.md`.
 
-## 0.1 Iteration 6 (archiviert) — Echte lokale LLM-Evaluation (R-01)
+## 0.2 Iteration 6 (archiviert) — Echte lokale LLM-Evaluation (R-01)
 
 **Frage:** Verbessert AgentLab mit einem echten, kleinen lokalen LLM Erfolgsquote und Qualität gegenüber einem Einzelagenten mit demselben Modell – und zu welchem Preis an echten Tokens, Latenz und Kosten?
 
@@ -74,13 +93,13 @@ Erfolg, Qualität und Tokens sind für `single`, `agentlab` und `agentlab_serial
 
 **Kategorien (Erfolg / Qualität / Tokens):** `code` both 75,0 % / 0,750 (single 371,5; agentlab 772,8); `freetext` single 80,0 % / 0,800 / 223,0 vs. agentlab 70,0 % / 0,700 / 728,9; `multi_part` single 0,0 % / 0,033 / 340,8 vs. agentlab 0,0 % / 0,250 / 2.700,7 (4 von 10 Aufgaben endeten `failed`); `single_part` single 0,0 % / 0,000 / 233,8 vs. agentlab 50,0 % / 0,500 / 705,0.
 
-**Reparaturen und Fehler:** 28 Plan-Reparaturen, alle `escalate_general` (je 2 bei den 10 `multi_part`-Aufgaben, je 1 bei T-S1, T-S2, T-S4, T-S5, T-C3, FT-2, FT-5, FT-8); `reclassify` und `split` wurden nicht ausgelöst. Eskalation rettete T-S5 und FT-2, konnte aber wegen des Nicht-Leer-Verifiers falsche oder falsch formatierte Antworten als „verifiziert“ durchlassen (z. B. T-S1 `17 * 6 + 45 / 9 = 102 + 5 = 107`, T-S4 `mean: 12.5, median: 15, range: 15`). 4 `agentlab`-Aufgaben endeten `failed` (T-M1, T-M3, T-M8, T-M10), meist wegen falscher Datensatzmetriken/Rechenwerte nach ausgeschöpftem `max_replans`. Code T-C3 scheiterte bei beiden Systemen an `print`-Demoaufrufen, die die AST-Sandbox ablehnt. Die übrigen Fehler sind Modellgrenzen: falsche Arithmetik (z. B. T-S1 `108`, FT-5 `1`/`4`, FT-8 `240`), Formatabweichungen (Prosa statt Zahl/Key-Value, Anführungszeichen, `numpy`-Code) und die falsche Schlussfolgerung `Yes` bei FT-7 (AgentLab zerlegte die Frage zudem in Teile mit `part4=Yes`).
+**Reparaturen und Fehler:** 28 Plan-Reparaturen, alle `escalate_general` (je 2 bei den 10 `multi_part`-Aufgaben, je 1 bei T-S1, T-S2, T-S4, T-S5, T-C3, FT-2, FT-5, FT-8); `reclassify` und `split` wurden nicht ausgelöst. Eskalation rettete T-S5 und FT-2, konnte aber wegen des Nicht-Leer-Verifiers falsche oder falsch formatierte Antworten als „verifiziert“ durchlassen (z. B. T-S1 `17 * 6 + 45 / 9 = 102 + 5 = 107`, T-S4 `mean: 12.5, median: 15, range: 15`). 4 `agentlab`-Aufgaben endeten `failed` (T-M1, T-M3, T-M8, T-M10), meist wegen falscher Datensatzmetriken/Rechenwerte nach ausgeschöpftem `max_replans`. Code T-C3 scheiterte bei beiden Systemen an `print`-Demoaufrufen, die die AST-Sandbox ablehnt (in Iteration 8 abgefangen erlaubt; Recheck siehe Abschnitt 0). Die übrigen Fehler sind Modellgrenzen: falsche Arithmetik (z. B. T-S1 `108`, FT-5 `1`/`4`, FT-8 `240`), Formatabweichungen (Prosa statt Zahl/Key-Value, Anführungszeichen, `numpy`-Code) und die falsche Schlussfolgerung `Yes` bei FT-7 (AgentLab zerlegte die Frage zudem in Teile mit `part4=Yes`).
 
 **Bewertung der Hypothese:** Teilweise bestätigt. AgentLab erhöht Erfolg und Qualität auf dem Korpus deutlich (Korpus-Erfolg 15 % → 30 %, Qualität 0,167 → 0,425), aber nicht auf Freitext (80 % → 70 %). Der Preis ist hoch (4,88× Tokens, 6,70× Wanduhrzeit, 13,3 % Fehlerquote). Die kleine Stichprobe und überlappende Intervalle verbieten eine Signifikanzaussage. Der Lauf bestätigt die in R-01 genannten Risiken: Formatregeln für echte Modelle sind nötig, und `general` braucht einen inhaltlichen Prüfer.
 
 **Rohdaten und Bericht:** `benchmarks/results/benchmark_online.json` (60 Records), automatisch erzeugter Bericht `BENCHMARKS_ONLINE.md` (Modell, Laufzeit, Server, Seed, Temperatur, Tabellen, Fehler, Reproduktion). Die Offline-Zahlen in `BENCHMARKS.md` bleiben getrennt und wurden nicht mit Online-Zahlen vermischt.
 
-## 0.2 Iteration 5 (archiviert) — Zusammenfassung
+## 0.3 Iteration 5 (archiviert) — Zusammenfassung
 
 **Finaler Benchmark (Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed 20261218, 240 Records):** Tokens, Erfolg und Qualität sind gegenüber Iteration 4 unverändert: `agentlab` 100,0 % Erfolg, Qualität 1,000, 301,90 Tokens/Aufgabe, 301,90 Tokens/Erfolg, 2,10 Modellaufrufe, 2,60 Agenten; `agentlab_v0` 100,0 %, 392,35 Tokens; `single` 50,0 %, 95,25 Tokens; `agentlab_serial` 301,90 Tokens. Policy: `{'explore': {}, 'prompt_strategy': 'fixed_base'}`. Latenzen dieses Laufs: `agentlab` Mittel 21,07 ms / Median 4,68 ms, `agentlab_serial` 20,65 / 4,96 ms, `single` 0,31 / 0,23 ms (geteilte VM; Latenzunterschiede werden nicht als Effekt interpretiert). Kategorien `agentlab`: `code` 322,75; `multi_part` 412,60; `single_part` 103,50 Tokens. Skalierbarkeit: 30/30 Läufe erfolgreich.
 
@@ -111,7 +130,7 @@ Die Intervalle zeigen die Grenzen der kleinen Stichprobe: Der Token-Mittelwert v
 
 **Tests:** 125/125 bestanden (`python3 -m unittest discover -s tests`, ca. 10,7–11,1 s).
 
-## 0.3 Iteration 4 (archiviert) — Zusammenfassung
+## 0.4 Iteration 4 (archiviert) — Zusammenfassung
 
 **Finaler Benchmark (Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed 20261218, 240 Records):**
 
