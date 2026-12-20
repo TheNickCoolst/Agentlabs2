@@ -361,6 +361,57 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(no_decay[0], old_key)
         self.assertEqual(decayed[0], fresh_key)
 
+    def test_task_filters_job_sort_usage_summary_and_knowledge_threshold(self):
+        plan = plan_structured("What is 2 + 2?")
+        self.store.create_task("t1", "alpha%done", plan, {}, Usage())
+        self.store.update_task("t1", status="completed")
+        self.store.create_task("t2", "alphaXXdone", plan, {}, Usage())
+        self.store.update_task("t2", status="failed")
+        self.store.create_task("t3", "beta_under", plan, {}, Usage())
+        self.assertEqual([t["id"] for t in self.store.list_tasks(status="failed")], ["t2"])
+        self.assertEqual([t["id"] for t in self.store.list_tasks(search="ALPHA%done")], ["t1"])
+        self.assertEqual([t["id"] for t in self.store.list_tasks(search="beta_under")], ["t3"])
+        self.assertEqual(self.store.list_tasks(search="%_"), [])
+
+        self.store.add_attempt(task_id="t1", subtask_id="s1", role="r", model="m1",
+                               prompt_variant="base", attempt_no=1, prompt_tokens=10,
+                               completion_tokens=5, cost_usd=0.02, latency_ms=2.0,
+                               verified=True, reward=1.0)
+        self.store.add_attempt(task_id="t1", subtask_id="s1", role="r", model="m2",
+                               prompt_variant="base", attempt_no=2, prompt_tokens=4,
+                               completion_tokens=1, cost_usd=0.03, latency_ms=3.0,
+                               verified=False, reward=0.0)
+        usage = self.store.usage_summary()
+        self.assertEqual(usage["attempts"], 2)
+        self.assertEqual(usage["verified_attempts"], 1)
+        self.assertEqual(usage["total_tokens"], 20)
+        self.assertAlmostEqual(usage["cost_usd"], 0.05)
+        self.assertEqual(sum(row["attempts"] for row in usage["by_day"]), 2)
+        self.assertEqual({row["model"] for row in usage["by_model"]}, {"m1", "m2"})
+        self.assertEqual(len(self.store.usage_summary(days=1)["by_day"]), 1)
+        with self.assertRaises(ValueError):
+            self.store.usage_summary(days=0)
+
+        j1 = self.store.enqueue_job("run", {"goal": "one"})
+        j2 = self.store.enqueue_job("run", {"goal": "two"})
+        j3 = self.store.enqueue_job("run", {"goal": "three"})
+        self.store.claim_next_job("w1", lease_seconds=1.0, now=1000.0)
+        self.store.claim_next_job("w2", lease_seconds=1.0, now=1000.0)
+        self.store.recover_expired_jobs(now=1010.0)
+        self.store.claim_next_job("w3", lease_seconds=30.0, now=1010.0)
+        self.assertEqual([j["id"] for j in self.store.list_jobs(sort="attempts")][0], j1)
+        self.assertEqual(self.store.list_jobs(sort="id")[0]["id"], j3)
+        self.assertEqual({j["id"] for j in self.store.list_jobs(sort="updated")}, {j1, j2, j3})
+        with self.assertRaises(ValueError):
+            self.store.list_jobs(sort="bad")
+
+        self.store.remember_knowledge("rule", "high", "trusted", confidence=0.9)
+        self.store.remember_knowledge("rule", "low", "weak", confidence=0.4)
+        rows = self.store.list_knowledge(kind="rule", min_confidence=0.5)
+        self.assertEqual([row["key"] for row in rows], ["high"])
+        with self.assertRaises(ValueError):
+            self.store.list_knowledge(min_confidence=1.1)
+
     def test_sql_injection_in_values_is_inert(self):
         evil = "x'); DROP TABLE tasks; --"
         self.store.remember_knowledge("test", evil, evil, source=evil)

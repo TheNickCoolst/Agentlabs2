@@ -294,6 +294,79 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("cannot be combined", err)
 
+    def test_new_cli_filters_trace_usage_goal_file_and_sort(self):
+        code, _, err = invoke(["--home", self.home, "run", "What is 2 + 2?"])
+        self.assertEqual(code, 0, err)
+        code, _, _ = invoke(["--home", self.home, "run", "--max-steps", "1",
+                             "--max-parallel", "1", GOAL])
+        self.assertEqual(code, 2)
+        code, out, _ = invoke(["--home", self.home, "status", "--status", "completed", "--json"])
+        self.assertEqual(code, 0)
+        tasks = json.loads(out)
+        self.assertEqual(len(tasks), 1)
+        self.assertEqual(tasks[0]["goal"], "What is 2 + 2?")
+        code, out, _ = invoke(["--home", self.home, "status", "--search", "complete all",
+                               "--json"])
+        self.assertEqual(len(json.loads(out)), 1)
+        code, out, _ = invoke(["--home", self.home, "status", "--search", "%", "--json"])
+        self.assertEqual(json.loads(out), [])
+        task_id = tasks[0]["id"]
+        code, out, _ = invoke(["--home", self.home, "trace", task_id, "--event-type",
+                               "subtask_completed", "--json"])
+        self.assertEqual(code, 0)
+        trace = json.loads(out)
+        self.assertEqual([e["type"] for e in trace["events"]], ["subtask_completed"])
+        self.assertEqual(len(trace["attempts"]), 1)
+        code, out, _ = invoke(["--home", self.home, "trace", task_id, "--subtask", "step_1",
+                               "--json"])
+        trace = json.loads(out)
+        self.assertTrue(all(e["data"].get("subtask_id") == "step_1" for e in trace["events"]))
+        self.assertEqual([a["subtask_id"] for a in trace["attempts"]], ["step_1"])
+
+        code, out, err = invoke(["--home", self.home, "usage", "--json"])
+        self.assertEqual(code, 0, err)
+        usage = json.loads(out)
+        self.assertEqual(usage["attempts"], 2)
+        self.assertEqual(len(usage["by_day"]), 1)
+        self.assertEqual(usage["by_model"][0]["model"], "offline-v1")
+        code, out, _ = invoke(["--home", self.home, "usage"])
+        self.assertEqual(code, 0)
+        self.assertIn("Usage (all time)", out)
+        code, _, err = invoke(["--home", self.home, "usage", "--days", "0"])
+        self.assertEqual(code, 1)
+        self.assertIn("days must be >= 1", err)
+
+        goal_file = Path(self.tmp.name) / "goal.txt"
+        goal_file.write_text("  What is 6 * 7?\n", encoding="utf-8")
+        code, out, err = invoke(["--home", self.home, "queue", "add", "--goal-file",
+                                 str(goal_file)])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Queued job 1", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "add", "--goal", "What is 6 * 7?"])
+        self.assertIn("Queued job 1", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--sort", "attempts",
+                               "--json"])
+        self.assertEqual(code, 0)
+        jobs = json.loads(out)
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0]["payload"]["goal"], "What is 6 * 7?")
+        empty = Path(self.tmp.name) / "empty.txt"
+        empty.write_text("  \n", encoding="utf-8")
+        code, _, err = invoke(["--home", self.home, "queue", "add", "--goal-file", str(empty)])
+        self.assertEqual(code, 1)
+        self.assertIn("goal file is empty", err)
+
+        invoke(["--home", self.home, "knowledge", "add", "rule", "high", "trusted",
+                "--confidence", "0.9"])
+        invoke(["--home", self.home, "knowledge", "add", "rule", "low", "weak",
+                "--confidence", "0.4"])
+        code, out, _ = invoke(["--home", self.home, "knowledge", "list", "--kind", "rule",
+                               "--min-confidence", "0.5", "--json"])
+        self.assertEqual([row["key"] for row in json.loads(out)], ["high"])
+        code, _, err = invoke(["--home", self.home, "knowledge", "list", "--min-confidence", "2"])
+        self.assertEqual(code, 1)
+        self.assertIn("min_confidence", err)
+
     def test_unknown_task_and_bad_arguments(self):
         code, _, err = invoke(["--home", self.home, "resume", "missing"])
         self.assertEqual(code, 1)

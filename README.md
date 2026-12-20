@@ -52,11 +52,12 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 |---|---|
 | `agentlab run "<ziel>" [--max-steps N --max-tokens N --max-parallel N ...]` | Aufgabe ausführen; Exit 0 = fertig, 2 = pausiert, 1 = Fehler |
 | `agentlab resume <task_id> [--max-tokens ... --max-steps ...]` | pausierte, unterbrochene oder fehlgeschlagene Aufgabe fortsetzen |
-| `agentlab status [task_id] [--json]` | Aufgabenliste oder Checkpoint mit Teilschritten |
-| `agentlab trace <task_id>` | Ereignis- und Modellversuchsprotokoll |
-| `agentlab knowledge add/list/search ...` | dauerhaftes Wissen verwalten |
+| `agentlab status [task_id] [--status X] [--search TEXT] [--json]` | Aufgabenliste (filterbar) oder Checkpoint mit Teilschritten |
+| `agentlab trace <task_id> [--event-type T] [--subtask ID] [--json]` | Ereignis- und Modellversuchsprotokoll, filterbar |
+| `agentlab usage [--days N] [--json]` | Versuche, Tokens und Kosten gesamt, je Tag und je Modell |
+| `agentlab knowledge add/list/search ...` | dauerhaftes Wissen verwalten; `list --min-confidence X` filtert |
 | `agentlab memory errors\|reflections\|lessons\|prompts\|models` | Fehlermuster, Reflexionen, Lehren und Statistiken |
-| `agentlab queue add --goal "<ziel>"` / `--resume-task <id>` | dauerhafte Job-Queue |
+| `agentlab queue add --goal "<ziel>"` / `--goal-file <datei|->` / `--resume-task <id>` | dauerhafte Job-Queue |
 | `agentlab queue work --limit N [--max-steps 1]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht |
 | `agentlab queue stats\|retry <id>\|cancel <id>\|purge` | Queue-Zahlen, Fehljob erneut einreihen, Job abbrechen (laufend kooperativ), alte Jobs löschen |
 | `agentlab knowledge export\|import <datei>` | dauerhaftes Wissen als JSON sichern und übertragen |
@@ -171,7 +172,7 @@ Test-Split, 80 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 ```bash
 python3 -m unittest discover -s tests
-# 173 Projekttests, ca. 10 s, alle bestanden
+# 175 Projekttests, ca. 10 s, alle bestanden
 ```
 
 Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Einheiten-/Datums-/Prozent-Verifier, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung, Abwertung und Nutzungsgewichtung, Tageskostenlimit, Token-Kalibrierung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Multi-Seed-Aggregation, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.
@@ -189,6 +190,7 @@ Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fall
 - [ERRORS.md](ERRORS.md) — tatsächliche Fehler, Ursachen, Behebungen, bekannte Risiken
 - [ROADMAP.md](ROADMAP.md) — priorisierte nächste Schritte mit Akzeptanzkriterien
 - [IDEAS_100.md](IDEAS_100.md) — 100 konkrete Ausbauideen mit Status, Metrik und Batch-Regeln
+- [IDEAS_100_NEXT.md](IDEAS_100_NEXT.md) — 100 weitere Verbesserungsideen (N-01 bis N-100)
 - [REPORT.md](REPORT.md) — vollständiger Abschlussbericht
 - [SOURCE_CODE.md](SOURCE_CODE.md) — vollständige Quellcode-Anlage (automatisch erzeugt)
 

@@ -2,7 +2,7 @@
 
 **Version:** 0.1.0  
 **Datum:** 20. Dezember 2026  
-**Arbeitsstand:** Branch `main`, Iteration 15  
+**Arbeitsstand:** Branch `main`, Iteration 16  
 **Quellcode-Anlage:** [SOURCE_CODE.md](SOURCE_CODE.md) (vollständig, automatisch erzeugt, mit SHA-256-Prüfsummen)
 
 ---
@@ -30,7 +30,8 @@ AgentLab ist ein lauffähiges Multi-Agenten-System in Python, das Aufgaben zerle
 - **Iteration 13 (100-Ideen-Batch 2):** `version`/`--version`, Lease-Heartbeat mit Jitter, `queue list --status/--kind`, Schema-Version (`meta.schema_version=1`) mit Alt-DB-Migration und Ablehnung neuerer Schemata, Ground-Truth-Test (28/28 Korpusaufgaben gelöst) und Latenz-Perzentile p50/p90/p95 in `summarize_records` und im Markdown-Bericht. Vier neue Testmethoden; 154/154 Tests (10,506 s).
 - **Iteration 14 (100-Ideen-Batch 3):** `benchmark --compare alt.json` markiert Regressionen (Exit 1), Freitext-Korpus auf 20 Aufgaben erweitert (`FT-11` bis `FT-20`), `queue purge` mit Status/Zeitfenster und Dry-Run, kooperativer Abbruch laufender Jobs über `cancel_requested` inklusive Alt-DB-Migration, Lückenmarkierung `partN=UNVERIFIED` im Integrator. Sechs neue Testmethoden; 160/160 Tests (8,253 s).
 - **Iteration 15 (100-Ideen-Batch 4):** Einheiten-, Datums- und Prozent-Verifier (I-36/37/38), Tageskostenlimit aus `attempts` je UTC-Tag (I-73), Token-Kalibrierung mit ehrlichem `insufficient_data` auf dem historischen Online-JSON (I-75), Korpus auf 100 Aufgaben (20 Dev/80 Test) mit 72 neuen Ground-Truth-Aufgaben (I-86), Multi-Seed-Benchmark über 5 Seeds (I-87), Lehren-Abwertung mit 7-Tage-Halbwertszeit (I-58) und simulierter Lehren-Transfertest (I-59: 0 % → 100 % Erfolg, 229 → 129 Tokens, −43,67 %). Neuer Offline-Benchmark (80 Testaufgaben, 3 Wiederholungen): `single` 65,0 % / 76,47 Tokens, `agentlab_v0` 100 % / 306,03, `agentlab` 100 % / 226,06. 13 neue Testmethoden; 173/173 Projekttests (9,524 s). Der Transfertest nutzt ein simuliertes Modell, kein echtes LLM.
-- **Tests:** 173/173 automatisierte Projekttests bestanden (lokal inkl. nicht versionierter Slop-Guard-Suite 194/194, 3 übersprungen) (Unit, Integration, Sicherheit inkl. Namespace-Sandbox, Seccomp und `print`-Abfang, Multi-Prozess-Queue/Leases/SIGKILL-Recovery/Idempotenz, Betriebswerkzeuge `doctor`/`backup`/`version`/Queue-Verwaltung/Wissens-Export-Import, Schema-Migration, Korpus-Ground-Truth, Latenz-Perzentile, Benchmark-Vergleich, Queue-Purge, kooperativer Abbruch, 20 Freitextaufgaben, Einheiten-/Datums-/Prozent-Verifier, Tageskostenlimit, Lehren-Abwertung, Token-Kalibrierung, Multi-Seed-Aggregation, Korpus mit 100 Aufgaben, Last, CLI, Evolution, Budgetreservierung, Plan-Reparatur, Planerbudget, Lehrengewichtung, Rubric-Grading, Online-Adapter/Online-Modus), Laufzeit 9,524 s.
+- **Iteration 16 (neue 100-Ideen-Liste, Batch 1):** `IDEAS_100_NEXT.md` listet 100 weitere Verbesserungsideen (N-01 bis N-100). Batch 1 setzt acht um: `status --status/--search`, `trace --event-type/--subtask`, `usage [--days N]`, `queue list --sort`, `queue add --goal-file`, `knowledge list --min-confidence`. Zwei neue Testmethoden; 175/175 Projekttests (lokal inkl. nicht versionierter Harness-Tests 211/211, 3 übersprungen).
+- **Tests:** 175/175 automatisierte Projekttests bestanden (lokal inkl. nicht versionierter Harness-Tests 211/211, 3 übersprungen) (Unit, Integration, Sicherheit inkl. Namespace-Sandbox, Seccomp und `print`-Abfang, Multi-Prozess-Queue/Leases/SIGKILL-Recovery/Idempotenz, Betriebswerkzeuge `doctor`/`backup`/`version`/Queue-Verwaltung/Wissens-Export-Import, Schema-Migration, Korpus-Ground-Truth, Latenz-Perzentile, Benchmark-Vergleich, Queue-Purge, kooperativer Abbruch, 20 Freitextaufgaben, Einheiten-/Datums-/Prozent-Verifier, Tageskostenlimit, Lehren-Abwertung, Token-Kalibrierung, Multi-Seed-Aggregation, Korpus mit 100 Aufgaben, Last, CLI, Evolution, Budgetreservierung, Plan-Reparatur, Planerbudget, Lehrengewichtung, Rubric-Grading, Online-Adapter/Online-Modus), Laufzeit 9,524 s.
 - **Wheel-Build:** erfolgreich (`agentlab-0.1.0-py3-none-any.whl`, 97.717 Bytes nach Iteration 11).
 
 **Zentrale Ehrlichkeitseinschränkung:** Das Offline-Backend versteht dokumentierte strukturierte Operationen und bekannte Code-Rezepte; es misst Orchestrierungsmechanik, nicht Frontier-LLM-Qualität. Die Online-Evaluation nutzt ein kleines quantisiertes CPU-Modell mit 30 Aufgaben und einer Wiederholung. Die Erfolgs-Konfidenzintervalle überlappen; die Ergebnisse sind nicht statistisch signifikant und nicht auf größere Modelle übertragbar. `general` hat weiterhin keinen inhaltlichen Prüfer.
@@ -399,7 +400,7 @@ python3 scripts/build_report.py   # erzeugt SOURCE_CODE.md neu
 | Artefakt | Pfad |
 |---|---|
 | Paket | `agentlab/` (23 Module) |
-| Tests | `tests/` (15 Dateien, 173 Projekttests) |
+| Tests | `tests/` (15 Dateien, 175 Projekttests) |
 | Build-/Report-Skripte | `scripts/build_report.py`, `scripts/experiment_iteration5.py`, `scripts/measure_sandbox.py`, `scripts/experiment_iteration11.py` |
 | Finaler Offline-Benchmark (JSON, 240 Records, Iteration 10) | `benchmarks/results/benchmark.json` |
 | Sandbox-Messung (JSON, Iteration 10) | `benchmarks/results/sandbox_overhead.json` |

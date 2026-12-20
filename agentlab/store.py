@@ -274,11 +274,25 @@ class Store:
             row = self._conn.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
         return self._task_row(row) if row else None
 
-    def list_tasks(self, limit: int = 20) -> list[dict[str, Any]]:
+    def list_tasks(self, limit: int = 20, *, status: str | None = None,
+                   search: str | None = None) -> list[dict[str, Any]]:
+        clauses: list[str] = []
+        params: list[Any] = []
+        if status:
+            clauses.append("status=?")
+            params.append(status)
+        if search:
+            escaped = (str(search).replace("\\", "\\\\").replace("%", "\\%")
+                       .replace("_", "\\_"))
+            clauses.append("LOWER(goal) LIKE ? ESCAPE '\\'")
+            params.append(f"%{escaped.lower()}%")
+        sql = "SELECT * FROM tasks"
+        if clauses:
+            sql += " WHERE " + " AND ".join(clauses)
+        sql += " ORDER BY created_at DESC, rowid DESC LIMIT ?"
+        params.append(int(limit))
         with self._lock:
-            rows = self._conn.execute(
-                "SELECT * FROM tasks ORDER BY created_at DESC, rowid DESC LIMIT ?", (limit,)
-            ).fetchall()
+            rows = self._conn.execute(sql, params).fetchall()
         out = []
         for row in rows:
             item = self._task_row(row)
@@ -368,6 +382,64 @@ class Store:
                     "WHERE task_id=? AND subtask_id=?", (task_id, sid))
 
     # -------------------------------------------------------------- attempts
+    def usage_summary(self, days: int | None = None) -> dict[str, Any]:
+        """Aggregate recorded model attempts overall, per UTC day and per model."""
+        if days is not None and int(days) < 1:
+            raise ValueError("days must be >= 1")
+        where = ""
+        params: list[Any] = []
+        if days is not None:
+            cutoff = (datetime.now(timezone.utc) - timedelta(days=int(days) - 1)).strftime("%Y-%m-%d")
+            where = " WHERE substr(created_at,1,10)>=?"
+            params.append(cutoff)
+        with self._lock:
+            totals = self._conn.execute(
+                "SELECT COUNT(*) AS attempts, COALESCE(SUM(prompt_tokens),0) AS prompt_tokens, "
+                "COALESCE(SUM(completion_tokens),0) AS completion_tokens, "
+                "COALESCE(SUM(cost_usd),0) AS cost_usd, "
+                "COALESCE(SUM(latency_ms),0) AS latency_ms, "
+                "COALESCE(SUM(verified),0) AS verified FROM attempts" + where, params).fetchone()
+            by_day = self._conn.execute(
+                "SELECT substr(created_at,1,10) AS day, COUNT(*) AS attempts, "
+                "COALESCE(SUM(prompt_tokens),0) AS prompt_tokens, "
+                "COALESCE(SUM(completion_tokens),0) AS completion_tokens, "
+                "COALESCE(SUM(cost_usd),0) AS cost_usd FROM attempts" + where +
+                " GROUP BY day ORDER BY day", params).fetchall()
+            by_model = self._conn.execute(
+                "SELECT model, COUNT(*) AS attempts, "
+                "COALESCE(SUM(prompt_tokens),0) AS prompt_tokens, "
+                "COALESCE(SUM(completion_tokens),0) AS completion_tokens, "
+                "COALESCE(SUM(cost_usd),0) AS cost_usd FROM attempts" + where +
+                " GROUP BY model ORDER BY attempts DESC, model", params).fetchall()
+        prompt = int(totals["prompt_tokens"])
+        completion = int(totals["completion_tokens"])
+        return {
+            "days": int(days) if days is not None else None,
+            "attempts": int(totals["attempts"]),
+            "verified_attempts": int(totals["verified"]),
+            "prompt_tokens": prompt,
+            "completion_tokens": completion,
+            "total_tokens": prompt + completion,
+            "cost_usd": round(float(totals["cost_usd"]), 8),
+            "latency_ms": round(float(totals["latency_ms"]), 3),
+            "by_day": [
+                {"day": row["day"], "attempts": int(row["attempts"]),
+                 "prompt_tokens": int(row["prompt_tokens"]),
+                 "completion_tokens": int(row["completion_tokens"]),
+                 "total_tokens": int(row["prompt_tokens"]) + int(row["completion_tokens"]),
+                 "cost_usd": round(float(row["cost_usd"]), 8)}
+                for row in by_day
+            ],
+            "by_model": [
+                {"model": row["model"], "attempts": int(row["attempts"]),
+                 "prompt_tokens": int(row["prompt_tokens"]),
+                 "completion_tokens": int(row["completion_tokens"]),
+                 "total_tokens": int(row["prompt_tokens"]) + int(row["completion_tokens"]),
+                 "cost_usd": round(float(row["cost_usd"]), 8)}
+                for row in by_model
+            ],
+        }
+
     def daily_cost_usd(self, day: str | None = None) -> float:
         """Sum recorded attempt cost for one UTC day (YYYY-MM-DD, default today)."""
         target = day or datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -661,16 +733,26 @@ class Store:
                 (kind, key[:200], content[:6000], source[:200], float(confidence), now, now),
             )
 
-    def list_knowledge(self, kind: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+    def list_knowledge(self, kind: str | None = None, limit: int = 50,
+                       min_confidence: float = 0.0) -> list[dict[str, Any]]:
+        threshold = float(min_confidence)
+        if not 0.0 <= threshold <= 1.0:
+            raise ValueError("min_confidence must be between 0 and 1")
+        clauses: list[str] = []
+        params: list[Any] = []
+        if kind:
+            clauses.append("kind=?")
+            params.append(kind)
+        if threshold > 0.0:
+            clauses.append("confidence>=?")
+            params.append(threshold)
+        sql = "SELECT * FROM knowledge"
+        if clauses:
+            sql += " WHERE " + " AND ".join(clauses)
+        sql += " ORDER BY updated_at DESC, id DESC LIMIT ?"
+        params.append(int(limit))
         with self._lock:
-            if kind:
-                rows = self._conn.execute(
-                    "SELECT * FROM knowledge WHERE kind=? ORDER BY updated_at DESC, id DESC "
-                    "LIMIT ?", (kind, limit)).fetchall()
-            else:
-                rows = self._conn.execute(
-                    "SELECT * FROM knowledge ORDER BY updated_at DESC, id DESC LIMIT ?",
-                    (limit,)).fetchall()
+            rows = self._conn.execute(sql, params).fetchall()
         return [dict(row) for row in rows]
 
     def search_knowledge(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
@@ -956,7 +1038,14 @@ class Store:
         return dest
 
     def list_jobs(self, limit: int = 50, *, status: str | None = None,
-                  kind: str | None = None) -> list[dict[str, Any]]:
+                  kind: str | None = None, sort: str = "id") -> list[dict[str, Any]]:
+        order = {
+            "id": "id DESC",
+            "updated": "updated_at DESC, id DESC",
+            "attempts": "attempts DESC, id DESC",
+        }.get(sort)
+        if order is None:
+            raise ValueError("sort must be id, updated or attempts")
         sql = "SELECT * FROM jobs"
         clauses: list[str] = []
         params: list[Any] = []
@@ -968,7 +1057,7 @@ class Store:
             params.append(kind)
         if clauses:
             sql += " WHERE " + " AND ".join(clauses)
-        sql += " ORDER BY id DESC LIMIT ?"
+        sql += f" ORDER BY {order} LIMIT ?"
         params.append(int(limit))
         with self._lock:
             rows = self._conn.execute(sql, params).fetchall()

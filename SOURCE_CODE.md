@@ -2,8 +2,8 @@
 
 Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `python3 scripts/build_report.py`. Keine manuellen Auslassungen.
 
-- Erzeugt: 2026-12-20T23:13:46Z
-- Dateien: 49; Zeilen: 12726; Bytes: 616596
+- Erzeugt: 2026-12-20T23:20:45Z
+- Dateien: 50; Zeilen: 13250; Bytes: 643171
 - Umfang: Paket `agentlab/`, Tests `tests/`, dieses Skript, `pyproject.toml`, `README.md`.
 - Nicht enthalten: generierte Berichte (`BENCHMARKS.md`, `REPORT.md`), Gedächtnisdateien, Benchmark-Rohdaten (JSON), Wheel-Artefakte.
 
@@ -18,13 +18,13 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `agentlab/benchmarks.py` | 635 | `5f499ecc8f2ddcd24f919c5b1b0d22ea25883392839bd88bcc01f123f75e613a` |
 | `agentlab/budget.py` | 154 | `47cec25fefcc4afb136a89bc29d1d612c004379ad6ce13ba591406d4a9c6b646` |
 | `agentlab/calibration.py` | 65 | `df4420caa7b2f44af463b29a507305f193fdbd35a5db852ab06f93712025514b` |
-| `agentlab/cli.py` | 950 | `52b386d35770dff4f1be8f9d29ec21fb72563dc1eec6d149997c3e29ee028de7` |
+| `agentlab/cli.py` | 1008 | `8f5f1a05887a7e39c5fde498290ac1b77856ba7857470c58a40abfb3d93818fa` |
 | `agentlab/corpus.py` | 209 | `24764c9cf46e22d93214848befb5080b8d2b1443d6a2f6c1dda6589928b2bf3d` |
 | `agentlab/corpus_extra.py` | 298 | `fec4699d5502297c5be28c66bea831d31d6c59e400e605bf82d4db9dba22bea8` |
 | `agentlab/engine.py` | 422 | `30af7d1b093bc2195ef7a79f70670b5c708059c502d7f0ea91c0935f14119d00` |
 | `agentlab/evolve.py` | 227 | `5642efae6a2c7e854201d2e1108a9f89a60c23e579a2165bf2dc192e59248f1e` |
 | `agentlab/freetext.py` | 159 | `1b8e9f773574d74dadab7ce353b48e77cee1ca1e13dfa788079c331989b75764` |
-| `agentlab/memory.py` | 75 | `62c52fc2347538e0cfa99ecf56135d745ea823a69d3d47ff442750d4c87e23e2` |
+| `agentlab/memory.py` | 77 | `42476f6e793adc5bff7d023396e4cd3bd67c44081fbc9c07c541800ae626d750` |
 | `agentlab/models.py` | 230 | `13b9b254bf8db6fdb25a59e440919860f31353a8a91f33226cd19d0acd0cd80f` |
 | `agentlab/online_eval.py` | 208 | `094b974f8594a3014508168e74aaa87bb04523f30db695dbe34aae0492bb8050` |
 | `agentlab/planner.py` | 495 | `153d65d040552bc1fe5f524efca89513473c93fe641b6fd73cb236ccd101dcd2` |
@@ -32,15 +32,16 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `agentlab/reporting.py` | 540 | `20d4b8dab592453ba537b7ce9446686763849fc20b5e7b3f30ec62ce82c25679` |
 | `agentlab/router.py` | 140 | `7e5e1c382bd747283047c6a3b654027adfab5f3d441da96a0ad40f5e7e6c42be` |
 | `agentlab/sandbox_worker.py` | 63 | `d565fcbd777fd6f889c0f385ad3739170a1311e60fd606aee3862f9caf9df174` |
-| `agentlab/store.py` | 996 | `31dd24ea075db40cb983df3aa94521190c192cf55d8f7ef5d5ed1b990e874d5d` |
+| `agentlab/store.py` | 1085 | `bb015113c85a71cc56f1fa6c610e9b6dbbadf8661d4868e4583f8019ce52a4fa` |
 | `agentlab/tools.py` | 989 | `7b92e3b3a68023bd811673667bcd4d2d1a6b86195375664036d0358d1e644cdf` |
 | `agentlab/types.py` | 334 | `6028e9e393b43629f5c2e13a774a76f2ce53ce016f7a3eecfa7a4f816f570987` |
 | `agentlab/verification.py` | 181 | `b5ddaa071b43c1b84e59402ce83a18c1b5bfac480c4192ab63074ed052b550e7` |
 | `tests/test_benchmarks.py` | 252 | `439c9b3bcbbcb9c7b6598dde583ebc32d916c9f731c1b00a2903d290067c3cac` |
 | `tests/test_calibration.py` | 48 | `8a05aa2f08c47bdba3d5047a4a3c07838be0a77e1d83565c8f2831316e30e66b` |
-| `tests/test_cli.py` | 306 | `2632bccef69fce3c907bd358378dde8e9f6c801e47668d71ba53c875a4493296` |
+| `tests/test_cli.py` | 379 | `c5498ff58ed1dbab7af368a47face15d33c58c9b7a03d20937a9dcd3da446fbd` |
 | `tests/test_engine.py` | 602 | `7682ca845d6c4d95437cf2be0818363baa92f99bfc7a36adcbfa10a5817ed3dc` |
 | `tests/test_evolve.py` | 174 | `9025a265e06732ebd67aabacd22b20df36691dd88846d6c1221386fc43931e35` |
+| `tests/test_fuzz_robustness.py` | 249 | `f6b5f181d6285b1aae9256d39ba831a9b008364e8fa1810b73b0832b29f64246` |
 | `tests/test_load.py` | 72 | `2f04449b783eef9a7bedbb92dad700a4860f0f4e6fea339368cb6ba4441cbaad` |
 | `tests/test_multiprocess.py` | 205 | `1d8b099240ffc6e92da39ef1ef08f38639920b50e92766c2833559e63d359536` |
 | `tests/test_online_eval.py` | 235 | `5cef17550f6ec4c9b4f1375aec6025d81db4c6460f1b432c9bf2640703fb6a36` |
@@ -49,7 +50,7 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `tests/test_replan.py` | 248 | `1cdcfa759410d1ab05ad1193644f80691b68ddac63add6c718c3473b3fc5f631` |
 | `tests/test_security.py` | 288 | `f0c835c464480e88c79c761722035ae3e00f638dc83afa2f7edec944f80d1223` |
 | `tests/test_slop_guard.py` | 226 | `f64ffa7fcd9334b1078aa3a68bd96ebc7e981d5a36a52580b30ebfd1070f2bda` |
-| `tests/test_store.py` | 375 | `9699f1e2e22ff45cae2a3ff1106644bf14d42304df728e162cef37bbba6a10c0` |
+| `tests/test_store.py` | 426 | `8c421d338b415492446d76289bb55cda71397b47dfffe621312bfad3433f780d` |
 | `tests/test_tools.py` | 168 | `39a9eab038118fdd16f2d64d06258d94566b154150559251ec5363855d1dd080` |
 | `tests/test_verifiers.py` | 72 | `618c00ea20dd3079a2968e437c49e87dfd38c0c06a450e22b27f8778e0d249bf` |
 | `scripts/build_report.py` | 88 | `686551b4ef3cd382a138fd8745af0d49b6148912258f1c9f17eccb811bfdd41e` |
@@ -59,7 +60,7 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `scripts/experiment_lessons_transfer.py` | 179 | `864f9c4f6f8eacf13b000b4e93925a895b2e8b3ef8d0eb980db622aa43f01cf8` |
 | `scripts/measure_sandbox.py` | 191 | `ce6b7dd672fcb9e157115b84223d90e9d456b9b9d075e23c5620aa53d9b67ebf` |
 | `pyproject.toml` | 18 | `4b903a6be2950e20cd8d658720d5c601b96ed21e34e6388f41aa52172461905c` |
-| `README.md` | 207 | `349dfe3345080397dd47895e1ad51dd0a03e938802b49219a29d19ab6c3ba719` |
+| `README.md` | 209 | `583e70487712252c9594288221ac46de9ab6bcef4adf5caa6f6a477bd9726686` |
 
 ## Vollständiger Quelltext
 
@@ -1375,7 +1376,7 @@ def samples_from_online_data(data: dict[str, Any]) -> list[tuple[float, float]]:
 
 ### `agentlab/cli.py`
 
-Zeilen: 950 · SHA-256: `52b386d35770dff4f1be8f9d29ec21fb72563dc1eec6d149997c3e29ee028de7`
+Zeilen: 1008 · SHA-256: `8f5f1a05887a7e39c5fde498290ac1b77856ba7857470c58a40abfb3d93818fa`
 
 ```python
 """Command line interface for AgentLab."""
@@ -1510,12 +1511,12 @@ def cmd_status(args: argparse.Namespace) -> int:
                           f"verified={result.get('verified')} error={row.get('error') or '-'}")
                 print(f"Attempts recorded: {len(attempts)}")
         else:
-            tasks = app.store.list_tasks(limit=args.limit)
+            tasks = app.store.list_tasks(limit=args.limit, status=args.status, search=args.search)
             if args.json:
                 _print_json(tasks)
             else:
                 if not tasks:
-                    print("No tasks yet.")
+                    print("No tasks found." if (args.status or args.search) else "No tasks yet.")
                 for task in tasks:
                     goal = " ".join(task["goal"].split())[:70]
                     print(f"{task['id']}  {task['status']:<9}  {task['created_at']}  {goal}")
@@ -1531,7 +1532,17 @@ def cmd_trace(args: argparse.Namespace) -> int:
             print(f"Unknown task: {args.task_id}", file=sys.stderr)
             return 1
         events = app.store.list_events(args.task_id, limit=args.limit)
+        if args.event_type or args.subtask:
+            events = app.store.list_events(args.task_id, limit=100000)
+            if args.event_type:
+                events = [e for e in events if e["type"] == args.event_type]
+            if args.subtask:
+                events = [e for e in events
+                          if str((e.get("data") or {}).get("subtask_id", "")) == args.subtask]
+            events = events[-args.limit:] if args.limit > 0 else []
         attempts = app.store.list_attempts(args.task_id)
+        if args.subtask:
+            attempts = [row for row in attempts if row["subtask_id"] == args.subtask]
         if args.json:
             _print_json({"events": events, "attempts": attempts})
         else:
@@ -1559,7 +1570,8 @@ def cmd_knowledge(args: argparse.Namespace) -> int:
                                      source=args.source, confidence=args.confidence)
             print(f"Stored knowledge {args.kind}:{args.key}")
         elif args.knowledge_command == "list":
-            rows = app.memory.list(kind=args.kind, limit=args.limit)
+            rows = app.memory.list(kind=args.kind, limit=args.limit,
+                                    min_confidence=args.min_confidence)
             if args.json:
                 _print_json(rows)
             else:
@@ -1614,6 +1626,30 @@ def cmd_knowledge(args: argparse.Namespace) -> int:
             print(f"Imported {imported} knowledge items from {src}" + (f" ({skipped} skipped)" if skipped else ""))
     finally:
         app.close()
+    return 0
+
+
+def cmd_usage(args: argparse.Namespace) -> int:
+    store = Store((Path(args.home).expanduser() if args.home else default_home()) / "agentlab.db")
+    try:
+        summary = store.usage_summary(days=args.days)
+        if args.json:
+            _print_json(summary)
+        else:
+            scope = f"last {args.days} day(s)" if args.days is not None else "all time"
+            print(f"Usage ({scope}): attempts={summary['attempts']} "
+                  f"verified={summary['verified_attempts']} "
+                  f"tokens={summary['total_tokens']} "
+                  f"(prompt={summary['prompt_tokens']}, completion={summary['completion_tokens']}) "
+                  f"cost_usd={summary['cost_usd']:.6f} latency_ms={summary['latency_ms']:.1f}")
+            for row in summary["by_day"]:
+                print(f"  {row['day']}  attempts={row['attempts']:<4} "
+                      f"tokens={row['total_tokens']:<7} cost_usd={row['cost_usd']:.6f}")
+            for row in summary["by_model"]:
+                print(f"  model={row['model'] or '-'}  attempts={row['attempts']:<4} "
+                      f"tokens={row['total_tokens']:<7} cost_usd={row['cost_usd']:.6f}")
+    finally:
+        store.close()
     return 0
 
 
@@ -1691,8 +1727,17 @@ def cmd_queue(args: argparse.Namespace) -> int:
     if args.queue_command == "add":
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
         try:
-            if args.goal:
-                job_id = store.enqueue_job("run", {"goal": args.goal}, dedupe=True)
+            if args.goal is not None or args.goal_file is not None:
+                if args.goal_file is not None:
+                    if args.goal_file == "-":
+                        goal = sys.stdin.read().strip()
+                    else:
+                        goal = Path(args.goal_file).expanduser().read_text(encoding="utf-8").strip()
+                    if not goal:
+                        raise ValueError("goal file is empty")
+                else:
+                    goal = args.goal
+                job_id = store.enqueue_job("run", {"goal": goal}, dedupe=True)
             else:
                 if store.get_task(args.resume_task) is None:
                     print(f"Unknown task: {args.resume_task}", file=sys.stderr)
@@ -1705,7 +1750,8 @@ def cmd_queue(args: argparse.Namespace) -> int:
     if args.queue_command == "list":
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
         try:
-            jobs = store.list_jobs(limit=args.limit, status=args.status, kind=args.kind)
+            jobs = store.list_jobs(limit=args.limit, status=args.status, kind=args.kind,
+                                   sort=args.sort)
             if args.json:
                 _print_json(jobs)
             else:
@@ -2157,14 +2203,24 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("status", help="show tasks or one task checkpoint")
     p.add_argument("task_id", nargs="?")
     p.add_argument("--limit", type=int, default=20)
+    p.add_argument("--status", choices=("pending", "running", "paused", "completed", "failed"),
+                   default=None, help="filter task list by status")
+    p.add_argument("--search", default=None, help="case-insensitive text search in goals")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_status)
 
     p = sub.add_parser("trace", help="show persisted event and attempt timeline")
     p.add_argument("task_id")
     p.add_argument("--limit", type=int, default=300)
+    p.add_argument("--event-type", default=None, help="show only events of this type")
+    p.add_argument("--subtask", default=None, help="show only events/attempts of this subtask")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_trace)
+
+    p = sub.add_parser("usage", help="aggregate recorded attempts, tokens and costs")
+    p.add_argument("--days", type=int, default=None, help="limit to the last N UTC days")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_usage)
 
     p = sub.add_parser("knowledge", help="durable project knowledge")
     ksub = p.add_subparsers(dest="knowledge_command", required=True)
@@ -2177,6 +2233,7 @@ def build_parser() -> argparse.ArgumentParser:
     k = ksub.add_parser("list")
     k.add_argument("--kind")
     k.add_argument("--limit", type=int, default=50)
+    k.add_argument("--min-confidence", type=float, default=0.0)
     k.add_argument("--json", action="store_true")
     k = ksub.add_parser("search")
     k.add_argument("query")
@@ -2207,12 +2264,14 @@ def build_parser() -> argparse.ArgumentParser:
     q = qsub.add_parser("add")
     group = q.add_mutually_exclusive_group(required=True)
     group.add_argument("--goal")
+    group.add_argument("--goal-file", help="read goal from file, or '-' for stdin")
     group.add_argument("--resume-task")
     q = qsub.add_parser("list")
     q.add_argument("--limit", type=int, default=50)
     q.add_argument("--status", default=None,
                    help="filter by status (queued, running, paused, done, failed, cancelled)")
     q.add_argument("--kind", default=None, help="filter by kind (run, resume)")
+    q.add_argument("--sort", choices=("id", "updated", "attempts"), default="id")
     q.add_argument("--json", action="store_true")
     q = qsub.add_parser("stats")
     q.add_argument("--json", action="store_true")
@@ -3682,7 +3741,7 @@ def online_tasks(include_freetext: bool = True) -> list[BenchmarkTask]:
 
 ### `agentlab/memory.py`
 
-Zeilen: 75 · SHA-256: `62c52fc2347538e0cfa99ecf56135d745ea823a69d3d47ff442750d4c87e23e2`
+Zeilen: 77 · SHA-256: `42476f6e793adc5bff7d023396e4cd3bd67c44081fbc9c07c541800ae626d750`
 
 ```python
 """Durable memory helpers: error patterns, reflections and epistemics."""
@@ -3758,8 +3817,10 @@ class Memory:
     def search(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
         return self.store.search_knowledge(query, limit=limit)
 
-    def list(self, kind: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
-        return self.store.list_knowledge(kind=kind, limit=limit)
+    def list(self, kind: str | None = None, limit: int = 50,
+             min_confidence: float = 0.0) -> list[dict[str, Any]]:
+        return self.store.list_knowledge(kind=kind, limit=limit,
+                                         min_confidence=min_confidence)
 ```
 
 ### `agentlab/models.py`
@@ -5633,7 +5694,7 @@ if __name__ == "__main__":
 
 ### `agentlab/store.py`
 
-Zeilen: 996 · SHA-256: `31dd24ea075db40cb983df3aa94521190c192cf55d8f7ef5d5ed1b990e874d5d`
+Zeilen: 1085 · SHA-256: `bb015113c85a71cc56f1fa6c610e9b6dbbadf8661d4868e4583f8019ce52a4fa`
 
 ```python
 """SQLite persistence for tasks, checkpoints, attempts, memory and experiments."""
@@ -5912,11 +5973,25 @@ class Store:
             row = self._conn.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
         return self._task_row(row) if row else None
 
-    def list_tasks(self, limit: int = 20) -> list[dict[str, Any]]:
+    def list_tasks(self, limit: int = 20, *, status: str | None = None,
+                   search: str | None = None) -> list[dict[str, Any]]:
+        clauses: list[str] = []
+        params: list[Any] = []
+        if status:
+            clauses.append("status=?")
+            params.append(status)
+        if search:
+            escaped = (str(search).replace("\\", "\\\\").replace("%", "\\%")
+                       .replace("_", "\\_"))
+            clauses.append("LOWER(goal) LIKE ? ESCAPE '\\'")
+            params.append(f"%{escaped.lower()}%")
+        sql = "SELECT * FROM tasks"
+        if clauses:
+            sql += " WHERE " + " AND ".join(clauses)
+        sql += " ORDER BY created_at DESC, rowid DESC LIMIT ?"
+        params.append(int(limit))
         with self._lock:
-            rows = self._conn.execute(
-                "SELECT * FROM tasks ORDER BY created_at DESC, rowid DESC LIMIT ?", (limit,)
-            ).fetchall()
+            rows = self._conn.execute(sql, params).fetchall()
         out = []
         for row in rows:
             item = self._task_row(row)
@@ -6006,6 +6081,64 @@ class Store:
                     "WHERE task_id=? AND subtask_id=?", (task_id, sid))
 
     # -------------------------------------------------------------- attempts
+    def usage_summary(self, days: int | None = None) -> dict[str, Any]:
+        """Aggregate recorded model attempts overall, per UTC day and per model."""
+        if days is not None and int(days) < 1:
+            raise ValueError("days must be >= 1")
+        where = ""
+        params: list[Any] = []
+        if days is not None:
+            cutoff = (datetime.now(timezone.utc) - timedelta(days=int(days) - 1)).strftime("%Y-%m-%d")
+            where = " WHERE substr(created_at,1,10)>=?"
+            params.append(cutoff)
+        with self._lock:
+            totals = self._conn.execute(
+                "SELECT COUNT(*) AS attempts, COALESCE(SUM(prompt_tokens),0) AS prompt_tokens, "
+                "COALESCE(SUM(completion_tokens),0) AS completion_tokens, "
+                "COALESCE(SUM(cost_usd),0) AS cost_usd, "
+                "COALESCE(SUM(latency_ms),0) AS latency_ms, "
+                "COALESCE(SUM(verified),0) AS verified FROM attempts" + where, params).fetchone()
+            by_day = self._conn.execute(
+                "SELECT substr(created_at,1,10) AS day, COUNT(*) AS attempts, "
+                "COALESCE(SUM(prompt_tokens),0) AS prompt_tokens, "
+                "COALESCE(SUM(completion_tokens),0) AS completion_tokens, "
+                "COALESCE(SUM(cost_usd),0) AS cost_usd FROM attempts" + where +
+                " GROUP BY day ORDER BY day", params).fetchall()
+            by_model = self._conn.execute(
+                "SELECT model, COUNT(*) AS attempts, "
+                "COALESCE(SUM(prompt_tokens),0) AS prompt_tokens, "
+                "COALESCE(SUM(completion_tokens),0) AS completion_tokens, "
+                "COALESCE(SUM(cost_usd),0) AS cost_usd FROM attempts" + where +
+                " GROUP BY model ORDER BY attempts DESC, model", params).fetchall()
+        prompt = int(totals["prompt_tokens"])
+        completion = int(totals["completion_tokens"])
+        return {
+            "days": int(days) if days is not None else None,
+            "attempts": int(totals["attempts"]),
+            "verified_attempts": int(totals["verified"]),
+            "prompt_tokens": prompt,
+            "completion_tokens": completion,
+            "total_tokens": prompt + completion,
+            "cost_usd": round(float(totals["cost_usd"]), 8),
+            "latency_ms": round(float(totals["latency_ms"]), 3),
+            "by_day": [
+                {"day": row["day"], "attempts": int(row["attempts"]),
+                 "prompt_tokens": int(row["prompt_tokens"]),
+                 "completion_tokens": int(row["completion_tokens"]),
+                 "total_tokens": int(row["prompt_tokens"]) + int(row["completion_tokens"]),
+                 "cost_usd": round(float(row["cost_usd"]), 8)}
+                for row in by_day
+            ],
+            "by_model": [
+                {"model": row["model"], "attempts": int(row["attempts"]),
+                 "prompt_tokens": int(row["prompt_tokens"]),
+                 "completion_tokens": int(row["completion_tokens"]),
+                 "total_tokens": int(row["prompt_tokens"]) + int(row["completion_tokens"]),
+                 "cost_usd": round(float(row["cost_usd"]), 8)}
+                for row in by_model
+            ],
+        }
+
     def daily_cost_usd(self, day: str | None = None) -> float:
         """Sum recorded attempt cost for one UTC day (YYYY-MM-DD, default today)."""
         target = day or datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -6299,16 +6432,26 @@ class Store:
                 (kind, key[:200], content[:6000], source[:200], float(confidence), now, now),
             )
 
-    def list_knowledge(self, kind: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+    def list_knowledge(self, kind: str | None = None, limit: int = 50,
+                       min_confidence: float = 0.0) -> list[dict[str, Any]]:
+        threshold = float(min_confidence)
+        if not 0.0 <= threshold <= 1.0:
+            raise ValueError("min_confidence must be between 0 and 1")
+        clauses: list[str] = []
+        params: list[Any] = []
+        if kind:
+            clauses.append("kind=?")
+            params.append(kind)
+        if threshold > 0.0:
+            clauses.append("confidence>=?")
+            params.append(threshold)
+        sql = "SELECT * FROM knowledge"
+        if clauses:
+            sql += " WHERE " + " AND ".join(clauses)
+        sql += " ORDER BY updated_at DESC, id DESC LIMIT ?"
+        params.append(int(limit))
         with self._lock:
-            if kind:
-                rows = self._conn.execute(
-                    "SELECT * FROM knowledge WHERE kind=? ORDER BY updated_at DESC, id DESC "
-                    "LIMIT ?", (kind, limit)).fetchall()
-            else:
-                rows = self._conn.execute(
-                    "SELECT * FROM knowledge ORDER BY updated_at DESC, id DESC LIMIT ?",
-                    (limit,)).fetchall()
+            rows = self._conn.execute(sql, params).fetchall()
         return [dict(row) for row in rows]
 
     def search_knowledge(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
@@ -6594,7 +6737,14 @@ class Store:
         return dest
 
     def list_jobs(self, limit: int = 50, *, status: str | None = None,
-                  kind: str | None = None) -> list[dict[str, Any]]:
+                  kind: str | None = None, sort: str = "id") -> list[dict[str, Any]]:
+        order = {
+            "id": "id DESC",
+            "updated": "updated_at DESC, id DESC",
+            "attempts": "attempts DESC, id DESC",
+        }.get(sort)
+        if order is None:
+            raise ValueError("sort must be id, updated or attempts")
         sql = "SELECT * FROM jobs"
         clauses: list[str] = []
         params: list[Any] = []
@@ -6606,7 +6756,7 @@ class Store:
             params.append(kind)
         if clauses:
             sql += " WHERE " + " AND ".join(clauses)
-        sql += " ORDER BY id DESC LIMIT ?"
+        sql += f" ORDER BY {order} LIMIT ?"
         params.append(int(limit))
         with self._lock:
             rows = self._conn.execute(sql, params).fetchall()
@@ -8475,7 +8625,7 @@ if __name__ == "__main__":
 
 ### `tests/test_cli.py`
 
-Zeilen: 306 · SHA-256: `2632bccef69fce3c907bd358378dde8e9f6c801e47668d71ba53c875a4493296`
+Zeilen: 379 · SHA-256: `c5498ff58ed1dbab7af368a47face15d33c58c9b7a03d20937a9dcd3da446fbd`
 
 ```python
 import io
@@ -8773,6 +8923,79 @@ class CliTests(unittest.TestCase):
                                    "--compare", "x.json", "--out", str(out_path)])
         self.assertEqual(code, 1)
         self.assertIn("cannot be combined", err)
+
+    def test_new_cli_filters_trace_usage_goal_file_and_sort(self):
+        code, _, err = invoke(["--home", self.home, "run", "What is 2 + 2?"])
+        self.assertEqual(code, 0, err)
+        code, _, _ = invoke(["--home", self.home, "run", "--max-steps", "1",
+                             "--max-parallel", "1", GOAL])
+        self.assertEqual(code, 2)
+        code, out, _ = invoke(["--home", self.home, "status", "--status", "completed", "--json"])
+        self.assertEqual(code, 0)
+        tasks = json.loads(out)
+        self.assertEqual(len(tasks), 1)
+        self.assertEqual(tasks[0]["goal"], "What is 2 + 2?")
+        code, out, _ = invoke(["--home", self.home, "status", "--search", "complete all",
+                               "--json"])
+        self.assertEqual(len(json.loads(out)), 1)
+        code, out, _ = invoke(["--home", self.home, "status", "--search", "%", "--json"])
+        self.assertEqual(json.loads(out), [])
+        task_id = tasks[0]["id"]
+        code, out, _ = invoke(["--home", self.home, "trace", task_id, "--event-type",
+                               "subtask_completed", "--json"])
+        self.assertEqual(code, 0)
+        trace = json.loads(out)
+        self.assertEqual([e["type"] for e in trace["events"]], ["subtask_completed"])
+        self.assertEqual(len(trace["attempts"]), 1)
+        code, out, _ = invoke(["--home", self.home, "trace", task_id, "--subtask", "step_1",
+                               "--json"])
+        trace = json.loads(out)
+        self.assertTrue(all(e["data"].get("subtask_id") == "step_1" for e in trace["events"]))
+        self.assertEqual([a["subtask_id"] for a in trace["attempts"]], ["step_1"])
+
+        code, out, err = invoke(["--home", self.home, "usage", "--json"])
+        self.assertEqual(code, 0, err)
+        usage = json.loads(out)
+        self.assertEqual(usage["attempts"], 2)
+        self.assertEqual(len(usage["by_day"]), 1)
+        self.assertEqual(usage["by_model"][0]["model"], "offline-v1")
+        code, out, _ = invoke(["--home", self.home, "usage"])
+        self.assertEqual(code, 0)
+        self.assertIn("Usage (all time)", out)
+        code, _, err = invoke(["--home", self.home, "usage", "--days", "0"])
+        self.assertEqual(code, 1)
+        self.assertIn("days must be >= 1", err)
+
+        goal_file = Path(self.tmp.name) / "goal.txt"
+        goal_file.write_text("  What is 6 * 7?\n", encoding="utf-8")
+        code, out, err = invoke(["--home", self.home, "queue", "add", "--goal-file",
+                                 str(goal_file)])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Queued job 1", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "add", "--goal", "What is 6 * 7?"])
+        self.assertIn("Queued job 1", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--sort", "attempts",
+                               "--json"])
+        self.assertEqual(code, 0)
+        jobs = json.loads(out)
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0]["payload"]["goal"], "What is 6 * 7?")
+        empty = Path(self.tmp.name) / "empty.txt"
+        empty.write_text("  \n", encoding="utf-8")
+        code, _, err = invoke(["--home", self.home, "queue", "add", "--goal-file", str(empty)])
+        self.assertEqual(code, 1)
+        self.assertIn("goal file is empty", err)
+
+        invoke(["--home", self.home, "knowledge", "add", "rule", "high", "trusted",
+                "--confidence", "0.9"])
+        invoke(["--home", self.home, "knowledge", "add", "rule", "low", "weak",
+                "--confidence", "0.4"])
+        code, out, _ = invoke(["--home", self.home, "knowledge", "list", "--kind", "rule",
+                               "--min-confidence", "0.5", "--json"])
+        self.assertEqual([row["key"] for row in json.loads(out)], ["high"])
+        code, _, err = invoke(["--home", self.home, "knowledge", "list", "--min-confidence", "2"])
+        self.assertEqual(code, 1)
+        self.assertIn("min_confidence", err)
 
     def test_unknown_task_and_bad_arguments(self):
         code, _, err = invoke(["--home", self.home, "resume", "missing"])
@@ -9570,6 +9793,262 @@ class IsolatedEvolutionTests(unittest.TestCase):
         for item in CANDIDATE_LIBRARY:
             Policy.from_dict(item["policy"]).validate()
             self.assertTrue(item["name"])
+
+
+if __name__ == "__main__":
+    unittest.main()
+```
+
+### `tests/test_fuzz_robustness.py`
+
+Zeilen: 249 · SHA-256: `f6b5f181d6285b1aae9256d39ba831a9b008364e8fa1810b73b0832b29f64246`
+
+```python
+"""Fuzz and robustness tests: malformed input must fail safely, never crash or hang."""
+import ast
+import random
+import unittest
+from fractions import Fraction
+
+from agentlab.planner import parse_instruction, plan_structured, split_numbered_parts, validate_plan
+from agentlab.tools import dataset_metrics, safe_calc, text_stats, transform_text
+from agentlab.types import Plan, PlanValidationError, Subtask, ToolError, validate_policy_dict
+from agentlab.verification import metrics_equal, parse_key_values, verify_subtask
+
+_NOISE_ALPHABET = "abcxyz0123456789_+-*/%()[]{}.,'\"\\;: ="
+
+
+def _random_text(rng, max_len=30):
+    return "".join(rng.choice(_NOISE_ALPHABET) for _ in range(rng.randint(0, max_len)))
+
+
+def _fraction_eval(node):
+    if isinstance(node, ast.Expression):
+        return _fraction_eval(node.body)
+    if isinstance(node, ast.Constant):
+        return Fraction(node.value)
+    if isinstance(node, ast.UnaryOp):
+        value = _fraction_eval(node.operand)
+        return -value if isinstance(node.op, ast.USub) else value
+    if isinstance(node, ast.BinOp):
+        left, right = _fraction_eval(node.left), _fraction_eval(node.right)
+        if isinstance(node.op, ast.Add):
+            return left + right
+        if isinstance(node.op, ast.Sub):
+            return left - right
+        if isinstance(node.op, ast.Mult):
+            return left * right
+        if isinstance(node.op, ast.Div):
+            return left / right
+    raise ValueError("unexpected node")
+
+
+def _gen_expression(rng, depth=0):
+    if depth >= 2 or rng.random() < 0.4:
+        return str(rng.randint(1, 15))
+    op = rng.choice(["+", "-", "*", "/"])
+    return f"({_gen_expression(rng, depth + 1)} {op} {_gen_expression(rng, depth + 1)})"
+
+
+class CalculatorFuzzTests(unittest.TestCase):
+    def test_random_expressions_match_exact_fraction_reference(self):
+        rng = random.Random(20261221)
+        checked = 0
+        for _ in range(400):
+            expr = _gen_expression(rng)
+            try:
+                expected = _fraction_eval(ast.parse(expr, mode="eval"))
+            except ZeroDivisionError:
+                continue
+            got = safe_calc(expr)
+            self.assertRegex(got, r"^-?\d+(?:\.\d+)?$")
+            self.assertLessEqual(abs(float(got) - float(expected)), 1e-6, f"{expr} -> {got} != {expected}")
+            checked += 1
+        self.assertGreater(checked, 350)
+
+    def test_dangerous_expressions_are_rejected(self):
+        for expr in [
+            "__import__('os').system('echo pwned')",
+            "().__class__.__base__.__subclasses__()",
+            "open('/etc/passwd').read()",
+            "lambda: 1",
+            "(1).__class__",
+            "exec('1')",
+            "eval('1')",
+            "globals()['__builtins__']",
+            "1 if True else 2",
+            "2 ** 999",
+            "1 / 0",
+            "1 << 1000000",
+            "a + b",
+            "'x' * 10",
+            "[x for x in range(3)]",
+            "{1: 2}",
+            "f'{1}'",
+            "1 .__class__",
+            "9**9**9",
+            "round(1, 99)",
+            "sqrt(-1)",
+        ]:
+            with self.subTest(expr=expr):
+                with self.assertRaises(ToolError):
+                    safe_calc(expr)
+
+    def test_random_noise_never_raises_unexpected_exceptions(self):
+        rng = random.Random(7)
+        for _ in range(300):
+            text = _random_text(rng)
+            try:
+                result = safe_calc(text)
+            except ToolError:
+                continue
+            self.assertRegex(result, r"^-?\d+(?:\.\d+)?$")
+            self.assertLessEqual(len(result), 60)
+
+    def test_long_and_deeply_nested_input_is_rejected(self):
+        with self.assertRaises(ToolError):
+            safe_calc("(" * 200 + "1" + ")" * 200)
+        with self.assertRaises(ToolError):
+            safe_calc("1+" * 200 + "1")
+        with self.assertRaises(ToolError):
+            safe_calc("abs(" * 40 + "1" + ")" * 40)
+
+
+class ToolFuzzTests(unittest.TestCase):
+    def test_text_stats_matches_independent_count_on_unicode_noise(self):
+        samples = [
+            "ÄÖÜ agents, plan & verify! 123 45.6",
+            "   ...   ",
+            "word " * 200,
+            "a-b c'd e2f",
+            "Emoji 😀 test? Yes!",
+        ]
+        rng = random.Random(11)
+        for _ in range(40):
+            samples.append("".join(rng.choice("abcÄÖ 123.,!?-_'😀") for _ in range(rng.randint(0, 80))))
+        for text in samples:
+            result = parse_key_values(text_stats(text))
+            self.assertIsNotNone(result, text)
+            words = len([w for w in __import__("re").findall(r"[A-Za-z0-9]+(?:['-][A-Za-z0-9]+)*", text)])
+            self.assertEqual(int(result["word_count"]), words, text)
+
+    def test_dataset_metrics_round_numbers_and_rejects_garbage(self):
+        for values in [[1, 2, 3], [4, 9, 7, 10], [-5, 0, 5], [2.5, 7.5]]:
+            text = ", ".join(str(v) for v in values)
+            parsed = parse_key_values(dataset_metrics(text, "total, mean, range"))
+            self.assertAlmostEqual(float(parsed["total"]), sum(values), places=6)
+            self.assertAlmostEqual(float(parsed["mean"]), sum(values) / len(values), places=6)
+            self.assertAlmostEqual(float(parsed["range"]), max(values) - min(values), places=6)
+        for bad in ["", "1, x, 3", "NaN, 1", "1,,2"]:
+            with self.subTest(bad=bad):
+                with self.assertRaises(ToolError):
+                    dataset_metrics(bad, "mean")
+
+    def test_transform_text_rejects_unknown_operations_among_noise(self):
+        rng = random.Random(3)
+        for _ in range(60):
+            ops = " then ".join(rng.choice(["lower", "upper", "slug", "explode", "reverse"]) for _ in range(rng.randint(1, 4)))
+            try:
+                result = transform_text("Agent Lab 2026", ops)
+            except ToolError:
+                self.assertIn("explode", ops)
+                continue
+            self.assertIsInstance(result, str)
+
+
+class PlannerFuzzTests(unittest.TestCase):
+    def test_random_goal_text_never_crashes_planner(self):
+        rng = random.Random(99)
+        for _ in range(200):
+            text = _random_text(rng, 80).strip()
+            subtask = parse_instruction(text, "step_1")
+            self.assertIsInstance(subtask, Subtask)
+            self.assertTrue(subtask.kind)
+            if not text:
+                with self.assertRaises(ValueError):
+                    plan_structured(text)
+            else:
+                plan = plan_structured(text)
+                validate_plan(plan)
+                self.assertGreaterEqual(len(plan.subtasks), 1)
+
+    def test_generated_numbered_lists_round_trip(self):
+        rng = random.Random(5)
+        for count in (2, 3, 5, 9):
+            parts = [f"Calculate: {rng.randint(1, 20)} + {rng.randint(1, 20)}." for _ in range(count)]
+            goal = "Complete all parts.\n" + "\n".join(f"({i}) {p}" for i, p in enumerate(parts, 1))
+            parsed = split_numbered_parts(goal)
+            self.assertEqual(len(parsed or []), count)
+            plan = plan_structured(goal)
+            self.assertEqual(len(plan.subtasks), count + 1)
+            self.assertEqual([s.kind for s in plan.subtasks[:-1]], ["calculate"] * count)
+            validate_plan(plan)
+        self.assertIsNone(split_numbered_parts("(1) A\n(2) B\n(4) D"))
+        self.assertIsNone(split_numbered_parts("(2) A\n(1) B"))
+
+    def test_validate_plan_rejects_bad_graphs(self):
+        def make(subtasks, root="s1"):
+            return Plan(goal="test", subtasks=subtasks, root_id=root, planner="structured")
+
+        def sub(sid, deps=(), kind="general"):
+            return Subtask(id=sid, title="t", kind=kind, instruction="do it", inputs={},
+                           depends_on=list(deps), verifier={}, part_label=None, ordinal=0)
+
+        bad_graphs = [
+            make([sub("s1", ["s2"]), sub("s2", ["s1"])], root="s2"),      # cycle
+            make([sub("s1"), sub("s1")]),                                   # duplicate id
+            make([sub("s1", ["missing"])]),                                 # unknown dependency
+            make([sub("s1", ["s1"])]),                                      # self dependency
+            make([sub("s1")], root="other"),                                # missing root
+            make([]),                                                       # empty
+            make([Subtask(id="bad id", title="t", kind="general", instruction="x", inputs={},
+                          depends_on=[], verifier={}, part_label=None, ordinal=0)]),
+            make([Subtask(id="s1", title="t", kind="nope", instruction="x", inputs={},
+                          depends_on=[], verifier={}, part_label=None, ordinal=0)]),
+        ]
+        for plan in bad_graphs:
+            with self.subTest(plan=plan):
+                with self.assertRaises(PlanValidationError):
+                    validate_plan(plan)
+
+    def test_policy_validation_rejects_random_bad_shapes(self):
+        for bad in [None, [], "x", 5, {"unknown": 1}, {"explore": []},
+                    {"explore": {"code": 0}}, {"explore": {"code": 6}},
+                    {"explore": {"code": True}}, {"explore": {"nope": 2}},
+                    {"prompt_strategy": "greedy"}]:
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    validate_policy_dict(bad)
+        self.assertEqual(validate_policy_dict({"explore": {"code": 1}, "prompt_strategy": "ucb"})["explore"], {})
+        self.assertEqual(validate_policy_dict({})["prompt_strategy"], "ucb")
+
+
+class VerifierRobustnessTests(unittest.TestCase):
+    def test_parse_key_values_rejects_malformed_strings(self):
+        for text in ["", ";", "a=", "=1", "a=1; a=2", "a=1; b", "1a=2"]:
+            with self.subTest(text=text):
+                self.assertIsNone(parse_key_values(text))
+        self.assertEqual(parse_key_values("A = 1 ; b=two"), {"a": "1", "b": "two"})
+
+    def test_metrics_equal_reports_missing_and_wrong_values(self):
+        ok, _ = metrics_equal("total=3; mean=1.5", "mean=1.5; total=3")
+        self.assertTrue(ok)
+        ok, message = metrics_equal("total=3", "total=3; mean=1.5")
+        self.assertFalse(ok)
+        self.assertIn("mean", message)
+        ok, message = metrics_equal("total=4; mean=1.5", "total=3; mean=1.5")
+        self.assertFalse(ok)
+        self.assertIn("total", message)
+
+    def test_unknown_kind_and_blank_answer_fail_closed(self):
+        sub = Subtask(id="s", title="t", kind="unknown_kind", instruction="x", inputs={},
+                      depends_on=[], verifier={}, part_label=None, ordinal=0)
+        result = verify_subtask(sub, "something")
+        self.assertFalse(result.ok)
+        self.assertIn("no verifier", result.detail)
+        general = Subtask(id="s", title="t", kind="general", instruction="x", inputs={},
+                          depends_on=[], verifier={}, part_label=None, ordinal=0)
+        self.assertFalse(verify_subtask(general, "   ").ok)
 
 
 if __name__ == "__main__":
@@ -11341,7 +11820,7 @@ if __name__ == "__main__":
 
 ### `tests/test_store.py`
 
-Zeilen: 375 · SHA-256: `9699f1e2e22ff45cae2a3ff1106644bf14d42304df728e162cef37bbba6a10c0`
+Zeilen: 426 · SHA-256: `8c421d338b415492446d76289bb55cda71397b47dfffe621312bfad3433f780d`
 
 ```python
 import tempfile
@@ -11706,6 +12185,57 @@ class StoreTests(unittest.TestCase):
             "calculate", limit=2, half_life_days=7, now=now)]
         self.assertEqual(no_decay[0], old_key)
         self.assertEqual(decayed[0], fresh_key)
+
+    def test_task_filters_job_sort_usage_summary_and_knowledge_threshold(self):
+        plan = plan_structured("What is 2 + 2?")
+        self.store.create_task("t1", "alpha%done", plan, {}, Usage())
+        self.store.update_task("t1", status="completed")
+        self.store.create_task("t2", "alphaXXdone", plan, {}, Usage())
+        self.store.update_task("t2", status="failed")
+        self.store.create_task("t3", "beta_under", plan, {}, Usage())
+        self.assertEqual([t["id"] for t in self.store.list_tasks(status="failed")], ["t2"])
+        self.assertEqual([t["id"] for t in self.store.list_tasks(search="ALPHA%done")], ["t1"])
+        self.assertEqual([t["id"] for t in self.store.list_tasks(search="beta_under")], ["t3"])
+        self.assertEqual(self.store.list_tasks(search="%_"), [])
+
+        self.store.add_attempt(task_id="t1", subtask_id="s1", role="r", model="m1",
+                               prompt_variant="base", attempt_no=1, prompt_tokens=10,
+                               completion_tokens=5, cost_usd=0.02, latency_ms=2.0,
+                               verified=True, reward=1.0)
+        self.store.add_attempt(task_id="t1", subtask_id="s1", role="r", model="m2",
+                               prompt_variant="base", attempt_no=2, prompt_tokens=4,
+                               completion_tokens=1, cost_usd=0.03, latency_ms=3.0,
+                               verified=False, reward=0.0)
+        usage = self.store.usage_summary()
+        self.assertEqual(usage["attempts"], 2)
+        self.assertEqual(usage["verified_attempts"], 1)
+        self.assertEqual(usage["total_tokens"], 20)
+        self.assertAlmostEqual(usage["cost_usd"], 0.05)
+        self.assertEqual(sum(row["attempts"] for row in usage["by_day"]), 2)
+        self.assertEqual({row["model"] for row in usage["by_model"]}, {"m1", "m2"})
+        self.assertEqual(len(self.store.usage_summary(days=1)["by_day"]), 1)
+        with self.assertRaises(ValueError):
+            self.store.usage_summary(days=0)
+
+        j1 = self.store.enqueue_job("run", {"goal": "one"})
+        j2 = self.store.enqueue_job("run", {"goal": "two"})
+        j3 = self.store.enqueue_job("run", {"goal": "three"})
+        self.store.claim_next_job("w1", lease_seconds=1.0, now=1000.0)
+        self.store.claim_next_job("w2", lease_seconds=1.0, now=1000.0)
+        self.store.recover_expired_jobs(now=1010.0)
+        self.store.claim_next_job("w3", lease_seconds=30.0, now=1010.0)
+        self.assertEqual([j["id"] for j in self.store.list_jobs(sort="attempts")][0], j1)
+        self.assertEqual(self.store.list_jobs(sort="id")[0]["id"], j3)
+        self.assertEqual({j["id"] for j in self.store.list_jobs(sort="updated")}, {j1, j2, j3})
+        with self.assertRaises(ValueError):
+            self.store.list_jobs(sort="bad")
+
+        self.store.remember_knowledge("rule", "high", "trusted", confidence=0.9)
+        self.store.remember_knowledge("rule", "low", "weak", confidence=0.4)
+        rows = self.store.list_knowledge(kind="rule", min_confidence=0.5)
+        self.assertEqual([row["key"] for row in rows], ["high"])
+        with self.assertRaises(ValueError):
+            self.store.list_knowledge(min_confidence=1.1)
 
     def test_sql_injection_in_values_is_inert(self):
         evil = "x'); DROP TABLE tasks; --"
@@ -12920,7 +13450,7 @@ include = ["agentlab*"]
 
 ### `README.md`
 
-Zeilen: 207 · SHA-256: `349dfe3345080397dd47895e1ad51dd0a03e938802b49219a29d19ab6c3ba719`
+Zeilen: 209 · SHA-256: `583e70487712252c9594288221ac46de9ab6bcef4adf5caa6f6a477bd9726686`
 
 ````markdown
 # AgentLab
@@ -12977,11 +13507,12 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 |---|---|
 | `agentlab run "<ziel>" [--max-steps N --max-tokens N --max-parallel N ...]` | Aufgabe ausführen; Exit 0 = fertig, 2 = pausiert, 1 = Fehler |
 | `agentlab resume <task_id> [--max-tokens ... --max-steps ...]` | pausierte, unterbrochene oder fehlgeschlagene Aufgabe fortsetzen |
-| `agentlab status [task_id] [--json]` | Aufgabenliste oder Checkpoint mit Teilschritten |
-| `agentlab trace <task_id>` | Ereignis- und Modellversuchsprotokoll |
-| `agentlab knowledge add/list/search ...` | dauerhaftes Wissen verwalten |
+| `agentlab status [task_id] [--status X] [--search TEXT] [--json]` | Aufgabenliste (filterbar) oder Checkpoint mit Teilschritten |
+| `agentlab trace <task_id> [--event-type T] [--subtask ID] [--json]` | Ereignis- und Modellversuchsprotokoll, filterbar |
+| `agentlab usage [--days N] [--json]` | Versuche, Tokens und Kosten gesamt, je Tag und je Modell |
+| `agentlab knowledge add/list/search ...` | dauerhaftes Wissen verwalten; `list --min-confidence X` filtert |
 | `agentlab memory errors\|reflections\|lessons\|prompts\|models` | Fehlermuster, Reflexionen, Lehren und Statistiken |
-| `agentlab queue add --goal "<ziel>"` / `--resume-task <id>` | dauerhafte Job-Queue |
+| `agentlab queue add --goal "<ziel>"` / `--goal-file <datei|->` / `--resume-task <id>` | dauerhafte Job-Queue |
 | `agentlab queue work --limit N [--max-steps 1]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht |
 | `agentlab queue stats\|retry <id>\|cancel <id>\|purge` | Queue-Zahlen, Fehljob erneut einreihen, Job abbrechen (laufend kooperativ), alte Jobs löschen |
 | `agentlab knowledge export\|import <datei>` | dauerhaftes Wissen als JSON sichern und übertragen |
@@ -13096,7 +13627,7 @@ Test-Split, 80 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 ```bash
 python3 -m unittest discover -s tests
-# 173 Projekttests, ca. 10 s, alle bestanden
+# 175 Projekttests, ca. 10 s, alle bestanden
 ```
 
 Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Einheiten-/Datums-/Prozent-Verifier, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung, Abwertung und Nutzungsgewichtung, Tageskostenlimit, Token-Kalibrierung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Multi-Seed-Aggregation, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.
@@ -13114,6 +13645,7 @@ Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fall
 - [ERRORS.md](ERRORS.md) — tatsächliche Fehler, Ursachen, Behebungen, bekannte Risiken
 - [ROADMAP.md](ROADMAP.md) — priorisierte nächste Schritte mit Akzeptanzkriterien
 - [IDEAS_100.md](IDEAS_100.md) — 100 konkrete Ausbauideen mit Status, Metrik und Batch-Regeln
+- [IDEAS_100_NEXT.md](IDEAS_100_NEXT.md) — 100 weitere Verbesserungsideen (N-01 bis N-100)
 - [REPORT.md](REPORT.md) — vollständiger Abschlussbericht
 - [SOURCE_CODE.md](SOURCE_CODE.md) — vollständige Quellcode-Anlage (automatisch erzeugt)
 

@@ -130,12 +130,12 @@ def cmd_status(args: argparse.Namespace) -> int:
                           f"verified={result.get('verified')} error={row.get('error') or '-'}")
                 print(f"Attempts recorded: {len(attempts)}")
         else:
-            tasks = app.store.list_tasks(limit=args.limit)
+            tasks = app.store.list_tasks(limit=args.limit, status=args.status, search=args.search)
             if args.json:
                 _print_json(tasks)
             else:
                 if not tasks:
-                    print("No tasks yet.")
+                    print("No tasks found." if (args.status or args.search) else "No tasks yet.")
                 for task in tasks:
                     goal = " ".join(task["goal"].split())[:70]
                     print(f"{task['id']}  {task['status']:<9}  {task['created_at']}  {goal}")
@@ -151,7 +151,17 @@ def cmd_trace(args: argparse.Namespace) -> int:
             print(f"Unknown task: {args.task_id}", file=sys.stderr)
             return 1
         events = app.store.list_events(args.task_id, limit=args.limit)
+        if args.event_type or args.subtask:
+            events = app.store.list_events(args.task_id, limit=100000)
+            if args.event_type:
+                events = [e for e in events if e["type"] == args.event_type]
+            if args.subtask:
+                events = [e for e in events
+                          if str((e.get("data") or {}).get("subtask_id", "")) == args.subtask]
+            events = events[-args.limit:] if args.limit > 0 else []
         attempts = app.store.list_attempts(args.task_id)
+        if args.subtask:
+            attempts = [row for row in attempts if row["subtask_id"] == args.subtask]
         if args.json:
             _print_json({"events": events, "attempts": attempts})
         else:
@@ -179,7 +189,8 @@ def cmd_knowledge(args: argparse.Namespace) -> int:
                                      source=args.source, confidence=args.confidence)
             print(f"Stored knowledge {args.kind}:{args.key}")
         elif args.knowledge_command == "list":
-            rows = app.memory.list(kind=args.kind, limit=args.limit)
+            rows = app.memory.list(kind=args.kind, limit=args.limit,
+                                    min_confidence=args.min_confidence)
             if args.json:
                 _print_json(rows)
             else:
@@ -234,6 +245,30 @@ def cmd_knowledge(args: argparse.Namespace) -> int:
             print(f"Imported {imported} knowledge items from {src}" + (f" ({skipped} skipped)" if skipped else ""))
     finally:
         app.close()
+    return 0
+
+
+def cmd_usage(args: argparse.Namespace) -> int:
+    store = Store((Path(args.home).expanduser() if args.home else default_home()) / "agentlab.db")
+    try:
+        summary = store.usage_summary(days=args.days)
+        if args.json:
+            _print_json(summary)
+        else:
+            scope = f"last {args.days} day(s)" if args.days is not None else "all time"
+            print(f"Usage ({scope}): attempts={summary['attempts']} "
+                  f"verified={summary['verified_attempts']} "
+                  f"tokens={summary['total_tokens']} "
+                  f"(prompt={summary['prompt_tokens']}, completion={summary['completion_tokens']}) "
+                  f"cost_usd={summary['cost_usd']:.6f} latency_ms={summary['latency_ms']:.1f}")
+            for row in summary["by_day"]:
+                print(f"  {row['day']}  attempts={row['attempts']:<4} "
+                      f"tokens={row['total_tokens']:<7} cost_usd={row['cost_usd']:.6f}")
+            for row in summary["by_model"]:
+                print(f"  model={row['model'] or '-'}  attempts={row['attempts']:<4} "
+                      f"tokens={row['total_tokens']:<7} cost_usd={row['cost_usd']:.6f}")
+    finally:
+        store.close()
     return 0
 
 
@@ -311,8 +346,17 @@ def cmd_queue(args: argparse.Namespace) -> int:
     if args.queue_command == "add":
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
         try:
-            if args.goal:
-                job_id = store.enqueue_job("run", {"goal": args.goal}, dedupe=True)
+            if args.goal is not None or args.goal_file is not None:
+                if args.goal_file is not None:
+                    if args.goal_file == "-":
+                        goal = sys.stdin.read().strip()
+                    else:
+                        goal = Path(args.goal_file).expanduser().read_text(encoding="utf-8").strip()
+                    if not goal:
+                        raise ValueError("goal file is empty")
+                else:
+                    goal = args.goal
+                job_id = store.enqueue_job("run", {"goal": goal}, dedupe=True)
             else:
                 if store.get_task(args.resume_task) is None:
                     print(f"Unknown task: {args.resume_task}", file=sys.stderr)
@@ -325,7 +369,8 @@ def cmd_queue(args: argparse.Namespace) -> int:
     if args.queue_command == "list":
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
         try:
-            jobs = store.list_jobs(limit=args.limit, status=args.status, kind=args.kind)
+            jobs = store.list_jobs(limit=args.limit, status=args.status, kind=args.kind,
+                                   sort=args.sort)
             if args.json:
                 _print_json(jobs)
             else:
@@ -777,14 +822,24 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("status", help="show tasks or one task checkpoint")
     p.add_argument("task_id", nargs="?")
     p.add_argument("--limit", type=int, default=20)
+    p.add_argument("--status", choices=("pending", "running", "paused", "completed", "failed"),
+                   default=None, help="filter task list by status")
+    p.add_argument("--search", default=None, help="case-insensitive text search in goals")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_status)
 
     p = sub.add_parser("trace", help="show persisted event and attempt timeline")
     p.add_argument("task_id")
     p.add_argument("--limit", type=int, default=300)
+    p.add_argument("--event-type", default=None, help="show only events of this type")
+    p.add_argument("--subtask", default=None, help="show only events/attempts of this subtask")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_trace)
+
+    p = sub.add_parser("usage", help="aggregate recorded attempts, tokens and costs")
+    p.add_argument("--days", type=int, default=None, help="limit to the last N UTC days")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_usage)
 
     p = sub.add_parser("knowledge", help="durable project knowledge")
     ksub = p.add_subparsers(dest="knowledge_command", required=True)
@@ -797,6 +852,7 @@ def build_parser() -> argparse.ArgumentParser:
     k = ksub.add_parser("list")
     k.add_argument("--kind")
     k.add_argument("--limit", type=int, default=50)
+    k.add_argument("--min-confidence", type=float, default=0.0)
     k.add_argument("--json", action="store_true")
     k = ksub.add_parser("search")
     k.add_argument("query")
@@ -827,12 +883,14 @@ def build_parser() -> argparse.ArgumentParser:
     q = qsub.add_parser("add")
     group = q.add_mutually_exclusive_group(required=True)
     group.add_argument("--goal")
+    group.add_argument("--goal-file", help="read goal from file, or '-' for stdin")
     group.add_argument("--resume-task")
     q = qsub.add_parser("list")
     q.add_argument("--limit", type=int, default=50)
     q.add_argument("--status", default=None,
                    help="filter by status (queued, running, paused, done, failed, cancelled)")
     q.add_argument("--kind", default=None, help="filter by kind (run, resume)")
+    q.add_argument("--sort", choices=("id", "updated", "attempts"), default="id")
     q.add_argument("--json", action="store_true")
     q = qsub.add_parser("stats")
     q.add_argument("--json", action="store_true")
