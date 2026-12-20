@@ -1,0 +1,353 @@
+{
+  "meta": {
+    "benchmark": "AgentLab real-LLM evaluation (R-01)",
+    "backend": "openai-compatible chat completions endpoint",
+    "provider": "openai-compatible",
+    "model": "/workspace/chats/bf7df2327b0d6c551b520f81/.llm/models/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "base_url": "http://127.0.0.1:11434/v1",
+    "temperature": 0.0,
+    "split": "held-out corpus test split + new free-text tasks",
+    "task_count": 1,
+    "corpus_task_count": 1,
+    "freetext_task_count": 0,
+    "repeats": 1,
+    "seed": 20261218,
+    "generated_at": "2026-12-19T11:54:55Z",
+    "systems": [
+      {
+        "name": "single",
+        "kind": "single",
+        "parallel": 1,
+        "policy": null,
+        "description": "Einzelagent-Baseline: ein echter Modellaufruf pro Aufgabe, kein Planer, keine Verifikation, keine Wiederholungen.",
+        "online": true,
+        "planner": "auto",
+        "max_attempts": 3
+      },
+      {
+        "name": "agentlab",
+        "kind": "agentlab",
+        "parallel": 4,
+        "policy": {
+          "explore": {},
+          "prompt_strategy": "fixed_base"
+        },
+        "description": "AgentLab mit der stabilen offline-evolvierten Policy (feste Basis-Prompts, keine zusätzlichen Kandidaten), nur echtes Modell, strukturierter/LLM-Planer, Verifier und begrenzte Wiederholungen.",
+        "online": true,
+        "planner": "auto",
+        "max_attempts": 3
+      }
+    ],
+    "model_meta": {
+      "file": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+      "runtime": "llama.cpp 1.2.0-dev (b13435, 0c93da0d7)"
+    },
+    "server": {
+      "build_info": "b13435-0c93da0d7",
+      "model_path": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "total_slots": 1,
+      "n_ctx": 2048,
+      "served_model_ids": [
+        "qwen2.5-1.5b-instruct-q4_k_m.gguf"
+      ]
+    },
+    "host": {
+      "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.39",
+      "cpu_count": 4,
+      "python": "3.12.3"
+    },
+    "pricing": {
+      "prompt_cost_per_1k": 0.0,
+      "completion_cost_per_1k": 0.0,
+      "currency": "USD"
+    },
+    "tokens": "echte prompt_tokens und completion_tokens aus dem usage-Feld der OpenAI-kompatiblen Antwort; Schätzung nur als Fallback, wenn der Server usage weglässt",
+    "costs": "aus echten Tokens und konfigurierten Preisen berechnet; lokales Modell standardmäßig 0 USD (keine API-Abrechnung, Hardware/Strom nicht gemessen)",
+    "limitations": [
+      "Kleine Stichprobe: 30 Aufgaben (20 Korpus + 10 Freitext) und standardmäßig eine greedy Wiederholung.",
+      "Die Ergebnisse gelten für dieses kompakte quantisierte lokale Modell und den CPU-Host, nicht für Frontier-LLMs.",
+      "Die Freitextbewertung nutzt feste deterministische Rubrics; andere gültige Formulierungen können an strengen Prüfungen scheitern.",
+      "Der lokale Modellserver hat einen Inferenz-Slot; clientseitige Parallelität beschleunigt die Generierung nicht.",
+      "Es wurde kein gehostetes oder kostenpflichtiges LLM evaluiert; die Kosten enthalten weder Hardware noch Strom.",
+      "Es wird keine statistische Signifikanz behauptet; die Konfidenzintervalle beschreiben nur die Streuung über Aufgaben."
+    ],
+    "json_report": "benchmarks/results/t_c3_recheck.json"
+  },
+  "summaries": {
+    "single": {
+      "runs": 1,
+      "tasks": 1,
+      "ci95": {
+        "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+        "success_rate": [
+          0.0,
+          0.0
+        ],
+        "mean_tokens_per_task": [
+          392.0,
+          392.0
+        ],
+        "mean_quality": [
+          0.75,
+          0.75
+        ]
+      },
+      "success_rate": 0.0,
+      "mean_quality": 0.75,
+      "mean_tokens_per_task": 392.0,
+      "total_tokens": 392,
+      "total_prompt_tokens": 294,
+      "total_completion_tokens": 98,
+      "mean_prompt_tokens_per_task": 294.0,
+      "mean_completion_tokens_per_task": 98.0,
+      "median_tokens_per_task": 392,
+      "tokens_per_success": null,
+      "mean_wall_ms": 10092.215,
+      "median_wall_ms": 10092.215,
+      "mean_backend_latency_ms": 10092.171,
+      "total_backend_latency_ms": 10092.171,
+      "mean_cpu_ms": 1.008,
+      "total_cpu_ms": 1.008,
+      "total_plan_repairs": 0,
+      "mean_model_calls": 1.0,
+      "mean_tool_calls": 0.0,
+      "mean_agents": 1.0,
+      "total_cost_usd": 0.0,
+      "error_rate": 0.0,
+      "pass_all_repeats_rate": 0.0,
+      "pass_any_repeat_rate": 0.0,
+      "repeat_consistency": 1.0,
+      "categories": {
+        "code": {
+          "runs": 1,
+          "success_rate": 0.0,
+          "mean_quality": 0.75,
+          "mean_tokens": 392.0,
+          "mean_wall_ms": 10092.215
+        }
+      }
+    },
+    "agentlab": {
+      "runs": 1,
+      "tasks": 1,
+      "ci95": {
+        "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+        "success_rate": [
+          0.0,
+          0.0
+        ],
+        "mean_tokens_per_task": [
+          1738.0,
+          1738.0
+        ],
+        "mean_quality": [
+          0.25,
+          0.25
+        ]
+      },
+      "success_rate": 0.0,
+      "mean_quality": 0.25,
+      "mean_tokens_per_task": 1738.0,
+      "total_tokens": 1738,
+      "total_prompt_tokens": 1563,
+      "total_completion_tokens": 175,
+      "mean_prompt_tokens_per_task": 1563.0,
+      "mean_completion_tokens_per_task": 175.0,
+      "median_tokens_per_task": 1738,
+      "tokens_per_success": null,
+      "mean_wall_ms": 23597.419,
+      "median_wall_ms": 23597.419,
+      "mean_backend_latency_ms": 23252.259,
+      "total_backend_latency_ms": 23252.259,
+      "mean_cpu_ms": 29.259,
+      "total_cpu_ms": 29.259,
+      "total_plan_repairs": 1,
+      "mean_model_calls": 4.0,
+      "mean_tool_calls": 4.0,
+      "mean_agents": 2.0,
+      "total_cost_usd": 0.0,
+      "error_rate": 0.0,
+      "pass_all_repeats_rate": 0.0,
+      "pass_any_repeat_rate": 0.0,
+      "repeat_consistency": 1.0,
+      "categories": {
+        "code": {
+          "runs": 1,
+          "success_rate": 0.0,
+          "mean_quality": 0.25,
+          "mean_tokens": 1738.0,
+          "mean_wall_ms": 23597.419
+        }
+      }
+    }
+  },
+  "subsets": {
+    "single": {
+      "corpus": {
+        "runs": 1,
+        "tasks": 1,
+        "ci95": {
+          "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+          "success_rate": [
+            0.0,
+            0.0
+          ],
+          "mean_tokens_per_task": [
+            392.0,
+            392.0
+          ],
+          "mean_quality": [
+            0.75,
+            0.75
+          ]
+        },
+        "success_rate": 0.0,
+        "mean_quality": 0.75,
+        "mean_tokens_per_task": 392.0,
+        "total_tokens": 392,
+        "total_prompt_tokens": 294,
+        "total_completion_tokens": 98,
+        "mean_prompt_tokens_per_task": 294.0,
+        "mean_completion_tokens_per_task": 98.0,
+        "median_tokens_per_task": 392,
+        "tokens_per_success": null,
+        "mean_wall_ms": 10092.215,
+        "median_wall_ms": 10092.215,
+        "mean_backend_latency_ms": 10092.171,
+        "total_backend_latency_ms": 10092.171,
+        "mean_cpu_ms": 1.008,
+        "total_cpu_ms": 1.008,
+        "total_plan_repairs": 0,
+        "mean_model_calls": 1.0,
+        "mean_tool_calls": 0.0,
+        "mean_agents": 1.0,
+        "total_cost_usd": 0.0,
+        "error_rate": 0.0,
+        "pass_all_repeats_rate": 0.0,
+        "pass_any_repeat_rate": 0.0,
+        "repeat_consistency": 1.0,
+        "categories": {
+          "code": {
+            "runs": 1,
+            "success_rate": 0.0,
+            "mean_quality": 0.75,
+            "mean_tokens": 392.0,
+            "mean_wall_ms": 10092.215
+          }
+        }
+      },
+      "freetext": {}
+    },
+    "agentlab": {
+      "corpus": {
+        "runs": 1,
+        "tasks": 1,
+        "ci95": {
+          "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+          "success_rate": [
+            0.0,
+            0.0
+          ],
+          "mean_tokens_per_task": [
+            1738.0,
+            1738.0
+          ],
+          "mean_quality": [
+            0.25,
+            0.25
+          ]
+        },
+        "success_rate": 0.0,
+        "mean_quality": 0.25,
+        "mean_tokens_per_task": 1738.0,
+        "total_tokens": 1738,
+        "total_prompt_tokens": 1563,
+        "total_completion_tokens": 175,
+        "mean_prompt_tokens_per_task": 1563.0,
+        "mean_completion_tokens_per_task": 175.0,
+        "median_tokens_per_task": 1738,
+        "tokens_per_success": null,
+        "mean_wall_ms": 23597.419,
+        "median_wall_ms": 23597.419,
+        "mean_backend_latency_ms": 23252.259,
+        "total_backend_latency_ms": 23252.259,
+        "mean_cpu_ms": 29.259,
+        "total_cpu_ms": 29.259,
+        "total_plan_repairs": 1,
+        "mean_model_calls": 4.0,
+        "mean_tool_calls": 4.0,
+        "mean_agents": 2.0,
+        "total_cost_usd": 0.0,
+        "error_rate": 0.0,
+        "pass_all_repeats_rate": 0.0,
+        "pass_any_repeat_rate": 0.0,
+        "repeat_consistency": 1.0,
+        "categories": {
+          "code": {
+            "runs": 1,
+            "success_rate": 0.0,
+            "mean_quality": 0.25,
+            "mean_tokens": 1738.0,
+            "mean_wall_ms": 23597.419
+          }
+        }
+      },
+      "freetext": {}
+    }
+  },
+  "records": [
+    {
+      "system": "single",
+      "task_id": "T-C3",
+      "category": "code",
+      "split": "test",
+      "repeat": 0,
+      "status": "completed",
+      "success": false,
+      "score": 0.75,
+      "detail": "code checks 3/4",
+      "tokens": 392,
+      "prompt_tokens": 294,
+      "completion_tokens": 98,
+      "model_calls": 1,
+      "tool_calls": 0,
+      "agents": 1,
+      "cost_usd": 0.0,
+      "backend_latency_ms": 10092.171,
+      "wall_ms": 10092.215,
+      "cpu_ms": 1.008,
+      "plan_repairs": 0,
+      "plan_repair_strategies": [],
+      "answer_preview": "```python\ndef slugify(text):\n    import re\n    text = text.lower()\n    text = re.sub(r'\\W', '-', text)\n    text = text.strip('-')\n    return text\n\n# Check function\nprint(slugify(\"Agent Lab\") == \"agent-lab\")\nprint(slugify(\"Hello, World!\") ==",
+      "error": ""
+    },
+    {
+      "system": "agentlab",
+      "task_id": "T-C3",
+      "category": "code",
+      "split": "test",
+      "repeat": 0,
+      "status": "completed",
+      "success": false,
+      "score": 0.25,
+      "detail": "code checks 1/4",
+      "tokens": 1738,
+      "prompt_tokens": 1563,
+      "completion_tokens": 175,
+      "model_calls": 4,
+      "tool_calls": 4,
+      "agents": 2,
+      "cost_usd": 0.0,
+      "backend_latency_ms": 23252.259,
+      "wall_ms": 23597.419,
+      "cpu_ms": 29.259,
+      "plan_repairs": 1,
+      "plan_repair_strategies": [
+        "escalate_general"
+      ],
+      "answer_preview": "```python\ndef slugify(text):\n    return '-'.join(text.lower().split())\n\n# Check function\nprint(slugify(\"Agent Lab\"))  # Output: \"agent-lab\"\nprint(slugify(\"Hello, World!\"))  # Output: \"hello-world\"\nprint(slugify(\"---\"))  # Output: \"\"\nprint(s",
+      "error": ""
+    }
+  ]
+}

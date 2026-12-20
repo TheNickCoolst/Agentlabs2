@@ -1,0 +1,93 @@
+{
+  "created_at": "2026-12-18T17:01:27Z",
+  "host": {
+    "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "cpu_count": 4
+  },
+  "unshare_available": true,
+  "modes": [
+    "off",
+    "auto"
+  ],
+  "compatibility": {
+    "off": {
+      "active_isolation": "process",
+      "ok": true,
+      "passed": 1,
+      "total": 1,
+      "error": ""
+    },
+    "auto": {
+      "active_isolation": "namespace",
+      "ok": true,
+      "passed": 1,
+      "total": 1,
+      "error": ""
+    }
+  },
+  "timings": {
+    "off": {
+      "samples_ms": [
+        75.23,
+        75.17,
+        75.61,
+        75.86,
+        75.0,
+        75.73,
+        76.19,
+        76.14,
+        75.97,
+        75.71,
+        75.36,
+        74.84,
+        74.66,
+        74.62,
+        74.72
+      ],
+      "mean_ms": 75.39,
+      "median_ms": 75.36,
+      "min_ms": 74.62,
+      "max_ms": 76.19
+    },
+    "auto": {
+      "samples_ms": [
+        79.69,
+        81.65,
+        82.15,
+        112.49,
+        82.18,
+        110.33,
+        111.42,
+        112.66,
+        81.17,
+        112.25,
+        95.36,
+        80.46,
+        104.34,
+        115.88,
+        81.56
+      ],
+      "mean_ms": 96.24,
+      "median_ms": 95.36,
+      "min_ms": 79.69,
+      "max_ms": 115.88
+    }
+  },
+  "overhead_vs_process": {
+    "median_ratio": 1.265,
+    "median_delta_ms": 20.0,
+    "mean_delta_ms": 20.85
+  },
+  "isolation_probe": {
+    "returncode": 0,
+    "data": {
+      "root_write": "blocked:30",
+      "net": "blocked:101",
+      "tmp": "writable",
+      "uid": 0,
+      "pid": 1
+    },
+    "stderr": ""
+  }
+}

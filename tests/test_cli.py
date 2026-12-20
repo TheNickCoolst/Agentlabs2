@@ -1,0 +1,126 @@
+import io
+import json
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+
+from agentlab.cli import main
+
+GOAL = (
+    "Complete all parts. Report as part1=<answer> | part2=<answer> | part3=<answer> .\n"
+    "(1) Calculate: (18 + 6) * 3 - 14 / 2.\n"
+    '(2) Analyze the text: "Agents plan, verify, and learn."\n'
+    "(3) Data: 4, 9, 7, 10. Compute: total, mean, range."
+)
+ANSWER = ("part1=65 | part2=word_count=5; sentence_count=1; longest_word=Agents | "
+          "part3=total=30; mean=7.5; range=6")
+
+
+def invoke(argv):
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        code = main(argv)
+    return code, out.getvalue(), err.getvalue()
+
+
+class CliTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.home = self.tmp.name + "/home"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_run_status_trace_and_json(self):
+        code, out, err = invoke(["--home", self.home, "run", "What is 6 * 7?"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Status: completed", out)
+        self.assertIn("Answer: 42", out)
+        code, out, _ = invoke(["--home", self.home, "status", "--json"])
+        self.assertEqual(code, 0)
+        tasks = json.loads(out)
+        self.assertEqual(len(tasks), 1)
+        task_id = tasks[0]["id"]
+        code, out, _ = invoke(["--home", self.home, "status", task_id])
+        self.assertEqual(code, 0)
+        self.assertIn("step_1", out)
+        code, out, _ = invoke(["--home", self.home, "trace", task_id])
+        self.assertEqual(code, 0)
+        self.assertIn("subtask_completed", out)
+        self.assertIn("model=", out)
+        code, out, _ = invoke(["--home", self.home, "trace", "missing"])
+        self.assertEqual(code, 1)
+
+    def test_pause_resume_cli(self):
+        code, out, _ = invoke(["--home", self.home, "run", "--max-steps", "1", "--max-parallel", "1", GOAL])
+        self.assertEqual(code, 2)
+        self.assertIn("Status: paused", out)
+        self.assertIn("agentlab resume", out)
+        _, status_out, _ = invoke(["--home", self.home, "status", "--json"])
+        task_id = json.loads(status_out)[0]["id"]
+        code, out, err = invoke(["--home", self.home, "resume", task_id, "--max-steps", "10"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Status: completed", out)
+        self.assertIn(ANSWER, out)
+        code, out, _ = invoke(["--home", self.home, "resume", task_id])
+        self.assertEqual(code, 0)
+        self.assertIn("Status: completed", out)
+
+    def test_queue_auto_resumes_until_done(self):
+        code, out, _ = invoke(["--home", self.home, "queue", "add", "--goal", GOAL])
+        self.assertEqual(code, 0)
+        self.assertIn("Queued job 1", out)
+        code, out, err = invoke(["--home", self.home, "queue", "work", "--limit", "20", "--max-steps", "1"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("completed", out)
+        self.assertGreaterEqual(out.count("requeued"), 2)
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--json"])
+        jobs = json.loads(out)
+        self.assertEqual(len(jobs), 4)
+        self.assertEqual(jobs[0]["status"], "done")
+        self.assertFalse(jobs[0]["error"])
+        code, status_out, _ = invoke(["--home", self.home, "status", "--json"])
+        tasks = json.loads(status_out)
+        self.assertEqual(tasks[0]["status"], "completed")
+        # No queued work remains.
+        code, out, _ = invoke(["--home", self.home, "queue", "work", "--limit", "5"])
+        self.assertEqual(code, 0)
+        self.assertEqual(out.strip(), "")
+
+    def test_knowledge_memory_policy_commands(self):
+        code, out, _ = invoke(["--home", self.home, "knowledge", "add", "design", "verify",
+                               "Use independent verifiers for every result.", "--confidence", "0.9"])
+        self.assertEqual(code, 0)
+        code, out, _ = invoke(["--home", self.home, "knowledge", "search", "independent verifiers",
+                               "--json"])
+        hits = json.loads(out)
+        self.assertEqual(hits[0]["key"], "verify")
+        code, out, _ = invoke(["--home", self.home, "knowledge", "list", "--json"])
+        self.assertEqual(len(json.loads(out)), 1)
+        self.assertEqual(invoke(["--home", self.home, "run", "What is 2 + 2?"])[0], 0)
+        code, out, _ = invoke(["--home", self.home, "memory", "prompts", "--json"])
+        rows = json.loads(out)
+        self.assertGreaterEqual(sum(r["trials"] for r in rows), 1)
+        code, out, _ = invoke(["--home", self.home, "memory", "models", "--json"])
+        self.assertGreaterEqual(len(json.loads(out)), 1)
+        code, out, _ = invoke(["--home", self.home, "queue", "add", "--resume-task", "nope"])
+        self.assertEqual(code, 1)
+        code, out, _ = invoke(["--home", self.home, "policy", "show"])
+        self.assertEqual(code, 0)
+        self.assertIn("offline-v1", out)
+        code, out, _ = invoke(["--home", self.home, "policy", "reset"])
+        self.assertEqual(code, 0)
+        code, out, _ = invoke(["--home", self.home, "init"])
+        self.assertEqual(code, 0)
+        self.assertIn("offline-v1", out)
+
+    def test_unknown_task_and_bad_arguments(self):
+        code, _, err = invoke(["--home", self.home, "resume", "missing"])
+        self.assertEqual(code, 1)
+        self.assertIn("unknown task", err)
+        code, _, _ = invoke(["--home", self.home, "status", "missing"])
+        self.assertEqual(code, 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
