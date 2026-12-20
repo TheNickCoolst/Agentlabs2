@@ -784,6 +784,78 @@ class Store:
             cur = self._conn.execute(sql, params)
             return cur.rowcount == 1
 
+    def retry_job(self, job_id: int) -> dict[str, Any]:
+        """Requeue a failed, paused or cancelled job; returns the updated job."""
+        job = self.get_job(job_id)
+        if job is None:
+            raise ValueError(f"unknown job: {job_id}")
+        if job["status"] not in ("failed", "paused", "cancelled"):
+            raise ValueError(
+                f"job {job_id} has status {job['status']!r}; only failed, paused or cancelled jobs can be retried")
+        self.update_job(job_id, "queued", error=None)
+        return self.get_job(job_id) or job
+
+    def cancel_job(self, job_id: int) -> dict[str, Any]:
+        """Cancel a queued or paused job; returns the updated job."""
+        job = self.get_job(job_id)
+        if job is None:
+            raise ValueError(f"unknown job: {job_id}")
+        if job["status"] not in ("queued", "paused"):
+            raise ValueError(
+                f"job {job_id} has status {job['status']!r}; only queued or paused jobs can be cancelled")
+        self.update_job(job_id, "cancelled", error="cancelled by user")
+        return self.get_job(job_id) or job
+
+    def job_stats(self, now: float | None = None) -> dict[str, Any]:
+        """Aggregate queue counts by status/kind, attempts and expired leases."""
+        now_epoch = time.time() if now is None else float(now)
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT status, COUNT(*) AS count, COALESCE(SUM(attempts), 0) AS attempts, "
+                "COALESCE(MAX(attempts), 0) AS max_attempts FROM jobs GROUP BY status"
+            ).fetchall()
+            kinds = self._conn.execute(
+                "SELECT kind, COUNT(*) AS count FROM jobs GROUP BY kind ORDER BY kind"
+            ).fetchall()
+            expired = self._conn.execute(
+                "SELECT COUNT(*) AS count FROM jobs WHERE status='running' "
+                "AND (lease_expires_at IS NULL OR lease_expires_at < ?)", (now_epoch,)
+            ).fetchone()["count"]
+        by_status = {"queued": 0, "running": 0, "paused": 0, "done": 0,
+                     "failed": 0, "cancelled": 0}
+        total_attempts = 0
+        max_attempts = 0
+        for row in rows:
+            by_status[row["status"]] = int(row["count"])
+            total_attempts += int(row["attempts"])
+            max_attempts = max(max_attempts, int(row["max_attempts"]))
+        return {
+            "total": sum(by_status.values()),
+            "by_status": by_status,
+            "by_kind": {row["kind"]: int(row["count"]) for row in kinds},
+            "total_attempts": int(total_attempts),
+            "max_attempts": int(max_attempts),
+            "expired_leases": int(expired),
+        }
+
+    def integrity_check(self) -> str:
+        """Run SQLite PRAGMA quick_check and return the result text."""
+        with self._lock:
+            row = self._conn.execute("PRAGMA quick_check").fetchone()
+        return str(row[0]) if row else "unknown"
+
+    def backup(self, destination: str | Path) -> Path:
+        """Write a consistent online backup of the SQLite database."""
+        dest = Path(destination).expanduser()
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with self._lock:
+            target = sqlite3.connect(str(dest))
+            try:
+                self._conn.backup(target)
+            finally:
+                target.close()
+        return dest
+
     def list_jobs(self, limit: int = 50) -> list[dict[str, Any]]:
         with self._lock:
             rows = self._conn.execute(

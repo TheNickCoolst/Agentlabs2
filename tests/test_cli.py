@@ -3,6 +3,7 @@ import json
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
 
 from agentlab.cli import main
 
@@ -113,6 +114,88 @@ class CliTests(unittest.TestCase):
         code, out, _ = invoke(["--home", self.home, "init"])
         self.assertEqual(code, 0)
         self.assertIn("offline-v1", out)
+
+    def test_queue_stats_retry_cancel_and_backup(self):
+        code, out, _ = invoke(["--home", self.home, "queue", "add", "--goal", "What is 6 * 7?"])
+        self.assertEqual(code, 0)
+        self.assertIn("Queued job 1", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "add", "--goal", "What is 8 + 1?"])
+        self.assertEqual(code, 0)
+        self.assertIn("Queued job 2", out)
+        code, out, err = invoke(["--home", self.home, "queue", "cancel", "2"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Cancelled job 2", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "stats", "--json"])
+        stats = json.loads(out)
+        self.assertEqual(stats["total"], 2)
+        self.assertEqual(stats["by_status"]["queued"], 1)
+        self.assertEqual(stats["by_status"]["cancelled"], 1)
+        self.assertEqual(stats["expired_leases"], 0)
+        code, out, err = invoke(["--home", self.home, "queue", "work", "--limit", "5"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("job 1 done", out)
+        # A done job cannot be retried or cancelled.
+        self.assertEqual(invoke(["--home", self.home, "queue", "retry", "1"])[0], 1)
+        self.assertEqual(invoke(["--home", self.home, "queue", "cancel", "1"])[0], 1)
+        # A cancelled job can be retried and then completed.
+        code, out, err = invoke(["--home", self.home, "queue", "retry", "2"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Requeued job 2", out)
+        code, out, err = invoke(["--home", self.home, "queue", "work", "--limit", "5"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("job 2 done", out)
+        # Backup via SQLite online backup API and reopen it.
+        backup_path = self.tmp.name + "/backup/agentlab.db"
+        code, out, err = invoke(["--home", self.home, "backup", backup_path])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Backup written", out)
+        from agentlab.store import Store
+        copied = Store(backup_path)
+        try:
+            self.assertEqual(copied.integrity_check(), "ok")
+            self.assertEqual(len(copied.list_jobs()), 2)
+        finally:
+            copied.close()
+
+    def test_knowledge_export_and_import_roundtrip(self):
+        invoke(["--home", self.home, "knowledge", "add", "design", "verify",
+                "Use independent verifiers.", "--source", "test", "--confidence", "0.9"])
+        invoke(["--home", self.home, "knowledge", "add", "rule", "short",
+                "Keep prompts compact.", "--confidence", "0.6"])
+        export_path = self.tmp.name + "/knowledge.json"
+        code, out, err = invoke(["--home", self.home, "knowledge", "export", export_path])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Exported 2 knowledge items", out)
+        other_home = self.tmp.name + "/home2"
+        code, out, err = invoke(["--home", other_home, "knowledge", "import", export_path])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Imported 2 knowledge items", out)
+        code, out, _ = invoke(["--home", other_home, "knowledge", "list", "--json"])
+        rows = json.loads(out)
+        self.assertEqual(len(rows), 2)
+        by_key = {row["key"]: row for row in rows}
+        self.assertEqual(by_key["verify"]["content"], "Use independent verifiers.")
+        self.assertAlmostEqual(by_key["verify"]["confidence"], 0.9)
+        self.assertEqual(by_key["verify"]["source"], "test")
+        # Invalid entries are rejected instead of silently corrupting knowledge.
+        bad = Path(self.tmp.name) / "bad.json"
+        bad.write_text(json.dumps([{"kind": "x"}]), encoding="utf-8")
+        self.assertEqual(invoke(["--home", other_home, "knowledge", "import", str(bad)])[0], 0)
+        bad.write_text(json.dumps({"nope": 1}), encoding="utf-8")
+        self.assertEqual(invoke(["--home", other_home, "knowledge", "import", str(bad)])[0], 1)
+
+    def test_doctor_reports_checks(self):
+        code, out, err = invoke(["--home", self.home, "doctor", "--json"])
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        self.assertTrue(data["ok"])
+        names = [check["name"] for check in data["checks"]]
+        for expected in ("python", "home", "database", "offline_backend", "queue", "policy", "sandbox"):
+            self.assertIn(expected, names)
+        self.assertTrue(all(check["ok"] for check in data["checks"]))
+        code, out, _ = invoke(["--home", self.home, "doctor"])
+        self.assertEqual(code, 0)
+        self.assertIn("Doctor: ok", out)
 
     def test_unknown_task_and_bad_arguments(self):
         code, _, err = invoke(["--home", self.home, "resume", "missing"])

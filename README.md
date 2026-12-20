@@ -58,6 +58,10 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab memory errors\|reflections\|lessons\|prompts\|models` | Fehlermuster, Reflexionen, Lehren und Statistiken |
 | `agentlab queue add --goal "<ziel>"` / `--resume-task <id>` | dauerhafte Job-Queue |
 | `agentlab queue work --limit N [--max-steps 1]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht |
+| `agentlab queue stats\|retry <id>\|cancel <id>` | Queue-Zahlen, Fehljob erneut einreihen, wartenden Job abbrechen |
+| `agentlab knowledge export\|import <datei>` | dauerhaftes Wissen als JSON sichern und übertragen |
+| `agentlab backup <datei>` | konsistentes SQLite-Backup schreiben |
+| `agentlab doctor [--json]` | Python, Home, DB-Integrität, Backend, Queue und Sandbox prüfen |
 | `agentlab evolve [--candidates N --repeats 3]` | Policy in isolierten Subprozessen gegen Dev-Split verbessern (gepaarte Baseline/Kandidat-Blöcke) |
 | `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md]` | vollständiger reproduzierbarer Offline-Benchmark inkl. Evolution und Skalierbarkeit |
 | `agentlab benchmark-online --base-url URL --model NAME [--repeats 1]` | echte LLM-Evaluation auf Korpus + Freitextaufgaben, schreibt `BENCHMARKS_ONLINE.md` |
@@ -163,7 +167,7 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 ```bash
 python3 -m unittest discover -s tests
-# 147 Tests, ca. 8 s, alle bestanden
+# 150 Tests, ca. 9 s, alle bestanden
 ```
 
 Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung und Nutzungsgewichtung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.
@@ -179,6 +183,7 @@ Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fall
 - [KNOWLEDGE.md](KNOWLEDGE.md) — Literaturanalyse mit Quellen, eigene Erkenntnisse, offene Fragen
 - [ERRORS.md](ERRORS.md) — tatsächliche Fehler, Ursachen, Behebungen, bekannte Risiken
 - [ROADMAP.md](ROADMAP.md) — priorisierte nächste Schritte mit Akzeptanzkriterien
+- [IDEAS_100.md](IDEAS_100.md) — 100 konkrete Ausbauideen mit Status, Metrik und Batch-Regeln
 - [REPORT.md](REPORT.md) — vollständiger Abschlussbericht
 - [SOURCE_CODE.md](SOURCE_CODE.md) — vollständige Quellcode-Anlage (automatisch erzeugt)
 

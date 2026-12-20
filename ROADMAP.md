@@ -29,6 +29,12 @@ Priorisierung nach erwartetem Nutzen und Risiko. Jede Änderung braucht eine vor
 - [x] Multi-Prozess-Queue mit Leases und Idempotenz (Iteration 11, R-08): `claim_next_job`/`heartbeat_job`/`recover_expired_jobs` per `BEGIN IMMEDIATE`, Fencing veralteter Schreiber über `lease_owner`, atomare Deduplizierung aktiver Jobs, deterministische Task-ID `job_<id>` für idempotentes Replay; 6 neue Tests (4 Prozesse/40 Jobs, SIGKILL-Recovery, Replay, 2 Worker/12 Jobs); 147/147 Tests; Messung `benchmarks/results/iteration11_multiprocess.json` (0 Doppelausführungen; bei kurzen Offline-Jobs kein Durchsatzgewinn durch mehr Worker), Offline-Benchmark unverändert (301,9 Tokens/Aufgabe)
 - [x] Projektgedächtnis, Bericht, Quellcode-Anlage, Git-Zwischenstände
 
+## Iteration 12 — 100-Ideen-Backlog und Batch 1 (erledigt)
+
+- [x] [IDEAS_100.md](IDEAS_100.md) mit 100 konkreten Ausbauideen und Metriken angelegt.
+- [x] Batch 1 umgesetzt: `doctor`, `backup`, `queue stats|retry|cancel`, `queue list` mit `attempts`, `knowledge export|import` (I-01, I-02, I-21 bis I-24, I-56, I-57); 150/150 Tests.
+- [ ] Nächste Batches nach `IDEAS_100.md`: zuerst I-03 (`version`), I-25/I-26 (Lease-Jitter, kooperativer Abbruch), I-34 (Schema-Version), I-36/I-37/I-38 (neue Verifier), I-58/I-59 (Lehren-Experimente), I-73/I-75 (Tageslimit, Token-Kalibrierung), I-86/I-87/I-90 (Korpus, Seeds, Snapshot-Vergleich).
+
 ## P0 — Als Nächstes (hoher Nutzen, klare Metrik)
 
 ### R-01: Evaluation mit echten LLMs — Teil 1 erledigt in Iteration 6

@@ -3,10 +3,10 @@
 ## Aktueller Stand
 
 - **Datum:** 2026-12-20 (UTC)
-- **Version:** 0.1.0, Iteration 11; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
+- **Version:** 0.1.0, Iteration 12; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
 - **Branch:** `main`
-- **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4, `1773473` Iteration 5 (Plan-Reparatur, Lehren-Nützlichkeit, Planerbudget, Bootstrap-Intervalle), `5a5744b` Iteration 6 (R-01 Online-Evaluation mit echtem lokalen LLM), `3f7a518` Iteration 7 (R-02 Namespace-Sandbox), `3ae6c2c` Iteration 8 (`print`-Abfang, E-23), `bad77b2` Iteration 9 (R-02 Seccomp-BPF), `90d0934` Iteration 10 (Review Seccomp, Offline-Benchmark mit Sandbox), `1371156` Iteration 11 (R-08 Multi-Prozess-Queue mit Leases und Idempotenz).
-- **Tests:** 147/147 bestanden, Laufzeit 8,080 s (ca. 8 s; `python3 -m unittest discover -s tests`)
+- **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4, `1773473` Iteration 5 (Plan-Reparatur, Lehren-Nützlichkeit, Planerbudget, Bootstrap-Intervalle), `5a5744b` Iteration 6 (R-01 Online-Evaluation mit echtem lokalen LLM), `3f7a518` Iteration 7 (R-02 Namespace-Sandbox), `3ae6c2c` Iteration 8 (`print`-Abfang, E-23), `bad77b2` Iteration 9 (R-02 Seccomp-BPF), `90d0934` Iteration 10 (Review Seccomp, Offline-Benchmark mit Sandbox), `1371156` Iteration 11 (R-08 Multi-Prozess-Queue mit Leases und Idempotenz), Iteration 12 (Ideenliste `IDEAS_100.md` + Batch 1: `doctor`, `backup`, Queue-Statistik/Retry/Cancel, Wissens-Export/Import).
+- **Tests:** 150/150 bestanden, Laufzeit 9,084 s (ca. 9 s; `python3 -m unittest discover -s tests`)
 - **Benchmark:** Offline-Referenz `benchmarks/results/benchmark.json` / `BENCHMARKS.md` (Iteration 10, 240 Records, mit aktiver Namespace+Seccomp-Sandbox; Erfolg, Qualität und Tokens für `single`, `agentlab` und `agentlab_serial` unverändert zu Iteration 7: 95,25 / 301,90 / 301,90; `agentlab_v0` 393,52 statt 392,35 durch bekannte UCB-Schwankung; Latenz `agentlab` 18,31 ms Mittel / 3,65 ms Median, Code 79,83 ms); echte lokale LLM-Evaluation `benchmarks/results/benchmark_online.json` / `BENCHMARKS_ONLINE.md` (Iteration 6, 60 Records); T-C3-Recheck `benchmarks/results/t_c3_recheck.json` (Iteration 8); Sandbox-Messung `benchmarks/results/sandbox_overhead.json` (Iteration 10, Namespace+Seccomp; Iteration 9 archiviert als `sandbox_overhead_iteration9.json`, Iteration 7 als `sandbox_overhead_iteration7.json`).
 - **Resumierbarkeit:** keine laufenden Hintergrundprozesse, keine offenen Jobs im Projekt-Home; alle Benchmarks liefen in temporären Verzeichnissen. Lokaler Modellserver und Modell liegen ignoriert unter `.llm/` und sind nach einem Neustart manuell zu starten.
 
@@ -144,11 +144,24 @@
 - **Grenzen:** unverändert kein AppArmor, keine cgroups, kein Container, keine Kernel-Härtung; alle Dateien lesbar; `open`/`openat` nur nach Flags gefiltert (nicht nach Pfad); `prctl` erlaubt; `EPERM` statt Prozess-Kill; Prozess-Fallback ohne Seccomp; aarch64 nicht auf Hardware getestet; andere Architekturen fallen in `auto` auf die Prozess-Sandbox zurück, `strict` verweigert.
 - **Wheel:** `agentlab-0.1.0-py3-none-any.whl`, 95.197 Bytes (`python3 -m pip wheel . --no-build-isolation --no-deps -w dist/`).
 
+### Iteration 12 — 100 Ideen und Umsetzungs-Batch 1 (CLI-Betriebswerkzeuge)
+
+- **Ideenliste:** [IDEAS_100.md](IDEAS_100.md) enthält 100 konkrete, priorisierte Ausbauideen in sechs Gruppen (Betrieb/CLI, Queue/Persistenz, Verifikation/Sandbox, Gedächtnis/Lernen, Planner/Engine, Evaluation/Benchmark), jede mit Metrik; Batch-Regeln begrenzen auf 5–10 zusammenhängende Ideen pro Iteration.
+- **Umgesetzt (I-01, I-02, I-21 bis I-24, I-56, I-57):**
+  - `agentlab doctor [--json]`: prüft Python ≥ 3.10, Schreibbarkeit des Homes, SQLite-`quick_check`, Offline-Backend, Policy, abgelaufene Queue-Leases und Sandbox-Modus; Exit 1 bei Problemen.
+  - `agentlab backup <pfad>`: schreibt ein konsistentes Online-Backup per `sqlite3.Connection.backup` (`Store.backup`).
+  - `agentlab queue stats [--json]`: `Store.job_stats` liefert Gesamtzahl, Zähler je Status und Art, Versuche, Maximum und abgelaufene Leases.
+  - `agentlab queue retry <id>` / `cancel <id>`: `Store.retry_job` reiht `failed`/`paused`/`cancelled` wieder ein; `Store.cancel_job` bricht `queued`/`paused` mit Grund ab; ungültige Übergänge liefern Exit 1.
+  - `queue list` zeigt jetzt `attempts` je Job (Text und JSON).
+  - `agentlab knowledge export <pfad>` / `import <pfad>`: versioniertes JSON (`version`, `items`), Import mit Validierung von Struktur, Pflichtfeldern und Konfidenzbereich; ungültige Strukturen scheitern mit Exit 1, leere Einträge werden gezählt übersprungen.
+- **Tests:** 3 neue CLI-Tests (`test_queue_stats_retry_cancel_and_backup`, `test_knowledge_export_and_import_roundtrip`, `test_doctor_reports_checks`); **150/150 Tests bestanden (9,084 s)**; `doctor --json` auf leerem Home liefert `ok: true` mit 7 Checks.
+- **Nicht in diesem Batch:** Offline-Benchmark unverändert (keine Engine-/Korpusänderung); die übrigen 93 Ideen bleiben offen und werden in kleinen Batches nach `IDEAS_100.md` abgearbeitet.
+
 ## Was verifiziert wurde
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m unittest discover -s tests` | 147 Tests bestanden, 0 Fehler (8,080 s) |
+| `python3 -m unittest discover -s tests` | 150 Tests bestanden, 0 Fehler (9,084 s) |
 | Online-Evaluation mit echtem lokalen LLM (Qwen2.5-1.5B-Instruct, 30 Aufgaben, 1 Wiederholung) | abgeschlossen, 60 Records, echte Usage-Tokens, JSON + `BENCHMARKS_ONLINE.md`, 0 USD API-Kosten |
 | vollständiger Offline-Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI; Iteration 10 mit aktiver Namespace+Seccomp-Sandbox: Erfolg/Qualität/Tokens für `single`, `agentlab`, `agentlab_serial` unverändert (95,25 / 301,90 / 301,90), `agentlab_v0` 393,52 (UCB-Schwankung); Latenz `agentlab` 18,31 / 3,65 ms, Code 79,83 ms |
 | Namespace-Sandbox (Escape-Suite, Fallback, Strict-Modus, Timeout) | Tests bestanden: Namespace-Schicht allein (`seccomp=False`) mit read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), 8-MiB-tmpfs `/tmp`, UID 0 / PID 1, Prozessgruppen-Kill, Fallback und `strict`-Verweigerung |
@@ -166,6 +179,7 @@
 | `python3 -m pip wheel . --no-build-isolation --no-deps -w dist/` | erfolgreich nach Iteration 10: `agentlab-0.1.0-py3-none-any.whl`, 95.197 Bytes |
 | CLI-Rauchtest (Run, Pause, Resume, Queue, Status, Trace, Knowledge, Policy) | durch `tests/test_cli.py` abgedeckt, bestanden |
 | Multi-Prozess-Queue, Leases und Idempotenz (Iteration 11, R-08) | 4 Prozesse auf 40 Jobs: jeder Job genau einmal, 0 Doppelausführungen, `attempts=1`; SIGKILL-Worker nach Lease-Ablauf reklamiert (`attempts=2`), veralteter Schreiber abgelehnt; Replay nach Crash 1 Aufgabe statt 2; 2 `queue work`-Prozesse auf 12 Jobs: 12 Aufgaben, 12 `done`, 0 Duplikate; `iteration11_multiprocess.json` |
+| Betriebswerkzeuge (Iteration 12) | `doctor --json` ok mit 7 Checks; Queue `stats`/`retry`/`cancel` inkl. ungültiger Übergänge; `knowledge export`/`import` Roundtrip mit 2 Einträgen, ungültige Struktur Exit 1; `backup` wieder geöffnet mit `integrity_check()==ok`; 150/150 Tests |
 
 ## Was nicht verifiziert wurde
 

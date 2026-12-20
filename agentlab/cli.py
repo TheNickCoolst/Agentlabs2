@@ -187,6 +187,45 @@ def cmd_knowledge(args: argparse.Namespace) -> int:
             else:
                 for row in rows:
                     print(f"[{row['kind']}:{row['key']}] {row['content'][:180]}")
+        elif args.knowledge_command == "export":
+            rows = app.memory.list(limit=100000)
+            items = [
+                {"kind": row["kind"], "key": row["key"], "content": row["content"],
+                 "source": row["source"], "confidence": row["confidence"]}
+                for row in rows
+            ]
+            dest = Path(args.path).expanduser()
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(json.dumps({"version": 1, "items": items}, indent=2,
+                                       ensure_ascii=False), encoding="utf-8")
+            print(f"Exported {len(items)} knowledge items to {dest}")
+        elif args.knowledge_command == "import":
+            src = Path(args.path).expanduser()
+            raw = json.loads(src.read_text(encoding="utf-8"))
+            items = raw.get("items") if isinstance(raw, dict) else raw
+            if not isinstance(items, list):
+                raise ValueError("knowledge import must be a JSON list or an object with an 'items' list")
+            imported = 0
+            skipped = 0
+            for item in items:
+                if not isinstance(item, dict):
+                    raise ValueError("each knowledge item must be an object")
+                kind = str(item.get("kind", "")).strip()
+                key = str(item.get("key", "")).strip()
+                content = str(item.get("content", "")).strip()
+                source = str(item.get("source", "import")).strip() or "import"
+                try:
+                    confidence = float(item.get("confidence", 0.5))
+                except (TypeError, ValueError) as exc:
+                    raise ValueError(f"invalid confidence for {kind}:{key}") from exc
+                if not (0.0 <= confidence <= 1.0):
+                    raise ValueError(f"confidence out of range for {kind}:{key}")
+                if not kind or not key or not content:
+                    skipped += 1
+                    continue
+                app.memory.add_knowledge(kind, key, content, source=source, confidence=confidence)
+                imported += 1
+            print(f"Imported {imported} knowledge items from {src}" + (f" ({skipped} skipped)" if skipped else ""))
     finally:
         app.close()
     return 0
@@ -278,8 +317,37 @@ def cmd_queue(args: argparse.Namespace) -> int:
                 _print_json(jobs)
             else:
                 for job in jobs:
-                    print(f"#{job['id']} {job['kind']:<6} {job['status']:<8} "
-                          f"task={job['result_task_id'] or '-'} error={(job['error'] or '')[:70]}")
+                    print(f"#{job['id']} {job['kind']:<6} {job['status']:<9} "
+                          f"attempts={job['attempts']} task={job['result_task_id'] or '-'} "
+                          f"error={(job['error'] or '')[:70]}")
+        finally:
+            store.close()
+        return 0
+    if args.queue_command == "stats":
+        store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
+        try:
+            stats = store.job_stats()
+            if args.json:
+                _print_json(stats)
+            else:
+                print(f"Jobs total: {stats['total']}  attempts: {stats['total_attempts']} "
+                      f"max={stats['max_attempts']}  expired_leases={stats['expired_leases']}")
+                print("By status: " + ", ".join(
+                    f"{key}={value}" for key, value in stats["by_status"].items()))
+                print("By kind: " + (", ".join(
+                    f"{key}={value}" for key, value in stats["by_kind"].items()) or "-"))
+        finally:
+            store.close()
+        return 0
+    if args.queue_command in ("retry", "cancel"):
+        store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
+        try:
+            if args.queue_command == "retry":
+                job = store.retry_job(args.job_id)
+                print(f"Requeued job {job['id']} (status={job['status']})")
+            else:
+                job = store.cancel_job(args.job_id)
+                print(f"Cancelled job {job['id']} ({job['status']})")
         finally:
             store.close()
         return 0
@@ -505,6 +573,67 @@ def cmd_init(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_backup(args: argparse.Namespace) -> int:
+    home = Path(args.home).expanduser() if args.home else default_home()
+    store = Store(home / "agentlab.db")
+    try:
+        dest = store.backup(args.path)
+        print(f"Backup written: {dest}")
+    finally:
+        store.close()
+    return 0
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    checks: list[dict[str, Any]] = []
+
+    def add(name: str, ok: bool, detail: str) -> None:
+        checks.append({"name": name, "ok": bool(ok), "detail": detail})
+
+    add("python", sys.version_info >= (3, 10),
+        f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro} (requires >= 3.10)")
+    home = Path(args.home).expanduser() if args.home else default_home()
+    try:
+        home.mkdir(parents=True, exist_ok=True)
+        probe = home / f".write-probe-{os.getpid()}"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        add("home", True, f"writable: {home}")
+    except OSError as exc:
+        add("home", False, f"not writable: {home} ({exc})")
+    try:
+        app = AgentLab(args.home, offline_only=True)
+    except Exception as exc:  # noqa: BLE001
+        add("database", False, f"cannot open store: {exc}")
+        app = None
+    if app is not None:
+        try:
+            integrity = app.store.integrity_check()
+            add("database", integrity == "ok", f"{app.store.path} quick_check={integrity}")
+            names = [profile["name"] for profile in app.router.describe()]
+            add("offline_backend", "offline-v1" in names, f"models={names}")
+            stats = app.store.job_stats()
+            add("queue", stats["expired_leases"] == 0,
+                f"total={stats['total']} expired_leases={stats['expired_leases']}")
+            add("policy", True, str(app.active_policy.to_dict()))
+        finally:
+            app.close()
+    try:
+        from .tools import sandbox_isolation
+        mode = sandbox_isolation()
+        add("sandbox", mode in ("namespace", "process"), mode)
+    except Exception as exc:  # noqa: BLE001
+        add("sandbox", False, f"probe failed: {exc}")
+    ok = all(item["ok"] for item in checks)
+    if args.json:
+        _print_json({"ok": ok, "checks": checks})
+    else:
+        for item in checks:
+            print(f"[{'ok' if item['ok'] else 'FAIL'}] {item['name']}: {item['detail']}")
+        print(f"Doctor: {'ok' if ok else 'problems found'}")
+    return 0 if ok else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="agentlab", description="AgentLab: reliable, resumable multi-agent orchestration")
@@ -557,6 +686,10 @@ def build_parser() -> argparse.ArgumentParser:
     k.add_argument("query")
     k.add_argument("--limit", type=int, default=5)
     k.add_argument("--json", action="store_true")
+    k = ksub.add_parser("export")
+    k.add_argument("path")
+    k = ksub.add_parser("import")
+    k.add_argument("path")
     p.set_defaults(func=cmd_knowledge)
 
     p = sub.add_parser("memory", help="inspect learned error patterns, reflections and statistics")
@@ -582,6 +715,12 @@ def build_parser() -> argparse.ArgumentParser:
     q = qsub.add_parser("list")
     q.add_argument("--limit", type=int, default=50)
     q.add_argument("--json", action="store_true")
+    q = qsub.add_parser("stats")
+    q.add_argument("--json", action="store_true")
+    q = qsub.add_parser("retry")
+    q.add_argument("job_id", type=int)
+    q = qsub.add_parser("cancel")
+    q.add_argument("job_id", type=int)
     q = qsub.add_parser("work")
     q.add_argument("--limit", type=int, default=20, help="maximum job executions")
     q.add_argument("--seed", type=int, default=0)
@@ -651,6 +790,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("init", help="initialize the AgentLab home directory")
     p.set_defaults(func=cmd_init)
+
+    p = sub.add_parser("backup", help="write a consistent SQLite backup copy")
+    p.add_argument("path")
+    p.set_defaults(func=cmd_backup)
+
+    p = sub.add_parser("doctor", help="check Python, home, database, backend and sandbox")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_doctor)
     return parser
 
 

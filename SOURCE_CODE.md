@@ -2,8 +2,8 @@
 
 Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `python3 scripts/build_report.py`. Keine manuellen Auslassungen.
 
-- Erzeugt: 2026-12-20T22:38:37Z
-- Dateien: 42; Zeilen: 10421; Bytes: 502459
+- Erzeugt: 2026-12-20T22:43:51Z
+- Dateien: 42; Zeilen: 10728; Bytes: 517619
 - Umfang: Paket `agentlab/`, Tests `tests/`, dieses Skript, `pyproject.toml`, `README.md`.
 - Nicht enthalten: generierte Berichte (`BENCHMARKS.md`, `REPORT.md`), Gedächtnisdateien, Benchmark-Rohdaten (JSON), Wheel-Artefakte.
 
@@ -17,7 +17,7 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `agentlab/app.py` | 133 | `f7c432d5b532498af561aea19b23a06c273527ee0bba34b3341196d18f44933f` |
 | `agentlab/benchmarks.py` | 463 | `b9658383dad7a8f393353ca4b5120023c34bb3e8985839ea2b35821822979fb9` |
 | `agentlab/budget.py` | 137 | `9b6950624aa2bb679512d91de6b254c2a7bbf0a36b17c64b1005486ae4066986` |
-| `agentlab/cli.py` | 671 | `4f93d4dc1bec19c307b8ee8b4e63043d523654ad950570522a0b10a252aa807f` |
+| `agentlab/cli.py` | 818 | `229ec0d360fc590599ec850ece48b56f0d62bc24c8914653ebc47e61939fae0e` |
 | `agentlab/corpus.py` | 204 | `3de527689e26679ff6c097f6587a069c89a66d5c4db9bd5b2642566329effce5` |
 | `agentlab/engine.py` | 408 | `906ac9ac6c4a69cbadc0a1aaae449e9bbccc00f4cb2ea6203e98b86df1c49a15` |
 | `agentlab/evolve.py` | 227 | `5642efae6a2c7e854201d2e1108a9f89a60c23e579a2165bf2dc192e59248f1e` |
@@ -30,12 +30,12 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `agentlab/reporting.py` | 528 | `ec61c87f72419540b07707ec64367ed8f8d69ce846b51e2010e22e0cb5fa16ca` |
 | `agentlab/router.py` | 140 | `7e5e1c382bd747283047c6a3b654027adfab5f3d441da96a0ad40f5e7e6c42be` |
 | `agentlab/sandbox_worker.py` | 63 | `d565fcbd777fd6f889c0f385ad3739170a1311e60fd606aee3862f9caf9df174` |
-| `agentlab/store.py` | 812 | `d009a573b22b028b82d84d0905d20558fd1dbf4324e4ab1a7e952c4b6b37b8f6` |
+| `agentlab/store.py` | 884 | `47ec9bc0fc3b75b619c53c42d54d968c663c39f324848f7645ee2e04270e2fb3` |
 | `agentlab/tools.py` | 896 | `18cb25601a276def776c915efc5ab0f8a46e5c11957ddc35a9597c4889311ae9` |
 | `agentlab/types.py` | 329 | `41a6d419caae9ada1d9d9a9bd5e04b5dc0752c0c5997222503a1817bb3a41346` |
 | `agentlab/verification.py` | 148 | `0ba133511685d01d00f313bcd29d4fa3dd8edab4bce4884eb510b192a8387860` |
 | `tests/test_benchmarks.py` | 171 | `aa9f722480859f642c80f66575b50f1983f72d0c42bffedb19fdc4fbb2fdd1f8` |
-| `tests/test_cli.py` | 126 | `191f1dfe55cc240fd1cd5a26186181d5bd99826d4135304ba30682e11516709f` |
+| `tests/test_cli.py` | 209 | `3d69cd8c24963e3967c276ea8322a04aa81cede5d2d02ae6267ec8f652ed14b9` |
 | `tests/test_engine.py` | 582 | `8d4c336ad684f15f11ec593a511abca914d17ef3e132ff11feb3279b89897c92` |
 | `tests/test_evolve.py` | 174 | `3e5b16607fe282f35d3d12254df11bf3c2c919ec15816d19155cde6c8ba2280e` |
 | `tests/test_load.py` | 72 | `2f04449b783eef9a7bedbb92dad700a4860f0f4e6fea339368cb6ba4441cbaad` |
@@ -52,7 +52,7 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `scripts/experiment_iteration5.py` | 162 | `1e6ee5e3bf2d3eca39783ef17f18cf984b0b5f1883cacce0f27d7e2a3b3bd76c` |
 | `scripts/measure_sandbox.py` | 191 | `ce6b7dd672fcb9e157115b84223d90e9d456b9b9d075e23c5620aa53d9b67ebf` |
 | `pyproject.toml` | 18 | `4b903a6be2950e20cd8d658720d5c601b96ed21e34e6388f41aa52172461905c` |
-| `README.md` | 197 | `d6a36425cab24cb4dbff0eac01e04978e063773ade693863c68c7cfc195acc8b` |
+| `README.md` | 202 | `46e6742b55fe1f8e30b32b48e3d5e798ac96a06566956b1239b0f3e986b8a51e` |
 
 ## Vollständiger Quelltext
 
@@ -1103,7 +1103,7 @@ class RunGuard:
 
 ### `agentlab/cli.py`
 
-Zeilen: 671 · SHA-256: `4f93d4dc1bec19c307b8ee8b4e63043d523654ad950570522a0b10a252aa807f`
+Zeilen: 818 · SHA-256: `229ec0d360fc590599ec850ece48b56f0d62bc24c8914653ebc47e61939fae0e`
 
 ```python
 """Command line interface for AgentLab."""
@@ -1295,6 +1295,45 @@ def cmd_knowledge(args: argparse.Namespace) -> int:
             else:
                 for row in rows:
                     print(f"[{row['kind']}:{row['key']}] {row['content'][:180]}")
+        elif args.knowledge_command == "export":
+            rows = app.memory.list(limit=100000)
+            items = [
+                {"kind": row["kind"], "key": row["key"], "content": row["content"],
+                 "source": row["source"], "confidence": row["confidence"]}
+                for row in rows
+            ]
+            dest = Path(args.path).expanduser()
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(json.dumps({"version": 1, "items": items}, indent=2,
+                                       ensure_ascii=False), encoding="utf-8")
+            print(f"Exported {len(items)} knowledge items to {dest}")
+        elif args.knowledge_command == "import":
+            src = Path(args.path).expanduser()
+            raw = json.loads(src.read_text(encoding="utf-8"))
+            items = raw.get("items") if isinstance(raw, dict) else raw
+            if not isinstance(items, list):
+                raise ValueError("knowledge import must be a JSON list or an object with an 'items' list")
+            imported = 0
+            skipped = 0
+            for item in items:
+                if not isinstance(item, dict):
+                    raise ValueError("each knowledge item must be an object")
+                kind = str(item.get("kind", "")).strip()
+                key = str(item.get("key", "")).strip()
+                content = str(item.get("content", "")).strip()
+                source = str(item.get("source", "import")).strip() or "import"
+                try:
+                    confidence = float(item.get("confidence", 0.5))
+                except (TypeError, ValueError) as exc:
+                    raise ValueError(f"invalid confidence for {kind}:{key}") from exc
+                if not (0.0 <= confidence <= 1.0):
+                    raise ValueError(f"confidence out of range for {kind}:{key}")
+                if not kind or not key or not content:
+                    skipped += 1
+                    continue
+                app.memory.add_knowledge(kind, key, content, source=source, confidence=confidence)
+                imported += 1
+            print(f"Imported {imported} knowledge items from {src}" + (f" ({skipped} skipped)" if skipped else ""))
     finally:
         app.close()
     return 0
@@ -1386,8 +1425,37 @@ def cmd_queue(args: argparse.Namespace) -> int:
                 _print_json(jobs)
             else:
                 for job in jobs:
-                    print(f"#{job['id']} {job['kind']:<6} {job['status']:<8} "
-                          f"task={job['result_task_id'] or '-'} error={(job['error'] or '')[:70]}")
+                    print(f"#{job['id']} {job['kind']:<6} {job['status']:<9} "
+                          f"attempts={job['attempts']} task={job['result_task_id'] or '-'} "
+                          f"error={(job['error'] or '')[:70]}")
+        finally:
+            store.close()
+        return 0
+    if args.queue_command == "stats":
+        store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
+        try:
+            stats = store.job_stats()
+            if args.json:
+                _print_json(stats)
+            else:
+                print(f"Jobs total: {stats['total']}  attempts: {stats['total_attempts']} "
+                      f"max={stats['max_attempts']}  expired_leases={stats['expired_leases']}")
+                print("By status: " + ", ".join(
+                    f"{key}={value}" for key, value in stats["by_status"].items()))
+                print("By kind: " + (", ".join(
+                    f"{key}={value}" for key, value in stats["by_kind"].items()) or "-"))
+        finally:
+            store.close()
+        return 0
+    if args.queue_command in ("retry", "cancel"):
+        store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
+        try:
+            if args.queue_command == "retry":
+                job = store.retry_job(args.job_id)
+                print(f"Requeued job {job['id']} (status={job['status']})")
+            else:
+                job = store.cancel_job(args.job_id)
+                print(f"Cancelled job {job['id']} ({job['status']})")
         finally:
             store.close()
         return 0
@@ -1613,6 +1681,67 @@ def cmd_init(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_backup(args: argparse.Namespace) -> int:
+    home = Path(args.home).expanduser() if args.home else default_home()
+    store = Store(home / "agentlab.db")
+    try:
+        dest = store.backup(args.path)
+        print(f"Backup written: {dest}")
+    finally:
+        store.close()
+    return 0
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    checks: list[dict[str, Any]] = []
+
+    def add(name: str, ok: bool, detail: str) -> None:
+        checks.append({"name": name, "ok": bool(ok), "detail": detail})
+
+    add("python", sys.version_info >= (3, 10),
+        f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro} (requires >= 3.10)")
+    home = Path(args.home).expanduser() if args.home else default_home()
+    try:
+        home.mkdir(parents=True, exist_ok=True)
+        probe = home / f".write-probe-{os.getpid()}"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        add("home", True, f"writable: {home}")
+    except OSError as exc:
+        add("home", False, f"not writable: {home} ({exc})")
+    try:
+        app = AgentLab(args.home, offline_only=True)
+    except Exception as exc:  # noqa: BLE001
+        add("database", False, f"cannot open store: {exc}")
+        app = None
+    if app is not None:
+        try:
+            integrity = app.store.integrity_check()
+            add("database", integrity == "ok", f"{app.store.path} quick_check={integrity}")
+            names = [profile["name"] for profile in app.router.describe()]
+            add("offline_backend", "offline-v1" in names, f"models={names}")
+            stats = app.store.job_stats()
+            add("queue", stats["expired_leases"] == 0,
+                f"total={stats['total']} expired_leases={stats['expired_leases']}")
+            add("policy", True, str(app.active_policy.to_dict()))
+        finally:
+            app.close()
+    try:
+        from .tools import sandbox_isolation
+        mode = sandbox_isolation()
+        add("sandbox", mode in ("namespace", "process"), mode)
+    except Exception as exc:  # noqa: BLE001
+        add("sandbox", False, f"probe failed: {exc}")
+    ok = all(item["ok"] for item in checks)
+    if args.json:
+        _print_json({"ok": ok, "checks": checks})
+    else:
+        for item in checks:
+            print(f"[{'ok' if item['ok'] else 'FAIL'}] {item['name']}: {item['detail']}")
+        print(f"Doctor: {'ok' if ok else 'problems found'}")
+    return 0 if ok else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="agentlab", description="AgentLab: reliable, resumable multi-agent orchestration")
@@ -1665,6 +1794,10 @@ def build_parser() -> argparse.ArgumentParser:
     k.add_argument("query")
     k.add_argument("--limit", type=int, default=5)
     k.add_argument("--json", action="store_true")
+    k = ksub.add_parser("export")
+    k.add_argument("path")
+    k = ksub.add_parser("import")
+    k.add_argument("path")
     p.set_defaults(func=cmd_knowledge)
 
     p = sub.add_parser("memory", help="inspect learned error patterns, reflections and statistics")
@@ -1690,6 +1823,12 @@ def build_parser() -> argparse.ArgumentParser:
     q = qsub.add_parser("list")
     q.add_argument("--limit", type=int, default=50)
     q.add_argument("--json", action="store_true")
+    q = qsub.add_parser("stats")
+    q.add_argument("--json", action="store_true")
+    q = qsub.add_parser("retry")
+    q.add_argument("job_id", type=int)
+    q = qsub.add_parser("cancel")
+    q.add_argument("job_id", type=int)
     q = qsub.add_parser("work")
     q.add_argument("--limit", type=int, default=20, help="maximum job executions")
     q.add_argument("--seed", type=int, default=0)
@@ -1759,6 +1898,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("init", help="initialize the AgentLab home directory")
     p.set_defaults(func=cmd_init)
+
+    p = sub.add_parser("backup", help="write a consistent SQLite backup copy")
+    p.add_argument("path")
+    p.set_defaults(func=cmd_backup)
+
+    p = sub.add_parser("doctor", help="check Python, home, database, backend and sandbox")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_doctor)
     return parser
 
 
@@ -4625,7 +4772,7 @@ if __name__ == "__main__":
 
 ### `agentlab/store.py`
 
-Zeilen: 812 · SHA-256: `d009a573b22b028b82d84d0905d20558fd1dbf4324e4ab1a7e952c4b6b37b8f6`
+Zeilen: 884 · SHA-256: `47ec9bc0fc3b75b619c53c42d54d968c663c39f324848f7645ee2e04270e2fb3`
 
 ```python
 """SQLite persistence for tasks, checkpoints, attempts, memory and experiments."""
@@ -5413,6 +5560,78 @@ class Store:
         with self._lock, self._conn:
             cur = self._conn.execute(sql, params)
             return cur.rowcount == 1
+
+    def retry_job(self, job_id: int) -> dict[str, Any]:
+        """Requeue a failed, paused or cancelled job; returns the updated job."""
+        job = self.get_job(job_id)
+        if job is None:
+            raise ValueError(f"unknown job: {job_id}")
+        if job["status"] not in ("failed", "paused", "cancelled"):
+            raise ValueError(
+                f"job {job_id} has status {job['status']!r}; only failed, paused or cancelled jobs can be retried")
+        self.update_job(job_id, "queued", error=None)
+        return self.get_job(job_id) or job
+
+    def cancel_job(self, job_id: int) -> dict[str, Any]:
+        """Cancel a queued or paused job; returns the updated job."""
+        job = self.get_job(job_id)
+        if job is None:
+            raise ValueError(f"unknown job: {job_id}")
+        if job["status"] not in ("queued", "paused"):
+            raise ValueError(
+                f"job {job_id} has status {job['status']!r}; only queued or paused jobs can be cancelled")
+        self.update_job(job_id, "cancelled", error="cancelled by user")
+        return self.get_job(job_id) or job
+
+    def job_stats(self, now: float | None = None) -> dict[str, Any]:
+        """Aggregate queue counts by status/kind, attempts and expired leases."""
+        now_epoch = time.time() if now is None else float(now)
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT status, COUNT(*) AS count, COALESCE(SUM(attempts), 0) AS attempts, "
+                "COALESCE(MAX(attempts), 0) AS max_attempts FROM jobs GROUP BY status"
+            ).fetchall()
+            kinds = self._conn.execute(
+                "SELECT kind, COUNT(*) AS count FROM jobs GROUP BY kind ORDER BY kind"
+            ).fetchall()
+            expired = self._conn.execute(
+                "SELECT COUNT(*) AS count FROM jobs WHERE status='running' "
+                "AND (lease_expires_at IS NULL OR lease_expires_at < ?)", (now_epoch,)
+            ).fetchone()["count"]
+        by_status = {"queued": 0, "running": 0, "paused": 0, "done": 0,
+                     "failed": 0, "cancelled": 0}
+        total_attempts = 0
+        max_attempts = 0
+        for row in rows:
+            by_status[row["status"]] = int(row["count"])
+            total_attempts += int(row["attempts"])
+            max_attempts = max(max_attempts, int(row["max_attempts"]))
+        return {
+            "total": sum(by_status.values()),
+            "by_status": by_status,
+            "by_kind": {row["kind"]: int(row["count"]) for row in kinds},
+            "total_attempts": int(total_attempts),
+            "max_attempts": int(max_attempts),
+            "expired_leases": int(expired),
+        }
+
+    def integrity_check(self) -> str:
+        """Run SQLite PRAGMA quick_check and return the result text."""
+        with self._lock:
+            row = self._conn.execute("PRAGMA quick_check").fetchone()
+        return str(row[0]) if row else "unknown"
+
+    def backup(self, destination: str | Path) -> Path:
+        """Write a consistent online backup of the SQLite database."""
+        dest = Path(destination).expanduser()
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with self._lock:
+            target = sqlite3.connect(str(dest))
+            try:
+                self._conn.backup(target)
+            finally:
+                target.close()
+        return dest
 
     def list_jobs(self, limit: int = 50) -> list[dict[str, Any]]:
         with self._lock:
@@ -7016,7 +7235,7 @@ if __name__ == "__main__":
 
 ### `tests/test_cli.py`
 
-Zeilen: 126 · SHA-256: `191f1dfe55cc240fd1cd5a26186181d5bd99826d4135304ba30682e11516709f`
+Zeilen: 209 · SHA-256: `3d69cd8c24963e3967c276ea8322a04aa81cede5d2d02ae6267ec8f652ed14b9`
 
 ```python
 import io
@@ -7024,6 +7243,7 @@ import json
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
 
 from agentlab.cli import main
 
@@ -7134,6 +7354,88 @@ class CliTests(unittest.TestCase):
         code, out, _ = invoke(["--home", self.home, "init"])
         self.assertEqual(code, 0)
         self.assertIn("offline-v1", out)
+
+    def test_queue_stats_retry_cancel_and_backup(self):
+        code, out, _ = invoke(["--home", self.home, "queue", "add", "--goal", "What is 6 * 7?"])
+        self.assertEqual(code, 0)
+        self.assertIn("Queued job 1", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "add", "--goal", "What is 8 + 1?"])
+        self.assertEqual(code, 0)
+        self.assertIn("Queued job 2", out)
+        code, out, err = invoke(["--home", self.home, "queue", "cancel", "2"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Cancelled job 2", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "stats", "--json"])
+        stats = json.loads(out)
+        self.assertEqual(stats["total"], 2)
+        self.assertEqual(stats["by_status"]["queued"], 1)
+        self.assertEqual(stats["by_status"]["cancelled"], 1)
+        self.assertEqual(stats["expired_leases"], 0)
+        code, out, err = invoke(["--home", self.home, "queue", "work", "--limit", "5"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("job 1 done", out)
+        # A done job cannot be retried or cancelled.
+        self.assertEqual(invoke(["--home", self.home, "queue", "retry", "1"])[0], 1)
+        self.assertEqual(invoke(["--home", self.home, "queue", "cancel", "1"])[0], 1)
+        # A cancelled job can be retried and then completed.
+        code, out, err = invoke(["--home", self.home, "queue", "retry", "2"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Requeued job 2", out)
+        code, out, err = invoke(["--home", self.home, "queue", "work", "--limit", "5"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("job 2 done", out)
+        # Backup via SQLite online backup API and reopen it.
+        backup_path = self.tmp.name + "/backup/agentlab.db"
+        code, out, err = invoke(["--home", self.home, "backup", backup_path])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Backup written", out)
+        from agentlab.store import Store
+        copied = Store(backup_path)
+        try:
+            self.assertEqual(copied.integrity_check(), "ok")
+            self.assertEqual(len(copied.list_jobs()), 2)
+        finally:
+            copied.close()
+
+    def test_knowledge_export_and_import_roundtrip(self):
+        invoke(["--home", self.home, "knowledge", "add", "design", "verify",
+                "Use independent verifiers.", "--source", "test", "--confidence", "0.9"])
+        invoke(["--home", self.home, "knowledge", "add", "rule", "short",
+                "Keep prompts compact.", "--confidence", "0.6"])
+        export_path = self.tmp.name + "/knowledge.json"
+        code, out, err = invoke(["--home", self.home, "knowledge", "export", export_path])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Exported 2 knowledge items", out)
+        other_home = self.tmp.name + "/home2"
+        code, out, err = invoke(["--home", other_home, "knowledge", "import", export_path])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Imported 2 knowledge items", out)
+        code, out, _ = invoke(["--home", other_home, "knowledge", "list", "--json"])
+        rows = json.loads(out)
+        self.assertEqual(len(rows), 2)
+        by_key = {row["key"]: row for row in rows}
+        self.assertEqual(by_key["verify"]["content"], "Use independent verifiers.")
+        self.assertAlmostEqual(by_key["verify"]["confidence"], 0.9)
+        self.assertEqual(by_key["verify"]["source"], "test")
+        # Invalid entries are rejected instead of silently corrupting knowledge.
+        bad = Path(self.tmp.name) / "bad.json"
+        bad.write_text(json.dumps([{"kind": "x"}]), encoding="utf-8")
+        self.assertEqual(invoke(["--home", other_home, "knowledge", "import", str(bad)])[0], 0)
+        bad.write_text(json.dumps({"nope": 1}), encoding="utf-8")
+        self.assertEqual(invoke(["--home", other_home, "knowledge", "import", str(bad)])[0], 1)
+
+    def test_doctor_reports_checks(self):
+        code, out, err = invoke(["--home", self.home, "doctor", "--json"])
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        self.assertTrue(data["ok"])
+        names = [check["name"] for check in data["checks"]]
+        for expected in ("python", "home", "database", "offline_backend", "queue", "policy", "sandbox"):
+            self.assertIn(expected, names)
+        self.assertTrue(all(check["ok"] for check in data["checks"]))
+        code, out, _ = invoke(["--home", self.home, "doctor"])
+        self.assertEqual(code, 0)
+        self.assertIn("Doctor: ok", out)
 
     def test_unknown_task_and_bad_arguments(self):
         code, _, err = invoke(["--home", self.home, "resume", "missing"])
@@ -10569,7 +10871,7 @@ include = ["agentlab*"]
 
 ### `README.md`
 
-Zeilen: 197 · SHA-256: `d6a36425cab24cb4dbff0eac01e04978e063773ade693863c68c7cfc195acc8b`
+Zeilen: 202 · SHA-256: `46e6742b55fe1f8e30b32b48e3d5e798ac96a06566956b1239b0f3e986b8a51e`
 
 ````markdown
 # AgentLab
@@ -10632,6 +10934,10 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab memory errors\|reflections\|lessons\|prompts\|models` | Fehlermuster, Reflexionen, Lehren und Statistiken |
 | `agentlab queue add --goal "<ziel>"` / `--resume-task <id>` | dauerhafte Job-Queue |
 | `agentlab queue work --limit N [--max-steps 1]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht |
+| `agentlab queue stats\|retry <id>\|cancel <id>` | Queue-Zahlen, Fehljob erneut einreihen, wartenden Job abbrechen |
+| `agentlab knowledge export\|import <datei>` | dauerhaftes Wissen als JSON sichern und übertragen |
+| `agentlab backup <datei>` | konsistentes SQLite-Backup schreiben |
+| `agentlab doctor [--json]` | Python, Home, DB-Integrität, Backend, Queue und Sandbox prüfen |
 | `agentlab evolve [--candidates N --repeats 3]` | Policy in isolierten Subprozessen gegen Dev-Split verbessern (gepaarte Baseline/Kandidat-Blöcke) |
 | `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md]` | vollständiger reproduzierbarer Offline-Benchmark inkl. Evolution und Skalierbarkeit |
 | `agentlab benchmark-online --base-url URL --model NAME [--repeats 1]` | echte LLM-Evaluation auf Korpus + Freitextaufgaben, schreibt `BENCHMARKS_ONLINE.md` |
@@ -10737,7 +11043,7 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 ```bash
 python3 -m unittest discover -s tests
-# 147 Tests, ca. 8 s, alle bestanden
+# 150 Tests, ca. 9 s, alle bestanden
 ```
 
 Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung und Nutzungsgewichtung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.
@@ -10753,6 +11059,7 @@ Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fall
 - [KNOWLEDGE.md](KNOWLEDGE.md) — Literaturanalyse mit Quellen, eigene Erkenntnisse, offene Fragen
 - [ERRORS.md](ERRORS.md) — tatsächliche Fehler, Ursachen, Behebungen, bekannte Risiken
 - [ROADMAP.md](ROADMAP.md) — priorisierte nächste Schritte mit Akzeptanzkriterien
+- [IDEAS_100.md](IDEAS_100.md) — 100 konkrete Ausbauideen mit Status, Metrik und Batch-Regeln
 - [REPORT.md](REPORT.md) — vollständiger Abschlussbericht
 - [SOURCE_CODE.md](SOURCE_CODE.md) — vollständige Quellcode-Anlage (automatisch erzeugt)
 

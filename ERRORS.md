@@ -1,6 +1,6 @@
 # ERRORS
 
-Dieses Dokument protokolliert **tatsächlich aufgetretene** Entwicklungsfehler, ihre Ursachen und Behebungen, getrennt von bekannten Einschränkungen und Risiken. Die erste Testrunde ergab 9 Fehlschläge und 7 Fehler bei 96 Tests; die Endfassung nach Iteration 10 besteht 147 Tests. Fehler und Erkenntnisse aus den Iterationen 3–6 stehen in E-14 bis E-23; E-24 (Iteration 10) protokolliert eine Lücke im Seccomp-Filter, E-25 (Iteration 11) eine Kollision zwischen Deduplizierung und automatischer Wieder-Einreihung. Iteration 7 (Namespace-Sandbox) und Iteration 9 (Seccomp-BPF) brachten keinen neuen protokollierten Entwicklungsfehler; die gehärtete Sicherheitsgrenze und ihre Grenzen stehen in Abschnitt 2. In Iteration 8 wurde E-23 behoben (sicher abgefangenes `print`); in Iteration 10 wurde E-24 behoben; in Iteration 11 wurde E-25 behoben.
+Dieses Dokument protokolliert **tatsächlich aufgetretene** Entwicklungsfehler, ihre Ursachen und Behebungen, getrennt von bekannten Einschränkungen und Risiken. Die erste Testrunde ergab 9 Fehlschläge und 7 Fehler bei 96 Tests; die Endfassung nach Iteration 10 besteht 150 Tests. Fehler und Erkenntnisse aus den Iterationen 3–6 stehen in E-14 bis E-23; E-24 (Iteration 10) protokolliert eine Lücke im Seccomp-Filter, E-25 (Iteration 11) eine Kollision zwischen Deduplizierung und automatischer Wieder-Einreihung, E-26 (Iteration 12) einen Tippfehler in einer neuen CLI-Ausgabe. Iteration 7 (Namespace-Sandbox) und Iteration 9 (Seccomp-BPF) brachten keinen neuen protokollierten Entwicklungsfehler; die gehärtete Sicherheitsgrenze und ihre Grenzen stehen in Abschnitt 2. In Iteration 8 wurde E-23 behoben (sicher abgefangenes `print`); in Iteration 10 wurde E-24 behoben; in Iteration 11 wurde E-25 behoben.
 
 ## 1. Aufgetretene und behobene Fehler
 
@@ -148,6 +148,12 @@ Dieses Dokument protokolliert **tatsächlich aufgetretene** Entwicklungsfehler, 
 - **Ursache:** Der pausierte Job 2 war beim Aufruf von `enqueue_job("resume", ..., dedupe=True)` noch `running`; die Deduplizierung für aktive Jobs fand Job 2 selbst und lieferte dessen ID zurück, statt einen neuen Resume-Job 3 anzulegen. Danach wurde Job 2 auf `paused` gesetzt, und es gab keinen `queued`-Job mehr.
 - **Behebung:** In `cmd_queue` wird der aktuelle Job zuerst per `finish("paused", ...)` abgeschlossen (Status `paused`, Lease freigegeben) und erst danach geprüft/enqueued, ob ein Resume-Job nötig ist. Dadurch ist der pausierte Job nicht mehr aktiv und die Deduplizierung greift nur gegen echte Duplikate.
 - **Verifikation:** `test_queue_auto_resumes_until_done` und die neue Testdatei `tests/test_multiprocess.py` bestehen; 147/147 Tests (8,080 s).
+
+### E-26: Syntaxfehler in neuer `queue retry`-Ausgabe (behoben in Iteration 12)
+- **Symptom:** Beim ersten Testlauf nach dem Einbau der Queue-Befehle meldete der Import `SyntaxError: invalid syntax` in `agentlab/cli.py` Zeile 347.
+- **Ursache:** Ein Tippfehler im f-String (`f"Requeued job {job['id']} (was {job['status'] flood})"`); die schließende Klammer fehlte an der richtigen Stelle.
+- **Behebung:** Zeile durch `print(f"Requeued job {job['id']} (status={job['status']})")` ersetzt; danach 150/150 Tests grün.
+- **Lehre:** Neue CLI-Ausgaben mit kleinen Tests abdecken, bevor die Gesamtsuite läuft; `python3 -m py_compile agentlab/cli.py` als schneller Vorcheck.
 
 ## 2. Bekannte Einschränkungen und Risiken (nicht behoben)
 
