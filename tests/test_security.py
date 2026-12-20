@@ -165,6 +165,29 @@ class SandboxIsolationTests(unittest.TestCase):
             "libc.open.restype = ctypes.c_int\n"
             "fd = libc.open(b'/tmp/agentlab_seccomp_probe', os.O_WRONLY | os.O_CREAT, 0o600)\n"
             "out['write_open'] = 'allowed' if fd >= 0 else f'blocked:{ctypes.get_errno()}'\n"
+            "ctypes.set_errno(0)\n"
+            "fd = libc.open(b'/etc/hostname', os.O_RDONLY | os.O_TRUNC)\n"
+            "out['trunc_open'] = 'allowed' if fd >= 0 else f'blocked:{ctypes.get_errno()}'\n"
+            "ctypes.set_errno(0)\n"
+            "fd = libc.openat(-100, b'/etc/hostname', os.O_RDWR)\n"
+            "out['rdwr_openat'] = 'allowed' if fd >= 0 else f'blocked:{ctypes.get_errno()}'\n"
+            "ctypes.set_errno(0)\n"
+            "fd = libc.open(b'/tmp/agentlab_seccomp_append', os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)\n"
+            "out['append_open'] = 'allowed' if fd >= 0 else f'blocked:{ctypes.get_errno()}'\n"
+            "ctypes.set_errno(0)\n"
+            "rc = libc.unlink(b'/tmp/agentlab_seccomp_probe')\n"
+            "out['unlink'] = 'allowed' if rc == 0 else f'blocked:{ctypes.get_errno()}'\n"
+            "ctypes.set_errno(0)\n"
+            "rc = libc.setxattr(b'/etc/passwd', b'user.agentlab', b'1', 1, 0)\n"
+            "out['setxattr'] = 'allowed' if rc == 0 else f'blocked:{ctypes.get_errno()}'\n"
+            "ctypes.set_errno(0)\n"
+            "rc = libc.syscall(ctypes.c_long(452), ctypes.c_long(-100), "
+            "ctypes.c_char_p(b'/etc/passwd'), ctypes.c_uint(0o600), ctypes.c_int(0))\n"
+            "out['fchmodat2'] = 'allowed' if rc == 0 else f'blocked:{ctypes.get_errno()}'\n"
+            "if os.uname().machine == 'x86_64':\n"
+            "    ctypes.set_errno(0)\n"
+            "    rc = libc.syscall(ctypes.c_long(132), ctypes.c_char_p(b'/etc/passwd'), ctypes.c_void_p(0))\n"
+            "    out['utime'] = 'allowed' if rc == 0 else f'blocked:{ctypes.get_errno()}'\n"
             "out['read_open'] = 'allowed' if open('/etc/passwd').read(1) else 'empty'\n"
             "print('__SECCOMP__' + json.dumps(out))\n"
         )
@@ -179,6 +202,14 @@ class SandboxIsolationTests(unittest.TestCase):
         self.assertEqual(data.get("fork"), "blocked:1")
         self.assertEqual(data.get("exec"), "blocked:1")
         self.assertEqual(data.get("write_open"), "blocked:1")
+        self.assertEqual(data.get("trunc_open"), "blocked:1")
+        self.assertEqual(data.get("rdwr_openat"), "blocked:1")
+        self.assertEqual(data.get("append_open"), "blocked:1")
+        self.assertEqual(data.get("unlink"), "blocked:1")
+        self.assertEqual(data.get("setxattr"), "blocked:1")
+        self.assertEqual(data.get("fchmodat2"), "blocked:1")
+        if os.uname().machine == "x86_64":
+            self.assertEqual(data.get("utime"), "blocked:1")
         self.assertEqual(data.get("read_open"), "allowed")
 
     def test_auto_fallback_and_strict_mode(self):
@@ -211,6 +242,7 @@ class SandboxIsolationTests(unittest.TestCase):
         self._require_hardened_sandbox()
         code = "def f(x):\n    return x + 1"
         with mock.patch.dict(os.environ, {tools.SANDBOX_ISOLATION_ENV: "strict"}):
+            self.assertEqual(sandbox_isolation(), "namespace")
             result = run_code_tests(code, ["f(1) == 2", "f(1) == 3"])
             self.assertTrue(result.ok)
             self.assertEqual((result.passed, result.total), (1, 2))

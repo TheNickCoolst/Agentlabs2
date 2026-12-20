@@ -493,7 +493,10 @@ _SECCOMP_SYSCALLS: dict[str, dict[str, int]] = {
         "renameat2": 316, "mkdir": 83, "mkdirat": 258, "rmdir": 84, "link": 86, "linkat": 265,
         "symlink": 88, "symlinkat": 266, "truncate": 76, "ftruncate": 77, "chmod": 90,
         "fchmod": 91, "fchmodat": 268, "chown": 92, "fchown": 93, "lchown": 94, "fchownat": 260,
-        "utimensat": 280, "memfd_create": 319, "creat": 85, "kill": 62, "tkill": 200,
+        "utimensat": 280, "utime": 132, "utimes": 235, "futimesat": 261, "setxattr": 188,
+        "lsetxattr": 189, "fsetxattr": 190, "removexattr": 197, "lremovexattr": 198,
+        "fremovexattr": 199, "fchmodat2": 452, "memfd_create": 319, "creat": 85, "kill": 62,
+        "tkill": 200,
         "tgkill": 234, "pidfd_open": 434, "pidfd_getfd": 438, "pidfd_send_signal": 424,
         "shmget": 29, "shmat": 30, "shmctl": 31, "shmdt": 67, "msgget": 68, "msgsnd": 69,
         "msgrcv": 70, "msgctl": 71, "semget": 64, "semop": 65, "semctl": 66, "semtimedop": 220,
@@ -517,7 +520,9 @@ _SECCOMP_SYSCALLS: dict[str, dict[str, int]] = {
         "open_by_handle_at": 265, "name_to_handle_at": 264, "lookup_dcookie": 18, "quotactl": 60,
         "seccomp": 277, "unlinkat": 35, "renameat": 38, "renameat2": 276, "mkdirat": 34,
         "linkat": 37, "symlinkat": 36, "fchmod": 52, "fchmodat": 53, "fchown": 55, "fchownat": 54,
-        "utimensat": 88, "memfd_create": 279, "kill": 129, "tkill": 130, "tgkill": 131,
+        "utimensat": 88, "setxattr": 5, "lsetxattr": 6, "fsetxattr": 7, "removexattr": 14,
+        "lremovexattr": 15, "fremovexattr": 16, "fchmodat2": 452, "memfd_create": 279,
+        "kill": 129, "tkill": 130, "tgkill": 131,
         "pidfd_open": 434, "pidfd_getfd": 438, "pidfd_send_signal": 424, "shmget": 194,
         "shmat": 196, "shmctl": 195, "shmdt": 197, "msgget": 186, "msgsnd": 189, "msgrcv": 188,
         "msgctl": 187, "semget": 190, "semop": 193, "semctl": 191, "semtimedop": 192,
@@ -538,7 +543,9 @@ _SECCOMP_DENY = (
     "name_to_handle_at", "lookup_dcookie", "quotactl", "seccomp", "unlink", "unlinkat",
     "rename", "renameat", "renameat2", "mkdir", "mkdirat", "rmdir", "link", "linkat",
     "symlink", "symlinkat", "truncate", "ftruncate", "chmod", "fchmod", "fchmodat", "chown",
-    "fchown", "lchown", "fchownat", "utimensat", "memfd_create", "creat", "kill", "tkill",
+    "fchown", "lchown", "fchownat", "utimensat", "utime", "utimes", "futimesat", "setxattr",
+    "lsetxattr", "fsetxattr", "removexattr", "lremovexattr", "fremovexattr", "fchmodat2",
+    "memfd_create", "creat", "kill", "tkill",
     "tgkill", "pidfd_open", "pidfd_getfd", "pidfd_send_signal", "shmget", "shmat", "shmctl",
     "shmdt", "msgget", "msgsnd", "msgrcv", "msgctl", "semget", "semop", "semctl",
     "semtimedop", "fanotify_init", "inotify_init", "inotify_init1", "openat2",
@@ -550,9 +557,9 @@ _SECCOMP_WRITE_FLAGS = 0x643  # O_WRONLY | O_RDWR | O_CREAT | O_TRUNC | O_APPEND
 def _seccomp_program(machine: str) -> list[tuple[int, int, int, int]] | None:
     """Build a seccomp-BPF program for the given Linux architecture.
 
-    Every denied syscall returns EPERM. File opens with write flags (open/openat) return
-    EPERM; read-only opens stay allowed so Python can import allowlisted modules. Unknown
-    architectures and the x32 ABI are killed.
+    Every denied syscall returns EPERM. File opens with write flags (open/openat) and
+    metadata changes return EPERM; read-only opens stay allowed so Python can import
+    allowlisted modules. Unknown architectures and the x32 ABI are killed.
     """
     table = _SECCOMP_SYSCALLS.get(machine)
     arch = _SECCOMP_ARCH.get(machine)

@@ -1,6 +1,6 @@
 # EXPERIMENTS
 
-Alle hier genannten eigenen Zahlen stammen aus gespeicherten Rohdaten: Sandbox-Messung `benchmarks/results/sandbox_overhead.json` (Iteration 9, R-02, Seccomp), archivierte Sandbox-Messung `benchmarks/results/sandbox_overhead_iteration7.json` (Iteration 7, Namespace), T-C3-Recheck `benchmarks/results/t_c3_recheck.json` (Iteration 8, E-23), Online-Evaluation `benchmarks/results/benchmark_online.json` (Iteration 6, R-01), finaler Offline-Stand `benchmarks/results/benchmark.json` (Iteration 7), archivierte frühere Läufe `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Stabilitätsläufe `evolution_stability*.json` sowie die Iterations-5-Experimente `iteration5_experiments.json` (Skript `scripts/experiment_iteration5.py`). Reproduktion:
+Alle hier genannten eigenen Zahlen stammen aus gespeicherten Rohdaten: Sandbox-Messung `benchmarks/results/sandbox_overhead.json` (Iteration 10, R-02, Seccomp), archivierte Sandbox-Messungen `benchmarks/results/sandbox_overhead_iteration9.json` (Iteration 9) und `benchmarks/results/sandbox_overhead_iteration7.json` (Iteration 7, Namespace), T-C3-Recheck `benchmarks/results/t_c3_recheck.json` (Iteration 8, E-23), Online-Evaluation `benchmarks/results/benchmark_online.json` (Iteration 6, R-01), finaler Offline-Stand `benchmarks/results/benchmark.json` (Iteration 10, mit Seccomp-Sandbox), archivierte frühere Läufe `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Stabilitätsläufe `evolution_stability*.json` sowie die Iterations-5-Experimente `iteration5_experiments.json` (Skript `scripts/experiment_iteration5.py`). Reproduktion:
 
 ```bash
 # Offline-Referenzbenchmark
@@ -14,17 +14,55 @@ python3 -m agentlab benchmark-online --base-url http://127.0.0.1:11434/v1 \
   --out benchmarks/results/benchmark_online.json --md BENCHMARKS_ONLINE.md
 ```
 
-## 0. Aktueller Stand (Iteration 9) — Seccomp-BPF in der Namespace-Sandbox (R-02)
+## 0. Aktueller Stand (Iteration 10) — Review der Seccomp-Schicht und Offline-Benchmark mit Seccomp (R-02)
+
+**Frage:** Enthält die Seccomp-Schicht aus Iteration 9 Korrektheitslücken oder Doku-Widersprüche – und bleiben Erfolg, Qualität und Tokens des Offline-Benchmarks mit aktivem Filter unverändert?
+
+**Review-Befund (behoben):**
+- **Lücke im Filter (E-24):** Die Deny-Liste blockierte `utimensat`, `chmod`, `fchown` usw., aber nicht die xattr-Familie (`setxattr`, `lsetxattr`, `fsetxattr`, `removexattr`, `lremovexattr`, `fremovexattr`), `fchmodat2` und die Legacy-Aufrufe `utime`, `utimes`, `futimesat` (x86_64). Eine Probe in der aktiven Sandbox zeigte für diese Aufrufe `errno 30` (`EROFS` vom read-only Mount) statt `EPERM` (1) vom Filter; auf beschreibbaren Pfaden wären sie durchgegangen. Die Doku behauptete aber „Dateiänderungen“ blockiert. Zehn Namen für x86_64 (sieben für aarch64) wurden ergänzt. Der Filter hat jetzt x86_64: 269 BPF-Befehle, 127 gesperrte Syscall-Namen + Schreibflag-Prüfung für `open`/`openat`; aarch64: 225 Befehle, 108 gesperrte Namen + Schreibflag-Prüfung für `openat` (nicht auf Hardware getestet).
+- **Syscall-Nummern geprüft:** Abgleich mit `/usr/include/x86_64-linux-gnu/asm/unistd_64.h` und `/usr/include/asm-generic/unistd.h`: alle Tabelleneinträge stimmen, keine Abweichung.
+- **Tests erweitert (`test_seccomp_filter_blocks_dangerous_syscalls`):** Schreib-`open` mit `O_RDONLY|O_TRUNC`, `openat` mit `O_RDWR`, `open` mit `O_APPEND|O_CREAT`, `unlink` (auf nicht existierende Datei → `EPERM` statt `ENOENT`), `setxattr`, `fchmodat2` und `utime` (x86_64) liefern `blocked:1`; Lesen bleibt erlaubt. `test_namespace_mode_keeps_checks_and_limits` prüft zusätzlich `sandbox_isolation() == "namespace"`.
+- **Messskript gehärtet (`scripts/measure_sandbox.py`):** `overhead_vs_process` wird nur berechnet, wenn der `auto`-Modus wirklich Namespace+Seccomp nutzt (sonst `null`); die Umgebungsvariable wird am Ende wiederhergestellt; Iterationsnummer 10.
+- **Doku-Widersprüche korrigiert:** PROGRESS sagte an einer Stelle „blockierte Syscalls per Test beendet“ statt `EPERM`; REPORT verwies bei Iteration 7 auf die inzwischen überschriebene Rohdatei (jetzt Archivpfad); die tools.py-Zeile im REPORT erwähnte Seccomp nicht; aarch64-Zählung (108 gesperrte Namen + `openat`) präzisiert; veraltete 117/249-Zahlen in den aktuellen Abschnitten auf 127/269 aktualisiert. BENCHMARKS.md nennt jetzt die aktive Sandbox in der Methodik (automatisch über `agentlab/reporting.py`).
+
+**Tests:** 141/141 bestanden, 13,261 s.
+
+**Messung (`benchmarks/results/sandbox_overhead.json`, `scripts/measure_sandbox.py`, `slugify`-Check, 15 Wiederholungen, 2026-12-20T13:23:45Z):**
+
+| Modus | Aktive Isolation | Median (ms) | Mittel (ms) | Min–Max (ms) | Checks |
+|---|---|---:|---:|---:|---:|
+| `off` | Prozess | 67,40 | 67,40 | 64,52–74,06 | 1/1 |
+| `auto` | Namespace+Seccomp | 74,74 | 74,83 | 73,90–75,88 | 1/1 |
+| `strict` | Namespace+Seccomp | 75,03 | 75,56 | 74,30–80,54 | 1/1 |
+
+Overhead `auto` vs. `off`: Median +7,34 ms (Faktor 1,109), Mittel +7,43 ms. Ein erster Lauf desselben Skripts (13:21:25Z) hatte einen VM-Ausreißer bei `auto` (126,05 ms, Median 75,63 ms); gespeichert ist der zweite, stabilere Lauf. Probe-Nachweise unverändert: Namespace allein `EROFS`/`ENETUNREACH`/tmpfs/UID 0/PID 1; volle Sandbox `Seccomp: 2`, `Seccomp_filters: 1`, `EPERM` für Root-Schreiben, Netz, `/tmp`-Schreiben und `fork`; Lesen erlaubt. Die Iteration-9-Messung ist als `sandbox_overhead_iteration9.json` archiviert (Median 62,60 → 75,76 ms, +13,16 ms); die Differenz zu Iteration 10 ist VM-Last, nicht Filtergröße (Filter +20 Befehle).
+
+**Offline-Benchmark mit aktiver Seccomp-Sandbox (`benchmarks/results/benchmark.json`, `BENCHMARKS.md`, Seed 20261218, 20 Testaufgaben, 3 Wiederholungen, 240 Records):**
+
+| System | Erfolg | Qualität | Tokens/Aufgabe | Tokens/Erfolg | Latenz Mittel / Median (ms) |
+|---|---:|---:|---:|---:|---:|
+| `single` | 50,0 % | 0,500 | 95,25 | 190,50 | 0,17 / 0,10 |
+| `agentlab_v0` | 100,0 % | 1,000 | 393,52 | 393,52 | 21,37 / 3,73 |
+| `agentlab` | 100,0 % | 1,000 | 301,90 | 301,90 | 18,31 / 3,65 |
+| `agentlab_serial` | 100,0 % | 1,000 | 301,90 | 301,90 | 17,90 / 3,13 |
+
+Erfolg, Qualität und Tokens sind für `single`, `agentlab` und `agentlab_serial` identisch zu Iteration 7 (95,25 / 301,90 / 301,90); `agentlab_v0` hat 393,52 statt 392,35 Tokens (bekannte UCB-Schwankung bei parallelen Prompt-Statistiken, Kategorie `multi_part` 451,0 statt 447,5). `agentlab`-Kategorien: `code` 100 % / 322,8, `multi_part` 100 % / 412,6, `single_part` 100 % / 103,5. Die mittlere Code-Latenz von `agentlab` sank von 101,9 ms (Iteration 7) auf 79,83 ms; die Gesamtmediane sanken von 7,36 auf 3,65 ms. Das ist VM-Last/Cache und kein Effekt der Filtergröße; Latenzen werden nicht als Verbesserung interpretiert. Bootstrap-CI `agentlab` Tokens 239,8–361,6. Evolution: Dev-Tokens 373,38 → 280,12, aktive Policy `{'explore': {}, 'prompt_strategy': 'fixed_base'}`, 6 Kandidaten, 2 Adoptionen (unverändert). Skalierbarkeit: 30/30 Läufe erfolgreich.
+
+**Grenzen:** unverändert kein AppArmor, keine cgroups, kein Container, keine Kernel-Härtung; alle Dateien bleiben lesbar; `open`/`openat` werden nur nach Flags gefiltert, nicht nach Pfad; `prctl` bleibt erlaubt; `EPERM` statt Prozess-Kill; Prozess-Fallback ohne Seccomp; aarch64 nicht auf Hardware getestet; andere Architekturen fallen in `auto` auf die Prozess-Sandbox zurück, `strict` verweigert.
+
+**Bewertung:** Der Review schloss eine echte Filterlücke bei Datei-Metadaten und beseitigte Doku-Widersprüche. Der Offline-Benchmark mit aktiver Namespace+Seccomp-Sandbox bestätigt Erfolg, Qualität und Tokens der festen Policy; der gemessene Median-Overhead liegt bei +7,34 ms (Faktor 1,109), die VM-Streuung ist größer als der Einfluss der 20 zusätzlichen Filterbefehle. Rohdaten: `benchmarks/results/benchmark.json`, `benchmarks/results/sandbox_overhead.json`.
+
+## 0.1 Iteration 9 (archiviert) — Seccomp-BPF in der Namespace-Sandbox (R-02)
 
 **Frage:** Lassen sich die Grenzen der Namespace-Sandbox ohne Container/AppArmor/cgroups um einen echten Syscall-Filter erweitern, ohne Kompatibilität zu verlieren – und was kostet das?
 
 **Geprüfte Optionen auf der VM (Linux 7.0.0-38-generic, Python 3.12.3, 4 CPUs):** Seccomp per `prctl` funktioniert (Filter aktiv, `Seccomp: 2`, blockierte Syscalls liefern `EPERM`). AppArmor: Kernel-Modul `Y`, aber `apparmor_parser` fehlt, `/proc/self/attr/current` = `unconfined`, kein Profil ladbar. cgroups: cgroup v2 ist eingehängt, aber das eigene delegierte Verzeichnis `/freebuff/bf7df2327b0d6c551b520f81` ist nicht beschreibbar; `mount -t cgroup2` im User-Namespace scheitert mit `permission denied`. Container: `docker`, `podman`, `bwrap`, `runc`, `systemd-run`, `firejail` fehlen. Deshalb wurde Seccomp-BPF gewählt.
 
-**Änderung (`agentlab/tools.py`):** `_seccomp_program` erzeugt einen BPF-Filter (x86_64: 249 Befehle, 117 gesperrte Syscall-Namen + Schreibflag-Prüfung für `open`/`openat`; aarch64: 211 Befehle, 102 Namen; nur x86_64 getestet). Die Harness installiert ihn in `namespace`-Modus vor dem eigenen Code per `ctypes`/`prctl(PR_SET_NO_NEW_PRIVS)` und `prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER)` und prüft `PR_GET_SECCOMP == 2`. Blockierte Gruppen: Netzwerk, Prozess/`exec`/`ptrace`, Namespaces/Mount, Kernel (Module, Reboot, `bpf`, `perf_event_open`, Keyring, `io_uring`), Dateiänderungen, Signale, SysV-IPC, `inotify`/`fanotify`, `openat2`. `open`/`openat` mit Schreibflags (`0x643`) liefern `EPERM`; Lesen bleibt erlaubt. Unbekannte Architektur und x32 ABI werden beendet. `sandbox_isolation()` verlangt jetzt Namespaces **und** Seccomp; `auto` fällt sonst auf die Prozess-Sandbox zurück, `strict` verweigert. Steuerung bleibt `AGENTLAB_SANDBOX_ISOLATION=auto|strict|off`.
+**Änderung (`agentlab/tools.py`):** `_seccomp_program` erzeugt einen BPF-Filter (x86_64: 249 Befehle, 117 gesperrte Syscall-Namen + Schreibflag-Prüfung für `open`/`openat`; aarch64: 211 Befehle, 102 Tabelleneinträge = 101 gesperrte Namen + `openat`; nicht auf Hardware getestet). In Iteration 10 um Datei-Metadaten-Syscalls ergänzt (siehe Abschnitt 0). Die Harness installiert ihn in `namespace`-Modus vor dem eigenen Code per `ctypes`/`prctl(PR_SET_NO_NEW_PRIVS)` und `prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER)` und prüft `PR_GET_SECCOMP == 2`. Blockierte Gruppen: Netzwerk, Prozess/`exec`/`ptrace`, Namespaces/Mount, Kernel (Module, Reboot, `bpf`, `perf_event_open`, Keyring, `io_uring`), Dateiänderungen, Signale, SysV-IPC, `inotify`/`fanotify`, `openat2`. `open`/`openat` mit Schreibflags (`0x643`) liefern `EPERM`; Lesen bleibt erlaubt. Unbekannte Architektur und x32 ABI werden beendet. `sandbox_isolation()` verlangt jetzt Namespaces **und** Seccomp; `auto` fällt sonst auf die Prozess-Sandbox zurück, `strict` verweigert. Steuerung bleibt `AGENTLAB_SANDBOX_ISOLATION=auto|strict|off`.
 
 **Escape-Suite (`tests/test_security.py::SandboxIsolationTests`, 141/141 Tests, 12,682 s):** Namespace-Schicht allein (`seccomp=False`): Root-Schreiben `blocked:30` (`EROFS`), Netz `blocked:101` (`ENETUNREACH`), `/tmp` beschreibbar, UID 0, PID 1. Volle Sandbox: `Seccomp: 2`, `Seccomp_filters: 1`; Root-Schreiben, Netz, `/tmp`-Schreiben, `fork`, `exec` jeweils `blocked:1` (`EPERM`); Lesen einer Datei erlaubt; Namespace-Werte UID 0/PID 1 bleiben. Neuer Test `test_auto_falls_back_when_seccomp_unavailable` prüft Fallback und `strict`-Verweigerung ohne Seccomp per Mock. Alle übrigen Sandbox-, `print`- und Code-Tests laufen auf dieser VM unter aktivem Filter.
 
-**Messung (`benchmarks/results/sandbox_overhead.json`, `scripts/measure_sandbox.py`, `slugify`-Check, 15 Wiederholungen, 2026-12-20T11:04:56Z):**
+**Messung (`benchmarks/results/sandbox_overhead.json`, `scripts/measure_sandbox.py`, `slugify`-Check, 15 Wiederholungen, 2026-12-20T11:04:56Z; archiviert als `sandbox_overhead_iteration9.json`):**
 
 | Modus | Aktive Isolation | Median (ms) | Mittel (ms) | Min–Max (ms) | Checks |
 |---|---|---:|---:|---:|---:|
@@ -32,13 +70,13 @@ python3 -m agentlab benchmark-online --base-url http://127.0.0.1:11434/v1 \
 | `auto` | Namespace+Seccomp | 75,76 | 76,51 | 71,98–86,16 | 1/1 |
 | `strict` | Namespace+Seccomp | 72,66 | 74,10 | 72,08–87,68 | 1/1 |
 
-Overhead `auto` gegenüber `off`: Median +13,16 ms (Faktor 1,210), Mittel +13,65 ms. `auto` und `strict` nutzen denselben Pfad; der Unterschied zwischen ihren Medianen (3,10 ms) ist Laufrauschen. Die frühere Messung Iteration 7 (Median 75,36 → 95,36 ms, +20,00 ms) liegt in `benchmarks/results/sandbox_overhead_iteration7.json`; die absoluten Werte sind wegen anderer VM-Last nicht direkt vergleichbar (Prozess-Baseline 75,36 vs. 62,60 ms). Der Offline-Benchmark wurde in Iteration 9 nicht neu erzeugt; Kompatibilität ist über die 141 Tests (inkl. Code-Checks unter Seccomp) und 1/1 Checks in allen drei Modi belegt.
+Overhead `auto` gegenüber `off`: Median +13,16 ms (Faktor 1,210), Mittel +13,65 ms. `auto` und `strict` nutzen denselben Pfad; der Unterschied zwischen ihren Medianen (3,10 ms) ist Laufrauschen. Die frühere Messung Iteration 7 (Median 75,36 → 95,36 ms, +20,00 ms) liegt in `benchmarks/results/sandbox_overhead_iteration7.json`; die absoluten Werte sind wegen anderer VM-Last nicht direkt vergleichbar (Prozess-Baseline 75,36 vs. 62,60 ms). Der Offline-Benchmark wurde in Iteration 9 nicht neu erzeugt (in Iteration 10 nachgeholt, Abschnitt 0); Kompatibilität ist über die 141 Tests (inkl. Code-Checks unter Seccomp) und 1/1 Checks in allen drei Modi belegt.
 
 **Grenzen (gemessen):** Kein AppArmor-Profil, keine cgroup-Limits, kein Container; alle Dateien bleiben lesbar; `open`/`openat` werden nur anhand der Flags gefiltert, nicht nach Pfad; kein Schutz gegen Kernel-Lücken in Seccomp/User-Namespaces; Prozess-Fallback enthält keinen Seccomp-Filter; `prctl` bleibt erlaubt; Seccomp-Deny liefert `EPERM` (kein Prozess-Kill). Auf Architekturen außerhalb x86_64/aarch64 sowie ohne `prctl`-Seccomp fällt `auto` auf die Prozess-Sandbox zurück, `strict` verweigert. Plattformnachweis im JSON unter `platform_capabilities`.
 
 **Bewertung:** Die Namespace-Sandbox erhält eine echte Kernel-Syscall-Grenze (Seccomp-BPF) ohne neue Abhängigkeiten; Netzwerk, Prozessstart, Datei-Schreiben und viele Kernel-Schnittstellen sind jetzt zusätzlich zur Namespace-Schicht blockiert. Die Härtungslücke AppArmor/cgroups/Container und die Lesbarkeit aller Dateien bleiben offen und sind klar dokumentiert. Rohdaten: `benchmarks/results/sandbox_overhead.json`.
 
-## 0.1 Iteration 8 (archiviert) — `print`-Regel in der Code-Sandbox (E-23)
+## 0.2 Iteration 8 (archiviert) — `print`-Regel in der Code-Sandbox (E-23)
 
 **Frage:** Lassen sich harmlose `print`-Aufrufe in Modellcode sicher erlauben, ohne dass Ausgabe Harness-Marker fälscht, Dateien schreibt oder Speicher sprengt – und besteht T-C3 danach?
 
@@ -57,7 +95,7 @@ Beide Läufe endeten ohne Fehler (`error` leer); `print` blockiert nicht mehr. D
 
 **Bewertung:** Die `print`-Freigabe ist sicher umsetzbar und verbessert die Kompatibilität mit Modell-Democode; sie löst aber nicht die Modellqualität auf T-C3. Rohdaten: `benchmarks/results/t_c3_recheck.json`.
 
-## 0.2 Iteration 7 (archiviert) — Gehärtete Namespace-Sandbox (R-02)
+## 0.3 Iteration 7 (archiviert) — Gehärtete Namespace-Sandbox (R-02)
 
 **Frage:** Lässt sich die Code-Sandbox ohne Container mit unprivilegierten Linux-Namespaces so härten, dass Modellcode die Host-Dateien nicht ändern und kein Netzwerk erreichen kann – und welchen Preis zahlen Latenz und Kompatibilität?
 
@@ -89,7 +127,7 @@ Erfolg, Qualität und Tokens sind für `single`, `agentlab` und `agentlab_serial
 
 **Rohdaten:** `benchmarks/results/sandbox_overhead_iteration7.json` (archiviert), aktualisiertes `benchmarks/results/benchmark.json` und `BENCHMARKS.md`.
 
-## 0.3 Iteration 6 (archiviert) — Echte lokale LLM-Evaluation (R-01)
+## 0.4 Iteration 6 (archiviert) — Echte lokale LLM-Evaluation (R-01)
 
 **Frage:** Verbessert AgentLab mit einem echten, kleinen lokalen LLM Erfolgsquote und Qualität gegenüber einem Einzelagenten mit demselben Modell – und zu welchem Preis an echten Tokens, Latenz und Kosten?
 
@@ -117,13 +155,13 @@ Erfolg, Qualität und Tokens sind für `single`, `agentlab` und `agentlab_serial
 
 **Kategorien (Erfolg / Qualität / Tokens):** `code` both 75,0 % / 0,750 (single 371,5; agentlab 772,8); `freetext` single 80,0 % / 0,800 / 223,0 vs. agentlab 70,0 % / 0,700 / 728,9; `multi_part` single 0,0 % / 0,033 / 340,8 vs. agentlab 0,0 % / 0,250 / 2.700,7 (4 von 10 Aufgaben endeten `failed`); `single_part` single 0,0 % / 0,000 / 233,8 vs. agentlab 50,0 % / 0,500 / 705,0.
 
-**Reparaturen und Fehler:** 28 Plan-Reparaturen, alle `escalate_general` (je 2 bei den 10 `multi_part`-Aufgaben, je 1 bei T-S1, T-S2, T-S4, T-S5, T-C3, FT-2, FT-5, FT-8); `reclassify` und `split` wurden nicht ausgelöst. Eskalation rettete T-S5 und FT-2, konnte aber wegen des Nicht-Leer-Verifiers falsche oder falsch formatierte Antworten als „verifiziert“ durchlassen (z. B. T-S1 `17 * 6 + 45 / 9 = 102 + 5 = 107`, T-S4 `mean: 12.5, median: 15, range: 15`). 4 `agentlab`-Aufgaben endeten `failed` (T-M1, T-M3, T-M8, T-M10), meist wegen falscher Datensatzmetriken/Rechenwerte nach ausgeschöpftem `max_replans`. Code T-C3 scheiterte bei beiden Systemen an `print`-Demoaufrufen, die die AST-Sandbox ablehnt (in Iteration 8 abgefangen erlaubt; Recheck siehe Abschnitt 0). Die übrigen Fehler sind Modellgrenzen: falsche Arithmetik (z. B. T-S1 `108`, FT-5 `1`/`4`, FT-8 `240`), Formatabweichungen (Prosa statt Zahl/Key-Value, Anführungszeichen, `numpy`-Code) und die falsche Schlussfolgerung `Yes` bei FT-7 (AgentLab zerlegte die Frage zudem in Teile mit `part4=Yes`).
+**Reparaturen und Fehler:** 28 Plan-Reparaturen, alle `escalate_general` (je 2 bei den 10 `multi_part`-Aufgaben, je 1 bei T-S1, T-S2, T-S4, T-S5, T-C3, FT-2, FT-5, FT-8); `reclassify` und `split` wurden nicht ausgelöst. Eskalation rettete T-S5 und FT-2, konnte aber wegen des Nicht-Leer-Verifiers falsche oder falsch formatierte Antworten als „verifiziert“ durchlassen (z. B. T-S1 `17 * 6 + 45 / 9 = 102 + 5 = 107`, T-S4 `mean: 12.5, median: 15, range: 15`). 4 `agentlab`-Aufgaben endeten `failed` (T-M1, T-M3, T-M8, T-M10), meist wegen falscher Datensatzmetriken/Rechenwerte nach ausgeschöpftem `max_replans`. Code T-C3 scheiterte bei beiden Systemen an `print`-Demoaufrufen, die die AST-Sandbox ablehnt (in Iteration 8 abgefangen erlaubt; Recheck siehe Abschnitt 0.2). Die übrigen Fehler sind Modellgrenzen: falsche Arithmetik (z. B. T-S1 `108`, FT-5 `1`/`4`, FT-8 `240`), Formatabweichungen (Prosa statt Zahl/Key-Value, Anführungszeichen, `numpy`-Code) und die falsche Schlussfolgerung `Yes` bei FT-7 (AgentLab zerlegte die Frage zudem in Teile mit `part4=Yes`).
 
 **Bewertung der Hypothese:** Teilweise bestätigt. AgentLab erhöht Erfolg und Qualität auf dem Korpus deutlich (Korpus-Erfolg 15 % → 30 %, Qualität 0,167 → 0,425), aber nicht auf Freitext (80 % → 70 %). Der Preis ist hoch (4,88× Tokens, 6,70× Wanduhrzeit, 13,3 % Fehlerquote). Die kleine Stichprobe und überlappende Intervalle verbieten eine Signifikanzaussage. Der Lauf bestätigt die in R-01 genannten Risiken: Formatregeln für echte Modelle sind nötig, und `general` braucht einen inhaltlichen Prüfer.
 
 **Rohdaten und Bericht:** `benchmarks/results/benchmark_online.json` (60 Records), automatisch erzeugter Bericht `BENCHMARKS_ONLINE.md` (Modell, Laufzeit, Server, Seed, Temperatur, Tabellen, Fehler, Reproduktion). Die Offline-Zahlen in `BENCHMARKS.md` bleiben getrennt und wurden nicht mit Online-Zahlen vermischt.
 
-## 0.4 Iteration 5 (archiviert) — Zusammenfassung
+## 0.5 Iteration 5 (archiviert) — Zusammenfassung
 
 **Finaler Benchmark (Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed 20261218, 240 Records):** Tokens, Erfolg und Qualität sind gegenüber Iteration 4 unverändert: `agentlab` 100,0 % Erfolg, Qualität 1,000, 301,90 Tokens/Aufgabe, 301,90 Tokens/Erfolg, 2,10 Modellaufrufe, 2,60 Agenten; `agentlab_v0` 100,0 %, 392,35 Tokens; `single` 50,0 %, 95,25 Tokens; `agentlab_serial` 301,90 Tokens. Policy: `{'explore': {}, 'prompt_strategy': 'fixed_base'}`. Latenzen dieses Laufs: `agentlab` Mittel 21,07 ms / Median 4,68 ms, `agentlab_serial` 20,65 / 4,96 ms, `single` 0,31 / 0,23 ms (geteilte VM; Latenzunterschiede werden nicht als Effekt interpretiert). Kategorien `agentlab`: `code` 322,75; `multi_part` 412,60; `single_part` 103,50 Tokens. Skalierbarkeit: 30/30 Läufe erfolgreich.
 
@@ -154,7 +192,7 @@ Die Intervalle zeigen die Grenzen der kleinen Stichprobe: Der Token-Mittelwert v
 
 **Tests:** 125/125 bestanden (`python3 -m unittest discover -s tests`, ca. 10,7–11,1 s).
 
-## 0.5 Iteration 4 (archiviert) — Zusammenfassung
+## 0.6 Iteration 4 (archiviert) — Zusammenfassung
 
 **Finaler Benchmark (Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed 20261218, 240 Records):**
 
@@ -321,10 +359,10 @@ Alle 30 Läufe waren erfolgreich. Breite 4 ist bei 32 Teilen Faktor 1,31 schnell
 
 ## 8. Experiment F: Tests, Sicherheit, Last
 
-- **Automatisierte Tests:** 111 Tests, alle bestanden; Laufzeit ca. 10–11 s (10,353 s und 11,368 s in den letzten beiden Läufen). Abdeckung: Tools/Rechner/Sandbox, Planung inkl. LLM-Planvalidierung, Store/Gedächtnis inkl. Lehren-Deduplizierung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Router/Prompts/HTTP-Adapter/Kostenschranke, Evolution/Isolation/gepaartes Gate, CLI, Sicherheit, Last. Die Laufzeit stieg durch drei isolierte Evolutionstests mit je 3 Wiederholungen und gepaarten Baseline/Kandidat-Läufen.
-- **Sicherheitstests:** u. a. 11 statisch blockierte Code-Muster, injizierte Checks, Endlosschleife (Timeout < 5 s), Speicherbombe (1 GB String), SQL-Injection in Werten, ungültige LLM-Pläne, Policy-Injection. Alle bestanden.
+- **Automatisierte Tests:** 141 Tests, alle bestanden; Laufzeit ca. 13 s (13,261 s im Lauf nach Iteration 10). Abdeckung: Tools/Rechner/Sandbox, Planung inkl. LLM-Planvalidierung, Store/Gedächtnis inkl. Lehren-Deduplizierung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Router/Prompts/HTTP-Adapter/Kostenschranke, Evolution/Isolation/gepaartes Gate, CLI, Sicherheit, Last, Print-Abfang, Seccomp- und Namespace-Escape-Tests, Online-Adapter. Die Laufzeit stieg durch drei isolierte Evolutionstests mit je 3 Wiederholungen und gepaarten Baseline/Kandidat-Läufen.
+- **Sicherheitstests:** u. a. 11 statisch blockierte Code-Muster, injizierte Checks, Endlosschleife (Timeout < 5 s), Speicherbombe (1 GB String), SQL-Injection in Werten, ungültige LLM-Pläne, Policy-Injection, Namespace-/Seccomp-Escape-Suite (u. a. schreibendes `open`/`openat` mit `O_RDONLY|O_TRUNC`, `O_RDWR`, `O_APPEND`, `unlink`, `setxattr`, `fchmodat2`, `utime` → `EPERM`). Alle bestanden.
 - **Lasttests:** 12 Aufgaben parallel über 4 Threads auf einer geteilten App/Datenbank; 24-Teile-DAG mit Breite 8 (Tokengrenze im Test < 4.500, Laufzeit < 20 s); Queue mit automatischer Wieder-Einreihung über 4 Jobs bis zum Abschluss. Alle bestanden.
-- **Paketierung:** `python3 -m pip wheel . --no-build-isolation --no-deps` erzeugte erfolgreich `agentlab-0.1.0-py3-none-any.whl` (Iteration 4: 73.440 Bytes, 111 Tests im Paket nicht enthalten). Ein `pip install -e .` in der Systemumgebung wurde durch PEP 668 (externally managed) blockiert; eine frische venv in dieser VM enthielt kein `setuptools`. Deshalb ist der Editable-Install hier nicht end-to-end verifiziert; `python3 -m agentlab` ist der getestete Standardweg.
+- **Paketierung:** `python3 -m pip wheel . --no-build-isolation --no-deps` erzeugte erfolgreich `agentlab-0.1.0-py3-none-any.whl` (Iteration 10: 95.197 Bytes, Tests im Paket nicht enthalten). Ein `pip install -e .` in der Systemumgebung wurde durch PEP 668 (externally managed) blockiert; eine frische venv in dieser VM enthielt kein `setuptools`. Deshalb ist der Editable-Install hier nicht end-to-end verifiziert; `python3 -m agentlab` ist der getestete Standardweg.
 
 ## 9. Fehlgeschlagene oder verworfene Ansätze
 
@@ -332,7 +370,7 @@ Alle 30 Läufe waren erfolgreich. Breite 4 ist bei 32 Teilen Faktor 1,31 schnell
 |---|---|---|
 | Best-of-k für alle Arten im Offline-Regime | mehr Tokens, keine Genauigkeitsgewinne | nur per Policy, Startwert nur Code; Evolution reduziert auf 1 |
 | LLM für Endintegration | nicht implementiert | deterministischer Integrator, keine Formatdrift, keine Zusatzkosten |
-| `lean-fixed-base` mit ungepaartem Gate | Latenzrauschen verhindert reproduzierbare Entscheidung (Endpolicy 3/5) | In Iteration 3 gelöst: gepaarte Blöcke + mittlere Latenz, Endpolicy 5/5 (Abschnitt 0) |
+| `lean-fixed-base` mit ungepaartem Gate | Latenzrauschen verhindert reproduzierbare Entscheidung (Endpolicy 3/5) | In Iteration 3 gelöst: gepaarte Blöcke + mittlere Latenz, Endpolicy 5/5 (Details: `ROADMAP.md`, R-03) |
 | Median-Latenz als Gate-Metrik | Bei ms-skalierter Mischlast instabil (bis +48,7 % zwischen gepaarten Läufen), obwohl die mittlere Latenz stabil blieb | Median wird nur berichtet, Gate nutzt gepaarte mittlere Latenz |
 | Lehren ohne Signatur-Deduplizierung | Aufgelöste Lehre und Fehlermuster derselben Signatur wurden doppelt in Prompts injiziert | In Iteration 3 pro Signatur dedupliziert, neueste Auflösung bevorzugt |
 | Vollständige statische `__`-Sperre in Code-Checks | blockierte legitime Eingabe `"AgentLab__2026"` | auf Attribut-/Format-Verbot umgestellt, Exploit-Tests ergänzt |
@@ -343,5 +381,5 @@ Alle 30 Läufe waren erfolgreich. Breite 4 ist bei 32 Teilen Faktor 1,31 schnell
 
 - Die Token- und Aufrufzahlen sind deterministisch bis auf die UCB-Promptvariantenwahl bei Einzelaufgaben (leicht unterschiedliche Promptlängen). Die Erfolgsquote ist über alle 3 Wiederholungen identisch.
 - Latenzen streuen maschinen- und lastabhängig; auf der geteilten VM unterschieden sich zwei vollständige Benchmarks mit identischer Policy und identischen Tokens bei der mittleren Latenz um ca. 12 % (20,89 vs. 23,45 ms). Kleine Latenzunterschiede zwischen Systemen oder Läufen sind deshalb nicht belastbar.
-- `benchmark_iteration1.json`: vor Prompt-Scoping; `benchmark_iteration2.json`: UCB-Policy nach Scoping; `benchmark_iteration3.json`: erste Fassung mit gepaartem Gate; `benchmark.json`: finaler Stand Iteration 4 mit Budgetreservierung.
+- `benchmark_iteration1.json`: vor Prompt-Scoping; `benchmark_iteration2.json`: UCB-Policy nach Scoping; `benchmark_iteration3.json`: erste Fassung mit gepaartem Gate; `benchmark.json`: finaler Stand Iteration 10 mit Namespace+Seccomp-Sandbox; `sandbox_overhead_iteration7.json` und `sandbox_overhead_iteration9.json`: archivierte Sandbox-Messungen.
 - `evolution_stability_v1_unpaired.json`, `evolution_stability_v2_paired_median.json` und `evolution_stability.json` dokumentieren die drei Gate-Versionen. Alle Dateien gehören zum Projektgedächtnis.

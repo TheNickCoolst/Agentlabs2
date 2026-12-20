@@ -115,6 +115,7 @@ def main() -> int:
     seccomp_available = _seccomp_available()
     hardened = namespace_available and seccomp_available
     modes = ["off", "auto", "strict"]
+    previous_env = os.environ.get(SANDBOX_ISOLATION_ENV)
     compatibility = {}
     timings = {}
     for mode in modes:
@@ -141,7 +142,10 @@ def main() -> int:
             "min_ms": round(min(samples), 2),
             "max_ms": round(max(samples), 2),
         }
-    os.environ.pop(SANDBOX_ISOLATION_ENV, None)
+    if previous_env is None:
+        os.environ.pop(SANDBOX_ISOLATION_ENV, None)
+    else:
+        os.environ[SANDBOX_ISOLATION_ENV] = previous_env
     namespace_probe = None
     hardened_probe = None
     if namespace_available:
@@ -149,10 +153,18 @@ def main() -> int:
     if hardened:
         hardened_probe = _probe_record(_run_harness(PROBE_HARDENED, 5.0, isolate=True))
     process_ms = timings["off"]["median_ms"]
-    hardened_ms = timings["auto"]["median_ms"]
+    auto_ms = timings["auto"]["median_ms"]
+    auto_namespace = compatibility.get("auto", {}).get("active_isolation") == "namespace"
+    overhead = None
+    if hardened and auto_namespace:
+        overhead = {
+            "median_ratio": round(auto_ms / process_ms, 3),
+            "median_delta_ms": round(auto_ms - process_ms, 2),
+            "mean_delta_ms": round(timings["auto"]["mean_ms"] - timings["off"]["mean_ms"], 2),
+        }
     result = {
         "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "iteration": 9,
+        "iteration": 10,
         "host": {
             "platform": platform.platform(), "python": platform.python_version(),
             "cpu_count": os.cpu_count(),
@@ -164,11 +176,7 @@ def main() -> int:
         "timed_modes": list(timings),
         "compatibility": compatibility,
         "timings": timings,
-        "overhead_vs_process": {
-            "median_ratio": round(hardened_ms / process_ms, 3),
-            "median_delta_ms": round(hardened_ms - process_ms, 2),
-            "mean_delta_ms": round(timings["auto"]["mean_ms"] - timings["off"]["mean_ms"], 2),
-        },
+        "overhead_vs_process": overhead,
         "isolation_probe_namespace_only": namespace_probe,
         "isolation_probe_hardened": hardened_probe,
         "platform_capabilities": _platform_capabilities(),

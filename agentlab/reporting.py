@@ -45,6 +45,9 @@ def render_benchmark_markdown(result: dict[str, Any]) -> str:
                  "genutzt werden. **Latenz:** Wanduhrzeit pro Aufgabe auf dieser Maschine; "
                  "**CPU:** Prozess-CPU-Zeit pro Aufgabe.")
     lines.append("- **Fehlerquote:** Anteil der Läufe, die nicht mit Status `completed` enden.")
+    lines.append("- **Sandbox:** Code-Checks laufen mit AST-Allowlist und Ressourcenlimits in der "
+                 "Code-Sandbox; wenn verfügbar, in unprivilegierten Namespaces mit Seccomp-BPF, "
+                 "sonst in der Prozess-Sandbox (Steuerung `AGENTLAB_SANDBOX_ISOLATION`).")
     lines.append("- **Systeme:**")
     for system in systems:
         policy = system.get("policy")
