@@ -36,7 +36,7 @@ jobs:
           python -m coverage report --fail-under=80
       - name: Smoke test CLI
         run: |
-          python -m agentlab --home "$RUNNER_TEMP/agentlab" doctor --json
+          python -m agentlab --home "$RUNNER_TEMP/agentlab" status --json
           python -m agentlab --home "$RUNNER_TEMP/agentlab" run "What is (13 + 7) * 5 - 12 / 4?"
 
   dependency-review:
