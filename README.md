@@ -65,7 +65,7 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab policy show\|reset` | aktive Policy und Modell-Statistiken |
 | `agentlab init` | Home-Verzeichnis und Datenbank initialisieren |
 
-Global gilt `--home <verzeichnis>` (vor dem Unterbefehl) oder `AGENTLAB_HOME`; Standard ist `~/.agentlab`. Datenbank: `<home>/agentlab.db`. Für die Code-Sandbox gilt `AGENTLAB_SANDBOX_ISOLATION=auto` (Standard: Namespace-Isolation, wenn verfügbar, sonst Prozess-Sandbox), `strict` (verweigert Ausführung ohne Namespaces) oder `off` (nur Prozess-Sandbox).
+Global gilt `--home <verzeichnis>` (vor dem Unterbefehl) oder `AGENTLAB_HOME`; Standard ist `~/.agentlab`. Datenbank: `<home>/agentlab.db`. Für die Code-Sandbox gilt `AGENTLAB_SANDBOX_ISOLATION=auto` (Standard: Namespace- und Seccomp-Isolation, wenn beides verfügbar ist, sonst Prozess-Sandbox), `strict` (verweigert Ausführung ohne Namespaces und Seccomp) oder `off` (nur Prozess-Sandbox).
 
 ### Langläufer und Fortsetzung
 
@@ -126,7 +126,7 @@ AgentLab verbesserte Erfolg (+6,7 Prozentpunkte) und Qualität (+0,139), kostete
 - **Planner:** strukturierte Zerlegung für Code-Specs, nummerierte Multi-Part-Aufgaben und Einzeloperationen; optionaler LLM-Planner mit strikter JSON-/DAG-Validierung; deterministische Plan-Reparatur bei Teilschrittfehlern (`reclassify`, `split`, `escalate_general`, begrenzt durch `--max-replans`, Standard 2).
 - **AgentFactory:** pro Teilschritt Rolle, Prompt und minimale Tool-Liste (`Quantitative Analyst`, `Text Analyst`, `Text Transformer`, `Data Analyst`, `Logical Reasoner`, `Software Engineer`, `Integrator`, `Generalist`).
 - **Worker:** Best-of-k-Parallelkandidaten, unabhängige Verifikation, Mehrheitsvotum, Feedback-Retries, Reflexionen und Lehren.
-- **Verifier:** sicherer AST-Rechner, Text-/Datensatz-/Logik-Neuberechnung, Code-Sandbox mit AST-Allowlist, Ressourcenlimits und Namespace-Isolation (`unshare`: read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`; Fallback auf Prozess-Sandbox; harmloses `print` wird in einen begrenzten Puffer abgefangen); deterministischer Integrator.
+- **Verifier:** sicherer AST-Rechner, Text-/Datensatz-/Logik-Neuberechnung, Code-Sandbox mit AST-Allowlist, Ressourcenlimits, Namespace-Isolation (`unshare`: read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) und Seccomp-BPF-Filter (117 gesperrte Syscall-Namen, Schreibflags bei `open`/`openat`, `EPERM`; Lesen erlaubt; Fallback auf Prozess-Sandbox; harmloses `print` wird in einen begrenzten Puffer abgefangen); deterministischer Integrator.
 - **Budget-Guard:** Tokens, Kosten, Zeit, Agenten, Schritte; Pause/Resume. Vor jedem Worker- und Planeraufruf werden Tokens und Worst-Case-Kosten reserviert, damit parallele Aufrufe das Limit nicht überschreiten.
 - **Gedächtnis:** SQLite für Aufgaben, Teilschritte, Versuche, Ereignisse, Fehlermuster, Reflexionen, Lehren-Erfolgsbilanz, Wissen, Prompt-/Modellstatistiken, Experimente und Jobs. Lehren werden pro Fehlersignatur dedupliziert, nach gemessenem Nutzen sortiert und bei wiederholtem Misserfolg pensioniert.
 - **Optimierung:** UCB1-Promptwahl, beobachtungsbasierter Modell-Router, isolierte Policy-Evolution mit konservativem Gate.
@@ -153,6 +153,7 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 - Iteration 5: Plan-Reparatur rettete im simulierten Planerversagen 16/16 Testaufgaben (0 % → 100 %); Lehren-Pensionierung senkte den Lehren-Prompt-Anteil im kontrollierten Experiment von 68 auf 35 Tokens; auch der LLM-Planer reserviert Budget vor dem Aufruf; 95-%--Bootstrap-Konfidenzintervalle zeigen die Unsicherheit (z. B. `agentlab` Tokens/Aufgabe 239,8–361,6, `single` Erfolg 30–70 %).
 - Iteration 7 (R-02): Die Code-Sandbox läuft standardmäßig in unprivilegierten Namespaces (read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) mit automatischem Fallback auf die Prozess-Sandbox. Der Median-Overhead je Code-Prüfung stieg von 75,36 auf 95,36 ms (+20,00 ms); Erfolg, Qualität und Tokens des Offline-Benchmarks blieben für `single`, `agentlab` und `agentlab_serial` unverändert (Latenz `agentlab` 24,91 ms Mittel / 7,36 ms Median, u. a. durch Sandbox-Overhead und VM-Schwankung).
 - Iteration 8 (E-23): Die Code-Sandbox erlaubt harmlose `print`-Aufrufe, fängt die Ausgabe aber in einem Puffer von höchstens 4096 Zeichen ab (kein stdout/stderr, `file=` abgelehnt). T-C3 mit Demo-`print` besteht 4/4. Der erneute echte Modelllauf auf T-C3 (`benchmarks/results/t_c3_recheck.json`) endet ohne Sandbox-Fehler bei 3/4 Checks (`single`) bzw. 1/4 Checks (`agentlab`); die restlichen Fehler sind Logikfehler des Modells.
+- Iteration 9 (R-02): Die Namespace-Sandbox hat jetzt einen Seccomp-BPF-Filter (x86_64: 249 Befehle, 117 gesperrte Syscall-Namen und Schreibflags bei `open`/`openat`, `EPERM`). Median-Overhead je Code-Prüfung +13,16 ms (62,60 → 75,76 ms, Faktor 1,210), `strict` 72,66 ms; Kompatibilität 1/1 in `off`/`auto`/`strict`, 141/141 Tests. AppArmor, cgroups und Container sind auf der VM nicht verfügbar; Details in [ARCHITECTURE.md](ARCHITECTURE.md) und `benchmarks/results/sandbox_overhead.json` (Iteration 7 archiviert als `sandbox_overhead_iteration7.json`).
 - Latenzwerte sind maschinenabhängig und schwanken auf der geteilten VM; Tokens, Aufrufzahlen, Erfolgsquote und Qualität sind stabil.
 - **Wichtig:** Das Offline-Backend ist ein begrenztes Referenzmodell. Der Benchmark misst Orchestrierungsmechanik, nicht die Überlegenheit von Multi-Agenten mit Frontier-LLMs.
 
@@ -160,10 +161,10 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 ```bash
 python3 -m unittest discover -s tests
-# 139 Tests, ca. 16 s, alle bestanden
+# 141 Tests, ca. 13 s, alle bestanden
 ```
 
-Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung und Nutzungsgewichtung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.
+Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung und Nutzungsgewichtung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.
 
 ## Projektgedächtnis und Berichte
 
@@ -179,13 +180,13 @@ Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Fallback, abgefangenem `
 - [REPORT.md](REPORT.md) — vollständiger Abschlussbericht
 - [SOURCE_CODE.md](SOURCE_CODE.md) — vollständige Quellcode-Anlage (automatisch erzeugt)
 
-Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), [benchmarks/results/benchmark_online.json](benchmarks/results/benchmark_online.json), [benchmarks/results/t_c3_recheck.json](benchmarks/results/t_c3_recheck.json), [benchmarks/results/sandbox_overhead.json](benchmarks/results/sandbox_overhead.json), archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Iterations-5-Experimente `iteration5_experiments.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
+Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), [benchmarks/results/benchmark_online.json](benchmarks/results/benchmark_online.json), [benchmarks/results/t_c3_recheck.json](benchmarks/results/t_c3_recheck.json), [benchmarks/results/sandbox_overhead.json](benchmarks/results/sandbox_overhead.json) (Iteration 9), archivierte Sandbox-Messung `sandbox_overhead_iteration7.json`, archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Iterations-5-Experimente `iteration5_experiments.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
 
 ## Grenzen
 
 - Die Online-Messung nutzt ein kleines quantisiertes CPU-Modell (`Qwen2.5-1.5B-Instruct`, Q4_K_M), 30 Aufgaben und eine greedy Wiederholung; die Konfidenzintervalle überlappen, Aussagen sind nicht statistisch signifikant. Kein gehostetes oder Frontier-Modell getestet.
 - AgentLab war auf Freitext schlechter als der Einzelagent (70 % vs. 80 %); der LLM-Planer zerlegte einfache Aufgaben teils falsch oder zu fein, und `escalate_general` kann wegen des Nicht-Leer-Verifiers falsche Antworten als verifiziert markieren.
-- Code-Sandbox nutzt standardmäßig Namespace-Isolation (read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) mit Fallback auf Prozessisolation, ist aber kein Container und hat keinen Seccomp-/AppArmor-Filter; nicht für feindlichen Code ohne zusätzliche Härtung geeignet. `print` ist erlaubt, wird aber in einen Puffer von höchstens 4096 Zeichen abgefangen und schreibt nie auf stdout/stderr oder in Dateien. Beim T-C3-Recheck mit echtem Modell scheiterten die Lösungen weiterhin an eigenen Logikfehlern (3/4 bzw. 1/4 Checks).
+- Code-Sandbox nutzt standardmäßig Namespace-Isolation (read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) plus Seccomp-BPF-Filter (`EPERM` für Netzwerk, Fork/Exec, Datei-Schreiben u. a.; Lesen erlaubt). Sie ist kein Container: kein AppArmor, keine cgroups, keine Kernel-Härtung; alle Dateien bleiben lesbar, Host-Speicher/CPU/PIDs haben kein cgroup-Limit, und ohne Namespaces/Seccomp greift die Prozess-Sandbox ohne Filter. Nicht für feindlichen Code ohne zusätzliche Härtung geeignet. `print` ist erlaubt, wird aber in einen Puffer von höchstens 4096 Zeichen abgefangen und schreibt nie auf stdout/stderr oder in Dateien. Beim T-C3-Recheck mit echtem Modell scheiterten die Lösungen weiterhin an eigenen Logikfehlern (3/4 bzw. 1/4 Checks).
 - `general`-Aufgaben haben keinen deterministischen Qualitätsprüfer (nur Nicht-Leer-Prüfung); externe Rubrics bewerten Freitext separat.
 - Kleine Stichproben (offline 20 Testaufgaben, 3 Wiederholungen; online 30 Aufgaben, 1 Wiederholung); keine Signifikanzaussage.
 - Policy-Evolution optimiert Policy-Daten, nicht beliebigen Quellcode; der Gate ist durch gepaarte Mehrfachmessung stabilisiert, Latenz bleibt aber maschinenabhängig.

@@ -2,8 +2,8 @@
 
 Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `python3 scripts/build_report.py`. Keine manuellen Auslassungen.
 
-- Erzeugt: 2026-12-19T11:59:51Z
-- Dateien: 40; Zeilen: 9401; Bytes: 450742
+- Erzeugt: 2026-12-20T11:09:59Z
+- Dateien: 40; Zeilen: 9730; Bytes: 469292
 - Umfang: Paket `agentlab/`, Tests `tests/`, dieses Skript, `pyproject.toml`, `README.md`.
 - Nicht enthalten: generierte Berichte (`BENCHMARKS.md`, `REPORT.md`), Gedächtnisdateien, Benchmark-Rohdaten (JSON), Wheel-Artefakte.
 
@@ -31,7 +31,7 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `agentlab/router.py` | 140 | `7e5e1c382bd747283047c6a3b654027adfab5f3d441da96a0ad40f5e7e6c42be` |
 | `agentlab/sandbox_worker.py` | 63 | `d565fcbd777fd6f889c0f385ad3739170a1311e60fd606aee3862f9caf9df174` |
 | `agentlab/store.py` | 699 | `ecc9b52f017a8394591541ac5fc1930bc02086e9b989183f5fc8032b712ba278` |
-| `agentlab/tools.py` | 699 | `b78a9d3806a046f4ddcccd6c9d7edc1b6faf1245dc3edcdfe4f64bc17b256d4f` |
+| `agentlab/tools.py` | 889 | `ce315d7a1dc956098146a1444dd0f2a9fcb0e8546ceae44ec53be6a224e420e7` |
 | `agentlab/types.py` | 329 | `41a6d419caae9ada1d9d9a9bd5e04b5dc0752c0c5997222503a1817bb3a41346` |
 | `agentlab/verification.py` | 148 | `0ba133511685d01d00f313bcd29d4fa3dd8edab4bce4884eb510b192a8387860` |
 | `tests/test_benchmarks.py` | 171 | `aa9f722480859f642c80f66575b50f1983f72d0c42bffedb19fdc4fbb2fdd1f8` |
@@ -43,14 +43,14 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `tests/test_planner.py` | 168 | `b49a877efee55a03db8dd5f35cf86e2a0e2af7613da80307c6d20aec6d933bdc` |
 | `tests/test_prompts_router.py` | 255 | `ce513e0f159d18d58ff000749e55297ec550190e36688aadd3eda4e656fdca2f` |
 | `tests/test_replan.py` | 248 | `1cdcfa759410d1ab05ad1193644f80691b68ddac63add6c718c3473b3fc5f631` |
-| `tests/test_security.py` | 191 | `4b3671d8937025a161fc1e1217bd73326df6e9c3ac7db3c1b9e04fabe2473ed3` |
+| `tests/test_security.py` | 256 | `c0ccc8a3a8b5b98042cecea9a097662b36b896f2927a07d3bcf4c0ca9870c011` |
 | `tests/test_store.py` | 206 | `788a5e82b30099a050cb7418cdda4e9dc344f2c1c3efde33883df8afa63158b8` |
 | `tests/test_tools.py` | 168 | `39a9eab038118fdd16f2d64d06258d94566b154150559251ec5363855d1dd080` |
 | `scripts/build_report.py` | 88 | `686551b4ef3cd382a138fd8745af0d49b6148912258f1c9f17eccb811bfdd41e` |
 | `scripts/experiment_iteration5.py` | 162 | `1e6ee5e3bf2d3eca39783ef17f18cf984b0b5f1883cacce0f27d7e2a3b3bd76c` |
-| `scripts/measure_sandbox.py` | 110 | `92f60e8cdb2e910d576f67ca1a2f93e46d87957857f8476bc1526be9a1370519` |
+| `scripts/measure_sandbox.py` | 183 | `acd324c76fc66fb508fcd3ae9cd80dacbf4068699494d8b0803c98a691d0ca31` |
 | `pyproject.toml` | 18 | `4b903a6be2950e20cd8d658720d5c601b96ed21e34e6388f41aa52172461905c` |
-| `README.md` | 193 | `7469e0509424a7237cada237293987679bf25868255cdca96614a73aca61de38` |
+| `README.md` | 194 | `e5fd2c6edfed69fb8342f17158ea802651f469c9801e61b17995a4791ea3d85d` |
 
 ## Vollständiger Quelltext
 
@@ -5265,13 +5265,14 @@ class Store:
 
 ### `agentlab/tools.py`
 
-Zeilen: 699 · SHA-256: `b78a9d3806a046f4ddcccd6c9d7edc1b6faf1245dc3edcdfe4f64bc17b256d4f`
+Zeilen: 889 · SHA-256: `ce315d7a1dc956098146a1444dd0f2a9fcb0e8546ceae44ec53be6a224e420e7`
 
 ```python
 """Bounded deterministic tools used by agents, verifiers and code checks."""
 from __future__ import annotations
 
 import ast
+import errno
 import functools
 import json
 import math
@@ -5732,6 +5733,185 @@ def extract_python_code(text: str) -> str:
     return raw
 
 
+# ------------------------------------------------------------ seccomp filter
+_SECCOMP_RET_KILL_PROCESS = 0x80000000
+_SECCOMP_RET_ERRNO = 0x00050000
+_SECCOMP_RET_ALLOW = 0x7FFF0000
+_SECCOMP_PR_SET_NO_NEW_PRIVS = 38
+_SECCOMP_PR_GET_SECCOMP = 21
+_SECCOMP_PR_SET_SECCOMP = 22
+_SECCOMP_MODE_FILTER = 2
+_SECCOMP_ARCH = {"x86_64": 0xC000003E, "aarch64": 0xC00000B7}
+_SECCOMP_SYSCALLS: dict[str, dict[str, int]] = {
+    "x86_64": {
+        "socket": 41, "connect": 42, "accept": 43, "accept4": 288, "bind": 49, "listen": 50,
+        "socketpair": 53, "sendto": 44, "recvfrom": 45, "sendmsg": 46, "recvmsg": 47,
+        "sendmmsg": 307, "recvmmsg": 299, "shutdown": 48, "getsockname": 51, "getpeername": 52,
+        "setsockopt": 54, "getsockopt": 55, "execve": 59, "execveat": 322, "fork": 57, "vfork": 58,
+        "clone": 56, "clone3": 435, "ptrace": 101, "process_vm_readv": 310,
+        "process_vm_writev": 311, "kcmp": 312, "unshare": 272, "setns": 308, "mount": 165,
+        "umount2": 166, "pivot_root": 155, "chroot": 161, "mknod": 133, "mknodat": 259,
+        "open_tree": 428, "move_mount": 429, "fsopen": 430, "fsconfig": 431, "fsmount": 432,
+        "fspick": 433, "mount_setattr": 442, "reboot": 169, "kexec_load": 246,
+        "kexec_file_load": 320, "init_module": 175, "finit_module": 313, "delete_module": 176,
+        "acct": 163, "swapon": 167, "swapoff": 168, "settimeofday": 164, "clock_settime": 227,
+        "sethostname": 170, "setdomainname": 171, "syslog": 103, "bpf": 321,
+        "perf_event_open": 298, "userfaultfd": 323, "keyctl": 250, "add_key": 248,
+        "request_key": 249, "io_uring_setup": 425, "io_uring_enter": 426, "io_uring_register": 427,
+        "open_by_handle_at": 304, "name_to_handle_at": 303, "lookup_dcookie": 212, "quotactl": 179,
+        "seccomp": 317, "unlink": 87, "unlinkat": 263, "rename": 82, "renameat": 264,
+        "renameat2": 316, "mkdir": 83, "mkdirat": 258, "rmdir": 84, "link": 86, "linkat": 265,
+        "symlink": 88, "symlinkat": 266, "truncate": 76, "ftruncate": 77, "chmod": 90,
+        "fchmod": 91, "fchmodat": 268, "chown": 92, "fchown": 93, "lchown": 94, "fchownat": 260,
+        "utimensat": 280, "memfd_create": 319, "creat": 85, "kill": 62, "tkill": 200,
+        "tgkill": 234, "pidfd_open": 434, "pidfd_getfd": 438, "pidfd_send_signal": 424,
+        "shmget": 29, "shmat": 30, "shmctl": 31, "shmdt": 67, "msgget": 68, "msgsnd": 69,
+        "msgrcv": 70, "msgctl": 71, "semget": 64, "semop": 65, "semctl": 66, "semtimedop": 220,
+        "fanotify_init": 300, "inotify_init": 253, "inotify_init1": 294, "openat2": 437, "open": 2,
+        "openat": 257,
+    },
+    "aarch64": {
+        "socket": 198, "connect": 203, "accept": 202, "accept4": 242, "bind": 200, "listen": 201,
+        "socketpair": 199, "sendto": 206, "recvfrom": 207, "sendmsg": 211, "recvmsg": 212,
+        "sendmmsg": 269, "recvmmsg": 243, "shutdown": 210, "getsockname": 204, "getpeername": 205,
+        "setsockopt": 208, "getsockopt": 209, "execve": 221, "execveat": 281, "clone": 220,
+        "clone3": 435, "ptrace": 117, "process_vm_readv": 270, "process_vm_writev": 271,
+        "kcmp": 272, "unshare": 97, "setns": 268, "mount": 40, "umount2": 39, "pivot_root": 41,
+        "chroot": 51, "mknodat": 33, "open_tree": 428, "move_mount": 429, "fsopen": 430,
+        "fsconfig": 431, "fsmount": 432, "fspick": 433, "mount_setattr": 442, "reboot": 142,
+        "kexec_load": 104, "kexec_file_load": 294, "init_module": 105, "finit_module": 273,
+        "delete_module": 106, "acct": 89, "swapon": 224, "swapoff": 225, "settimeofday": 170,
+        "clock_settime": 112, "sethostname": 161, "setdomainname": 162, "syslog": 116, "bpf": 280,
+        "perf_event_open": 241, "userfaultfd": 282, "keyctl": 219, "add_key": 217,
+        "request_key": 218, "io_uring_setup": 425, "io_uring_enter": 426, "io_uring_register": 427,
+        "open_by_handle_at": 265, "name_to_handle_at": 264, "lookup_dcookie": 18, "quotactl": 60,
+        "seccomp": 277, "unlinkat": 35, "renameat": 38, "renameat2": 276, "mkdirat": 34,
+        "linkat": 37, "symlinkat": 36, "fchmod": 52, "fchmodat": 53, "fchown": 55, "fchownat": 54,
+        "utimensat": 88, "memfd_create": 279, "kill": 129, "tkill": 130, "tgkill": 131,
+        "pidfd_open": 434, "pidfd_getfd": 438, "pidfd_send_signal": 424, "shmget": 194,
+        "shmat": 196, "shmctl": 195, "shmdt": 197, "msgget": 186, "msgsnd": 189, "msgrcv": 188,
+        "msgctl": 187, "semget": 190, "semop": 193, "semctl": 191, "semtimedop": 192,
+        "fanotify_init": 262, "inotify_init1": 26, "openat2": 437, "openat": 56,
+    },
+}
+_SECCOMP_DENY = (
+    "socket", "connect", "accept", "accept4", "bind", "listen", "socketpair", "sendto",
+    "recvfrom", "sendmsg", "recvmsg", "sendmmsg", "recvmmsg", "shutdown", "getsockname",
+    "getpeername", "setsockopt", "getsockopt", "execve", "execveat", "fork", "vfork",
+    "clone", "clone3", "ptrace", "process_vm_readv", "process_vm_writev", "kcmp", "unshare",
+    "setns", "mount", "umount2", "pivot_root", "chroot", "mknod", "mknodat", "open_tree",
+    "move_mount", "fsopen", "fsconfig", "fsmount", "fspick", "mount_setattr", "reboot",
+    "kexec_load", "kexec_file_load", "init_module", "finit_module", "delete_module", "acct",
+    "swapon", "swapoff", "settimeofday", "clock_settime", "sethostname", "setdomainname",
+    "syslog", "bpf", "perf_event_open", "userfaultfd", "keyctl", "add_key", "request_key",
+    "io_uring_setup", "io_uring_enter", "io_uring_register", "open_by_handle_at",
+    "name_to_handle_at", "lookup_dcookie", "quotactl", "seccomp", "unlink", "unlinkat",
+    "rename", "renameat", "renameat2", "mkdir", "mkdirat", "rmdir", "link", "linkat",
+    "symlink", "symlinkat", "truncate", "ftruncate", "chmod", "fchmod", "fchmodat", "chown",
+    "fchown", "lchown", "fchownat", "utimensat", "memfd_create", "creat", "kill", "tkill",
+    "tgkill", "pidfd_open", "pidfd_getfd", "pidfd_send_signal", "shmget", "shmat", "shmctl",
+    "shmdt", "msgget", "msgsnd", "msgrcv", "msgctl", "semget", "semop", "semctl",
+    "semtimedop", "fanotify_init", "inotify_init", "inotify_init1", "openat2",
+)
+_SECCOMP_READONLY_OPEN = (("open", 1), ("openat", 2))
+_SECCOMP_WRITE_FLAGS = 0x643  # O_WRONLY | O_RDWR | O_CREAT | O_TRUNC | O_APPEND
+
+
+def _seccomp_program(machine: str) -> list[tuple[int, int, int, int]] | None:
+    """Build a seccomp-BPF program for the given Linux architecture.
+
+    Every denied syscall returns EPERM. File opens with write flags (open/openat) return
+    EPERM; read-only opens stay allowed so Python can import allowlisted modules. Unknown
+    architectures and the x32 ABI are killed.
+    """
+    table = _SECCOMP_SYSCALLS.get(machine)
+    arch = _SECCOMP_ARCH.get(machine)
+    if table is None or arch is None:
+        return None
+    deny = _SECCOMP_RET_ERRNO | errno.EPERM
+    insns: list[tuple[int, int, int, int]] = [
+        (0x20, 0, 0, 4),  # LD W ABS offsetof(seccomp_data, arch)
+        (0x15, 1, 0, arch),  # JEQ expected arch -> skip kill
+        (0x06, 0, 0, _SECCOMP_RET_KILL_PROCESS),
+        (0x20, 0, 0, 0),  # LD W ABS offsetof(seccomp_data, nr)
+    ]
+    if machine == "x86_64":
+        insns.extend([
+            (0x35, 0, 1, 0x40000000),  # JGE x32 ABI bit -> kill
+            (0x06, 0, 0, _SECCOMP_RET_KILL_PROCESS),
+        ])
+    for name in _SECCOMP_DENY:
+        number = table.get(name)
+        if number is not None:
+            insns.extend([(0x15, 0, 1, number), (0x06, 0, 0, deny)])
+    for name, arg_index in _SECCOMP_READONLY_OPEN:
+        number = table.get(name)
+        if number is None:
+            continue
+        insns.extend([
+            (0x15, 0, 3, number),  # JEQ open -> inspect flags, else skip block
+            (0x20, 0, 0, 16 + 8 * arg_index),  # LD low 32 bits of flags argument
+            (0x45, 0, 1, _SECCOMP_WRITE_FLAGS),  # JSET write flags -> deny, else allow
+            (0x06, 0, 0, deny),
+        ])
+    insns.append((0x06, 0, 0, _SECCOMP_RET_ALLOW))
+    return insns
+
+
+@functools.lru_cache(maxsize=1)
+def _seccomp_prelude() -> str | None:
+    """Return Python bootstrap code that installs the seccomp-BPF filter via prctl."""
+    try:
+        machine = os.uname().machine
+    except AttributeError:
+        return None
+    insns = _seccomp_program(machine)
+    if insns is None:
+        return None
+    return (
+        "import ctypes\n"
+        "class _SeccompFilter(ctypes.Structure):\n"
+        "    _fields_ = [('code', ctypes.c_uint16), ('jt', ctypes.c_uint8), "
+        "('jf', ctypes.c_uint8), ('k', ctypes.c_uint32)]\n"
+        "class _SeccompProg(ctypes.Structure):\n"
+        "    _fields_ = [('len', ctypes.c_uint16), "
+        "('filter', ctypes.POINTER(_SeccompFilter))]\n"
+        f"_seccomp_filters = {insns!r}\n"
+        "_seccomp_arr = (_SeccompFilter * len(_seccomp_filters))"
+        "(*(_SeccompFilter(*f) for f in _seccomp_filters))\n"
+        "_seccomp_prog = _SeccompProg(len(_seccomp_filters), _seccomp_arr)\n"
+        "_seccomp_libc = ctypes.CDLL(None, use_errno=True)\n"
+        "_seccomp_libc.prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, "
+        "ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]\n"
+        "_seccomp_libc.prctl.restype = ctypes.c_int\n"
+        f"if _seccomp_libc.prctl({_SECCOMP_PR_SET_NO_NEW_PRIVS}, 1, 0, 0, 0) != 0:\n"
+        "    raise RuntimeError('seccomp: no_new_privs failed')\n"
+        f"if _seccomp_libc.prctl({_SECCOMP_PR_SET_SECCOMP}, {_SECCOMP_MODE_FILTER}, "
+        "ctypes.addressof(_seccomp_prog), 0, 0) != 0:\n"
+        "    raise RuntimeError('seccomp: filter install failed')\n"
+        f"if _seccomp_libc.prctl({_SECCOMP_PR_GET_SECCOMP}, 0, 0, 0, 0) != 2:\n"
+        "    raise RuntimeError('seccomp: filter not active')\n"
+    )
+
+
+@functools.lru_cache(maxsize=1)
+def _seccomp_available() -> bool:
+    """Probe seccomp-BPF installation in a short-lived child without touching the parent."""
+    if not sys.platform.startswith("linux"):
+        return False
+    prelude = _seccomp_prelude()
+    if prelude is None:
+        return False
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-I", "-S", "-c", prelude],
+            capture_output=True, text=True, timeout=5.0, env={"PATH": "/usr/bin:/bin"},
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return proc.returncode == 0
+
+
 SANDBOX_ISOLATION_ENV = "AGENTLAB_SANDBOX_ISOLATION"
 _SANDBOX_ISOLATION_MODES = ("auto", "strict", "off")
 _NAMESPACE_SETUP = (
@@ -5770,10 +5950,12 @@ def _namespace_isolation_available() -> bool:
 
 
 def sandbox_isolation() -> str:
-    """Return 'namespace' when the hardened sandbox is active, otherwise 'process'."""
+    """Return 'namespace' when namespaces and seccomp are active, otherwise 'process'."""
     if _requested_isolation() == "off":
         return "process"
-    return "namespace" if _namespace_isolation_available() else "process"
+    if _namespace_isolation_available() and _seccomp_available():
+        return "namespace"
+    return "process"
 
 
 def _namespace_command() -> list[str]:
@@ -5783,15 +5965,23 @@ def _namespace_command() -> list[str]:
             "--", shell, "-c", _NAMESPACE_SETUP, sys.executable]
 
 
-def _run_harness(harness: str, timeout_s: float, *, isolate: bool) -> subprocess.CompletedProcess[str]:
+def _run_harness(harness: str, timeout_s: float, *, isolate: bool,
+                 seccomp: bool = True) -> subprocess.CompletedProcess[str]:
     """Start the harness with process isolation, optionally inside OS namespaces.
 
     The harness is passed on stdin in namespace mode because /tmp is replaced by a fresh
-    tmpfs inside the mount namespace. A timeout kills the whole process group so that no
-    sandbox process survives.
+    tmpfs inside the mount namespace. In namespace mode a seccomp-BPF filter is installed
+    before the harness runs (set seccomp=False only for layered tests). A timeout kills the
+    whole process group so that no sandbox process survives.
     """
     env = {"PATH": "/usr/bin:/bin", "PYTHONIOENCODING": "utf-8", "PYTHONHASHSEED": "0"}
     preexec = lambda: _limit_resources(max(1, int(math.ceil(timeout_s))))  # noqa: E731
+    payload = harness
+    if isolate and seccomp:
+        prelude = _seccomp_prelude()
+        if prelude is None:
+            raise OSError("seccomp filter is not supported on this architecture")
+        payload = prelude + "\n" + harness
 
     def communicate(command: list[str], cwd: str | None) -> subprocess.CompletedProcess[str]:
         proc = subprocess.Popen(
@@ -5799,7 +5989,7 @@ def _run_harness(harness: str, timeout_s: float, *, isolate: bool) -> subprocess
             cwd=cwd, env=env, text=True, errors="replace", preexec_fn=preexec,
         )
         try:
-            stdout, stderr = proc.communicate(input=harness, timeout=timeout_s)
+            stdout, stderr = proc.communicate(input=payload, timeout=timeout_s)
         except subprocess.TimeoutExpired:
             try:
                 os.killpg(proc.pid, signal.SIGKILL)
@@ -8545,7 +8735,7 @@ if __name__ == "__main__":
 
 ### `tests/test_security.py`
 
-Zeilen: 191 · SHA-256: `4b3671d8937025a161fc1e1217bd73326df6e9c3ac7db3c1b9e04fabe2473ed3`
+Zeilen: 256 · SHA-256: `c0ccc8a3a8b5b98042cecea9a097662b36b896f2927a07d3bcf4c0ca9870c011`
 
 ```python
 import json
@@ -8642,11 +8832,15 @@ class SandboxSecurityTests(unittest.TestCase):
 
 
 class SandboxIsolationTests(unittest.TestCase):
-    """Escape suite for the namespace sandbox (R-02) and its fallback behaviour."""
+    """Escape suite for the namespace sandbox (R-02), seccomp layer and fallback."""
 
     def _require_namespaces(self):
         if not tools._namespace_isolation_available():
             self.skipTest("unprivileged user namespaces are not available")
+
+    def _require_hardened_sandbox(self):
+        if not (tools._namespace_isolation_available() and tools._seccomp_available()):
+            self.skipTest("namespace sandbox with seccomp is not available")
 
     def test_namespace_boundaries_when_available(self):
         self._require_namespaces()
@@ -8667,7 +8861,7 @@ class SandboxIsolationTests(unittest.TestCase):
             "out['tmp'] = 'writable'\n"
             "print('__ISOLATION__' + json.dumps(out))\n"
         )
-        proc = _run_harness(probe, 5.0, isolate=True)
+        proc = _run_harness(probe, 5.0, isolate=True, seccomp=False)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         marker = [line for line in proc.stdout.splitlines() if line.startswith("__ISOLATION__")]
         self.assertTrue(marker, proc.stdout)
@@ -8677,6 +8871,55 @@ class SandboxIsolationTests(unittest.TestCase):
         self.assertEqual(data["tmp"], "writable")
         self.assertEqual(data["uid"], 0)  # mapped root inside the user namespace
         self.assertEqual(data["pid"], 1)  # own PID namespace
+
+    def test_seccomp_filter_blocks_dangerous_syscalls(self):
+        self._require_hardened_sandbox()
+        probe = (
+            "import ctypes, json, os, socket\n"
+            "out = {}\n"
+            "status = open('/proc/self/status').read()\n"
+            "for line in status.splitlines():\n"
+            "    if line.startswith('Seccomp:'):\n"
+            "        out['seccomp'] = int(line.split(':')[1])\n"
+            "    if line.startswith('Seccomp_filters:'):\n"
+            "        out['filters'] = int(line.split(':')[1])\n"
+            "try:\n"
+            "    socket.socket()\n"
+            "    out['socket'] = 'allowed'\n"
+            "except OSError as exc:\n"
+            "    out['socket'] = f'blocked:{exc.errno}'\n"
+            "try:\n"
+            "    pid = os.fork()\n"
+            "    if pid == 0:\n"
+            "        os._exit(0)\n"
+            "    os.waitpid(pid, 0)\n"
+            "    out['fork'] = 'allowed'\n"
+            "except OSError as exc:\n"
+            "    out['fork'] = f'blocked:{exc.errno}'\n"
+            "try:\n"
+            "    os.execv('/bin/true', ['true'])\n"
+            "    out['exec'] = 'replaced'\n"
+            "except OSError as exc:\n"
+            "    out['exec'] = f'blocked:{exc.errno}'\n"
+            "libc = ctypes.CDLL(None, use_errno=True)\n"
+            "libc.open.restype = ctypes.c_int\n"
+            "fd = libc.open(b'/tmp/agentlab_seccomp_probe', os.O_WRONLY | os.O_CREAT, 0o600)\n"
+            "out['write_open'] = 'allowed' if fd >= 0 else f'blocked:{ctypes.get_errno()}'\n"
+            "out['read_open'] = 'allowed' if open('/etc/passwd').read(1) else 'empty'\n"
+            "print('__SECCOMP__' + json.dumps(out))\n"
+        )
+        proc = _run_harness(probe, 5.0, isolate=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        marker = [line for line in proc.stdout.splitlines() if line.startswith("__SECCOMP__")]
+        self.assertTrue(marker, proc.stdout)
+        data = json.loads(marker[-1][len("__SECCOMP__"):])
+        self.assertEqual(data.get("seccomp"), 2)  # SECCOMP_MODE_FILTER
+        self.assertGreaterEqual(data.get("filters", 0), 1)
+        self.assertEqual(data.get("socket"), "blocked:1")  # EPERM from seccomp
+        self.assertEqual(data.get("fork"), "blocked:1")
+        self.assertEqual(data.get("exec"), "blocked:1")
+        self.assertEqual(data.get("write_open"), "blocked:1")
+        self.assertEqual(data.get("read_open"), "allowed")
 
     def test_auto_fallback_and_strict_mode(self):
         code = "def double(x):\n    return x * 2"
@@ -8692,8 +8935,20 @@ class SandboxIsolationTests(unittest.TestCase):
                 self.assertEqual(sandbox_isolation(), "process")
                 self.assertTrue(run_code_tests(code, ["double(21) == 42"]).all_passed)
 
+    def test_auto_falls_back_when_seccomp_unavailable(self):
+        code = "def double(x):\n    return x * 2"
+        with mock.patch.object(tools, "_namespace_isolation_available", return_value=True), \
+                mock.patch.object(tools, "_seccomp_available", return_value=False):
+            with mock.patch.dict(os.environ, {tools.SANDBOX_ISOLATION_ENV: "auto"}):
+                self.assertEqual(sandbox_isolation(), "process")
+                self.assertTrue(run_code_tests(code, ["double(21) == 42"]).all_passed)
+            with mock.patch.dict(os.environ, {tools.SANDBOX_ISOLATION_ENV: "strict"}):
+                result = run_code_tests(code, ["double(21) == 42"])
+                self.assertFalse(result.ok)
+                self.assertIn("namespace sandbox is required", result.error)
+
     def test_namespace_mode_keeps_checks_and_limits(self):
-        self._require_namespaces()
+        self._require_hardened_sandbox()
         code = "def f(x):\n    return x + 1"
         with mock.patch.dict(os.environ, {tools.SANDBOX_ISOLATION_ENV: "strict"}):
             result = run_code_tests(code, ["f(1) == 2", "f(1) == 3"])
@@ -9395,11 +9650,11 @@ if __name__ == "__main__":
 
 ### `scripts/measure_sandbox.py`
 
-Zeilen: 110 · SHA-256: `92f60e8cdb2e910d576f67ca1a2f93e46d87957857f8476bc1526be9a1370519`
+Zeilen: 183 · SHA-256: `acd324c76fc66fb508fcd3ae9cd80dacbf4068699494d8b0803c98a691d0ca31`
 
 ```python
 #!/usr/bin/env python3
-"""Measure R-02 sandbox isolation: probe result, compatibility and latency overhead.
+"""Measure R-02 sandbox isolation: probe results, compatibility and latency overhead.
 
 Writes benchmarks/results/sandbox_overhead.json. No network or model access is needed.
 """
@@ -9408,6 +9663,7 @@ from __future__ import annotations
 import json
 import os
 import platform
+import shutil
 import statistics
 import sys
 import time
@@ -9418,7 +9674,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from agentlab.tools import (  # noqa: E402
-    SANDBOX_ISOLATION_ENV, _namespace_isolation_available, run_code_tests, sandbox_isolation,
+    SANDBOX_ISOLATION_ENV, _namespace_isolation_available, _run_harness, _seccomp_available,
+    run_code_tests, sandbox_isolation,
 )
 
 CODE = (
@@ -9428,7 +9685,7 @@ CODE = (
     "    return text.strip('-')\n"
 )
 TESTS = ['slugify("Hello World!") == "hello-world"']
-PROBE = (
+PROBE_NAMESPACE = (
     "import json, os, socket\n"
     "out = {}\n"
     "try:\n    open('/agentlab_probe_ro', 'w').write('x')\n    out['root_write'] = 'allowed'\n"
@@ -9441,11 +9698,78 @@ PROBE = (
     "out['pid'] = os.getpid()\n"
     "print('__PROBE__' + json.dumps(out))\n"
 )
+PROBE_HARDENED = (
+    "import json, os, socket\n"
+    "out = {}\n"
+    "status = open('/proc/self/status').read()\n"
+    "for line in status.splitlines():\n"
+    "    if line.startswith('Seccomp:'):\n"
+    "        out['seccomp'] = int(line.split(':')[1])\n"
+    "    if line.startswith('Seccomp_filters:'):\n"
+    "        out['filters'] = int(line.split(':')[1])\n"
+    "try:\n    open('/agentlab_probe_ro', 'w').write('x')\n    out['root_write'] = 'allowed'\n"
+    "except OSError as exc:\n    out['root_write'] = f'blocked:{exc.errno}'\n"
+    "try:\n    socket.create_connection(('127.0.0.1', 11434), timeout=1)\n    out['net'] = 'reachable'\n"
+    "except OSError as exc:\n    out['net'] = f'blocked:{exc.errno}'\n"
+    "try:\n    open('/tmp/agentlab_probe_rw', 'w').write('x')\n    out['tmp_write'] = 'allowed'\n"
+    "except OSError as exc:\n    out['tmp_write'] = f'blocked:{exc.errno}'\n"
+    "try:\n    pid = os.fork()\n    if pid == 0:\n        os._exit(0)\n    os.waitpid(pid, 0)\n"
+    "    out['fork'] = 'allowed'\n"
+    "except OSError as exc:\n    out['fork'] = f'blocked:{exc.errno}'\n"
+    "out['read_open'] = 'allowed' if open('/etc/passwd').read(1) else 'empty'\n"
+    "out['uid'] = os.getuid()\n"
+    "out['pid'] = os.getpid()\n"
+    "print('__PROBE__' + json.dumps(out))\n"
+)
+
+
+def _probe_record(proc) -> dict[str, object]:
+    lines = [line for line in proc.stdout.splitlines() if line.startswith("__PROBE__")]
+    return {
+        "returncode": proc.returncode,
+        "data": json.loads(lines[-1][len("__PROBE__"):]) if lines else None,
+        "stderr": proc.stderr.strip()[:300],
+    }
+
+
+def _platform_capabilities() -> dict[str, object]:
+    container_tools = ("docker", "podman", "bwrap", "runc", "systemd-run", "firejail")
+    cgroup_path = ""
+    try:
+        cgroup_path = Path("/proc/self/cgroup").read_text().splitlines()[0].split("::", 1)[-1]
+    except (OSError, IndexError):
+        pass
+    cgroup_dir = f"/sys/fs/cgroup{cgroup_path}" if cgroup_path else ""
+    apparmor_enabled = None
+    try:
+        apparmor_enabled = Path("/sys/module/apparmor/parameters/enabled").read_text().strip()
+    except OSError:
+        pass
+    apparmor_profile = None
+    try:
+        apparmor_profile = Path("/proc/self/attr/current").read_text().strip()
+    except OSError:
+        pass
+    return {
+        "container_tools_found": [tool for tool in container_tools if shutil.which(tool)],
+        "apparmor": {
+            "kernel_enabled": apparmor_enabled,
+            "parser_found": shutil.which("apparmor_parser") is not None,
+            "current_profile": apparmor_profile,
+        },
+        "cgroup": {
+            "v2_mounted": Path("/sys/fs/cgroup/cgroup.controllers").exists(),
+            "self_cgroup": cgroup_path,
+            "delegated_dir_writable": bool(cgroup_dir) and os.access(cgroup_dir, os.W_OK),
+        },
+    }
 
 
 def main() -> int:
-    available = _namespace_isolation_available()
-    modes = ["off", "auto"] if available else ["off", "auto", "strict"]
+    namespace_available = _namespace_isolation_available()
+    seccomp_available = _seccomp_available()
+    hardened = namespace_available and seccomp_available
+    modes = ["off", "auto", "strict"]
     compatibility = {}
     timings = {}
     for mode in modes:
@@ -9456,6 +9780,8 @@ def main() -> int:
             "active_isolation": active, "ok": result.ok, "passed": result.passed,
             "total": result.total, "error": result.error,
         }
+        if mode == "strict" and active != "namespace":
+            continue
         samples: list[float] = []
         for _ in range(15):
             started = time.perf_counter()
@@ -9471,34 +9797,36 @@ def main() -> int:
             "max_ms": round(max(samples), 2),
         }
     os.environ.pop(SANDBOX_ISOLATION_ENV, None)
-    probe_result = None
-    if available:
-        from agentlab.tools import _run_harness
-
-        proc = _run_harness(PROBE, 5.0, isolate=True)
-        lines = [line for line in proc.stdout.splitlines() if line.startswith("__PROBE__")]
-        probe_result = {
-            "returncode": proc.returncode,
-            "data": json.loads(lines[-1][len("__PROBE__"):]) if lines else None,
-            "stderr": proc.stderr.strip()[:300],
-        }
+    namespace_probe = None
+    hardened_probe = None
+    if namespace_available:
+        namespace_probe = _probe_record(_run_harness(PROBE_NAMESPACE, 5.0, isolate=True, seccomp=False))
+    if hardened:
+        hardened_probe = _probe_record(_run_harness(PROBE_HARDENED, 5.0, isolate=True))
     process_ms = timings["off"]["median_ms"]
+    hardened_ms = timings["auto"]["median_ms"]
     result = {
         "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "iteration": 9,
         "host": {
             "platform": platform.platform(), "python": platform.python_version(),
             "cpu_count": os.cpu_count(),
         },
-        "unshare_available": available,
-        "modes": modes,
+        "namespace_available": namespace_available,
+        "seccomp_available": seccomp_available,
+        "hardened_sandbox_available": hardened,
+        "modes": list(compatibility),
+        "timed_modes": list(timings),
         "compatibility": compatibility,
         "timings": timings,
         "overhead_vs_process": {
-            "median_ratio": round(timings["auto"]["median_ms"] / process_ms, 3),
-            "median_delta_ms": round(timings["auto"]["median_ms"] - process_ms, 2),
+            "median_ratio": round(hardened_ms / process_ms, 3),
+            "median_delta_ms": round(hardened_ms - process_ms, 2),
             "mean_delta_ms": round(timings["auto"]["mean_ms"] - timings["off"]["mean_ms"], 2),
         },
-        "isolation_probe": probe_result,
+        "isolation_probe_namespace_only": namespace_probe,
+        "isolation_probe_hardened": hardened_probe,
+        "platform_capabilities": _platform_capabilities(),
     }
     out = ROOT / "benchmarks" / "results" / "sandbox_overhead.json"
     out.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -9537,7 +9865,7 @@ include = ["agentlab*"]
 
 ### `README.md`
 
-Zeilen: 193 · SHA-256: `7469e0509424a7237cada237293987679bf25868255cdca96614a73aca61de38`
+Zeilen: 194 · SHA-256: `e5fd2c6edfed69fb8342f17158ea802651f469c9801e61b17995a4791ea3d85d`
 
 ````markdown
 # AgentLab
@@ -9607,7 +9935,7 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab policy show\|reset` | aktive Policy und Modell-Statistiken |
 | `agentlab init` | Home-Verzeichnis und Datenbank initialisieren |
 
-Global gilt `--home <verzeichnis>` (vor dem Unterbefehl) oder `AGENTLAB_HOME`; Standard ist `~/.agentlab`. Datenbank: `<home>/agentlab.db`. Für die Code-Sandbox gilt `AGENTLAB_SANDBOX_ISOLATION=auto` (Standard: Namespace-Isolation, wenn verfügbar, sonst Prozess-Sandbox), `strict` (verweigert Ausführung ohne Namespaces) oder `off` (nur Prozess-Sandbox).
+Global gilt `--home <verzeichnis>` (vor dem Unterbefehl) oder `AGENTLAB_HOME`; Standard ist `~/.agentlab`. Datenbank: `<home>/agentlab.db`. Für die Code-Sandbox gilt `AGENTLAB_SANDBOX_ISOLATION=auto` (Standard: Namespace- und Seccomp-Isolation, wenn beides verfügbar ist, sonst Prozess-Sandbox), `strict` (verweigert Ausführung ohne Namespaces und Seccomp) oder `off` (nur Prozess-Sandbox).
 
 ### Langläufer und Fortsetzung
 
@@ -9668,7 +9996,7 @@ AgentLab verbesserte Erfolg (+6,7 Prozentpunkte) und Qualität (+0,139), kostete
 - **Planner:** strukturierte Zerlegung für Code-Specs, nummerierte Multi-Part-Aufgaben und Einzeloperationen; optionaler LLM-Planner mit strikter JSON-/DAG-Validierung; deterministische Plan-Reparatur bei Teilschrittfehlern (`reclassify`, `split`, `escalate_general`, begrenzt durch `--max-replans`, Standard 2).
 - **AgentFactory:** pro Teilschritt Rolle, Prompt und minimale Tool-Liste (`Quantitative Analyst`, `Text Analyst`, `Text Transformer`, `Data Analyst`, `Logical Reasoner`, `Software Engineer`, `Integrator`, `Generalist`).
 - **Worker:** Best-of-k-Parallelkandidaten, unabhängige Verifikation, Mehrheitsvotum, Feedback-Retries, Reflexionen und Lehren.
-- **Verifier:** sicherer AST-Rechner, Text-/Datensatz-/Logik-Neuberechnung, Code-Sandbox mit AST-Allowlist, Ressourcenlimits und Namespace-Isolation (`unshare`: read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`; Fallback auf Prozess-Sandbox; harmloses `print` wird in einen begrenzten Puffer abgefangen); deterministischer Integrator.
+- **Verifier:** sicherer AST-Rechner, Text-/Datensatz-/Logik-Neuberechnung, Code-Sandbox mit AST-Allowlist, Ressourcenlimits, Namespace-Isolation (`unshare`: read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) und Seccomp-BPF-Filter (117 gesperrte Syscall-Namen, Schreibflags bei `open`/`openat`, `EPERM`; Lesen erlaubt; Fallback auf Prozess-Sandbox; harmloses `print` wird in einen begrenzten Puffer abgefangen); deterministischer Integrator.
 - **Budget-Guard:** Tokens, Kosten, Zeit, Agenten, Schritte; Pause/Resume. Vor jedem Worker- und Planeraufruf werden Tokens und Worst-Case-Kosten reserviert, damit parallele Aufrufe das Limit nicht überschreiten.
 - **Gedächtnis:** SQLite für Aufgaben, Teilschritte, Versuche, Ereignisse, Fehlermuster, Reflexionen, Lehren-Erfolgsbilanz, Wissen, Prompt-/Modellstatistiken, Experimente und Jobs. Lehren werden pro Fehlersignatur dedupliziert, nach gemessenem Nutzen sortiert und bei wiederholtem Misserfolg pensioniert.
 - **Optimierung:** UCB1-Promptwahl, beobachtungsbasierter Modell-Router, isolierte Policy-Evolution mit konservativem Gate.
@@ -9695,6 +10023,7 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 - Iteration 5: Plan-Reparatur rettete im simulierten Planerversagen 16/16 Testaufgaben (0 % → 100 %); Lehren-Pensionierung senkte den Lehren-Prompt-Anteil im kontrollierten Experiment von 68 auf 35 Tokens; auch der LLM-Planer reserviert Budget vor dem Aufruf; 95-%--Bootstrap-Konfidenzintervalle zeigen die Unsicherheit (z. B. `agentlab` Tokens/Aufgabe 239,8–361,6, `single` Erfolg 30–70 %).
 - Iteration 7 (R-02): Die Code-Sandbox läuft standardmäßig in unprivilegierten Namespaces (read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) mit automatischem Fallback auf die Prozess-Sandbox. Der Median-Overhead je Code-Prüfung stieg von 75,36 auf 95,36 ms (+20,00 ms); Erfolg, Qualität und Tokens des Offline-Benchmarks blieben für `single`, `agentlab` und `agentlab_serial` unverändert (Latenz `agentlab` 24,91 ms Mittel / 7,36 ms Median, u. a. durch Sandbox-Overhead und VM-Schwankung).
 - Iteration 8 (E-23): Die Code-Sandbox erlaubt harmlose `print`-Aufrufe, fängt die Ausgabe aber in einem Puffer von höchstens 4096 Zeichen ab (kein stdout/stderr, `file=` abgelehnt). T-C3 mit Demo-`print` besteht 4/4. Der erneute echte Modelllauf auf T-C3 (`benchmarks/results/t_c3_recheck.json`) endet ohne Sandbox-Fehler bei 3/4 Checks (`single`) bzw. 1/4 Checks (`agentlab`); die restlichen Fehler sind Logikfehler des Modells.
+- Iteration 9 (R-02): Die Namespace-Sandbox hat jetzt einen Seccomp-BPF-Filter (x86_64: 249 Befehle, 117 gesperrte Syscall-Namen und Schreibflags bei `open`/`openat`, `EPERM`). Median-Overhead je Code-Prüfung +13,16 ms (62,60 → 75,76 ms, Faktor 1,210), `strict` 72,66 ms; Kompatibilität 1/1 in `off`/`auto`/`strict`, 141/141 Tests. AppArmor, cgroups und Container sind auf der VM nicht verfügbar; Details in [ARCHITECTURE.md](ARCHITECTURE.md) und `benchmarks/results/sandbox_overhead.json` (Iteration 7 archiviert als `sandbox_overhead_iteration7.json`).
 - Latenzwerte sind maschinenabhängig und schwanken auf der geteilten VM; Tokens, Aufrufzahlen, Erfolgsquote und Qualität sind stabil.
 - **Wichtig:** Das Offline-Backend ist ein begrenztes Referenzmodell. Der Benchmark misst Orchestrierungsmechanik, nicht die Überlegenheit von Multi-Agenten mit Frontier-LLMs.
 
@@ -9702,10 +10031,10 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 ```bash
 python3 -m unittest discover -s tests
-# 139 Tests, ca. 16 s, alle bestanden
+# 141 Tests, ca. 13 s, alle bestanden
 ```
 
-Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung und Nutzungsgewichtung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.
+Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung und Nutzungsgewichtung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.
 
 ## Projektgedächtnis und Berichte
 
@@ -9721,13 +10050,13 @@ Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Fallback, abgefangenem `
 - [REPORT.md](REPORT.md) — vollständiger Abschlussbericht
 - [SOURCE_CODE.md](SOURCE_CODE.md) — vollständige Quellcode-Anlage (automatisch erzeugt)
 
-Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), [benchmarks/results/benchmark_online.json](benchmarks/results/benchmark_online.json), [benchmarks/results/t_c3_recheck.json](benchmarks/results/t_c3_recheck.json), [benchmarks/results/sandbox_overhead.json](benchmarks/results/sandbox_overhead.json), archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Iterations-5-Experimente `iteration5_experiments.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
+Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), [benchmarks/results/benchmark_online.json](benchmarks/results/benchmark_online.json), [benchmarks/results/t_c3_recheck.json](benchmarks/results/t_c3_recheck.json), [benchmarks/results/sandbox_overhead.json](benchmarks/results/sandbox_overhead.json) (Iteration 9), archivierte Sandbox-Messung `sandbox_overhead_iteration7.json`, archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Iterations-5-Experimente `iteration5_experiments.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
 
 ## Grenzen
 
 - Die Online-Messung nutzt ein kleines quantisiertes CPU-Modell (`Qwen2.5-1.5B-Instruct`, Q4_K_M), 30 Aufgaben und eine greedy Wiederholung; die Konfidenzintervalle überlappen, Aussagen sind nicht statistisch signifikant. Kein gehostetes oder Frontier-Modell getestet.
 - AgentLab war auf Freitext schlechter als der Einzelagent (70 % vs. 80 %); der LLM-Planer zerlegte einfache Aufgaben teils falsch oder zu fein, und `escalate_general` kann wegen des Nicht-Leer-Verifiers falsche Antworten als verifiziert markieren.
-- Code-Sandbox nutzt standardmäßig Namespace-Isolation (read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) mit Fallback auf Prozessisolation, ist aber kein Container und hat keinen Seccomp-/AppArmor-Filter; nicht für feindlichen Code ohne zusätzliche Härtung geeignet. `print` ist erlaubt, wird aber in einen Puffer von höchstens 4096 Zeichen abgefangen und schreibt nie auf stdout/stderr oder in Dateien. Beim T-C3-Recheck mit echtem Modell scheiterten die Lösungen weiterhin an eigenen Logikfehlern (3/4 bzw. 1/4 Checks).
+- Code-Sandbox nutzt standardmäßig Namespace-Isolation (read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) plus Seccomp-BPF-Filter (`EPERM` für Netzwerk, Fork/Exec, Datei-Schreiben u. a.; Lesen erlaubt). Sie ist kein Container: kein AppArmor, keine cgroups, keine Kernel-Härtung; alle Dateien bleiben lesbar, Host-Speicher/CPU/PIDs haben kein cgroup-Limit, und ohne Namespaces/Seccomp greift die Prozess-Sandbox ohne Filter. Nicht für feindlichen Code ohne zusätzliche Härtung geeignet. `print` ist erlaubt, wird aber in einen Puffer von höchstens 4096 Zeichen abgefangen und schreibt nie auf stdout/stderr oder in Dateien. Beim T-C3-Recheck mit echtem Modell scheiterten die Lösungen weiterhin an eigenen Logikfehlern (3/4 bzw. 1/4 Checks).
 - `general`-Aufgaben haben keinen deterministischen Qualitätsprüfer (nur Nicht-Leer-Prüfung); externe Rubrics bewerten Freitext separat.
 - Kleine Stichproben (offline 20 Testaufgaben, 3 Wiederholungen; online 30 Aufgaben, 1 Wiederholung); keine Signifikanzaussage.
 - Policy-Evolution optimiert Policy-Daten, nicht beliebigen Quellcode; der Gate ist durch gepaarte Mehrfachmessung stabilisiert, Latenz bleibt aber maschinenabhängig.

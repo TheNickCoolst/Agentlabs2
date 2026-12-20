@@ -92,11 +92,15 @@ class SandboxSecurityTests(unittest.TestCase):
 
 
 class SandboxIsolationTests(unittest.TestCase):
-    """Escape suite for the namespace sandbox (R-02) and its fallback behaviour."""
+    """Escape suite for the namespace sandbox (R-02), seccomp layer and fallback."""
 
     def _require_namespaces(self):
         if not tools._namespace_isolation_available():
             self.skipTest("unprivileged user namespaces are not available")
+
+    def _require_hardened_sandbox(self):
+        if not (tools._namespace_isolation_available() and tools._seccomp_available()):
+            self.skipTest("namespace sandbox with seccomp is not available")
 
     def test_namespace_boundaries_when_available(self):
         self._require_namespaces()
@@ -117,7 +121,7 @@ class SandboxIsolationTests(unittest.TestCase):
             "out['tmp'] = 'writable'\n"
             "print('__ISOLATION__' + json.dumps(out))\n"
         )
-        proc = _run_harness(probe, 5.0, isolate=True)
+        proc = _run_harness(probe, 5.0, isolate=True, seccomp=False)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         marker = [line for line in proc.stdout.splitlines() if line.startswith("__ISOLATION__")]
         self.assertTrue(marker, proc.stdout)
@@ -127,6 +131,55 @@ class SandboxIsolationTests(unittest.TestCase):
         self.assertEqual(data["tmp"], "writable")
         self.assertEqual(data["uid"], 0)  # mapped root inside the user namespace
         self.assertEqual(data["pid"], 1)  # own PID namespace
+
+    def test_seccomp_filter_blocks_dangerous_syscalls(self):
+        self._require_hardened_sandbox()
+        probe = (
+            "import ctypes, json, os, socket\n"
+            "out = {}\n"
+            "status = open('/proc/self/status').read()\n"
+            "for line in status.splitlines():\n"
+            "    if line.startswith('Seccomp:'):\n"
+            "        out['seccomp'] = int(line.split(':')[1])\n"
+            "    if line.startswith('Seccomp_filters:'):\n"
+            "        out['filters'] = int(line.split(':')[1])\n"
+            "try:\n"
+            "    socket.socket()\n"
+            "    out['socket'] = 'allowed'\n"
+            "except OSError as exc:\n"
+            "    out['socket'] = f'blocked:{exc.errno}'\n"
+            "try:\n"
+            "    pid = os.fork()\n"
+            "    if pid == 0:\n"
+            "        os._exit(0)\n"
+            "    os.waitpid(pid, 0)\n"
+            "    out['fork'] = 'allowed'\n"
+            "except OSError as exc:\n"
+            "    out['fork'] = f'blocked:{exc.errno}'\n"
+            "try:\n"
+            "    os.execv('/bin/true', ['true'])\n"
+            "    out['exec'] = 'replaced'\n"
+            "except OSError as exc:\n"
+            "    out['exec'] = f'blocked:{exc.errno}'\n"
+            "libc = ctypes.CDLL(None, use_errno=True)\n"
+            "libc.open.restype = ctypes.c_int\n"
+            "fd = libc.open(b'/tmp/agentlab_seccomp_probe', os.O_WRONLY | os.O_CREAT, 0o600)\n"
+            "out['write_open'] = 'allowed' if fd >= 0 else f'blocked:{ctypes.get_errno()}'\n"
+            "out['read_open'] = 'allowed' if open('/etc/passwd').read(1) else 'empty'\n"
+            "print('__SECCOMP__' + json.dumps(out))\n"
+        )
+        proc = _run_harness(probe, 5.0, isolate=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        marker = [line for line in proc.stdout.splitlines() if line.startswith("__SECCOMP__")]
+        self.assertTrue(marker, proc.stdout)
+        data = json.loads(marker[-1][len("__SECCOMP__"):])
+        self.assertEqual(data.get("seccomp"), 2)  # SECCOMP_MODE_FILTER
+        self.assertGreaterEqual(data.get("filters", 0), 1)
+        self.assertEqual(data.get("socket"), "blocked:1")  # EPERM from seccomp
+        self.assertEqual(data.get("fork"), "blocked:1")
+        self.assertEqual(data.get("exec"), "blocked:1")
+        self.assertEqual(data.get("write_open"), "blocked:1")
+        self.assertEqual(data.get("read_open"), "allowed")
 
     def test_auto_fallback_and_strict_mode(self):
         code = "def double(x):\n    return x * 2"
@@ -142,8 +195,20 @@ class SandboxIsolationTests(unittest.TestCase):
                 self.assertEqual(sandbox_isolation(), "process")
                 self.assertTrue(run_code_tests(code, ["double(21) == 42"]).all_passed)
 
+    def test_auto_falls_back_when_seccomp_unavailable(self):
+        code = "def double(x):\n    return x * 2"
+        with mock.patch.object(tools, "_namespace_isolation_available", return_value=True), \
+                mock.patch.object(tools, "_seccomp_available", return_value=False):
+            with mock.patch.dict(os.environ, {tools.SANDBOX_ISOLATION_ENV: "auto"}):
+                self.assertEqual(sandbox_isolation(), "process")
+                self.assertTrue(run_code_tests(code, ["double(21) == 42"]).all_passed)
+            with mock.patch.dict(os.environ, {tools.SANDBOX_ISOLATION_ENV: "strict"}):
+                result = run_code_tests(code, ["double(21) == 42"])
+                self.assertFalse(result.ok)
+                self.assertIn("namespace sandbox is required", result.error)
+
     def test_namespace_mode_keeps_checks_and_limits(self):
-        self._require_namespaces()
+        self._require_hardened_sandbox()
         code = "def f(x):\n    return x + 1"
         with mock.patch.dict(os.environ, {tools.SANDBOX_ISOLATION_ENV: "strict"}):
             result = run_code_tests(code, ["f(1) == 2", "f(1) == 3"])

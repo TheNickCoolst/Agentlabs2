@@ -1,6 +1,6 @@
 # EXPERIMENTS
 
-Alle hier genannten eigenen Zahlen stammen aus gespeicherten Rohdaten: T-C3-Recheck `benchmarks/results/t_c3_recheck.json` (Iteration 8, E-23), Sandbox-Messung `benchmarks/results/sandbox_overhead.json` (Iteration 7, R-02), Online-Evaluation `benchmarks/results/benchmark_online.json` (Iteration 6, R-01), finaler Offline-Stand `benchmarks/results/benchmark.json` (Iteration 7), archivierte frühere Läufe `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Stabilitätsläufe `evolution_stability*.json` sowie die Iterations-5-Experimente `iteration5_experiments.json` (Skript `scripts/experiment_iteration5.py`). Reproduktion:
+Alle hier genannten eigenen Zahlen stammen aus gespeicherten Rohdaten: Sandbox-Messung `benchmarks/results/sandbox_overhead.json` (Iteration 9, R-02, Seccomp), archivierte Sandbox-Messung `benchmarks/results/sandbox_overhead_iteration7.json` (Iteration 7, Namespace), T-C3-Recheck `benchmarks/results/t_c3_recheck.json` (Iteration 8, E-23), Online-Evaluation `benchmarks/results/benchmark_online.json` (Iteration 6, R-01), finaler Offline-Stand `benchmarks/results/benchmark.json` (Iteration 7), archivierte frühere Läufe `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Stabilitätsläufe `evolution_stability*.json` sowie die Iterations-5-Experimente `iteration5_experiments.json` (Skript `scripts/experiment_iteration5.py`). Reproduktion:
 
 ```bash
 # Offline-Referenzbenchmark
@@ -14,7 +14,31 @@ python3 -m agentlab benchmark-online --base-url http://127.0.0.1:11434/v1 \
   --out benchmarks/results/benchmark_online.json --md BENCHMARKS_ONLINE.md
 ```
 
-## 0. Aktueller Stand (Iteration 8) — `print`-Regel in der Code-Sandbox (E-23)
+## 0. Aktueller Stand (Iteration 9) — Seccomp-BPF in der Namespace-Sandbox (R-02)
+
+**Frage:** Lassen sich die Grenzen der Namespace-Sandbox ohne Container/AppArmor/cgroups um einen echten Syscall-Filter erweitern, ohne Kompatibilität zu verlieren – und was kostet das?
+
+**Geprüfte Optionen auf der VM (Linux 7.0.0-38-generic, Python 3.12.3, 4 CPUs):** Seccomp per `prctl` funktioniert (Filter aktiv, `Seccomp: 2`, blockierte Syscalls liefern `EPERM`). AppArmor: Kernel-Modul `Y`, aber `apparmor_parser` fehlt, `/proc/self/attr/current` = `unconfined`, kein Profil ladbar. cgroups: cgroup v2 ist eingehängt, aber das eigene delegierte Verzeichnis `/freebuff/bf7df2327b0d6c551b520f81` ist nicht beschreibbar; `mount -t cgroup2` im User-Namespace scheitert mit `permission denied`. Container: `docker`, `podman`, `bwrap`, `runc`, `systemd-run`, `firejail` fehlen. Deshalb wurde Seccomp-BPF gewählt.
+
+**Änderung (`agentlab/tools.py`):** `_seccomp_program` erzeugt einen BPF-Filter (x86_64: 249 Befehle, 117 gesperrte Syscall-Namen + Schreibflag-Prüfung für `open`/`openat`; aarch64: 211 Befehle, 102 Namen; nur x86_64 getestet). Die Harness installiert ihn in `namespace`-Modus vor dem eigenen Code per `ctypes`/`prctl(PR_SET_NO_NEW_PRIVS)` und `prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER)` und prüft `PR_GET_SECCOMP == 2`. Blockierte Gruppen: Netzwerk, Prozess/`exec`/`ptrace`, Namespaces/Mount, Kernel (Module, Reboot, `bpf`, `perf_event_open`, Keyring, `io_uring`), Dateiänderungen, Signale, SysV-IPC, `inotify`/`fanotify`, `openat2`. `open`/`openat` mit Schreibflags (`0x643`) liefern `EPERM`; Lesen bleibt erlaubt. Unbekannte Architektur und x32 ABI werden beendet. `sandbox_isolation()` verlangt jetzt Namespaces **und** Seccomp; `auto` fällt sonst auf die Prozess-Sandbox zurück, `strict` verweigert. Steuerung bleibt `AGENTLAB_SANDBOX_ISOLATION=auto|strict|off`.
+
+**Escape-Suite (`tests/test_security.py::SandboxIsolationTests`, 141/141 Tests, 12,682 s):** Namespace-Schicht allein (`seccomp=False`): Root-Schreiben `blocked:30` (`EROFS`), Netz `blocked:101` (`ENETUNREACH`), `/tmp` beschreibbar, UID 0, PID 1. Volle Sandbox: `Seccomp: 2`, `Seccomp_filters: 1`; Root-Schreiben, Netz, `/tmp`-Schreiben, `fork`, `exec` jeweils `blocked:1` (`EPERM`); Lesen einer Datei erlaubt; Namespace-Werte UID 0/PID 1 bleiben. Neuer Test `test_auto_falls_back_when_seccomp_unavailable` prüft Fallback und `strict`-Verweigerung ohne Seccomp per Mock. Alle übrigen Sandbox-, `print`- und Code-Tests laufen auf dieser VM unter aktivem Filter.
+
+**Messung (`benchmarks/results/sandbox_overhead.json`, `scripts/measure_sandbox.py`, `slugify`-Check, 15 Wiederholungen, 2026-12-20T11:04:56Z):**
+
+| Modus | Aktive Isolation | Median (ms) | Mittel (ms) | Min–Max (ms) | Checks |
+|---|---|---:|---:|---:|---:|
+| `off` | Prozess | 62,60 | 62,86 | 61,64–64,79 | 1/1 |
+| `auto` | Namespace+Seccomp | 75,76 | 76,51 | 71,98–86,16 | 1/1 |
+| `strict` | Namespace+Seccomp | 72,66 | 74,10 | 72,08–87,68 | 1/1 |
+
+Overhead `auto` gegenüber `off`: Median +13,16 ms (Faktor 1,210), Mittel +13,65 ms. `auto` und `strict` nutzen denselben Pfad; der Unterschied zwischen ihren Medianen (3,10 ms) ist Laufrauschen. Die frühere Messung Iteration 7 (Median 75,36 → 95,36 ms, +20,00 ms) liegt in `benchmarks/results/sandbox_overhead_iteration7.json`; die absoluten Werte sind wegen anderer VM-Last nicht direkt vergleichbar (Prozess-Baseline 75,36 vs. 62,60 ms). Der Offline-Benchmark wurde in Iteration 9 nicht neu erzeugt; Kompatibilität ist über die 141 Tests (inkl. Code-Checks unter Seccomp) und 1/1 Checks in allen drei Modi belegt.
+
+**Grenzen (gemessen):** Kein AppArmor-Profil, keine cgroup-Limits, kein Container; alle Dateien bleiben lesbar; `open`/`openat` werden nur anhand der Flags gefiltert, nicht nach Pfad; kein Schutz gegen Kernel-Lücken in Seccomp/User-Namespaces; Prozess-Fallback enthält keinen Seccomp-Filter; `prctl` bleibt erlaubt; Seccomp-Deny liefert `EPERM` (kein Prozess-Kill). Auf Architekturen außerhalb x86_64/aarch64 sowie ohne `prctl`-Seccomp fällt `auto` auf die Prozess-Sandbox zurück, `strict` verweigert. Plattformnachweis im JSON unter `platform_capabilities`.
+
+**Bewertung:** Die Namespace-Sandbox erhält eine echte Kernel-Syscall-Grenze (Seccomp-BPF) ohne neue Abhängigkeiten; Netzwerk, Prozessstart, Datei-Schreiben und viele Kernel-Schnittstellen sind jetzt zusätzlich zur Namespace-Schicht blockiert. Die Härtungslücke AppArmor/cgroups/Container und die Lesbarkeit aller Dateien bleiben offen und sind klar dokumentiert. Rohdaten: `benchmarks/results/sandbox_overhead.json`.
+
+## 0.1 Iteration 8 (archiviert) — `print`-Regel in der Code-Sandbox (E-23)
 
 **Frage:** Lassen sich harmlose `print`-Aufrufe in Modellcode sicher erlauben, ohne dass Ausgabe Harness-Marker fälscht, Dateien schreibt oder Speicher sprengt – und besteht T-C3 danach?
 
@@ -33,7 +57,7 @@ Beide Läufe endeten ohne Fehler (`error` leer); `print` blockiert nicht mehr. D
 
 **Bewertung:** Die `print`-Freigabe ist sicher umsetzbar und verbessert die Kompatibilität mit Modell-Democode; sie löst aber nicht die Modellqualität auf T-C3. Rohdaten: `benchmarks/results/t_c3_recheck.json`.
 
-## 0.1 Iteration 7 (archiviert) — Gehärtete Namespace-Sandbox (R-02)
+## 0.2 Iteration 7 (archiviert) — Gehärtete Namespace-Sandbox (R-02)
 
 **Frage:** Lässt sich die Code-Sandbox ohne Container mit unprivilegierten Linux-Namespaces so härten, dass Modellcode die Host-Dateien nicht ändern und kein Netzwerk erreichen kann – und welchen Preis zahlen Latenz und Kompatibilität?
 
@@ -63,9 +87,9 @@ Erfolg, Qualität und Tokens sind für `single`, `agentlab` und `agentlab_serial
 
 **Bewertung:** Die Namespace-Sandbox härtet die Codeausführung deutlich (read-only Root, kein Netz, eigene PID-Namespace) und kostet rund 20 ms je Code-Prüfung. Sie ist kein Container: kein Seccomp/AppArmor, keine cgroups, keine Härtung von Kernel-Lücken. Ohne User-Namespaces fällt sie automatisch auf die Prozess-Sandbox zurück; `strict` macht diesen Zustand zum Fehler. Die Offline-Ergebnisse bleiben kompatibel.
 
-**Rohdaten:** `benchmarks/results/sandbox_overhead.json`, aktualisiertes `benchmarks/results/benchmark.json` und `BENCHMARKS.md`.
+**Rohdaten:** `benchmarks/results/sandbox_overhead_iteration7.json` (archiviert), aktualisiertes `benchmarks/results/benchmark.json` und `BENCHMARKS.md`.
 
-## 0.2 Iteration 6 (archiviert) — Echte lokale LLM-Evaluation (R-01)
+## 0.3 Iteration 6 (archiviert) — Echte lokale LLM-Evaluation (R-01)
 
 **Frage:** Verbessert AgentLab mit einem echten, kleinen lokalen LLM Erfolgsquote und Qualität gegenüber einem Einzelagenten mit demselben Modell – und zu welchem Preis an echten Tokens, Latenz und Kosten?
 
@@ -99,7 +123,7 @@ Erfolg, Qualität und Tokens sind für `single`, `agentlab` und `agentlab_serial
 
 **Rohdaten und Bericht:** `benchmarks/results/benchmark_online.json` (60 Records), automatisch erzeugter Bericht `BENCHMARKS_ONLINE.md` (Modell, Laufzeit, Server, Seed, Temperatur, Tabellen, Fehler, Reproduktion). Die Offline-Zahlen in `BENCHMARKS.md` bleiben getrennt und wurden nicht mit Online-Zahlen vermischt.
 
-## 0.3 Iteration 5 (archiviert) — Zusammenfassung
+## 0.4 Iteration 5 (archiviert) — Zusammenfassung
 
 **Finaler Benchmark (Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed 20261218, 240 Records):** Tokens, Erfolg und Qualität sind gegenüber Iteration 4 unverändert: `agentlab` 100,0 % Erfolg, Qualität 1,000, 301,90 Tokens/Aufgabe, 301,90 Tokens/Erfolg, 2,10 Modellaufrufe, 2,60 Agenten; `agentlab_v0` 100,0 %, 392,35 Tokens; `single` 50,0 %, 95,25 Tokens; `agentlab_serial` 301,90 Tokens. Policy: `{'explore': {}, 'prompt_strategy': 'fixed_base'}`. Latenzen dieses Laufs: `agentlab` Mittel 21,07 ms / Median 4,68 ms, `agentlab_serial` 20,65 / 4,96 ms, `single` 0,31 / 0,23 ms (geteilte VM; Latenzunterschiede werden nicht als Effekt interpretiert). Kategorien `agentlab`: `code` 322,75; `multi_part` 412,60; `single_part` 103,50 Tokens. Skalierbarkeit: 30/30 Läufe erfolgreich.
 
@@ -130,7 +154,7 @@ Die Intervalle zeigen die Grenzen der kleinen Stichprobe: Der Token-Mittelwert v
 
 **Tests:** 125/125 bestanden (`python3 -m unittest discover -s tests`, ca. 10,7–11,1 s).
 
-## 0.4 Iteration 4 (archiviert) — Zusammenfassung
+## 0.5 Iteration 4 (archiviert) — Zusammenfassung
 
 **Finaler Benchmark (Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed 20261218, 240 Records):**
 

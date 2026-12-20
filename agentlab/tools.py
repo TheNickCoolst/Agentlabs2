@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ast
+import errno
 import functools
 import json
 import math
@@ -462,6 +463,185 @@ def extract_python_code(text: str) -> str:
     return raw
 
 
+# ------------------------------------------------------------ seccomp filter
+_SECCOMP_RET_KILL_PROCESS = 0x80000000
+_SECCOMP_RET_ERRNO = 0x00050000
+_SECCOMP_RET_ALLOW = 0x7FFF0000
+_SECCOMP_PR_SET_NO_NEW_PRIVS = 38
+_SECCOMP_PR_GET_SECCOMP = 21
+_SECCOMP_PR_SET_SECCOMP = 22
+_SECCOMP_MODE_FILTER = 2
+_SECCOMP_ARCH = {"x86_64": 0xC000003E, "aarch64": 0xC00000B7}
+_SECCOMP_SYSCALLS: dict[str, dict[str, int]] = {
+    "x86_64": {
+        "socket": 41, "connect": 42, "accept": 43, "accept4": 288, "bind": 49, "listen": 50,
+        "socketpair": 53, "sendto": 44, "recvfrom": 45, "sendmsg": 46, "recvmsg": 47,
+        "sendmmsg": 307, "recvmmsg": 299, "shutdown": 48, "getsockname": 51, "getpeername": 52,
+        "setsockopt": 54, "getsockopt": 55, "execve": 59, "execveat": 322, "fork": 57, "vfork": 58,
+        "clone": 56, "clone3": 435, "ptrace": 101, "process_vm_readv": 310,
+        "process_vm_writev": 311, "kcmp": 312, "unshare": 272, "setns": 308, "mount": 165,
+        "umount2": 166, "pivot_root": 155, "chroot": 161, "mknod": 133, "mknodat": 259,
+        "open_tree": 428, "move_mount": 429, "fsopen": 430, "fsconfig": 431, "fsmount": 432,
+        "fspick": 433, "mount_setattr": 442, "reboot": 169, "kexec_load": 246,
+        "kexec_file_load": 320, "init_module": 175, "finit_module": 313, "delete_module": 176,
+        "acct": 163, "swapon": 167, "swapoff": 168, "settimeofday": 164, "clock_settime": 227,
+        "sethostname": 170, "setdomainname": 171, "syslog": 103, "bpf": 321,
+        "perf_event_open": 298, "userfaultfd": 323, "keyctl": 250, "add_key": 248,
+        "request_key": 249, "io_uring_setup": 425, "io_uring_enter": 426, "io_uring_register": 427,
+        "open_by_handle_at": 304, "name_to_handle_at": 303, "lookup_dcookie": 212, "quotactl": 179,
+        "seccomp": 317, "unlink": 87, "unlinkat": 263, "rename": 82, "renameat": 264,
+        "renameat2": 316, "mkdir": 83, "mkdirat": 258, "rmdir": 84, "link": 86, "linkat": 265,
+        "symlink": 88, "symlinkat": 266, "truncate": 76, "ftruncate": 77, "chmod": 90,
+        "fchmod": 91, "fchmodat": 268, "chown": 92, "fchown": 93, "lchown": 94, "fchownat": 260,
+        "utimensat": 280, "memfd_create": 319, "creat": 85, "kill": 62, "tkill": 200,
+        "tgkill": 234, "pidfd_open": 434, "pidfd_getfd": 438, "pidfd_send_signal": 424,
+        "shmget": 29, "shmat": 30, "shmctl": 31, "shmdt": 67, "msgget": 68, "msgsnd": 69,
+        "msgrcv": 70, "msgctl": 71, "semget": 64, "semop": 65, "semctl": 66, "semtimedop": 220,
+        "fanotify_init": 300, "inotify_init": 253, "inotify_init1": 294, "openat2": 437, "open": 2,
+        "openat": 257,
+    },
+    "aarch64": {
+        "socket": 198, "connect": 203, "accept": 202, "accept4": 242, "bind": 200, "listen": 201,
+        "socketpair": 199, "sendto": 206, "recvfrom": 207, "sendmsg": 211, "recvmsg": 212,
+        "sendmmsg": 269, "recvmmsg": 243, "shutdown": 210, "getsockname": 204, "getpeername": 205,
+        "setsockopt": 208, "getsockopt": 209, "execve": 221, "execveat": 281, "clone": 220,
+        "clone3": 435, "ptrace": 117, "process_vm_readv": 270, "process_vm_writev": 271,
+        "kcmp": 272, "unshare": 97, "setns": 268, "mount": 40, "umount2": 39, "pivot_root": 41,
+        "chroot": 51, "mknodat": 33, "open_tree": 428, "move_mount": 429, "fsopen": 430,
+        "fsconfig": 431, "fsmount": 432, "fspick": 433, "mount_setattr": 442, "reboot": 142,
+        "kexec_load": 104, "kexec_file_load": 294, "init_module": 105, "finit_module": 273,
+        "delete_module": 106, "acct": 89, "swapon": 224, "swapoff": 225, "settimeofday": 170,
+        "clock_settime": 112, "sethostname": 161, "setdomainname": 162, "syslog": 116, "bpf": 280,
+        "perf_event_open": 241, "userfaultfd": 282, "keyctl": 219, "add_key": 217,
+        "request_key": 218, "io_uring_setup": 425, "io_uring_enter": 426, "io_uring_register": 427,
+        "open_by_handle_at": 265, "name_to_handle_at": 264, "lookup_dcookie": 18, "quotactl": 60,
+        "seccomp": 277, "unlinkat": 35, "renameat": 38, "renameat2": 276, "mkdirat": 34,
+        "linkat": 37, "symlinkat": 36, "fchmod": 52, "fchmodat": 53, "fchown": 55, "fchownat": 54,
+        "utimensat": 88, "memfd_create": 279, "kill": 129, "tkill": 130, "tgkill": 131,
+        "pidfd_open": 434, "pidfd_getfd": 438, "pidfd_send_signal": 424, "shmget": 194,
+        "shmat": 196, "shmctl": 195, "shmdt": 197, "msgget": 186, "msgsnd": 189, "msgrcv": 188,
+        "msgctl": 187, "semget": 190, "semop": 193, "semctl": 191, "semtimedop": 192,
+        "fanotify_init": 262, "inotify_init1": 26, "openat2": 437, "openat": 56,
+    },
+}
+_SECCOMP_DENY = (
+    "socket", "connect", "accept", "accept4", "bind", "listen", "socketpair", "sendto",
+    "recvfrom", "sendmsg", "recvmsg", "sendmmsg", "recvmmsg", "shutdown", "getsockname",
+    "getpeername", "setsockopt", "getsockopt", "execve", "execveat", "fork", "vfork",
+    "clone", "clone3", "ptrace", "process_vm_readv", "process_vm_writev", "kcmp", "unshare",
+    "setns", "mount", "umount2", "pivot_root", "chroot", "mknod", "mknodat", "open_tree",
+    "move_mount", "fsopen", "fsconfig", "fsmount", "fspick", "mount_setattr", "reboot",
+    "kexec_load", "kexec_file_load", "init_module", "finit_module", "delete_module", "acct",
+    "swapon", "swapoff", "settimeofday", "clock_settime", "sethostname", "setdomainname",
+    "syslog", "bpf", "perf_event_open", "userfaultfd", "keyctl", "add_key", "request_key",
+    "io_uring_setup", "io_uring_enter", "io_uring_register", "open_by_handle_at",
+    "name_to_handle_at", "lookup_dcookie", "quotactl", "seccomp", "unlink", "unlinkat",
+    "rename", "renameat", "renameat2", "mkdir", "mkdirat", "rmdir", "link", "linkat",
+    "symlink", "symlinkat", "truncate", "ftruncate", "chmod", "fchmod", "fchmodat", "chown",
+    "fchown", "lchown", "fchownat", "utimensat", "memfd_create", "creat", "kill", "tkill",
+    "tgkill", "pidfd_open", "pidfd_getfd", "pidfd_send_signal", "shmget", "shmat", "shmctl",
+    "shmdt", "msgget", "msgsnd", "msgrcv", "msgctl", "semget", "semop", "semctl",
+    "semtimedop", "fanotify_init", "inotify_init", "inotify_init1", "openat2",
+)
+_SECCOMP_READONLY_OPEN = (("open", 1), ("openat", 2))
+_SECCOMP_WRITE_FLAGS = 0x643  # O_WRONLY | O_RDWR | O_CREAT | O_TRUNC | O_APPEND
+
+
+def _seccomp_program(machine: str) -> list[tuple[int, int, int, int]] | None:
+    """Build a seccomp-BPF program for the given Linux architecture.
+
+    Every denied syscall returns EPERM. File opens with write flags (open/openat) return
+    EPERM; read-only opens stay allowed so Python can import allowlisted modules. Unknown
+    architectures and the x32 ABI are killed.
+    """
+    table = _SECCOMP_SYSCALLS.get(machine)
+    arch = _SECCOMP_ARCH.get(machine)
+    if table is None or arch is None:
+        return None
+    deny = _SECCOMP_RET_ERRNO | errno.EPERM
+    insns: list[tuple[int, int, int, int]] = [
+        (0x20, 0, 0, 4),  # LD W ABS offsetof(seccomp_data, arch)
+        (0x15, 1, 0, arch),  # JEQ expected arch -> skip kill
+        (0x06, 0, 0, _SECCOMP_RET_KILL_PROCESS),
+        (0x20, 0, 0, 0),  # LD W ABS offsetof(seccomp_data, nr)
+    ]
+    if machine == "x86_64":
+        insns.extend([
+            (0x35, 0, 1, 0x40000000),  # JGE x32 ABI bit -> kill
+            (0x06, 0, 0, _SECCOMP_RET_KILL_PROCESS),
+        ])
+    for name in _SECCOMP_DENY:
+        number = table.get(name)
+        if number is not None:
+            insns.extend([(0x15, 0, 1, number), (0x06, 0, 0, deny)])
+    for name, arg_index in _SECCOMP_READONLY_OPEN:
+        number = table.get(name)
+        if number is None:
+            continue
+        insns.extend([
+            (0x15, 0, 3, number),  # JEQ open -> inspect flags, else skip block
+            (0x20, 0, 0, 16 + 8 * arg_index),  # LD low 32 bits of flags argument
+            (0x45, 0, 1, _SECCOMP_WRITE_FLAGS),  # JSET write flags -> deny, else allow
+            (0x06, 0, 0, deny),
+        ])
+    insns.append((0x06, 0, 0, _SECCOMP_RET_ALLOW))
+    return insns
+
+
+@functools.lru_cache(maxsize=1)
+def _seccomp_prelude() -> str | None:
+    """Return Python bootstrap code that installs the seccomp-BPF filter via prctl."""
+    try:
+        machine = os.uname().machine
+    except AttributeError:
+        return None
+    insns = _seccomp_program(machine)
+    if insns is None:
+        return None
+    return (
+        "import ctypes\n"
+        "class _SeccompFilter(ctypes.Structure):\n"
+        "    _fields_ = [('code', ctypes.c_uint16), ('jt', ctypes.c_uint8), "
+        "('jf', ctypes.c_uint8), ('k', ctypes.c_uint32)]\n"
+        "class _SeccompProg(ctypes.Structure):\n"
+        "    _fields_ = [('len', ctypes.c_uint16), "
+        "('filter', ctypes.POINTER(_SeccompFilter))]\n"
+        f"_seccomp_filters = {insns!r}\n"
+        "_seccomp_arr = (_SeccompFilter * len(_seccomp_filters))"
+        "(*(_SeccompFilter(*f) for f in _seccomp_filters))\n"
+        "_seccomp_prog = _SeccompProg(len(_seccomp_filters), _seccomp_arr)\n"
+        "_seccomp_libc = ctypes.CDLL(None, use_errno=True)\n"
+        "_seccomp_libc.prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, "
+        "ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]\n"
+        "_seccomp_libc.prctl.restype = ctypes.c_int\n"
+        f"if _seccomp_libc.prctl({_SECCOMP_PR_SET_NO_NEW_PRIVS}, 1, 0, 0, 0) != 0:\n"
+        "    raise RuntimeError('seccomp: no_new_privs failed')\n"
+        f"if _seccomp_libc.prctl({_SECCOMP_PR_SET_SECCOMP}, {_SECCOMP_MODE_FILTER}, "
+        "ctypes.addressof(_seccomp_prog), 0, 0) != 0:\n"
+        "    raise RuntimeError('seccomp: filter install failed')\n"
+        f"if _seccomp_libc.prctl({_SECCOMP_PR_GET_SECCOMP}, 0, 0, 0, 0) != 2:\n"
+        "    raise RuntimeError('seccomp: filter not active')\n"
+    )
+
+
+@functools.lru_cache(maxsize=1)
+def _seccomp_available() -> bool:
+    """Probe seccomp-BPF installation in a short-lived child without touching the parent."""
+    if not sys.platform.startswith("linux"):
+        return False
+    prelude = _seccomp_prelude()
+    if prelude is None:
+        return False
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-I", "-S", "-c", prelude],
+            capture_output=True, text=True, timeout=5.0, env={"PATH": "/usr/bin:/bin"},
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return proc.returncode == 0
+
+
 SANDBOX_ISOLATION_ENV = "AGENTLAB_SANDBOX_ISOLATION"
 _SANDBOX_ISOLATION_MODES = ("auto", "strict", "off")
 _NAMESPACE_SETUP = (
@@ -500,10 +680,12 @@ def _namespace_isolation_available() -> bool:
 
 
 def sandbox_isolation() -> str:
-    """Return 'namespace' when the hardened sandbox is active, otherwise 'process'."""
+    """Return 'namespace' when namespaces and seccomp are active, otherwise 'process'."""
     if _requested_isolation() == "off":
         return "process"
-    return "namespace" if _namespace_isolation_available() else "process"
+    if _namespace_isolation_available() and _seccomp_available():
+        return "namespace"
+    return "process"
 
 
 def _namespace_command() -> list[str]:
@@ -513,15 +695,23 @@ def _namespace_command() -> list[str]:
             "--", shell, "-c", _NAMESPACE_SETUP, sys.executable]
 
 
-def _run_harness(harness: str, timeout_s: float, *, isolate: bool) -> subprocess.CompletedProcess[str]:
+def _run_harness(harness: str, timeout_s: float, *, isolate: bool,
+                 seccomp: bool = True) -> subprocess.CompletedProcess[str]:
     """Start the harness with process isolation, optionally inside OS namespaces.
 
     The harness is passed on stdin in namespace mode because /tmp is replaced by a fresh
-    tmpfs inside the mount namespace. A timeout kills the whole process group so that no
-    sandbox process survives.
+    tmpfs inside the mount namespace. In namespace mode a seccomp-BPF filter is installed
+    before the harness runs (set seccomp=False only for layered tests). A timeout kills the
+    whole process group so that no sandbox process survives.
     """
     env = {"PATH": "/usr/bin:/bin", "PYTHONIOENCODING": "utf-8", "PYTHONHASHSEED": "0"}
     preexec = lambda: _limit_resources(max(1, int(math.ceil(timeout_s))))  # noqa: E731
+    payload = harness
+    if isolate and seccomp:
+        prelude = _seccomp_prelude()
+        if prelude is None:
+            raise OSError("seccomp filter is not supported on this architecture")
+        payload = prelude + "\n" + harness
 
     def communicate(command: list[str], cwd: str | None) -> subprocess.CompletedProcess[str]:
         proc = subprocess.Popen(
@@ -529,7 +719,7 @@ def _run_harness(harness: str, timeout_s: float, *, isolate: bool) -> subprocess
             cwd=cwd, env=env, text=True, errors="replace", preexec_fn=preexec,
         )
         try:
-            stdout, stderr = proc.communicate(input=harness, timeout=timeout_s)
+            stdout, stderr = proc.communicate(input=payload, timeout=timeout_s)
         except subprocess.TimeoutExpired:
             try:
                 os.killpg(proc.pid, signal.SIGKILL)
