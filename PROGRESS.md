@@ -221,7 +221,7 @@
   - `queue stats --by-day`: Jobs je Erstellungstag; `by_day` ist auch im JSON enthalten, Summe entspricht `total`.
   - `queue list --verbose`: zeigt `lease_owner`, `lease_expires_at` und `lease_state=expired|active` für laufende Jobs.
   - Store-Schema auf Version 2 erhöht (`jobs.label`), inklusive Migration alter Datenbanken.
-  - PR-Automatik: CI-Workflows (`tests`, Dependency Review, Anti-Slop-Guard) und `Auto-merge` aktivieren Squash-Auto-Merge für same-repo PRs von `freebuff/*` oder mit Label `automerge`, sobald die Pflichtchecks grün sind.
+  - PR-Automatik: CI-Workflows (`tests`, Dependency Review, Anti-Slop-Guard) und `Auto-merge` aktivieren Squash-Auto-Merge für same-repo PRs von `freebuff/*` oder mit Label `automerge`, sobald die Pflichtchecks grün sind. Der Dependency-Review-Job prüft lokal, dass `pyproject.toml` keine Laufzeitabhängigkeiten enthält (die GitHub-Dependency-Review-API war für dieses Repo nicht verfügbar); die CodeQL-Meldung zum Secret-Scanner-Guard ist als bekannter False Positive inline unterdrückt.
 - **Tests:** 3 neue Testmethoden (Store + CLI); **178/178 Projekttests bestanden** (214/214 lokal inkl. Harness-Tests, 3 übersprungen; 11,3 s).
 - **Offen:** 84 Ideen aus `IDEAS_100_NEXT.md` (N-10, N-18 bis N-100) und 72 aus `IDEAS_100.md`.
 
