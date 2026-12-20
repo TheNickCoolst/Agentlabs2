@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agentlab-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout (read-only)
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install coverage
+        run: python -m pip install --quiet coverage
+      - name: Run test suite with coverage gate
+        run: |
+          python -m coverage run --source=agentlab -m unittest discover -s tests -v
+          python -m coverage report --fail-under=80
+      - name: Smoke test CLI
+        run: |
+          python -m agentlab --home "$RUNNER_TEMP/agentlab" doctor --json
+          python -m agentlab --home "$RUNNER_TEMP/agentlab" run "What is (13 + 7) * 5 - 12 / 4?"
+
+  dependency-review:
+    name: dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Checkout PR (read-only)
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@v5
+
+  quality:
+    name: anti-slop guard
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout PR (read-only, full history for diff)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scan pull request changes
+        run: python .github/scripts/slop_guard.py --base "${{ github.event.pull_request.base.sha }}"
