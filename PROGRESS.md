@@ -3,10 +3,10 @@
 ## Aktueller Stand
 
 - **Datum:** 2026-12-20 (UTC)
-- **Version:** 0.1.0, Iteration 12; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
+- **Version:** 0.1.0, Iteration 13; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
 - **Branch:** `main`
-- **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4, `1773473` Iteration 5 (Plan-Reparatur, Lehren-Nützlichkeit, Planerbudget, Bootstrap-Intervalle), `5a5744b` Iteration 6 (R-01 Online-Evaluation mit echtem lokalen LLM), `3f7a518` Iteration 7 (R-02 Namespace-Sandbox), `3ae6c2c` Iteration 8 (`print`-Abfang, E-23), `bad77b2` Iteration 9 (R-02 Seccomp-BPF), `90d0934` Iteration 10 (Review Seccomp, Offline-Benchmark mit Sandbox), `1371156` Iteration 11 (R-08 Multi-Prozess-Queue mit Leases und Idempotenz), `7c86dda` Iteration 12 (Ideenliste `IDEAS_100.md` + Batch 1: `doctor`, `backup`, Queue-Statistik/Retry/Cancel, Wissens-Export/Import).
-- **Tests:** 150/150 bestanden, Laufzeit 9,084 s (ca. 9 s; `python3 -m unittest discover -s tests`)
+- **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4, `1773473` Iteration 5 (Plan-Reparatur, Lehren-Nützlichkeit, Planerbudget, Bootstrap-Intervalle), `5a5744b` Iteration 6 (R-01 Online-Evaluation mit echtem lokalen LLM), `3f7a518` Iteration 7 (R-02 Namespace-Sandbox), `3ae6c2c` Iteration 8 (`print`-Abfang, E-23), `bad77b2` Iteration 9 (R-02 Seccomp-BPF), `90d0934` Iteration 10 (Review Seccomp, Offline-Benchmark mit Sandbox), `1371156` Iteration 11 (R-08 Multi-Prozess-Queue mit Leases und Idempotenz), `7c86dda` Iteration 12 (Ideenliste `IDEAS_100.md` + Batch 1: `doctor`, `backup`, Queue-Statistik/Retry/Cancel, Wissens-Export/Import), Iteration 13 (Batch 2: `version`, Lease-Jitter, Queue-Filter, Schema-Version, Korpus-Ground-Truth-Test, Latenz-Perzentile).
+- **Tests:** 154/154 bestanden, Laufzeit 10,506 s (ca. 10 s; `python3 -m unittest discover -s tests`)
 - **Benchmark:** Offline-Referenz `benchmarks/results/benchmark.json` / `BENCHMARKS.md` (Iteration 10, 240 Records, mit aktiver Namespace+Seccomp-Sandbox; Erfolg, Qualität und Tokens für `single`, `agentlab` und `agentlab_serial` unverändert zu Iteration 7: 95,25 / 301,90 / 301,90; `agentlab_v0` 393,52 statt 392,35 durch bekannte UCB-Schwankung; Latenz `agentlab` 18,31 ms Mittel / 3,65 ms Median, Code 79,83 ms); echte lokale LLM-Evaluation `benchmarks/results/benchmark_online.json` / `BENCHMARKS_ONLINE.md` (Iteration 6, 60 Records); T-C3-Recheck `benchmarks/results/t_c3_recheck.json` (Iteration 8); Sandbox-Messung `benchmarks/results/sandbox_overhead.json` (Iteration 10, Namespace+Seccomp; Iteration 9 archiviert als `sandbox_overhead_iteration9.json`, Iteration 7 als `sandbox_overhead_iteration7.json`).
 - **Resumierbarkeit:** keine laufenden Hintergrundprozesse, keine offenen Jobs im Projekt-Home; alle Benchmarks liefen in temporären Verzeichnissen. Lokaler Modellserver und Modell liegen ignoriert unter `.llm/` und sind nach einem Neustart manuell zu starten.
 
@@ -157,11 +157,23 @@
 - **Tests:** 3 neue CLI-Tests (`test_queue_stats_retry_cancel_and_backup`, `test_knowledge_export_and_import_roundtrip`, `test_doctor_reports_checks`); **150/150 Tests bestanden (9,084 s)**; `doctor --json` auf leerem Home liefert `ok: true` mit 7 Checks.
 - **Nicht in diesem Batch:** Offline-Benchmark unverändert (keine Engine-/Korpusänderung); die übrigen 93 Ideen bleiben offen und werden in kleinen Batches nach `IDEAS_100.md` abgearbeitet.
 
+### Iteration 13 — Batch 2 aus `IDEAS_100.md` (Betrieb, Schema, Statistik)
+
+- **Umgesetzt (I-03, I-25, I-31, I-34, I-91, I-94):**
+  - `agentlab version [--json]` und global `--version`: zeigt AgentLab-, Python- und SQLite-Version.
+  - Lease-Heartbeat mit Jitter: Intervall zwischen 0,8 und 1,2 von `lease_seconds/3`; verhindert synchronisierte Erneuerungen vieler Worker.
+  - `queue list --status/--kind`: SQL-gefilterte Jobliste für Betrieb und Tests; Textausgabe zeigt weiterhin `attempts`.
+  - Schema-Version: `meta.schema_version = 1`; ein neueres Schema wird mit Fehler abgelehnt; alte `jobs`-Tabellen ohne Lease-Spalten werden automatisch migriert (Test mit alter DB).
+  - Ground-Truth-Validierungstest: der Offline-Agent löst alle 28 Korpusaufgaben mit Score 1,0.
+  - Latenz-Perzentile: `summarize_records` liefert `p50_wall_ms`, `p90_wall_ms`, `p95_wall_ms` (linear interpoliert); der Markdown-Bericht zeigt sie je System.
+- **Tests:** 4 neue Testmethoden + erweiterte Filterprüfungen; **154/154 Tests bestanden (10,506 s)**. Offline-Benchmark mit aktualisiertem Perzentil-Bericht neu erzeugt (Erfolg/Qualität/Tokens unverändert; Latenzen VM-abhängig).
+- **Offen:** die übrigen 87 Ideen aus `IDEAS_100.md`; nächste Kandidaten siehe `ROADMAP.md`.
+
 ## Was verifiziert wurde
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m unittest discover -s tests` | 150 Tests bestanden, 0 Fehler (9,084 s) |
+| `python3 -m unittest discover -s tests` | 154 Tests bestanden, 0 Fehler (10,506 s) |
 | Online-Evaluation mit echtem lokalen LLM (Qwen2.5-1.5B-Instruct, 30 Aufgaben, 1 Wiederholung) | abgeschlossen, 60 Records, echte Usage-Tokens, JSON + `BENCHMARKS_ONLINE.md`, 0 USD API-Kosten |
 | vollständiger Offline-Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI; Iteration 10 mit aktiver Namespace+Seccomp-Sandbox: Erfolg/Qualität/Tokens für `single`, `agentlab`, `agentlab_serial` unverändert (95,25 / 301,90 / 301,90), `agentlab_v0` 393,52 (UCB-Schwankung); Latenz `agentlab` 18,31 / 3,65 ms, Code 79,83 ms |
 | Namespace-Sandbox (Escape-Suite, Fallback, Strict-Modus, Timeout) | Tests bestanden: Namespace-Schicht allein (`seccomp=False`) mit read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), 8-MiB-tmpfs `/tmp`, UID 0 / PID 1, Prozessgruppen-Kill, Fallback und `strict`-Verweigerung |

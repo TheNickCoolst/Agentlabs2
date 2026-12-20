@@ -372,6 +372,18 @@ def render_online_benchmark_markdown(result: dict[str, Any]) -> str:
         lines.append("95-%-Bootstrap-Konfidenzintervalle (Cluster = Aufgabe, 1000 Resamples): "
                      + "; ".join(ci_parts) + ".")
         lines.append("")
+    latency_parts = []
+    for system in systems:
+        name = system["name"]
+        row = summaries.get(name, {})
+        if "p95_wall_ms" not in row:
+            continue
+        latency_parts.append(
+            f"`{name}`: p50 {row.get('p50_wall_ms', 0):.1f} ms, "
+            f"p90 {row.get('p90_wall_ms', 0):.1f} ms, p95 {row.get('p95_wall_ms', 0):.1f} ms")
+    if latency_parts:
+        lines.append("Latenz-Perzentile (Wanduhr): " + "; ".join(latency_parts) + ".")
+        lines.append("")
     single = summaries.get("single", {})
     if single:
         lines.append("### Vergleich zum Einzelagenten")

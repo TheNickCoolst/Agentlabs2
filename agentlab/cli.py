@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import random
 import secrets
 import socket
 import sys
@@ -11,6 +12,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from .app import AgentLab, default_home
 from .benchmarks import run_full_benchmark, run_scalability
 from .evolve import run_evolution
@@ -262,6 +264,13 @@ def cmd_memory(args: argparse.Namespace) -> int:
     return 0
 
 
+def _lease_interval(lease_seconds: float, rng: random.Random | None = None) -> float:
+    """Heartbeat interval with jitter to avoid synchronized renewals across workers."""
+    generator = rng or random
+    base = max(0.02, float(lease_seconds) / 3.0)
+    return base * (0.8 + 0.4 * generator.random())
+
+
 class _JobLease:
     """Background heartbeat that keeps a claimed job lease alive while work runs."""
 
@@ -283,7 +292,7 @@ class _JobLease:
         self._thread.join(timeout=1.0)
 
     def _run(self) -> None:
-        interval = max(0.02, self.lease_seconds / 3.0)
+        interval = _lease_interval(self.lease_seconds)
         while not self._stop.wait(interval):
             try:
                 if not self.store.heartbeat_job(self.job_id, self.owner, self.lease_seconds):
@@ -312,7 +321,7 @@ def cmd_queue(args: argparse.Namespace) -> int:
     if args.queue_command == "list":
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
         try:
-            jobs = store.list_jobs(limit=args.limit)
+            jobs = store.list_jobs(limit=args.limit, status=args.status, kind=args.kind)
             if args.json:
                 _print_json(jobs)
             else:
@@ -584,6 +593,20 @@ def cmd_backup(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_version(args: argparse.Namespace) -> int:
+    import sqlite3
+    data = {
+        "agentlab": __version__,
+        "python": f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}",
+        "sqlite": sqlite3.sqlite_version,
+    }
+    if args.json:
+        _print_json(data)
+    else:
+        print(f"agentlab {data['agentlab']} (Python {data['python']}, SQLite {data['sqlite']})")
+    return 0
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     checks: list[dict[str, Any]] = []
 
@@ -638,6 +661,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="agentlab", description="AgentLab: reliable, resumable multi-agent orchestration")
     parser.add_argument("--home", default=None, help="AgentLab data directory (default ~/.agentlab)")
+    parser.add_argument("--version", action="version", version=f"agentlab {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("run", help="run a task")
@@ -714,6 +738,9 @@ def build_parser() -> argparse.ArgumentParser:
     group.add_argument("--resume-task")
     q = qsub.add_parser("list")
     q.add_argument("--limit", type=int, default=50)
+    q.add_argument("--status", default=None,
+                   help="filter by status (queued, running, paused, done, failed, cancelled)")
+    q.add_argument("--kind", default=None, help="filter by kind (run, resume)")
     q.add_argument("--json", action="store_true")
     q = qsub.add_parser("stats")
     q.add_argument("--json", action="store_true")
@@ -798,6 +825,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("doctor", help="check Python, home, database, backend and sandbox")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_doctor)
+
+    p = sub.add_parser("version", help="show AgentLab, Python and SQLite versions")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_version)
     return parser
 
 

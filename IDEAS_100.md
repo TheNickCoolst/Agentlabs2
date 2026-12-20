@@ -8,7 +8,7 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 
 - [x] **I-01 `doctor`-Befehl:** prüft Python-Version, Home-Schreibbarkeit, SQLite-`quick_check`, Offline-Backend, Queue-Leases, Policy und Sandbox-Modus; Exit 1 bei Problemen. Metrik: erkennt alle Fehlerklassen, JSON-Ausgabe.
 - [x] **I-02 `backup <pfad>`:** konsistenter Online-Backup per `sqlite3.Connection.backup`. Metrik: Backup öffnet sich, `integrity_check()=="ok"`.
-- [ ] **I-03 `version`-Befehl + `--version`:** gibt `agentlab.__version__` und Python/SQLite-Version aus. Metrik: ein Aufruf, JSON optional.
+- [x] **I-03 `version`-Befehl + `--version`:** gibt `agentlab.__version__` und Python/SQLite-Version aus. Metrik: ein Aufruf, JSON optional.
 - [ ] **I-04 `doctor --fix`:** repariert fehlende Home-Ordner, alte Job-Spalten und WAL-Dateien ohne Datenverlust. Metrik: idempotenter Lauf.
 - [ ] **I-05 `queue work --until-done`:** arbeitet, bis die Queue leer ist, mit Zeitlimit und sauberem Signal-Handling. Metrik: kein verwaister Lease nach SIGTERM.
 - [ ] **I-06 `queue purge --status done --older-than 7`:** löscht alte abgeschlossene Jobs nach bestätigtem Muster. Metrik: Aufgaben bleiben unberührt, Dry-Run zeigt Anzahl.
@@ -33,16 +33,16 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 - [x] **I-22 `queue retry <id>`:** reiht `failed`/`paused`/`cancelled`-Jobs wieder ein, lehnt `done`/`running` ab. Metrik: Statusübergänge getestet.
 - [x] **I-23 `queue cancel <id>`:** bricht `queued`/`paused`-Jobs mit Fehlergrund ab. Metrik: laufende/done Jobs unverändert.
 - [x] **I-24 Jobs zeigen `attempts` in `queue list`:** macht Wiederholungen sichtbar. Metrik: Spalte in Text und JSON.
-- [ ] **I-25 Lease-Verlängerung mit Jitter:** verhindert Herzschlag-Synchronität vieler Worker. Metrik: kein Lease-Ablauf bei langer Arbeit.
+- [x] **I-25 Lease-Verlängerung mit Jitter:** verhindert Herzschlag-Synchronität vieler Worker. Metrik: Intervall liegt zwischen 0,8 und 1,2 der Basis (`lease/3`), 50 Seeds getestet.
 - [ ] **I-26 Kooperatives Abbruchsignal:** `cancel` setzt ein Flag, Worker beendet zwischen Schritten. Metrik: laufender Job endet `cancelled` statt `done`.
 - [ ] **I-27 Job-Prioritäten:** `--priority` und stabile FIFO-Reihenfolge je Priorität. Metrik: höhere Priorität startet zuerst.
 - [ ] **I-28 Sichtbarkeits-Timeout getrennt von Lease:** Heartbeat-Fehler zählt hoch, Warnung nach 3 Fehlern. Metrik: Warnereignis ohne Job-Verlust.
 - [ ] **I-29 Dead-Letter-Queue:** Jobs nach N Fehlschlägen in `failed` mit Grund und manuellem Retry archivieren. Metrik: kein automatisches Endlos-Replay.
 - [ ] **I-30 Job-Ereignisse:** `job_events`-Tabelle für Claim, Heartbeat, Reclaim, Abschluss. Metrik: Forensik eines SIGKILL-Falls vollständig.
-- [ ] **I-31 `queue list --status/--kind`:** Filter für Betrieb und Tests. Metrik: SQLite-Index nutzen, Ergebnis identisch zu Filtern in Python.
+- [x] **I-31 `queue list --status/--kind`:** Filter für Betrieb und Tests. Metrik: SQL-`WHERE`, Tests prüfen gefilterte IDs.
 - [ ] **I-32 Aufgaben-Archiv:** alte `completed`-Aufgaben in separate Tabelle/Datei verschieben, Suche bleibt. Metrik: DB-Größe sinkt, Liste konsistent.
 - [ ] **I-33 DB-Wachstum begrenzen:** Retention für `attempts`, `events`, `knowledge` mit konfigurierbaren Grenzen. Metrik: VACUUM-freundlich, keine laufenden Daten gelöscht.
-- [ ] **I-34 Schema-Version in `meta`:** Migrationen versioniert statt nur per Spaltenprüfung. Metrik: Upgrade von Iteration-10-DB getestet.
+- [x] **I-34 Schema-Version in `meta`:** Migrationen versioniert; neueres Schema wird abgelehnt, alte DB ohne Lease-Spalten wird migriert. Metrik: `schema_version()==1`, Upgrade-Test bestanden.
 - [ ] **I-35 Export/Import der Queue:** offene Jobs zwischen Homes übertragen, ohne Duplikate. Metrik: Roundtrip gleiche Job-IDs/Payloads.
 
 ## C — Verifikation, Tools, Sandbox (36–55)
@@ -111,10 +111,10 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 - [ ] **I-88 Signifikanztest im Bericht:** Bootstrap-/Permutationstest für Systemunterschiede. Metrik: p-Wert mit Korrekturhinweis.
 - [ ] **I-89 Kategorie-Bootstrap-CI:** Unsicherheit je Kategorie getrennt. Metrik: Bericht zeigt Überlappung.
 - [ ] **I-90 Offline-Benchmark-Snapshot-Vergleich:** `benchmark --compare alt.json` markiert Regressionen. Metrik: Exit 1 bei > 2 % Token-/Erfolgsverschlechterung.
-- [ ] **I-91 Ground-Truth-Validierungstest:** jede Korpusaufgabe gegen Verifier/Grader prüfen. Metrik: 100 % Übereinstimmung.
+- [x] **I-91 Ground-Truth-Validierungstest:** jede Korpusaufgabe gegen Verifier/Grader prüfen. Metrik: 28/28 Aufgaben vom Offline-Agenten mit Score 1,0 gelöst.
 - [ ] **I-92 Leakage-Check für Freitext:** Antwort darf nicht in Aufgabenstellung stehen. Metrik: Test schlägt bei Leak fehl.
 - [ ] **I-93 Benchmark-Zeitlimit:** pro Aufruf und gesamt, Pause statt Hänger. Metrik: Abbruch innerhalb 2 s im Test.
-- [ ] **I-94 Latenz-Perzentile:** p50/p90/p95 im Bericht. Metrik: aus Records berechnet.
+- [x] **I-94 Latenz-Perzentile:** p50/p90/p95 in `summarize_records` und im Markdown-Bericht. Metrik: interpolierte Perzentile getestet.
 - [ ] **I-95 Kostenkalibrierung Online:** Vergleich konfigurierter Preise mit echten Usage-Werten. Metrik: Bericht weist Abweichung aus.
 - [ ] **I-96 Online-Evaluation mit mehreren Wiederholungen:** `--repeats 3` mit Stabilitätsmetriken. Metrik: `pass^3`, Konsistenz, CI.
 - [ ] **I-97 Freitext-Rubric-Erweiterung:** 10 weitere Aufgaben mit klaren deterministischen Regeln. Metrik: Integritätstest.

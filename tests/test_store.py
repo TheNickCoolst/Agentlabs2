@@ -248,6 +248,30 @@ class StoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.store.claim_next_job("w1", lease_seconds=0)
 
+    def test_schema_version_and_old_jobs_migration(self):
+        self.assertEqual(self.store.schema_version(), 1)
+        import sqlite3
+        old_path = Path(self.tmp.name) / "old.db"
+        conn = sqlite3.connect(str(old_path))
+        try:
+            conn.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            conn.execute(
+                "CREATE TABLE jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, "
+                "payload_json TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'queued', "
+                "result_task_id TEXT, error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)")
+            conn.commit()
+        finally:
+            conn.close()
+        migrated = Store(old_path)
+        try:
+            self.assertEqual(migrated.schema_version(), 1)
+            job_id = migrated.enqueue_job("run", {"goal": "after migration"})
+            claimed = migrated.claim_next_job("w1", lease_seconds=10.0)
+            self.assertEqual(claimed["id"], job_id)
+            self.assertEqual(claimed["attempts"], 1)
+        finally:
+            migrated.close()
+
     def test_sql_injection_in_values_is_inert(self):
         evil = "x'); DROP TABLE tasks; --"
         self.store.remember_knowledge("test", evil, evil, source=evil)

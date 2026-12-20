@@ -2,8 +2,8 @@
 
 Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `python3 scripts/build_report.py`. Keine manuellen Auslassungen.
 
-- Erzeugt: 2026-12-20T22:43:51Z
-- Dateien: 42; Zeilen: 10728; Bytes: 517619
+- Erzeugt: 2026-12-20T22:48:57Z
+- Dateien: 42; Zeilen: 10911; Bytes: 526119
 - Umfang: Paket `agentlab/`, Tests `tests/`, dieses Skript, `pyproject.toml`, `README.md`.
 - Nicht enthalten: generierte Berichte (`BENCHMARKS.md`, `REPORT.md`), Gedächtnisdateien, Benchmark-Rohdaten (JSON), Wheel-Artefakte.
 
@@ -15,9 +15,9 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `agentlab/__main__.py` | 4 | `307299fda7b77d22c64cb51430ec75e5f59d78e9c948786afb3b2544fe45e4b7` |
 | `agentlab/agents.py` | 259 | `f85ecbf058db37766d88138986d2a68f0b3031e09df2c8f003fdc8a1aa4d87eb` |
 | `agentlab/app.py` | 133 | `f7c432d5b532498af561aea19b23a06c273527ee0bba34b3341196d18f44933f` |
-| `agentlab/benchmarks.py` | 463 | `b9658383dad7a8f393353ca4b5120023c34bb3e8985839ea2b35821822979fb9` |
+| `agentlab/benchmarks.py` | 480 | `f89d86a1c42490de8126f1aa6ee7d122b5230f7b20c8b733c495edeae07779bf` |
 | `agentlab/budget.py` | 137 | `9b6950624aa2bb679512d91de6b254c2a7bbf0a36b17c64b1005486ae4066986` |
-| `agentlab/cli.py` | 818 | `229ec0d360fc590599ec850ece48b56f0d62bc24c8914653ebc47e61939fae0e` |
+| `agentlab/cli.py` | 849 | `3e8a002be13ceb0dc82c593ab5d5ba04631a1a77a456c287b8ead09cf546a14d` |
 | `agentlab/corpus.py` | 204 | `3de527689e26679ff6c097f6587a069c89a66d5c4db9bd5b2642566329effce5` |
 | `agentlab/engine.py` | 408 | `906ac9ac6c4a69cbadc0a1aaae449e9bbccc00f4cb2ea6203e98b86df1c49a15` |
 | `agentlab/evolve.py` | 227 | `5642efae6a2c7e854201d2e1108a9f89a60c23e579a2165bf2dc192e59248f1e` |
@@ -27,15 +27,15 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `agentlab/online_eval.py` | 208 | `35d883e99d25a721a923384ba3142e881214de1b46b772a0deed440e43757eb5` |
 | `agentlab/planner.py` | 444 | `7b8d26104bde7f8dd31de2220a9c168e5b6aa6af73cb52f9e8d3c387ce4256b6` |
 | `agentlab/prompts.py` | 144 | `6bd4b130b7549ed62b5e03b88a1ee2bf62604742876682bb8ca1d8ceaab8bdf9` |
-| `agentlab/reporting.py` | 528 | `ec61c87f72419540b07707ec64367ed8f8d69ce846b51e2010e22e0cb5fa16ca` |
+| `agentlab/reporting.py` | 540 | `20d4b8dab592453ba537b7ce9446686763849fc20b5e7b3f30ec62ce82c25679` |
 | `agentlab/router.py` | 140 | `7e5e1c382bd747283047c6a3b654027adfab5f3d441da96a0ad40f5e7e6c42be` |
 | `agentlab/sandbox_worker.py` | 63 | `d565fcbd777fd6f889c0f385ad3739170a1311e60fd606aee3862f9caf9df174` |
-| `agentlab/store.py` | 884 | `47ec9bc0fc3b75b619c53c42d54d968c663c39f324848f7645ee2e04270e2fb3` |
+| `agentlab/store.py` | 922 | `12ef5fcb388bfa868161b698f0c3577a7d914503e830f5cfb9a982cb882190ba` |
 | `agentlab/tools.py` | 896 | `18cb25601a276def776c915efc5ab0f8a46e5c11957ddc35a9597c4889311ae9` |
 | `agentlab/types.py` | 329 | `41a6d419caae9ada1d9d9a9bd5e04b5dc0752c0c5997222503a1817bb3a41346` |
 | `agentlab/verification.py` | 148 | `0ba133511685d01d00f313bcd29d4fa3dd8edab4bce4884eb510b192a8387860` |
-| `tests/test_benchmarks.py` | 171 | `aa9f722480859f642c80f66575b50f1983f72d0c42bffedb19fdc4fbb2fdd1f8` |
-| `tests/test_cli.py` | 209 | `3d69cd8c24963e3967c276ea8322a04aa81cede5d2d02ae6267ec8f652ed14b9` |
+| `tests/test_benchmarks.py` | 201 | `51582476afd92830b08628891565e338933398549c34888bef42286c4990eaf5` |
+| `tests/test_cli.py` | 239 | `d4984b899d657d48c8167aaee58ea80402a6f3797f9caf2d155e9117b086e5ee` |
 | `tests/test_engine.py` | 582 | `8d4c336ad684f15f11ec593a511abca914d17ef3e132ff11feb3279b89897c92` |
 | `tests/test_evolve.py` | 174 | `3e5b16607fe282f35d3d12254df11bf3c2c919ec15816d19155cde6c8ba2280e` |
 | `tests/test_load.py` | 72 | `2f04449b783eef9a7bedbb92dad700a4860f0f4e6fea339368cb6ba4441cbaad` |
@@ -45,14 +45,14 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `tests/test_prompts_router.py` | 255 | `ce513e0f159d18d58ff000749e55297ec550190e36688aadd3eda4e656fdca2f` |
 | `tests/test_replan.py` | 248 | `1cdcfa759410d1ab05ad1193644f80691b68ddac63add6c718c3473b3fc5f631` |
 | `tests/test_security.py` | 288 | `f0c835c464480e88c79c761722035ae3e00f638dc83afa2f7edec944f80d1223` |
-| `tests/test_store.py` | 262 | `ea8c1a1ccbce28a66cfd4364b0a5754d7d2ee958c8b588ac1ff05042e61f0ca7` |
+| `tests/test_store.py` | 286 | `b90a96d937bc02ebccbab42f7c17bae566c3b6b9d3b8ca775fae49df57683c18` |
 | `tests/test_tools.py` | 168 | `39a9eab038118fdd16f2d64d06258d94566b154150559251ec5363855d1dd080` |
 | `scripts/build_report.py` | 88 | `686551b4ef3cd382a138fd8745af0d49b6148912258f1c9f17eccb811bfdd41e` |
 | `scripts/experiment_iteration11.py` | 203 | `eaa5f68917715ef5a818ea5005549b6ad4eb632cca10cb5443f485598ac8ceb0` |
 | `scripts/experiment_iteration5.py` | 162 | `1e6ee5e3bf2d3eca39783ef17f18cf984b0b5f1883cacce0f27d7e2a3b3bd76c` |
 | `scripts/measure_sandbox.py` | 191 | `ce6b7dd672fcb9e157115b84223d90e9d456b9b9d075e23c5620aa53d9b67ebf` |
 | `pyproject.toml` | 18 | `4b903a6be2950e20cd8d658720d5c601b96ed21e34e6388f41aa52172461905c` |
-| `README.md` | 202 | `46e6742b55fe1f8e30b32b48e3d5e798ac96a06566956b1239b0f3e986b8a51e` |
+| `README.md` | 203 | `a7e6eff375cef036e4434e563b93913024446ca87644e703a615a3dc288ec3c8` |
 
 ## Vollständiger Quelltext
 
@@ -489,7 +489,7 @@ class AgentLab:
 
 ### `agentlab/benchmarks.py`
 
-Zeilen: 463 · SHA-256: `b9658383dad7a8f393353ca4b5120023c34bb3e8985839ea2b35821822979fb9`
+Zeilen: 480 · SHA-256: `f89d86a1c42490de8126f1aa6ee7d122b5230f7b20c8b733c495edeae07779bf`
 
 ```python
 """Objective grading, single-agent baseline, benchmark runner and scalability tests."""
@@ -750,6 +750,20 @@ def bootstrap_ci(values: list[float], *, resamples: int = 1000, seed: int = 1234
     return [round(means[lo], 4), round(means[hi], 4)]
 
 
+def percentile(values: list[float], q: float) -> float:
+    """Linear-interpolated percentile for q in [0, 1]; returns 0 for an empty list."""
+    if not values:
+        return 0.0
+    ordered = sorted(float(v) for v in values)
+    if len(ordered) == 1:
+        return ordered[0]
+    position = (len(ordered) - 1) * max(0.0, min(1.0, float(q)))
+    lower = int(position)
+    upper = min(lower + 1, len(ordered) - 1)
+    fraction = position - lower
+    return ordered[lower] * (1.0 - fraction) + ordered[upper] * fraction
+
+
 def summarize_records(records: list[dict[str, Any]]) -> dict[str, Any]:
     if not records:
         return {}
@@ -798,6 +812,9 @@ def summarize_records(records: list[dict[str, Any]]) -> dict[str, Any]:
         "tokens_per_success": round(sum(tokens) / len(successes), 2) if successes else None,
         "mean_wall_ms": round(sum(wall) / n, 3),
         "median_wall_ms": round(statistics.median(wall), 3),
+        "p50_wall_ms": round(percentile(wall, 0.50), 3),
+        "p90_wall_ms": round(percentile(wall, 0.90), 3),
+        "p95_wall_ms": round(percentile(wall, 0.95), 3),
         "mean_backend_latency_ms": round(
             sum(float(r.get("backend_latency_ms", 0.0)) for r in records) / n, 3),
         "total_backend_latency_ms": round(
@@ -1103,7 +1120,7 @@ class RunGuard:
 
 ### `agentlab/cli.py`
 
-Zeilen: 818 · SHA-256: `229ec0d360fc590599ec850ece48b56f0d62bc24c8914653ebc47e61939fae0e`
+Zeilen: 849 · SHA-256: `3e8a002be13ceb0dc82c593ab5d5ba04631a1a77a456c287b8ead09cf546a14d`
 
 ```python
 """Command line interface for AgentLab."""
@@ -1112,6 +1129,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import random
 import secrets
 import socket
 import sys
@@ -1119,6 +1137,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from .app import AgentLab, default_home
 from .benchmarks import run_full_benchmark, run_scalability
 from .evolve import run_evolution
@@ -1370,6 +1389,13 @@ def cmd_memory(args: argparse.Namespace) -> int:
     return 0
 
 
+def _lease_interval(lease_seconds: float, rng: random.Random | None = None) -> float:
+    """Heartbeat interval with jitter to avoid synchronized renewals across workers."""
+    generator = rng or random
+    base = max(0.02, float(lease_seconds) / 3.0)
+    return base * (0.8 + 0.4 * generator.random())
+
+
 class _JobLease:
     """Background heartbeat that keeps a claimed job lease alive while work runs."""
 
@@ -1391,7 +1417,7 @@ class _JobLease:
         self._thread.join(timeout=1.0)
 
     def _run(self) -> None:
-        interval = max(0.02, self.lease_seconds / 3.0)
+        interval = _lease_interval(self.lease_seconds)
         while not self._stop.wait(interval):
             try:
                 if not self.store.heartbeat_job(self.job_id, self.owner, self.lease_seconds):
@@ -1420,7 +1446,7 @@ def cmd_queue(args: argparse.Namespace) -> int:
     if args.queue_command == "list":
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
         try:
-            jobs = store.list_jobs(limit=args.limit)
+            jobs = store.list_jobs(limit=args.limit, status=args.status, kind=args.kind)
             if args.json:
                 _print_json(jobs)
             else:
@@ -1692,6 +1718,20 @@ def cmd_backup(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_version(args: argparse.Namespace) -> int:
+    import sqlite3
+    data = {
+        "agentlab": __version__,
+        "python": f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}",
+        "sqlite": sqlite3.sqlite_version,
+    }
+    if args.json:
+        _print_json(data)
+    else:
+        print(f"agentlab {data['agentlab']} (Python {data['python']}, SQLite {data['sqlite']})")
+    return 0
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     checks: list[dict[str, Any]] = []
 
@@ -1746,6 +1786,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="agentlab", description="AgentLab: reliable, resumable multi-agent orchestration")
     parser.add_argument("--home", default=None, help="AgentLab data directory (default ~/.agentlab)")
+    parser.add_argument("--version", action="version", version=f"agentlab {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("run", help="run a task")
@@ -1822,6 +1863,9 @@ def build_parser() -> argparse.ArgumentParser:
     group.add_argument("--resume-task")
     q = qsub.add_parser("list")
     q.add_argument("--limit", type=int, default=50)
+    q.add_argument("--status", default=None,
+                   help="filter by status (queued, running, paused, done, failed, cancelled)")
+    q.add_argument("--kind", default=None, help="filter by kind (run, resume)")
     q.add_argument("--json", action="store_true")
     q = qsub.add_parser("stats")
     q.add_argument("--json", action="store_true")
@@ -1906,6 +1950,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("doctor", help="check Python, home, database, backend and sandbox")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_doctor)
+
+    p = sub.add_parser("version", help="show AgentLab, Python and SQLite versions")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_version)
     return parser
 
 
@@ -4020,7 +4068,7 @@ def build_user_prompt(*, goal: str, subtask: Subtask, context: list[dict],
 
 ### `agentlab/reporting.py`
 
-Zeilen: 528 · SHA-256: `ec61c87f72419540b07707ec64367ed8f8d69ce846b51e2010e22e0cb5fa16ca`
+Zeilen: 540 · SHA-256: `20d4b8dab592453ba537b7ce9446686763849fc20b5e7b3f30ec62ce82c25679`
 
 ```python
 """Markdown rendering for reproducible benchmark artifacts (no hand-entered numbers)."""
@@ -4397,6 +4445,18 @@ def render_online_benchmark_markdown(result: dict[str, Any]) -> str:
         lines.append("95-%-Bootstrap-Konfidenzintervalle (Cluster = Aufgabe, 1000 Resamples): "
                      + "; ".join(ci_parts) + ".")
         lines.append("")
+    latency_parts = []
+    for system in systems:
+        name = system["name"]
+        row = summaries.get(name, {})
+        if "p95_wall_ms" not in row:
+            continue
+        latency_parts.append(
+            f"`{name}`: p50 {row.get('p50_wall_ms', 0):.1f} ms, "
+            f"p90 {row.get('p90_wall_ms', 0):.1f} ms, p95 {row.get('p95_wall_ms', 0):.1f} ms")
+    if latency_parts:
+        lines.append("Latenz-Perzentile (Wanduhr): " + "; ".join(latency_parts) + ".")
+        lines.append("")
     single = summaries.get("single", {})
     if single:
         lines.append("### Vergleich zum Einzelagenten")
@@ -4772,7 +4832,7 @@ if __name__ == "__main__":
 
 ### `agentlab/store.py`
 
-Zeilen: 884 · SHA-256: `47ec9bc0fc3b75b619c53c42d54d968c663c39f324848f7645ee2e04270e2fb3`
+Zeilen: 922 · SHA-256: `12ef5fcb388bfa868161b698f0c3577a7d914503e830f5cfb9a982cb882190ba`
 
 ```python
 """SQLite persistence for tasks, checkpoints, attempts, memory and experiments."""
@@ -4925,6 +4985,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 """
 DEFAULT_JOB_LEASE_SECONDS = 120.0
+SCHEMA_VERSION = 1
 
 
 def utcnow() -> str:
@@ -4946,6 +5007,7 @@ class Store:
             self._conn.execute("PRAGMA busy_timeout=30000")
             self._conn.executescript(SCHEMA)
             self._migrate_jobs_locked()
+            self._ensure_schema_version_locked()
             self._conn.commit()
 
     def _migrate_jobs_locked(self) -> None:
@@ -4959,6 +5021,29 @@ class Store:
         for name, ddl in additions:
             if name not in columns:
                 self._conn.execute(f"ALTER TABLE jobs ADD COLUMN {name} {ddl}")
+
+    def _ensure_schema_version_locked(self) -> None:
+        row = self._conn.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()
+        if row is not None:
+            try:
+                existing = int(json.loads(row["value"]))
+            except (TypeError, ValueError, json.JSONDecodeError):
+                existing = 0
+            if existing > SCHEMA_VERSION:
+                raise RuntimeError(
+                    f"database schema version {existing} is newer than supported {SCHEMA_VERSION}")
+        self._conn.execute(
+            "INSERT INTO meta(key,value) VALUES('schema_version',?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            (json.dumps(SCHEMA_VERSION),),
+        )
+
+    def schema_version(self) -> int:
+        value = self.get_meta("schema_version", SCHEMA_VERSION)
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return 0
 
     def close(self) -> None:
         with self._lock:
@@ -5633,10 +5718,23 @@ class Store:
                 target.close()
         return dest
 
-    def list_jobs(self, limit: int = 50) -> list[dict[str, Any]]:
+    def list_jobs(self, limit: int = 50, *, status: str | None = None,
+                  kind: str | None = None) -> list[dict[str, Any]]:
+        sql = "SELECT * FROM jobs"
+        clauses: list[str] = []
+        params: list[Any] = []
+        if status:
+            clauses.append("status=?")
+            params.append(status)
+        if kind:
+            clauses.append("kind=?")
+            params.append(kind)
+        if clauses:
+            sql += " WHERE " + " AND ".join(clauses)
+        sql += " ORDER BY id DESC LIMIT ?"
+        params.append(int(limit))
         with self._lock:
-            rows = self._conn.execute(
-                "SELECT * FROM jobs ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+            rows = self._conn.execute(sql, params).fetchall()
         return [self._job_row(row) for row in rows]
 
     def has_queued_resume(self, task_id: str) -> bool:
@@ -7057,7 +7155,7 @@ def verify_subtask(subtask: Subtask, answer: str, plan: Plan | None = None,
 
 ### `tests/test_benchmarks.py`
 
-Zeilen: 171 · SHA-256: `aa9f722480859f642c80f66575b50f1983f72d0c42bffedb19fdc4fbb2fdd1f8`
+Zeilen: 201 · SHA-256: `51582476afd92830b08628891565e338933398549c34888bef42286c4990eaf5`
 
 ```python
 import tempfile
@@ -7066,7 +7164,7 @@ from pathlib import Path
 
 from agentlab.benchmarks import (
     SingleAgentRunner, SystemSpec, canonical_compare, evaluate_system, grade_task,
-    run_scalability, summarize_records,
+    percentile, run_scalability, summarize_records,
 )
 from agentlab.corpus import CORPUS, BenchmarkTask, tasks_for_split
 from agentlab.types import Policy
@@ -7157,6 +7255,13 @@ class CorpusTests(unittest.TestCase):
         categories = {t.category for t in tasks_for_split("test")}
         self.assertEqual(categories, {"multi_part", "single_part", "code"})
 
+    def test_corpus_ground_truth_is_solved_by_offline_agent(self):
+        records = evaluate_system(SystemSpec("agentlab", "agentlab", Policy(explore={})),
+                                  CORPUS, seed=7, repeats=1)
+        failures = [(r["task_id"], r["status"], r["detail"]) for r in records if not r["success"]]
+        self.assertEqual(failures, [])
+        self.assertTrue(all(r["score"] == 1.0 for r in records))
+
 
 class RunnerTests(unittest.TestCase):
     def test_single_agent_runner(self):
@@ -7209,6 +7314,29 @@ class RunnerTests(unittest.TestCase):
         self.assertGreaterEqual(ci["success_rate"][1], 0.5)
         self.assertLessEqual(ci["mean_tokens_per_task"][0], 100.0)
         self.assertGreaterEqual(ci["mean_tokens_per_task"][1], 100.0)
+        self.assertEqual(summary["p50_wall_ms"], 10.0)
+        self.assertEqual(summary["p90_wall_ms"], 10.0)
+        self.assertEqual(summary["p95_wall_ms"], 10.0)
+
+    def test_percentile_interpolation_and_bounds(self):
+        self.assertEqual(percentile([], 0.5), 0.0)
+        self.assertEqual(percentile([7.0], 0.95), 7.0)
+        values = [10.0, 20.0, 30.0, 40.0]
+        self.assertEqual(percentile(values, 0.0), 10.0)
+        self.assertEqual(percentile(values, 1.0), 40.0)
+        self.assertEqual(percentile(values, 0.5), 25.0)
+        self.assertAlmostEqual(percentile(values, 0.9), 37.0)
+        summary = summarize_records([
+            {"system": "s", "task_id": f"t{i}", "category": "single_part", "repeat": 0,
+             "status": "completed", "success": True, "score": 1.0, "tokens": 10,
+             "prompt_tokens": 10, "completion_tokens": 0, "model_calls": 1, "tool_calls": 0,
+             "agents": 1, "cost_usd": 0.0, "backend_latency_ms": 0.0, "wall_ms": wall,
+             "cpu_ms": 1.0, "detail": "", "answer_preview": "", "error": ""}
+            for i, wall in enumerate([10.0, 20.0, 30.0, 40.0])
+        ])
+        self.assertEqual(summary["p50_wall_ms"], 25.0)
+        self.assertEqual(summary["p90_wall_ms"], 37.0)
+        self.assertEqual(summary["p95_wall_ms"], 38.5)
 
     def test_bootstrap_ci_is_deterministic_and_brackets_mean(self):
         from agentlab.benchmarks import bootstrap_ci
@@ -7235,7 +7363,7 @@ if __name__ == "__main__":
 
 ### `tests/test_cli.py`
 
-Zeilen: 209 · SHA-256: `3d69cd8c24963e3967c276ea8322a04aa81cede5d2d02ae6267ec8f652ed14b9`
+Zeilen: 239 · SHA-256: `d4984b899d657d48c8167aaee58ea80402a6f3797f9caf2d155e9117b086e5ee`
 
 ```python
 import io
@@ -7245,7 +7373,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from agentlab.cli import main
+from agentlab.cli import _lease_interval, main
 
 GOAL = (
     "Complete all parts. Report as part1=<answer> | part2=<answer> | part3=<answer> .\n"
@@ -7371,6 +7499,16 @@ class CliTests(unittest.TestCase):
         self.assertEqual(stats["by_status"]["queued"], 1)
         self.assertEqual(stats["by_status"]["cancelled"], 1)
         self.assertEqual(stats["expired_leases"], 0)
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--status", "cancelled",
+                               "--json"])
+        filtered = json.loads(out)
+        self.assertEqual([job["id"] for job in filtered], [2])
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--kind", "run",
+                               "--status", "queued", "--json"])
+        self.assertEqual([job["id"] for job in json.loads(out)], [1])
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--kind", "resume",
+                               "--json"])
+        self.assertEqual(json.loads(out), [])
         code, out, err = invoke(["--home", self.home, "queue", "work", "--limit", "5"])
         self.assertEqual(code, 0, err)
         self.assertIn("job 1 done", out)
@@ -7436,6 +7574,26 @@ class CliTests(unittest.TestCase):
         code, out, _ = invoke(["--home", self.home, "doctor"])
         self.assertEqual(code, 0)
         self.assertIn("Doctor: ok", out)
+
+    def test_version_command_and_lease_jitter_bounds(self):
+        code, out, err = invoke(["--home", self.home, "version", "--json"])
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        self.assertEqual(data["agentlab"], "0.1.0")
+        self.assertIn("python", data)
+        self.assertIn("sqlite", data)
+        code, out, _ = invoke(["--home", self.home, "version"])
+        self.assertEqual(code, 0)
+        self.assertIn("agentlab 0.1.0", out)
+        out = io.StringIO()
+        with redirect_stdout(out), self.assertRaises(SystemExit) as ctx:
+            main(["--version"])
+        self.assertEqual(ctx.exception.code, 0)
+        self.assertIn("agentlab 0.1.0", out.getvalue())
+        import random
+        values = [_lease_interval(120.0, random.Random(seed)) for seed in range(50)]
+        self.assertTrue(all(32.0 <= value <= 48.0 for value in values))
+        self.assertGreater(len(set(values)), 40)
 
     def test_unknown_task_and_bad_arguments(self):
         code, _, err = invoke(["--home", self.home, "resume", "missing"])
@@ -9730,7 +9888,7 @@ if __name__ == "__main__":
 
 ### `tests/test_store.py`
 
-Zeilen: 262 · SHA-256: `ea8c1a1ccbce28a66cfd4364b0a5754d7d2ee958c8b588ac1ff05042e61f0ca7`
+Zeilen: 286 · SHA-256: `b90a96d937bc02ebccbab42f7c17bae566c3b6b9d3b8ca775fae49df57683c18`
 
 ```python
 import tempfile
@@ -9982,6 +10140,30 @@ class StoreTests(unittest.TestCase):
             self.store.claim_next_job("")
         with self.assertRaises(ValueError):
             self.store.claim_next_job("w1", lease_seconds=0)
+
+    def test_schema_version_and_old_jobs_migration(self):
+        self.assertEqual(self.store.schema_version(), 1)
+        import sqlite3
+        old_path = Path(self.tmp.name) / "old.db"
+        conn = sqlite3.connect(str(old_path))
+        try:
+            conn.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            conn.execute(
+                "CREATE TABLE jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, "
+                "payload_json TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'queued', "
+                "result_task_id TEXT, error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)")
+            conn.commit()
+        finally:
+            conn.close()
+        migrated = Store(old_path)
+        try:
+            self.assertEqual(migrated.schema_version(), 1)
+            job_id = migrated.enqueue_job("run", {"goal": "after migration"})
+            claimed = migrated.claim_next_job("w1", lease_seconds=10.0)
+            self.assertEqual(claimed["id"], job_id)
+            self.assertEqual(claimed["attempts"], 1)
+        finally:
+            migrated.close()
 
     def test_sql_injection_in_values_is_inert(self):
         evil = "x'); DROP TABLE tasks; --"
@@ -10871,7 +11053,7 @@ include = ["agentlab*"]
 
 ### `README.md`
 
-Zeilen: 202 · SHA-256: `46e6742b55fe1f8e30b32b48e3d5e798ac96a06566956b1239b0f3e986b8a51e`
+Zeilen: 203 · SHA-256: `a7e6eff375cef036e4434e563b93913024446ca87644e703a615a3dc288ec3c8`
 
 ````markdown
 # AgentLab
@@ -10938,6 +11120,7 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab knowledge export\|import <datei>` | dauerhaftes Wissen als JSON sichern und übertragen |
 | `agentlab backup <datei>` | konsistentes SQLite-Backup schreiben |
 | `agentlab doctor [--json]` | Python, Home, DB-Integrität, Backend, Queue und Sandbox prüfen |
+| `agentlab version [--json]` / `agentlab --version` | AgentLab-, Python- und SQLite-Version anzeigen |
 | `agentlab evolve [--candidates N --repeats 3]` | Policy in isolierten Subprozessen gegen Dev-Split verbessern (gepaarte Baseline/Kandidat-Blöcke) |
 | `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md]` | vollständiger reproduzierbarer Offline-Benchmark inkl. Evolution und Skalierbarkeit |
 | `agentlab benchmark-online --base-url URL --model NAME [--repeats 1]` | echte LLM-Evaluation auf Korpus + Freitextaufgaben, schreibt `BENCHMARKS_ONLINE.md` |
@@ -11043,7 +11226,7 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 ```bash
 python3 -m unittest discover -s tests
-# 150 Tests, ca. 9 s, alle bestanden
+# 154 Tests, ca. 10 s, alle bestanden
 ```
 
 Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung und Nutzungsgewichtung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.

@@ -148,6 +148,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 """
 DEFAULT_JOB_LEASE_SECONDS = 120.0
+SCHEMA_VERSION = 1
 
 
 def utcnow() -> str:
@@ -169,6 +170,7 @@ class Store:
             self._conn.execute("PRAGMA busy_timeout=30000")
             self._conn.executescript(SCHEMA)
             self._migrate_jobs_locked()
+            self._ensure_schema_version_locked()
             self._conn.commit()
 
     def _migrate_jobs_locked(self) -> None:
@@ -182,6 +184,29 @@ class Store:
         for name, ddl in additions:
             if name not in columns:
                 self._conn.execute(f"ALTER TABLE jobs ADD COLUMN {name} {ddl}")
+
+    def _ensure_schema_version_locked(self) -> None:
+        row = self._conn.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()
+        if row is not None:
+            try:
+                existing = int(json.loads(row["value"]))
+            except (TypeError, ValueError, json.JSONDecodeError):
+                existing = 0
+            if existing > SCHEMA_VERSION:
+                raise RuntimeError(
+                    f"database schema version {existing} is newer than supported {SCHEMA_VERSION}")
+        self._conn.execute(
+            "INSERT INTO meta(key,value) VALUES('schema_version',?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            (json.dumps(SCHEMA_VERSION),),
+        )
+
+    def schema_version(self) -> int:
+        value = self.get_meta("schema_version", SCHEMA_VERSION)
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return 0
 
     def close(self) -> None:
         with self._lock:
@@ -856,10 +881,23 @@ class Store:
                 target.close()
         return dest
 
-    def list_jobs(self, limit: int = 50) -> list[dict[str, Any]]:
+    def list_jobs(self, limit: int = 50, *, status: str | None = None,
+                  kind: str | None = None) -> list[dict[str, Any]]:
+        sql = "SELECT * FROM jobs"
+        clauses: list[str] = []
+        params: list[Any] = []
+        if status:
+            clauses.append("status=?")
+            params.append(status)
+        if kind:
+            clauses.append("kind=?")
+            params.append(kind)
+        if clauses:
+            sql += " WHERE " + " AND ".join(clauses)
+        sql += " ORDER BY id DESC LIMIT ?"
+        params.append(int(limit))
         with self._lock:
-            rows = self._conn.execute(
-                "SELECT * FROM jobs ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+            rows = self._conn.execute(sql, params).fetchall()
         return [self._job_row(row) for row in rows]
 
     def has_queued_resume(self, task_id: str) -> bool:

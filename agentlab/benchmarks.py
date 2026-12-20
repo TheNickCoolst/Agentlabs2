@@ -256,6 +256,20 @@ def bootstrap_ci(values: list[float], *, resamples: int = 1000, seed: int = 1234
     return [round(means[lo], 4), round(means[hi], 4)]
 
 
+def percentile(values: list[float], q: float) -> float:
+    """Linear-interpolated percentile for q in [0, 1]; returns 0 for an empty list."""
+    if not values:
+        return 0.0
+    ordered = sorted(float(v) for v in values)
+    if len(ordered) == 1:
+        return ordered[0]
+    position = (len(ordered) - 1) * max(0.0, min(1.0, float(q)))
+    lower = int(position)
+    upper = min(lower + 1, len(ordered) - 1)
+    fraction = position - lower
+    return ordered[lower] * (1.0 - fraction) + ordered[upper] * fraction
+
+
 def summarize_records(records: list[dict[str, Any]]) -> dict[str, Any]:
     if not records:
         return {}
@@ -304,6 +318,9 @@ def summarize_records(records: list[dict[str, Any]]) -> dict[str, Any]:
         "tokens_per_success": round(sum(tokens) / len(successes), 2) if successes else None,
         "mean_wall_ms": round(sum(wall) / n, 3),
         "median_wall_ms": round(statistics.median(wall), 3),
+        "p50_wall_ms": round(percentile(wall, 0.50), 3),
+        "p90_wall_ms": round(percentile(wall, 0.90), 3),
+        "p95_wall_ms": round(percentile(wall, 0.95), 3),
         "mean_backend_latency_ms": round(
             sum(float(r.get("backend_latency_ms", 0.0)) for r in records) / n, 3),
         "total_backend_latency_ms": round(

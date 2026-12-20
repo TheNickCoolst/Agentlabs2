@@ -5,7 +5,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from agentlab.cli import main
+from agentlab.cli import _lease_interval, main
 
 GOAL = (
     "Complete all parts. Report as part1=<answer> | part2=<answer> | part3=<answer> .\n"
@@ -131,6 +131,16 @@ class CliTests(unittest.TestCase):
         self.assertEqual(stats["by_status"]["queued"], 1)
         self.assertEqual(stats["by_status"]["cancelled"], 1)
         self.assertEqual(stats["expired_leases"], 0)
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--status", "cancelled",
+                               "--json"])
+        filtered = json.loads(out)
+        self.assertEqual([job["id"] for job in filtered], [2])
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--kind", "run",
+                               "--status", "queued", "--json"])
+        self.assertEqual([job["id"] for job in json.loads(out)], [1])
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--kind", "resume",
+                               "--json"])
+        self.assertEqual(json.loads(out), [])
         code, out, err = invoke(["--home", self.home, "queue", "work", "--limit", "5"])
         self.assertEqual(code, 0, err)
         self.assertIn("job 1 done", out)
@@ -196,6 +206,26 @@ class CliTests(unittest.TestCase):
         code, out, _ = invoke(["--home", self.home, "doctor"])
         self.assertEqual(code, 0)
         self.assertIn("Doctor: ok", out)
+
+    def test_version_command_and_lease_jitter_bounds(self):
+        code, out, err = invoke(["--home", self.home, "version", "--json"])
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        self.assertEqual(data["agentlab"], "0.1.0")
+        self.assertIn("python", data)
+        self.assertIn("sqlite", data)
+        code, out, _ = invoke(["--home", self.home, "version"])
+        self.assertEqual(code, 0)
+        self.assertIn("agentlab 0.1.0", out)
+        out = io.StringIO()
+        with redirect_stdout(out), self.assertRaises(SystemExit) as ctx:
+            main(["--version"])
+        self.assertEqual(ctx.exception.code, 0)
+        self.assertIn("agentlab 0.1.0", out.getvalue())
+        import random
+        values = [_lease_interval(120.0, random.Random(seed)) for seed in range(50)]
+        self.assertTrue(all(32.0 <= value <= 48.0 for value in values))
+        self.assertGreater(len(set(values)), 40)
 
     def test_unknown_task_and_bad_arguments(self):
         code, _, err = invoke(["--home", self.home, "resume", "missing"])
