@@ -367,6 +367,101 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("min_confidence", err)
 
+    def test_memory_models_role_and_queue_label_error_batch_verbose(self):
+        code, _, err = invoke(["--home", self.home, "run", "What is 6 * 7?"])
+        self.assertEqual(code, 0, err)
+        code, out, _ = invoke(["--home", self.home, "memory", "models", "--json"])
+        rows = json.loads(out)
+        self.assertTrue(rows)
+        role = rows[0]["role"]
+        code, out, _ = invoke(["--home", self.home, "memory", "models", "--role", role,
+                               "--json"])
+        filtered = json.loads(out)
+        self.assertTrue(filtered)
+        self.assertTrue(all(row["role"] == role for row in filtered))
+        code, out, _ = invoke(["--home", self.home, "memory", "models", "--role", "NoSuchRole",
+                               "--json"])
+        self.assertEqual(json.loads(out), [])
+
+        code, _, err = invoke(["--home", self.home, "queue", "add", "--goal", "What is 2 + 2?",
+                               "--label", "batchA"])
+        self.assertEqual(code, 0, err)
+        code, _, err = invoke(["--home", self.home, "queue", "add", "--goal", "What is 3 + 3?",
+                               "--label", "batchB"])
+        self.assertEqual(code, 0, err)
+        code, _, err = invoke(["--home", self.home, "queue", "add", "--goal", "What is 4 + 4?"])
+        self.assertEqual(code, 0, err)
+        from agentlab.store import Store
+        db = Store(Path(self.home) / "agentlab.db")
+        try:
+            db.update_job(2, "failed", error="boom")
+            db.update_job(3, "failed")
+        finally:
+            db.close()
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--label", "batchA",
+                               "--json"])
+        self.assertEqual([job["id"] for job in json.loads(out)], [1])
+        self.assertEqual(json.loads(out)[0]["label"], "batchA")
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--has-error", "--json"])
+        self.assertEqual([job["id"] for job in json.loads(out)], [2])
+        code, out, _ = invoke(["--home", self.home, "queue", "retry", "--all-failed",
+                               "--dry-run"])
+        self.assertEqual(code, 0)
+        self.assertIn("Would requeue 2 failed job(s)", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--status", "failed",
+                               "--json"])
+        self.assertEqual(len(json.loads(out)), 2)
+        code, out, _ = invoke(["--home", self.home, "queue", "retry", "--all-failed"])
+        self.assertEqual(code, 0)
+        self.assertIn("Requeued 2 failed job(s)", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "stats", "--by-day"])
+        self.assertEqual(code, 0)
+        self.assertIn("By label: batchA=1, batchB=1", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "stats", "--json"])
+        stats = json.loads(out)
+        self.assertEqual(sum(row["count"] for row in stats["by_day"]), 3)
+        code, out, _ = invoke(["--home", self.home, "queue", "cancel", "--all-queued"])
+        self.assertEqual(code, 0)
+        self.assertIn("Cancelled 3 queued job(s)", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--status", "queued",
+                               "--json"])
+        self.assertEqual(json.loads(out), [])
+        code, _, err = invoke(["--home", self.home, "queue", "cancel"])
+        self.assertEqual(code, 1)
+        self.assertIn("cancel needs", err)
+
+        code, out, _ = invoke(["--home", self.home, "queue", "add", "--goal", "What is 5 + 5?"])
+        self.assertEqual(code, 0)
+        db = Store(Path(self.home) / "agentlab.db")
+        try:
+            claimed = db.claim_next_job("w1", lease_seconds=1.0, now=1000.0)
+            self.assertEqual(claimed["status"], "running")
+        finally:
+            db.close()
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--verbose"])
+        self.assertEqual(code, 0)
+        self.assertIn("lease_owner=w1", out)
+        self.assertIn("lease_state=expired", out)
+
+    def test_queue_work_idle_sleep_waits_without_busy_loop(self):
+        clock = {"now": 0.0}
+        sleeps = []
+
+        def fake_sleep(seconds):
+            sleeps.append(seconds)
+            clock["now"] += seconds
+
+        def fake_monotonic():
+            return clock["now"]
+
+        with patch("agentlab.cli.time.monotonic", side_effect=fake_monotonic), \
+                patch("agentlab.cli.time.sleep", side_effect=fake_sleep):
+            code, out, err = invoke(["--home", self.home, "queue", "work", "--idle-sleep", "1",
+                                     "--idle-timeout", "2.5"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(out.strip(), "")
+        self.assertEqual(sleeps, [1.0, 1.0, 0.5])
+
     def test_unknown_task_and_bad_arguments(self):
         code, _, err = invoke(["--home", self.home, "resume", "missing"])
         self.assertEqual(code, 1)

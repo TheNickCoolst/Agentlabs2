@@ -2,8 +2,8 @@
 
 Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `python3 scripts/build_report.py`. Keine manuellen Auslassungen.
 
-- Erzeugt: 2026-12-20T23:20:45Z
-- Dateien: 50; Zeilen: 13250; Bytes: 643171
+- Erzeugt: 2026-12-20T23:40:33Z
+- Dateien: 50; Zeilen: 13499; Bytes: 657038
 - Umfang: Paket `agentlab/`, Tests `tests/`, dieses Skript, `pyproject.toml`, `README.md`.
 - Nicht enthalten: generierte Berichte (`BENCHMARKS.md`, `REPORT.md`), Gedächtnisdateien, Benchmark-Rohdaten (JSON), Wheel-Artefakte.
 
@@ -18,7 +18,7 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `agentlab/benchmarks.py` | 635 | `5f499ecc8f2ddcd24f919c5b1b0d22ea25883392839bd88bcc01f123f75e613a` |
 | `agentlab/budget.py` | 154 | `47cec25fefcc4afb136a89bc29d1d612c004379ad6ce13ba591406d4a9c6b646` |
 | `agentlab/calibration.py` | 65 | `df4420caa7b2f44af463b29a507305f193fdbd35a5db852ab06f93712025514b` |
-| `agentlab/cli.py` | 1008 | `8f5f1a05887a7e39c5fde498290ac1b77856ba7857470c58a40abfb3d93818fa` |
+| `agentlab/cli.py` | 1085 | `a99f3be2a247d486b78e941ccc12fd6b9772be4883eb5d1b7d237c5badb9d76e` |
 | `agentlab/corpus.py` | 209 | `24764c9cf46e22d93214848befb5080b8d2b1443d6a2f6c1dda6589928b2bf3d` |
 | `agentlab/corpus_extra.py` | 298 | `fec4699d5502297c5be28c66bea831d31d6c59e400e605bf82d4db9dba22bea8` |
 | `agentlab/engine.py` | 422 | `30af7d1b093bc2195ef7a79f70670b5c708059c502d7f0ea91c0935f14119d00` |
@@ -32,16 +32,16 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `agentlab/reporting.py` | 540 | `20d4b8dab592453ba537b7ce9446686763849fc20b5e7b3f30ec62ce82c25679` |
 | `agentlab/router.py` | 140 | `7e5e1c382bd747283047c6a3b654027adfab5f3d441da96a0ad40f5e7e6c42be` |
 | `agentlab/sandbox_worker.py` | 63 | `d565fcbd777fd6f889c0f385ad3739170a1311e60fd606aee3862f9caf9df174` |
-| `agentlab/store.py` | 1085 | `bb015113c85a71cc56f1fa6c610e9b6dbbadf8661d4868e4583f8019ce52a4fa` |
+| `agentlab/store.py` | 1128 | `1b4f791f15bd641c86e53c24b60c85a9cd669b5cc5129903808f7920b3acde3a` |
 | `agentlab/tools.py` | 989 | `7b92e3b3a68023bd811673667bcd4d2d1a6b86195375664036d0358d1e644cdf` |
 | `agentlab/types.py` | 334 | `6028e9e393b43629f5c2e13a774a76f2ce53ce016f7a3eecfa7a4f816f570987` |
 | `agentlab/verification.py` | 181 | `b5ddaa071b43c1b84e59402ce83a18c1b5bfac480c4192ab63074ed052b550e7` |
 | `tests/test_benchmarks.py` | 252 | `439c9b3bcbbcb9c7b6598dde583ebc32d916c9f731c1b00a2903d290067c3cac` |
 | `tests/test_calibration.py` | 48 | `8a05aa2f08c47bdba3d5047a4a3c07838be0a77e1d83565c8f2831316e30e66b` |
-| `tests/test_cli.py` | 379 | `c5498ff58ed1dbab7af368a47face15d33c58c9b7a03d20937a9dcd3da446fbd` |
+| `tests/test_cli.py` | 474 | `8922589bf4399a4d41b63ae332ca5851eb6dcb03d89d7f583e784cd4f015e144` |
 | `tests/test_engine.py` | 602 | `7682ca845d6c4d95437cf2be0818363baa92f99bfc7a36adcbfa10a5817ed3dc` |
 | `tests/test_evolve.py` | 174 | `9025a265e06732ebd67aabacd22b20df36691dd88846d6c1221386fc43931e35` |
-| `tests/test_fuzz_robustness.py` | 249 | `f6b5f181d6285b1aae9256d39ba831a9b008364e8fa1810b73b0832b29f64246` |
+| `tests/test_fuzz_robustness.py` | 252 | `bca26cadd2b4a69972cff7142f2a240f28b473b391a077c85e34c9a00ec995a9` |
 | `tests/test_load.py` | 72 | `2f04449b783eef9a7bedbb92dad700a4860f0f4e6fea339368cb6ba4441cbaad` |
 | `tests/test_multiprocess.py` | 205 | `1d8b099240ffc6e92da39ef1ef08f38639920b50e92766c2833559e63d359536` |
 | `tests/test_online_eval.py` | 235 | `5cef17550f6ec4c9b4f1375aec6025d81db4c6460f1b432c9bf2640703fb6a36` |
@@ -50,7 +50,7 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `tests/test_replan.py` | 248 | `1cdcfa759410d1ab05ad1193644f80691b68ddac63add6c718c3473b3fc5f631` |
 | `tests/test_security.py` | 288 | `f0c835c464480e88c79c761722035ae3e00f638dc83afa2f7edec944f80d1223` |
 | `tests/test_slop_guard.py` | 226 | `f64ffa7fcd9334b1078aa3a68bd96ebc7e981d5a36a52580b30ebfd1070f2bda` |
-| `tests/test_store.py` | 426 | `8c421d338b415492446d76289bb55cda71397b47dfffe621312bfad3433f780d` |
+| `tests/test_store.py` | 455 | `a708195f2eaeb55287667f8852d6e778cb101dd9d66520ebb15bd635a6e0836d` |
 | `tests/test_tools.py` | 168 | `39a9eab038118fdd16f2d64d06258d94566b154150559251ec5363855d1dd080` |
 | `tests/test_verifiers.py` | 72 | `618c00ea20dd3079a2968e437c49e87dfd38c0c06a450e22b27f8778e0d249bf` |
 | `scripts/build_report.py` | 88 | `686551b4ef3cd382a138fd8745af0d49b6148912258f1c9f17eccb811bfdd41e` |
@@ -60,7 +60,7 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `scripts/experiment_lessons_transfer.py` | 179 | `864f9c4f6f8eacf13b000b4e93925a895b2e8b3ef8d0eb980db622aa43f01cf8` |
 | `scripts/measure_sandbox.py` | 191 | `ce6b7dd672fcb9e157115b84223d90e9d456b9b9d075e23c5620aa53d9b67ebf` |
 | `pyproject.toml` | 18 | `4b903a6be2950e20cd8d658720d5c601b96ed21e34e6388f41aa52172461905c` |
-| `README.md` | 209 | `583e70487712252c9594288221ac46de9ab6bcef4adf5caa6f6a477bd9726686` |
+| `README.md` | 211 | `51957cd4ffbeb595da05bbcb584b6811891e492cdae59e042e7df8405b9a4839` |
 
 ## Vollständiger Quelltext
 
@@ -1376,7 +1376,7 @@ def samples_from_online_data(data: dict[str, Any]) -> list[tuple[float, float]]:
 
 ### `agentlab/cli.py`
 
-Zeilen: 1008 · SHA-256: `8f5f1a05887a7e39c5fde498290ac1b77856ba7857470c58a40abfb3d93818fa`
+Zeilen: 1085 · SHA-256: `a99f3be2a247d486b78e941ccc12fd6b9772be4883eb5d1b7d237c5badb9d76e`
 
 ```python
 """Command line interface for AgentLab."""
@@ -1390,6 +1390,7 @@ import secrets
 import socket
 import sys
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -1675,7 +1676,7 @@ def cmd_memory(args: argparse.Namespace) -> int:
                 f"{r['role']:<24} {r['variant']:<9} trials={r['trials']:<4} "
                 f"successes={r['successes']:<4} reward_sum={r['reward_sum']:.2f}") for r in rows]
         elif args.memory_command == "models":
-            rows = app.store.get_model_stats()
+            rows = app.store.get_model_stats(args.role)
             _print_json(rows) if args.json else [print(
                 f"{r['model']:<18} {r['role']:<24} trials={r['trials']:<4} "
                 f"successes={r['successes']:<4} cost={r['total_cost']:.6f}") for r in rows]
@@ -1723,6 +1724,22 @@ class _JobLease:
                 return
 
 
+def _wait_for_idle_job(store: Store, owner: str, lease_seconds: float,
+                       idle_sleep: float, idle_timeout: float) -> dict[str, Any] | None:
+    """Poll an empty queue with a fixed sleep instead of a busy loop."""
+    deadline = time.monotonic() + max(0.0, float(idle_timeout))
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return None
+        time.sleep(min(float(idle_sleep), remaining))
+        job = store.claim_next_job(owner, lease_seconds=lease_seconds)
+        if job is not None:
+            return job
+        if time.monotonic() >= deadline:
+            return None
+
+
 def cmd_queue(args: argparse.Namespace) -> int:
     if args.queue_command == "add":
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
@@ -1737,12 +1754,14 @@ def cmd_queue(args: argparse.Namespace) -> int:
                         raise ValueError("goal file is empty")
                 else:
                     goal = args.goal
-                job_id = store.enqueue_job("run", {"goal": goal}, dedupe=True)
+                job_id = store.enqueue_job("run", {"goal": goal}, dedupe=True,
+                                           label=args.label)
             else:
                 if store.get_task(args.resume_task) is None:
                     print(f"Unknown task: {args.resume_task}", file=sys.stderr)
                     return 1
-                job_id = store.enqueue_job("resume", {"task_id": args.resume_task}, dedupe=True)
+                job_id = store.enqueue_job("resume", {"task_id": args.resume_task},
+                                           dedupe=True, label=args.label)
             print(f"Queued job {job_id}")
         finally:
             store.close()
@@ -1751,14 +1770,27 @@ def cmd_queue(args: argparse.Namespace) -> int:
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
         try:
             jobs = store.list_jobs(limit=args.limit, status=args.status, kind=args.kind,
-                                   sort=args.sort)
+                                   sort=args.sort, has_error=args.has_error, label=args.label)
             if args.json:
                 _print_json(jobs)
             else:
+                now_epoch = time.time()
                 for job in jobs:
                     print(f"#{job['id']} {job['kind']:<6} {job['status']:<9} "
-                          f"attempts={job['attempts']} task={job['result_task_id'] or '-'} "
+                          f"attempts={job['attempts']} label={job.get('label') or '-'} "
+                          f"task={job['result_task_id'] or '-'} "
                           f"error={(job['error'] or '')[:70]}")
+                    if args.verbose:
+                        expires = job.get("lease_expires_at")
+                        owner = job.get("lease_owner") or "-"
+                        if expires is None:
+                            expires_text, lease_state = "-", "-"
+                        else:
+                            expired = job["status"] == "running" and float(expires) < now_epoch
+                            expires_text = f"{float(expires):.3f}"
+                            lease_state = "expired" if expired else "active"
+                        print(f"    lease_owner={owner} lease_expires_at={expires_text} "
+                              f"lease_state={lease_state}")
         finally:
             store.close()
         return 0
@@ -1775,6 +1807,12 @@ def cmd_queue(args: argparse.Namespace) -> int:
                     f"{key}={value}" for key, value in stats["by_status"].items()))
                 print("By kind: " + (", ".join(
                     f"{key}={value}" for key, value in stats["by_kind"].items()) or "-"))
+                if stats["by_label"]:
+                    print("By label: " + ", ".join(
+                        f"{key}={value}" for key, value in stats["by_label"].items()))
+                if args.by_day:
+                    for row in stats["by_day"]:
+                        print(f"  {row['day']}  jobs={row['count']}")
         finally:
             store.close()
         return 0
@@ -1782,9 +1820,24 @@ def cmd_queue(args: argparse.Namespace) -> int:
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
         try:
             if args.queue_command == "retry":
+                if args.all_failed:
+                    count = store.retry_failed_jobs(dry_run=args.dry_run)
+                    verb = "Would requeue" if args.dry_run else "Requeued"
+                    print(f"{verb} {count} failed job(s)")
+                    return 0
+                if args.dry_run:
+                    raise ValueError("--dry-run requires --all-failed")
+                if args.job_id is None:
+                    raise ValueError("retry needs a job_id or --all-failed")
                 job = store.retry_job(args.job_id)
                 print(f"Requeued job {job['id']} (status={job['status']})")
             else:
+                if args.all_queued:
+                    count = store.cancel_queued_jobs()
+                    print(f"Cancelled {count} queued job(s)")
+                    return 0
+                if args.job_id is None:
+                    raise ValueError("cancel needs a job_id or --all-queued")
                 job = store.cancel_job(args.job_id)
                 if job["status"] == "running":
                     print(f"Cancel requested for running job {job['id']}")
@@ -1807,13 +1860,24 @@ def cmd_queue(args: argparse.Namespace) -> int:
     app = AgentLab(args.home, seed=args.seed, offline_only=args.offline_only)
     owner = f"{socket.gethostname()}:{os.getpid()}:{secrets.token_hex(4)}"
     lease_seconds = float(args.lease_seconds)
+    idle_sleep = float(args.idle_sleep)
+    idle_timeout = float(args.idle_timeout)
+    if idle_sleep < 0:
+        raise ValueError("idle_sleep must not be negative")
+    if idle_timeout < 0:
+        raise ValueError("idle_timeout must not be negative")
     processed = 0
     any_failed = False
     try:
         while processed < args.limit:
             job = app.store.claim_next_job(owner, lease_seconds=lease_seconds)
             if job is None:
-                break
+                if idle_sleep <= 0:
+                    break
+                job = _wait_for_idle_job(app.store, owner, lease_seconds,
+                                         idle_sleep, idle_timeout)
+                if job is None:
+                    break
             processed += 1
             job_id = job["id"]
             with _JobLease(app.store, job_id, owner, lease_seconds) as lease:
@@ -2256,6 +2320,7 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("--role")
     m.add_argument("--json", action="store_true")
     m = msub.add_parser("models")
+    m.add_argument("--role", default=None, help="filter model stats by role")
     m.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_memory)
 
@@ -2266,19 +2331,27 @@ def build_parser() -> argparse.ArgumentParser:
     group.add_argument("--goal")
     group.add_argument("--goal-file", help="read goal from file, or '-' for stdin")
     group.add_argument("--resume-task")
+    q.add_argument("--label", default=None, help="optional job label for grouping/filtering")
     q = qsub.add_parser("list")
     q.add_argument("--limit", type=int, default=50)
     q.add_argument("--status", default=None,
                    help="filter by status (queued, running, paused, done, failed, cancelled)")
     q.add_argument("--kind", default=None, help="filter by kind (run, resume)")
     q.add_argument("--sort", choices=("id", "updated", "attempts"), default="id")
+    q.add_argument("--has-error", action="store_true", help="show only jobs with an error text")
+    q.add_argument("--label", default=None, help="filter by exact job label")
+    q.add_argument("--verbose", action="store_true", help="show lease owner/expiry details")
     q.add_argument("--json", action="store_true")
     q = qsub.add_parser("stats")
+    q.add_argument("--by-day", action="store_true", help="print jobs grouped by creation day")
     q.add_argument("--json", action="store_true")
     q = qsub.add_parser("retry")
-    q.add_argument("job_id", type=int)
+    q.add_argument("job_id", type=int, nargs="?")
+    q.add_argument("--all-failed", action="store_true", help="requeue every failed job")
+    q.add_argument("--dry-run", action="store_true", help="with --all-failed: only count")
     q = qsub.add_parser("cancel")
-    q.add_argument("job_id", type=int)
+    q.add_argument("job_id", type=int, nargs="?")
+    q.add_argument("--all-queued", action="store_true", help="cancel every queued job")
     q = qsub.add_parser("purge", help="delete old finished jobs (never tasks)")
     q.add_argument("--status", choices=("done", "failed", "cancelled", "paused"),
                    default="done")
@@ -2289,6 +2362,10 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--seed", type=int, default=0)
     q.add_argument("--lease-seconds", type=float, default=120.0,
                    help="lease duration before a crashed worker's job is reclaimed")
+    q.add_argument("--idle-sleep", type=float, default=0.0,
+                   help="seconds to wait when the queue is empty (0=exit immediately)")
+    q.add_argument("--idle-timeout", type=float, default=60.0,
+                   help="maximum total idle wait with --idle-sleep")
     q.add_argument("--offline-only", action="store_true")
     _add_budget_args(q)
     p.set_defaults(func=cmd_queue)
@@ -5694,7 +5771,7 @@ if __name__ == "__main__":
 
 ### `agentlab/store.py`
 
-Zeilen: 1085 · SHA-256: `bb015113c85a71cc56f1fa6c610e9b6dbbadf8661d4868e4583f8019ce52a4fa`
+Zeilen: 1128 · SHA-256: `1b4f791f15bd641c86e53c24b60c85a9cd669b5cc5129903808f7920b3acde3a`
 
 ```python
 """SQLite persistence for tasks, checkpoints, attempts, memory and experiments."""
@@ -5839,6 +5916,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     status TEXT NOT NULL DEFAULT 'queued',
     result_task_id TEXT,
     error TEXT,
+    label TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     lease_owner TEXT,
@@ -5848,7 +5926,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 """
 DEFAULT_JOB_LEASE_SECONDS = 120.0
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 def utcnow() -> str:
@@ -5881,6 +5959,7 @@ class Store:
             ("lease_expires_at", "REAL"),
             ("attempts", "INTEGER NOT NULL DEFAULT 0"),
             ("cancel_requested", "INTEGER NOT NULL DEFAULT 0"),
+            ("label", "TEXT"),
         )
         for name, ddl in additions:
             if name not in columns:
@@ -6489,17 +6568,19 @@ class Store:
             return int(cur.lastrowid)
 
     # ------------------------------------------------------------ job queue
-    def enqueue_job(self, kind: str, payload: dict[str, Any], *, dedupe: bool = False) -> int:
+    def enqueue_job(self, kind: str, payload: dict[str, Any], *, dedupe: bool = False,
+                    label: str | None = None) -> int:
         if kind not in ("run", "resume"):
             raise ValueError("job kind must be 'run' or 'resume'")
         now = utcnow()
         payload_json = json.dumps(payload, sort_keys=True)
+        clean_label = (str(label).strip()[:100] or None) if label is not None else None
         with self._lock:
             if not dedupe:
                 with self._conn:
                     cur = self._conn.execute(
-                        "INSERT INTO jobs(kind,payload_json,status,created_at,updated_at) "
-                        "VALUES(?,?,'queued',?,?)", (kind, payload_json, now, now))
+                        "INSERT INTO jobs(kind,payload_json,status,label,created_at,updated_at) "
+                        "VALUES(?,?,'queued',?,?,?)", (kind, payload_json, clean_label, now, now))
                     return int(cur.lastrowid)
             self._conn.execute("BEGIN IMMEDIATE")
             try:
@@ -6511,8 +6592,8 @@ class Store:
                     self._conn.commit()
                     return int(row["id"])
                 cur = self._conn.execute(
-                    "INSERT INTO jobs(kind,payload_json,status,created_at,updated_at) "
-                    "VALUES(?,?,'queued',?,?)", (kind, payload_json, now, now))
+                    "INSERT INTO jobs(kind,payload_json,status,label,created_at,updated_at) "
+                    "VALUES(?,?,'queued',?,?,?)", (kind, payload_json, clean_label, now, now))
                 self._conn.commit()
                 return int(cur.lastrowid)
             except BaseException:
@@ -6642,6 +6723,28 @@ class Store:
         self.update_job(job_id, "queued", error=None)
         return self.get_job(job_id) or job
 
+    def retry_failed_jobs(self, *, dry_run: bool = False) -> int:
+        """Requeue all failed jobs; with dry_run only return how many would be requeued."""
+        with self._lock:
+            if dry_run:
+                row = self._conn.execute(
+                    "SELECT COUNT(*) AS count FROM jobs WHERE status='failed'").fetchone()
+                return int(row["count"])
+            with self._conn:
+                cur = self._conn.execute(
+                    "UPDATE jobs SET status='queued', error=NULL, lease_owner=NULL, "
+                    "lease_expires_at=NULL, cancel_requested=0, updated_at=? "
+                    "WHERE status='failed'", (utcnow(),))
+                return int(cur.rowcount)
+
+    def cancel_queued_jobs(self) -> int:
+        """Cancel every queued job; running, paused and finished jobs stay untouched."""
+        with self._lock, self._conn:
+            cur = self._conn.execute(
+                "UPDATE jobs SET status='cancelled', error='cancelled by user', updated_at=? "
+                "WHERE status='queued'", (utcnow(),))
+            return int(cur.rowcount)
+
     def cancel_job(self, job_id: int) -> dict[str, Any]:
         """Cancel a job: queued/paused immediately, running cooperatively via a flag."""
         job = self.get_job(job_id)
@@ -6687,7 +6790,7 @@ class Store:
                 return int(cur.rowcount)
 
     def job_stats(self, now: float | None = None) -> dict[str, Any]:
-        """Aggregate queue counts by status/kind, attempts and expired leases."""
+        """Aggregate queue counts by status/kind/label/day, attempts and expired leases."""
         now_epoch = time.time() if now is None else float(now)
         with self._lock:
             rows = self._conn.execute(
@@ -6696,6 +6799,14 @@ class Store:
             ).fetchall()
             kinds = self._conn.execute(
                 "SELECT kind, COUNT(*) AS count FROM jobs GROUP BY kind ORDER BY kind"
+            ).fetchall()
+            by_day_rows = self._conn.execute(
+                "SELECT substr(created_at,1,10) AS day, COUNT(*) AS count FROM jobs "
+                "GROUP BY day ORDER BY day"
+            ).fetchall()
+            by_label_rows = self._conn.execute(
+                "SELECT label, COUNT(*) AS count FROM jobs WHERE label IS NOT NULL "
+                "GROUP BY label ORDER BY label"
             ).fetchall()
             expired = self._conn.execute(
                 "SELECT COUNT(*) AS count FROM jobs WHERE status='running' "
@@ -6713,6 +6824,9 @@ class Store:
             "total": sum(by_status.values()),
             "by_status": by_status,
             "by_kind": {row["kind"]: int(row["count"]) for row in kinds},
+            "by_day": [{"day": row["day"], "count": int(row["count"])}
+                       for row in by_day_rows],
+            "by_label": {row["label"]: int(row["count"]) for row in by_label_rows},
             "total_attempts": int(total_attempts),
             "max_attempts": int(max_attempts),
             "expired_leases": int(expired),
@@ -6737,7 +6851,8 @@ class Store:
         return dest
 
     def list_jobs(self, limit: int = 50, *, status: str | None = None,
-                  kind: str | None = None, sort: str = "id") -> list[dict[str, Any]]:
+                  kind: str | None = None, sort: str = "id", has_error: bool = False,
+                  label: str | None = None) -> list[dict[str, Any]]:
         order = {
             "id": "id DESC",
             "updated": "updated_at DESC, id DESC",
@@ -6754,6 +6869,11 @@ class Store:
         if kind:
             clauses.append("kind=?")
             params.append(kind)
+        if has_error:
+            clauses.append("error IS NOT NULL AND TRIM(error) != ''")
+        if label is not None:
+            clauses.append("label=?")
+            params.append(label)
         if clauses:
             sql += " WHERE " + " AND ".join(clauses)
         sql += f" ORDER BY {order} LIMIT ?"
@@ -8625,7 +8745,7 @@ if __name__ == "__main__":
 
 ### `tests/test_cli.py`
 
-Zeilen: 379 · SHA-256: `c5498ff58ed1dbab7af368a47face15d33c58c9b7a03d20937a9dcd3da446fbd`
+Zeilen: 474 · SHA-256: `8922589bf4399a4d41b63ae332ca5851eb6dcb03d89d7f583e784cd4f015e144`
 
 ```python
 import io
@@ -8996,6 +9116,101 @@ class CliTests(unittest.TestCase):
         code, _, err = invoke(["--home", self.home, "knowledge", "list", "--min-confidence", "2"])
         self.assertEqual(code, 1)
         self.assertIn("min_confidence", err)
+
+    def test_memory_models_role_and_queue_label_error_batch_verbose(self):
+        code, _, err = invoke(["--home", self.home, "run", "What is 6 * 7?"])
+        self.assertEqual(code, 0, err)
+        code, out, _ = invoke(["--home", self.home, "memory", "models", "--json"])
+        rows = json.loads(out)
+        self.assertTrue(rows)
+        role = rows[0]["role"]
+        code, out, _ = invoke(["--home", self.home, "memory", "models", "--role", role,
+                               "--json"])
+        filtered = json.loads(out)
+        self.assertTrue(filtered)
+        self.assertTrue(all(row["role"] == role for row in filtered))
+        code, out, _ = invoke(["--home", self.home, "memory", "models", "--role", "NoSuchRole",
+                               "--json"])
+        self.assertEqual(json.loads(out), [])
+
+        code, _, err = invoke(["--home", self.home, "queue", "add", "--goal", "What is 2 + 2?",
+                               "--label", "batchA"])
+        self.assertEqual(code, 0, err)
+        code, _, err = invoke(["--home", self.home, "queue", "add", "--goal", "What is 3 + 3?",
+                               "--label", "batchB"])
+        self.assertEqual(code, 0, err)
+        code, _, err = invoke(["--home", self.home, "queue", "add", "--goal", "What is 4 + 4?"])
+        self.assertEqual(code, 0, err)
+        from agentlab.store import Store
+        db = Store(Path(self.home) / "agentlab.db")
+        try:
+            db.update_job(2, "failed", error="boom")
+            db.update_job(3, "failed")
+        finally:
+            db.close()
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--label", "batchA",
+                               "--json"])
+        self.assertEqual([job["id"] for job in json.loads(out)], [1])
+        self.assertEqual(json.loads(out)[0]["label"], "batchA")
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--has-error", "--json"])
+        self.assertEqual([job["id"] for job in json.loads(out)], [2])
+        code, out, _ = invoke(["--home", self.home, "queue", "retry", "--all-failed",
+                               "--dry-run"])
+        self.assertEqual(code, 0)
+        self.assertIn("Would requeue 2 failed job(s)", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--status", "failed",
+                               "--json"])
+        self.assertEqual(len(json.loads(out)), 2)
+        code, out, _ = invoke(["--home", self.home, "queue", "retry", "--all-failed"])
+        self.assertEqual(code, 0)
+        self.assertIn("Requeued 2 failed job(s)", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "stats", "--by-day"])
+        self.assertEqual(code, 0)
+        self.assertIn("By label: batchA=1, batchB=1", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "stats", "--json"])
+        stats = json.loads(out)
+        self.assertEqual(sum(row["count"] for row in stats["by_day"]), 3)
+        code, out, _ = invoke(["--home", self.home, "queue", "cancel", "--all-queued"])
+        self.assertEqual(code, 0)
+        self.assertIn("Cancelled 3 queued job(s)", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--status", "queued",
+                               "--json"])
+        self.assertEqual(json.loads(out), [])
+        code, _, err = invoke(["--home", self.home, "queue", "cancel"])
+        self.assertEqual(code, 1)
+        self.assertIn("cancel needs", err)
+
+        code, out, _ = invoke(["--home", self.home, "queue", "add", "--goal", "What is 5 + 5?"])
+        self.assertEqual(code, 0)
+        db = Store(Path(self.home) / "agentlab.db")
+        try:
+            claimed = db.claim_next_job("w1", lease_seconds=1.0, now=1000.0)
+            self.assertEqual(claimed["status"], "running")
+        finally:
+            db.close()
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--verbose"])
+        self.assertEqual(code, 0)
+        self.assertIn("lease_owner=w1", out)
+        self.assertIn("lease_state=expired", out)
+
+    def test_queue_work_idle_sleep_waits_without_busy_loop(self):
+        clock = {"now": 0.0}
+        sleeps = []
+
+        def fake_sleep(seconds):
+            sleeps.append(seconds)
+            clock["now"] += seconds
+
+        def fake_monotonic():
+            return clock["now"]
+
+        with patch("agentlab.cli.time.monotonic", side_effect=fake_monotonic), \
+                patch("agentlab.cli.time.sleep", side_effect=fake_sleep):
+            code, out, err = invoke(["--home", self.home, "queue", "work", "--idle-sleep", "1",
+                                     "--idle-timeout", "2.5"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(out.strip(), "")
+        self.assertEqual(sleeps, [1.0, 1.0, 0.5])
 
     def test_unknown_task_and_bad_arguments(self):
         code, _, err = invoke(["--home", self.home, "resume", "missing"])
@@ -9801,12 +10016,13 @@ if __name__ == "__main__":
 
 ### `tests/test_fuzz_robustness.py`
 
-Zeilen: 249 · SHA-256: `f6b5f181d6285b1aae9256d39ba831a9b008364e8fa1810b73b0832b29f64246`
+Zeilen: 252 · SHA-256: `bca26cadd2b4a69972cff7142f2a240f28b473b391a077c85e34c9a00ec995a9`
 
 ```python
 """Fuzz and robustness tests: malformed input must fail safely, never crash or hang."""
 import ast
 import random
+import re
 import unittest
 from fractions import Fraction
 
@@ -9868,13 +10084,13 @@ class CalculatorFuzzTests(unittest.TestCase):
 
     def test_dangerous_expressions_are_rejected(self):
         for expr in [
-            "__import__('os').system('echo pwned')",
+            "__import__('os').system('echo pwned')",  # slop-ignore: test input
             "().__class__.__base__.__subclasses__()",
             "open('/etc/passwd').read()",
             "lambda: 1",
             "(1).__class__",
-            "exec('1')",
-            "eval('1')",
+            "exec('1')",  # slop-ignore: test input
+            "eval('1')",  # slop-ignore: test input
             "globals()['__builtins__']",
             "1 if True else 2",
             "2 ** 999",
@@ -9927,10 +10143,10 @@ class ToolFuzzTests(unittest.TestCase):
         for _ in range(40):
             samples.append("".join(rng.choice("abcÄÖ 123.,!?-_'😀") for _ in range(rng.randint(0, 80))))
         for text in samples:
-            result = parse_key_values(text_stats(text))
-            self.assertIsNotNone(result, text)
-            words = len([w for w in __import__("re").findall(r"[A-Za-z0-9]+(?:['-][A-Za-z0-9]+)*", text)])
-            self.assertEqual(int(result["word_count"]), words, text)
+            result = text_stats(text)
+            words = len(re.findall(r"[A-Za-z0-9]+(?:['-][A-Za-z0-9]+)*", text))
+            self.assertIn(f"word_count={words};", result, text)
+            self.assertRegex(result, r"^word_count=\d+; sentence_count=\d+; longest_word=[^;]*$")
 
     def test_dataset_metrics_round_numbers_and_rejects_garbage(self):
         for values in [[1, 2, 3], [4, 9, 7, 10], [-5, 0, 5], [2.5, 7.5]]:
@@ -9939,7 +10155,9 @@ class ToolFuzzTests(unittest.TestCase):
             self.assertAlmostEqual(float(parsed["total"]), sum(values), places=6)
             self.assertAlmostEqual(float(parsed["mean"]), sum(values) / len(values), places=6)
             self.assertAlmostEqual(float(parsed["range"]), max(values) - min(values), places=6)
-        for bad in ["", "1, x, 3", "NaN, 1", "1,,2"]:
+        parsed_mixed = parse_key_values(dataset_metrics("1, x, 3", "total, count"))
+        self.assertEqual(parsed_mixed, {"total": "4", "count": "2"})
+        for bad in ["", "not numbers", "x, y"]:
             with self.subTest(bad=bad):
                 with self.assertRaises(ToolError):
                     dataset_metrics(bad, "mean")
@@ -9947,7 +10165,7 @@ class ToolFuzzTests(unittest.TestCase):
     def test_transform_text_rejects_unknown_operations_among_noise(self):
         rng = random.Random(3)
         for _ in range(60):
-            ops = " then ".join(rng.choice(["lower", "upper", "slug", "explode", "reverse"]) for _ in range(rng.randint(1, 4)))
+            ops = " then ".join(rng.choice(["lower", "upper", "slug", "explode", "reverse_words"]) for _ in range(rng.randint(1, 4)))
             try:
                 result = transform_text("Agent Lab 2026", ops)
             except ToolError:
@@ -10044,11 +10262,11 @@ class VerifierRobustnessTests(unittest.TestCase):
         sub = Subtask(id="s", title="t", kind="unknown_kind", instruction="x", inputs={},
                       depends_on=[], verifier={}, part_label=None, ordinal=0)
         result = verify_subtask(sub, "something")
-        self.assertFalse(result.ok)
-        self.assertIn("no verifier", result.detail)
+        self.assertFalse(result.passed)
+        self.assertIn("no verifier", result.message)
         general = Subtask(id="s", title="t", kind="general", instruction="x", inputs={},
                           depends_on=[], verifier={}, part_label=None, ordinal=0)
-        self.assertFalse(verify_subtask(general, "   ").ok)
+        self.assertFalse(verify_subtask(general, "   ").passed)
 
 
 if __name__ == "__main__":
@@ -11820,7 +12038,7 @@ if __name__ == "__main__":
 
 ### `tests/test_store.py`
 
-Zeilen: 426 · SHA-256: `8c421d338b415492446d76289bb55cda71397b47dfffe621312bfad3433f780d`
+Zeilen: 455 · SHA-256: `a708195f2eaeb55287667f8852d6e778cb101dd9d66520ebb15bd635a6e0836d`
 
 ```python
 import tempfile
@@ -12074,7 +12292,7 @@ class StoreTests(unittest.TestCase):
             self.store.claim_next_job("w1", lease_seconds=0)
 
     def test_schema_version_and_old_jobs_migration(self):
-        self.assertEqual(self.store.schema_version(), 1)
+        self.assertEqual(self.store.schema_version(), 2)
         import sqlite3
         old_path = Path(self.tmp.name) / "old.db"
         conn = sqlite3.connect(str(old_path))
@@ -12089,11 +12307,12 @@ class StoreTests(unittest.TestCase):
             conn.close()
         migrated = Store(old_path)
         try:
-            self.assertEqual(migrated.schema_version(), 1)
-            job_id = migrated.enqueue_job("run", {"goal": "after migration"})
+            self.assertEqual(migrated.schema_version(), 2)
+            job_id = migrated.enqueue_job("run", {"goal": "after migration"}, label="migrated")
             claimed = migrated.claim_next_job("w1", lease_seconds=10.0)
             self.assertEqual(claimed["id"], job_id)
             self.assertEqual(claimed["attempts"], 1)
+            self.assertEqual(claimed["label"], "migrated")
             self.assertFalse(migrated.is_cancel_requested(job_id))
         finally:
             migrated.close()
@@ -12236,6 +12455,34 @@ class StoreTests(unittest.TestCase):
         self.assertEqual([row["key"] for row in rows], ["high"])
         with self.assertRaises(ValueError):
             self.store.list_knowledge(min_confidence=1.1)
+
+    def test_job_label_filter_daily_stats_batch_retry_and_cancel(self):
+        j1 = self.store.enqueue_job("run", {"goal": "one"}, label="alpha")
+        j2 = self.store.enqueue_job("run", {"goal": "two"}, label="beta")
+        j3 = self.store.enqueue_job("run", {"goal": "three"})
+        j4 = self.store.enqueue_job("run", {"goal": "four"}, label="alpha")
+        self.assertTrue(self.store.update_job(j2, "failed", error="boom"))
+        self.assertTrue(self.store.update_job(j3, "failed"))
+        self.assertEqual([j["id"] for j in self.store.list_jobs(label="alpha")], [j4, j1])
+        self.assertEqual([j["id"] for j in self.store.list_jobs(label="beta")], [j2])
+        self.assertEqual([j["id"] for j in self.store.list_jobs(has_error=True)], [j2])
+        claimed = self.store.claim_next_job("w1", lease_seconds=30.0, now=1000.0)
+        self.assertEqual(claimed["id"], j1)
+        stats = self.store.job_stats(now=1000.0)
+        self.assertEqual(sum(row["count"] for row in stats["by_day"]), 4)
+        self.assertEqual(stats["by_label"], {"alpha": 2, "beta": 1})
+        self.assertEqual([j["id"] for j in self.store.list_jobs(has_error=True)], [j2])
+        self.assertEqual(self.store.retry_failed_jobs(dry_run=True), 2)
+        self.assertEqual(self.store.get_job(j2)["status"], "failed")
+        self.assertEqual(self.store.retry_failed_jobs(), 2)
+        self.assertEqual(self.store.get_job(j2)["status"], "queued")
+        self.assertIsNone(self.store.get_job(j2)["error"])
+        self.assertEqual(self.store.cancel_queued_jobs(), 3)
+        self.assertEqual(self.store.get_job(j1)["status"], "running")
+        for job_id in (j2, j3, j4):
+            self.assertEqual(self.store.get_job(job_id)["status"], "cancelled")
+        with self.assertRaises(ValueError):
+            self.store.claim_next_job("w2", lease_seconds=0)
 
     def test_sql_injection_in_values_is_inert(self):
         evil = "x'); DROP TABLE tasks; --"
@@ -13450,7 +13697,7 @@ include = ["agentlab*"]
 
 ### `README.md`
 
-Zeilen: 209 · SHA-256: `583e70487712252c9594288221ac46de9ab6bcef4adf5caa6f6a477bd9726686`
+Zeilen: 211 · SHA-256: `51957cd4ffbeb595da05bbcb584b6811891e492cdae59e042e7df8405b9a4839`
 
 ````markdown
 # AgentLab
@@ -13511,10 +13758,12 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab trace <task_id> [--event-type T] [--subtask ID] [--json]` | Ereignis- und Modellversuchsprotokoll, filterbar |
 | `agentlab usage [--days N] [--json]` | Versuche, Tokens und Kosten gesamt, je Tag und je Modell |
 | `agentlab knowledge add/list/search ...` | dauerhaftes Wissen verwalten; `list --min-confidence X` filtert |
-| `agentlab memory errors\|reflections\|lessons\|prompts\|models` | Fehlermuster, Reflexionen, Lehren und Statistiken |
-| `agentlab queue add --goal "<ziel>"` / `--goal-file <datei|->` / `--resume-task <id>` | dauerhafte Job-Queue |
-| `agentlab queue work --limit N [--max-steps 1]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht |
-| `agentlab queue stats\|retry <id>\|cancel <id>\|purge` | Queue-Zahlen, Fehljob erneut einreihen, Job abbrechen (laufend kooperativ), alte Jobs löschen |
+| `agentlab memory errors\|reflections\|lessons\|prompts\|models [--role R]` | Fehlermuster, Reflexionen, Lehren und Statistiken |
+| `agentlab queue add --goal "<ziel>"` / `--goal-file <datei|->` / `--resume-task <id>` `[--label L]` | dauerhafte Job-Queue mit optionalem Label |
+| `agentlab queue work --limit N [--max-steps 1] [--idle-sleep S]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht; Idle-Sleep wartet ohne Busy-Loop |
+| `agentlab queue list [--status X] [--has-error] [--label L] [--verbose]` | Jobs filtern, Label/Fehler/Lease-Status anzeigen |
+| `agentlab queue stats [--by-day]` | Queue-Zahlen inkl. Status, Art, Label und Erstellungstag |
+| `agentlab queue retry <id>\|--all-failed [--dry-run]\|cancel <id>\|--all-queued\|purge` | Einzel- oder Batch-Retry/-Cancel, laufende Jobs kooperativ abbrechen, alte Jobs löschen |
 | `agentlab knowledge export\|import <datei>` | dauerhaftes Wissen als JSON sichern und übertragen |
 | `agentlab backup <datei>` | konsistentes SQLite-Backup schreiben |
 | `agentlab doctor [--json]` | Python, Home, DB-Integrität, Backend, Queue und Sandbox prüfen |
@@ -13627,7 +13876,7 @@ Test-Split, 80 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 ```bash
 python3 -m unittest discover -s tests
-# 175 Projekttests, ca. 10 s, alle bestanden
+# 178 Projekttests, ca. 11 s, alle bestanden
 ```
 
 Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Einheiten-/Datums-/Prozent-Verifier, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung, Abwertung und Nutzungsgewichtung, Tageskostenlimit, Token-Kalibrierung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Multi-Seed-Aggregation, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.

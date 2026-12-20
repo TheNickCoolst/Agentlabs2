@@ -9,6 +9,7 @@ import secrets
 import socket
 import sys
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -294,7 +295,7 @@ def cmd_memory(args: argparse.Namespace) -> int:
                 f"{r['role']:<24} {r['variant']:<9} trials={r['trials']:<4} "
                 f"successes={r['successes']:<4} reward_sum={r['reward_sum']:.2f}") for r in rows]
         elif args.memory_command == "models":
-            rows = app.store.get_model_stats()
+            rows = app.store.get_model_stats(args.role)
             _print_json(rows) if args.json else [print(
                 f"{r['model']:<18} {r['role']:<24} trials={r['trials']:<4} "
                 f"successes={r['successes']:<4} cost={r['total_cost']:.6f}") for r in rows]
@@ -342,6 +343,22 @@ class _JobLease:
                 return
 
 
+def _wait_for_idle_job(store: Store, owner: str, lease_seconds: float,
+                       idle_sleep: float, idle_timeout: float) -> dict[str, Any] | None:
+    """Poll an empty queue with a fixed sleep instead of a busy loop."""
+    deadline = time.monotonic() + max(0.0, float(idle_timeout))
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return None
+        time.sleep(min(float(idle_sleep), remaining))
+        job = store.claim_next_job(owner, lease_seconds=lease_seconds)
+        if job is not None:
+            return job
+        if time.monotonic() >= deadline:
+            return None
+
+
 def cmd_queue(args: argparse.Namespace) -> int:
     if args.queue_command == "add":
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
@@ -356,12 +373,14 @@ def cmd_queue(args: argparse.Namespace) -> int:
                         raise ValueError("goal file is empty")
                 else:
                     goal = args.goal
-                job_id = store.enqueue_job("run", {"goal": goal}, dedupe=True)
+                job_id = store.enqueue_job("run", {"goal": goal}, dedupe=True,
+                                           label=args.label)
             else:
                 if store.get_task(args.resume_task) is None:
                     print(f"Unknown task: {args.resume_task}", file=sys.stderr)
                     return 1
-                job_id = store.enqueue_job("resume", {"task_id": args.resume_task}, dedupe=True)
+                job_id = store.enqueue_job("resume", {"task_id": args.resume_task},
+                                           dedupe=True, label=args.label)
             print(f"Queued job {job_id}")
         finally:
             store.close()
@@ -370,14 +389,27 @@ def cmd_queue(args: argparse.Namespace) -> int:
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
         try:
             jobs = store.list_jobs(limit=args.limit, status=args.status, kind=args.kind,
-                                   sort=args.sort)
+                                   sort=args.sort, has_error=args.has_error, label=args.label)
             if args.json:
                 _print_json(jobs)
             else:
+                now_epoch = time.time()
                 for job in jobs:
                     print(f"#{job['id']} {job['kind']:<6} {job['status']:<9} "
-                          f"attempts={job['attempts']} task={job['result_task_id'] or '-'} "
+                          f"attempts={job['attempts']} label={job.get('label') or '-'} "
+                          f"task={job['result_task_id'] or '-'} "
                           f"error={(job['error'] or '')[:70]}")
+                    if args.verbose:
+                        expires = job.get("lease_expires_at")
+                        owner = job.get("lease_owner") or "-"
+                        if expires is None:
+                            expires_text, lease_state = "-", "-"
+                        else:
+                            expired = job["status"] == "running" and float(expires) < now_epoch
+                            expires_text = f"{float(expires):.3f}"
+                            lease_state = "expired" if expired else "active"
+                        print(f"    lease_owner={owner} lease_expires_at={expires_text} "
+                              f"lease_state={lease_state}")
         finally:
             store.close()
         return 0
@@ -394,6 +426,12 @@ def cmd_queue(args: argparse.Namespace) -> int:
                     f"{key}={value}" for key, value in stats["by_status"].items()))
                 print("By kind: " + (", ".join(
                     f"{key}={value}" for key, value in stats["by_kind"].items()) or "-"))
+                if stats["by_label"]:
+                    print("By label: " + ", ".join(
+                        f"{key}={value}" for key, value in stats["by_label"].items()))
+                if args.by_day:
+                    for row in stats["by_day"]:
+                        print(f"  {row['day']}  jobs={row['count']}")
         finally:
             store.close()
         return 0
@@ -401,9 +439,24 @@ def cmd_queue(args: argparse.Namespace) -> int:
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
         try:
             if args.queue_command == "retry":
+                if args.all_failed:
+                    count = store.retry_failed_jobs(dry_run=args.dry_run)
+                    verb = "Would requeue" if args.dry_run else "Requeued"
+                    print(f"{verb} {count} failed job(s)")
+                    return 0
+                if args.dry_run:
+                    raise ValueError("--dry-run requires --all-failed")
+                if args.job_id is None:
+                    raise ValueError("retry needs a job_id or --all-failed")
                 job = store.retry_job(args.job_id)
                 print(f"Requeued job {job['id']} (status={job['status']})")
             else:
+                if args.all_queued:
+                    count = store.cancel_queued_jobs()
+                    print(f"Cancelled {count} queued job(s)")
+                    return 0
+                if args.job_id is None:
+                    raise ValueError("cancel needs a job_id or --all-queued")
                 job = store.cancel_job(args.job_id)
                 if job["status"] == "running":
                     print(f"Cancel requested for running job {job['id']}")
@@ -426,13 +479,24 @@ def cmd_queue(args: argparse.Namespace) -> int:
     app = AgentLab(args.home, seed=args.seed, offline_only=args.offline_only)
     owner = f"{socket.gethostname()}:{os.getpid()}:{secrets.token_hex(4)}"
     lease_seconds = float(args.lease_seconds)
+    idle_sleep = float(args.idle_sleep)
+    idle_timeout = float(args.idle_timeout)
+    if idle_sleep < 0:
+        raise ValueError("idle_sleep must not be negative")
+    if idle_timeout < 0:
+        raise ValueError("idle_timeout must not be negative")
     processed = 0
     any_failed = False
     try:
         while processed < args.limit:
             job = app.store.claim_next_job(owner, lease_seconds=lease_seconds)
             if job is None:
-                break
+                if idle_sleep <= 0:
+                    break
+                job = _wait_for_idle_job(app.store, owner, lease_seconds,
+                                         idle_sleep, idle_timeout)
+                if job is None:
+                    break
             processed += 1
             job_id = job["id"]
             with _JobLease(app.store, job_id, owner, lease_seconds) as lease:
@@ -875,6 +939,7 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("--role")
     m.add_argument("--json", action="store_true")
     m = msub.add_parser("models")
+    m.add_argument("--role", default=None, help="filter model stats by role")
     m.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_memory)
 
@@ -885,19 +950,27 @@ def build_parser() -> argparse.ArgumentParser:
     group.add_argument("--goal")
     group.add_argument("--goal-file", help="read goal from file, or '-' for stdin")
     group.add_argument("--resume-task")
+    q.add_argument("--label", default=None, help="optional job label for grouping/filtering")
     q = qsub.add_parser("list")
     q.add_argument("--limit", type=int, default=50)
     q.add_argument("--status", default=None,
                    help="filter by status (queued, running, paused, done, failed, cancelled)")
     q.add_argument("--kind", default=None, help="filter by kind (run, resume)")
     q.add_argument("--sort", choices=("id", "updated", "attempts"), default="id")
+    q.add_argument("--has-error", action="store_true", help="show only jobs with an error text")
+    q.add_argument("--label", default=None, help="filter by exact job label")
+    q.add_argument("--verbose", action="store_true", help="show lease owner/expiry details")
     q.add_argument("--json", action="store_true")
     q = qsub.add_parser("stats")
+    q.add_argument("--by-day", action="store_true", help="print jobs grouped by creation day")
     q.add_argument("--json", action="store_true")
     q = qsub.add_parser("retry")
-    q.add_argument("job_id", type=int)
+    q.add_argument("job_id", type=int, nargs="?")
+    q.add_argument("--all-failed", action="store_true", help="requeue every failed job")
+    q.add_argument("--dry-run", action="store_true", help="with --all-failed: only count")
     q = qsub.add_parser("cancel")
-    q.add_argument("job_id", type=int)
+    q.add_argument("job_id", type=int, nargs="?")
+    q.add_argument("--all-queued", action="store_true", help="cancel every queued job")
     q = qsub.add_parser("purge", help="delete old finished jobs (never tasks)")
     q.add_argument("--status", choices=("done", "failed", "cancelled", "paused"),
                    default="done")
@@ -908,6 +981,10 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--seed", type=int, default=0)
     q.add_argument("--lease-seconds", type=float, default=120.0,
                    help="lease duration before a crashed worker's job is reclaimed")
+    q.add_argument("--idle-sleep", type=float, default=0.0,
+                   help="seconds to wait when the queue is empty (0=exit immediately)")
+    q.add_argument("--idle-timeout", type=float, default=60.0,
+                   help="maximum total idle wait with --idle-sleep")
     q.add_argument("--offline-only", action="store_true")
     _add_budget_args(q)
     p.set_defaults(func=cmd_queue)

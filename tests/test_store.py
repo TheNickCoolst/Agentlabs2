@@ -249,7 +249,7 @@ class StoreTests(unittest.TestCase):
             self.store.claim_next_job("w1", lease_seconds=0)
 
     def test_schema_version_and_old_jobs_migration(self):
-        self.assertEqual(self.store.schema_version(), 1)
+        self.assertEqual(self.store.schema_version(), 2)
         import sqlite3
         old_path = Path(self.tmp.name) / "old.db"
         conn = sqlite3.connect(str(old_path))
@@ -264,11 +264,12 @@ class StoreTests(unittest.TestCase):
             conn.close()
         migrated = Store(old_path)
         try:
-            self.assertEqual(migrated.schema_version(), 1)
-            job_id = migrated.enqueue_job("run", {"goal": "after migration"})
+            self.assertEqual(migrated.schema_version(), 2)
+            job_id = migrated.enqueue_job("run", {"goal": "after migration"}, label="migrated")
             claimed = migrated.claim_next_job("w1", lease_seconds=10.0)
             self.assertEqual(claimed["id"], job_id)
             self.assertEqual(claimed["attempts"], 1)
+            self.assertEqual(claimed["label"], "migrated")
             self.assertFalse(migrated.is_cancel_requested(job_id))
         finally:
             migrated.close()
@@ -411,6 +412,34 @@ class StoreTests(unittest.TestCase):
         self.assertEqual([row["key"] for row in rows], ["high"])
         with self.assertRaises(ValueError):
             self.store.list_knowledge(min_confidence=1.1)
+
+    def test_job_label_filter_daily_stats_batch_retry_and_cancel(self):
+        j1 = self.store.enqueue_job("run", {"goal": "one"}, label="alpha")
+        j2 = self.store.enqueue_job("run", {"goal": "two"}, label="beta")
+        j3 = self.store.enqueue_job("run", {"goal": "three"})
+        j4 = self.store.enqueue_job("run", {"goal": "four"}, label="alpha")
+        self.assertTrue(self.store.update_job(j2, "failed", error="boom"))
+        self.assertTrue(self.store.update_job(j3, "failed"))
+        self.assertEqual([j["id"] for j in self.store.list_jobs(label="alpha")], [j4, j1])
+        self.assertEqual([j["id"] for j in self.store.list_jobs(label="beta")], [j2])
+        self.assertEqual([j["id"] for j in self.store.list_jobs(has_error=True)], [j2])
+        claimed = self.store.claim_next_job("w1", lease_seconds=30.0, now=1000.0)
+        self.assertEqual(claimed["id"], j1)
+        stats = self.store.job_stats(now=1000.0)
+        self.assertEqual(sum(row["count"] for row in stats["by_day"]), 4)
+        self.assertEqual(stats["by_label"], {"alpha": 2, "beta": 1})
+        self.assertEqual([j["id"] for j in self.store.list_jobs(has_error=True)], [j2])
+        self.assertEqual(self.store.retry_failed_jobs(dry_run=True), 2)
+        self.assertEqual(self.store.get_job(j2)["status"], "failed")
+        self.assertEqual(self.store.retry_failed_jobs(), 2)
+        self.assertEqual(self.store.get_job(j2)["status"], "queued")
+        self.assertIsNone(self.store.get_job(j2)["error"])
+        self.assertEqual(self.store.cancel_queued_jobs(), 3)
+        self.assertEqual(self.store.get_job(j1)["status"], "running")
+        for job_id in (j2, j3, j4):
+            self.assertEqual(self.store.get_job(job_id)["status"], "cancelled")
+        with self.assertRaises(ValueError):
+            self.store.claim_next_job("w2", lease_seconds=0)
 
     def test_sql_injection_in_values_is_inert(self):
         evil = "x'); DROP TABLE tasks; --"

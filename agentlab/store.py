@@ -140,6 +140,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     status TEXT NOT NULL DEFAULT 'queued',
     result_task_id TEXT,
     error TEXT,
+    label TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     lease_owner TEXT,
@@ -149,7 +150,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 """
 DEFAULT_JOB_LEASE_SECONDS = 120.0
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 def utcnow() -> str:
@@ -182,6 +183,7 @@ class Store:
             ("lease_expires_at", "REAL"),
             ("attempts", "INTEGER NOT NULL DEFAULT 0"),
             ("cancel_requested", "INTEGER NOT NULL DEFAULT 0"),
+            ("label", "TEXT"),
         )
         for name, ddl in additions:
             if name not in columns:
@@ -790,17 +792,19 @@ class Store:
             return int(cur.lastrowid)
 
     # ------------------------------------------------------------ job queue
-    def enqueue_job(self, kind: str, payload: dict[str, Any], *, dedupe: bool = False) -> int:
+    def enqueue_job(self, kind: str, payload: dict[str, Any], *, dedupe: bool = False,
+                    label: str | None = None) -> int:
         if kind not in ("run", "resume"):
             raise ValueError("job kind must be 'run' or 'resume'")
         now = utcnow()
         payload_json = json.dumps(payload, sort_keys=True)
+        clean_label = (str(label).strip()[:100] or None) if label is not None else None
         with self._lock:
             if not dedupe:
                 with self._conn:
                     cur = self._conn.execute(
-                        "INSERT INTO jobs(kind,payload_json,status,created_at,updated_at) "
-                        "VALUES(?,?,'queued',?,?)", (kind, payload_json, now, now))
+                        "INSERT INTO jobs(kind,payload_json,status,label,created_at,updated_at) "
+                        "VALUES(?,?,'queued',?,?,?)", (kind, payload_json, clean_label, now, now))
                     return int(cur.lastrowid)
             self._conn.execute("BEGIN IMMEDIATE")
             try:
@@ -812,8 +816,8 @@ class Store:
                     self._conn.commit()
                     return int(row["id"])
                 cur = self._conn.execute(
-                    "INSERT INTO jobs(kind,payload_json,status,created_at,updated_at) "
-                    "VALUES(?,?,'queued',?,?)", (kind, payload_json, now, now))
+                    "INSERT INTO jobs(kind,payload_json,status,label,created_at,updated_at) "
+                    "VALUES(?,?,'queued',?,?,?)", (kind, payload_json, clean_label, now, now))
                 self._conn.commit()
                 return int(cur.lastrowid)
             except BaseException:
@@ -943,6 +947,28 @@ class Store:
         self.update_job(job_id, "queued", error=None)
         return self.get_job(job_id) or job
 
+    def retry_failed_jobs(self, *, dry_run: bool = False) -> int:
+        """Requeue all failed jobs; with dry_run only return how many would be requeued."""
+        with self._lock:
+            if dry_run:
+                row = self._conn.execute(
+                    "SELECT COUNT(*) AS count FROM jobs WHERE status='failed'").fetchone()
+                return int(row["count"])
+            with self._conn:
+                cur = self._conn.execute(
+                    "UPDATE jobs SET status='queued', error=NULL, lease_owner=NULL, "
+                    "lease_expires_at=NULL, cancel_requested=0, updated_at=? "
+                    "WHERE status='failed'", (utcnow(),))
+                return int(cur.rowcount)
+
+    def cancel_queued_jobs(self) -> int:
+        """Cancel every queued job; running, paused and finished jobs stay untouched."""
+        with self._lock, self._conn:
+            cur = self._conn.execute(
+                "UPDATE jobs SET status='cancelled', error='cancelled by user', updated_at=? "
+                "WHERE status='queued'", (utcnow(),))
+            return int(cur.rowcount)
+
     def cancel_job(self, job_id: int) -> dict[str, Any]:
         """Cancel a job: queued/paused immediately, running cooperatively via a flag."""
         job = self.get_job(job_id)
@@ -988,7 +1014,7 @@ class Store:
                 return int(cur.rowcount)
 
     def job_stats(self, now: float | None = None) -> dict[str, Any]:
-        """Aggregate queue counts by status/kind, attempts and expired leases."""
+        """Aggregate queue counts by status/kind/label/day, attempts and expired leases."""
         now_epoch = time.time() if now is None else float(now)
         with self._lock:
             rows = self._conn.execute(
@@ -997,6 +1023,14 @@ class Store:
             ).fetchall()
             kinds = self._conn.execute(
                 "SELECT kind, COUNT(*) AS count FROM jobs GROUP BY kind ORDER BY kind"
+            ).fetchall()
+            by_day_rows = self._conn.execute(
+                "SELECT substr(created_at,1,10) AS day, COUNT(*) AS count FROM jobs "
+                "GROUP BY day ORDER BY day"
+            ).fetchall()
+            by_label_rows = self._conn.execute(
+                "SELECT label, COUNT(*) AS count FROM jobs WHERE label IS NOT NULL "
+                "GROUP BY label ORDER BY label"
             ).fetchall()
             expired = self._conn.execute(
                 "SELECT COUNT(*) AS count FROM jobs WHERE status='running' "
@@ -1014,6 +1048,9 @@ class Store:
             "total": sum(by_status.values()),
             "by_status": by_status,
             "by_kind": {row["kind"]: int(row["count"]) for row in kinds},
+            "by_day": [{"day": row["day"], "count": int(row["count"])}
+                       for row in by_day_rows],
+            "by_label": {row["label"]: int(row["count"]) for row in by_label_rows},
             "total_attempts": int(total_attempts),
             "max_attempts": int(max_attempts),
             "expired_leases": int(expired),
@@ -1038,7 +1075,8 @@ class Store:
         return dest
 
     def list_jobs(self, limit: int = 50, *, status: str | None = None,
-                  kind: str | None = None, sort: str = "id") -> list[dict[str, Any]]:
+                  kind: str | None = None, sort: str = "id", has_error: bool = False,
+                  label: str | None = None) -> list[dict[str, Any]]:
         order = {
             "id": "id DESC",
             "updated": "updated_at DESC, id DESC",
@@ -1055,6 +1093,11 @@ class Store:
         if kind:
             clauses.append("kind=?")
             params.append(kind)
+        if has_error:
+            clauses.append("error IS NOT NULL AND TRIM(error) != ''")
+        if label is not None:
+            clauses.append("label=?")
+            params.append(label)
         if clauses:
             sql += " WHERE " + " AND ".join(clauses)
         sql += f" ORDER BY {order} LIMIT ?"

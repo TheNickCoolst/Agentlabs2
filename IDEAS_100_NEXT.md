@@ -14,18 +14,18 @@ Verifikation, keine Behauptung ohne Messung. Status: `[x]` umgesetzt und geteste
 - [x] **N-06 `queue list --sort id|updated|attempts`:** sortiert Jobs nach ID, Änderungszeit oder Versuchen. Metrik: Reihenfolge je Sortierung getestet.
 - [x] **N-07 `queue add --goal-file <datei|->`:** liest das Ziel aus Datei oder stdin. Metrik: identischer Job wie mit `--goal`.
 - [x] **N-08 `knowledge list --min-confidence X`:** filtert Wissenseinträge nach Mindestkonfidenz. Metrik: Einträge unter X fehlen, Bereich 0..1 validiert.
-- [ ] **N-09 `memory models --role <rolle>`:** filtert Modellstatistiken nach Rolle. Metrik: nur passende Rollen.
+- [x] **N-09 `memory models --role <rolle>`:** filtert Modellstatistiken nach Rolle. Metrik: nur passende Rollen.
 - [ ] **N-10 Globale Option `--yes`:** überspringt Bestätigungen in Skripten. Metrik: ohne Flag bleibt Bestätigung aktiv.
 
 ## B — Queue und Betrieb (N-11 bis N-20)
 
-- [ ] **N-11 `queue work --idle-sleep S`:** Wartezeit bei leerer Queue statt sofortigem Ende. Metrik: kein Busy-Loop im Test.
-- [ ] **N-12 `queue list --has-error`:** zeigt nur Jobs mit Fehlertext. Metrik: SQL-Filter, Zähler stimmt.
-- [ ] **N-13 `queue retry --all-failed`:** reiht alle fehlgeschlagenen Jobs mit Bestätigung wieder ein. Metrik: Dry-Run zählt korrekt.
-- [ ] **N-14 Job-Label:** optionales `--label` für Gruppierung in Liste und Statistik. Metrik: Filter `--label` exakt.
-- [ ] **N-15 `queue stats --by-day`:** Jobs je Erstellungstag. Metrik: Summe entspricht Gesamtzahl.
-- [ ] **N-16 Lease-Verlauf in `queue list --verbose`:** letzter Owner und Ablaufzeit sichtbar. Metrik: abgelaufene Lease klar markiert.
-- [ ] **N-17 `queue cancel --all-queued`:** bricht alle wartenden Jobs ab. Metrik: laufende/done Jobs unberührt.
+- [x] **N-11 `queue work --idle-sleep S`:** Wartezeit bei leerer Queue statt sofortigem Ende. Metrik: kein Busy-Loop im Test.
+- [x] **N-12 `queue list --has-error`:** zeigt nur Jobs mit Fehlertext. Metrik: SQL-Filter, Zähler stimmt.
+- [x] **N-13 `queue retry --all-failed`:** reiht alle fehlgeschlagenen Jobs mit Bestätigung wieder ein. Metrik: Dry-Run zählt korrekt.
+- [x] **N-14 Job-Label:** optionales `--label` für Gruppierung in Liste und Statistik. Metrik: Filter `--label` exakt.
+- [x] **N-15 `queue stats --by-day`:** Jobs je Erstellungstag. Metrik: Summe entspricht Gesamtzahl.
+- [x] **N-16 Lease-Verlauf in `queue list --verbose`:** letzter Owner und Ablaufzeit sichtbar. Metrik: abgelaufene Lease klar markiert.
+- [x] **N-17 `queue cancel --all-queued`:** bricht alle wartenden Jobs ab. Metrik: laufende/done Jobs unberührt.
 - [ ] **N-18 `queue purge --dry-run --json`:** maschinenlesbare Purge-Vorschau. Metrik: gleiche Zahlen wie Textmodus.
 - [ ] **N-19 `agentlab db vacuum`:** kompaktiert SQLite nach Bestätigung. Metrik: Dateigröße sinkt oder bleibt gleich, Integrität ok.
 - [ ] **N-20 `agentlab db export <json>`:** exportiert Aufgaben/Jobs als JSON-Snapshot. Metrik: Roundtrip-Import möglich.
