@@ -2,8 +2,8 @@
 
 Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `python3 scripts/build_report.py`. Keine manuellen Auslassungen.
 
-- Erzeugt: 2026-12-20T13:35:05Z
-- Dateien: 40; Zeilen: 9781; Bytes: 473304
+- Erzeugt: 2026-12-20T22:38:37Z
+- Dateien: 42; Zeilen: 10421; Bytes: 502459
 - Umfang: Paket `agentlab/`, Tests `tests/`, dieses Skript, `pyproject.toml`, `README.md`.
 - Nicht enthalten: generierte Berichte (`BENCHMARKS.md`, `REPORT.md`), Gedächtnisdateien, Benchmark-Rohdaten (JSON), Wheel-Artefakte.
 
@@ -17,7 +17,7 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `agentlab/app.py` | 133 | `f7c432d5b532498af561aea19b23a06c273527ee0bba34b3341196d18f44933f` |
 | `agentlab/benchmarks.py` | 463 | `b9658383dad7a8f393353ca4b5120023c34bb3e8985839ea2b35821822979fb9` |
 | `agentlab/budget.py` | 137 | `9b6950624aa2bb679512d91de6b254c2a7bbf0a36b17c64b1005486ae4066986` |
-| `agentlab/cli.py` | 610 | `8b32e238d1da26fec078d9684270575e79e030ed2942c8756d1e167bcd1a6a9f` |
+| `agentlab/cli.py` | 671 | `4f93d4dc1bec19c307b8ee8b4e63043d523654ad950570522a0b10a252aa807f` |
 | `agentlab/corpus.py` | 204 | `3de527689e26679ff6c097f6587a069c89a66d5c4db9bd5b2642566329effce5` |
 | `agentlab/engine.py` | 408 | `906ac9ac6c4a69cbadc0a1aaae449e9bbccc00f4cb2ea6203e98b86df1c49a15` |
 | `agentlab/evolve.py` | 227 | `5642efae6a2c7e854201d2e1108a9f89a60c23e579a2165bf2dc192e59248f1e` |
@@ -30,7 +30,7 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `agentlab/reporting.py` | 528 | `ec61c87f72419540b07707ec64367ed8f8d69ce846b51e2010e22e0cb5fa16ca` |
 | `agentlab/router.py` | 140 | `7e5e1c382bd747283047c6a3b654027adfab5f3d441da96a0ad40f5e7e6c42be` |
 | `agentlab/sandbox_worker.py` | 63 | `d565fcbd777fd6f889c0f385ad3739170a1311e60fd606aee3862f9caf9df174` |
-| `agentlab/store.py` | 699 | `ecc9b52f017a8394591541ac5fc1930bc02086e9b989183f5fc8032b712ba278` |
+| `agentlab/store.py` | 812 | `d009a573b22b028b82d84d0905d20558fd1dbf4324e4ab1a7e952c4b6b37b8f6` |
 | `agentlab/tools.py` | 896 | `18cb25601a276def776c915efc5ab0f8a46e5c11957ddc35a9597c4889311ae9` |
 | `agentlab/types.py` | 329 | `41a6d419caae9ada1d9d9a9bd5e04b5dc0752c0c5997222503a1817bb3a41346` |
 | `agentlab/verification.py` | 148 | `0ba133511685d01d00f313bcd29d4fa3dd8edab4bce4884eb510b192a8387860` |
@@ -39,18 +39,20 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `tests/test_engine.py` | 582 | `8d4c336ad684f15f11ec593a511abca914d17ef3e132ff11feb3279b89897c92` |
 | `tests/test_evolve.py` | 174 | `3e5b16607fe282f35d3d12254df11bf3c2c919ec15816d19155cde6c8ba2280e` |
 | `tests/test_load.py` | 72 | `2f04449b783eef9a7bedbb92dad700a4860f0f4e6fea339368cb6ba4441cbaad` |
+| `tests/test_multiprocess.py` | 205 | `1d8b099240ffc6e92da39ef1ef08f38639920b50e92766c2833559e63d359536` |
 | `tests/test_online_eval.py` | 224 | `7cdb6dbe75872ec531e93174c3aed9872362b6f913e2771741390f86a794dcf2` |
 | `tests/test_planner.py` | 168 | `b49a877efee55a03db8dd5f35cf86e2a0e2af7613da80307c6d20aec6d933bdc` |
 | `tests/test_prompts_router.py` | 255 | `ce513e0f159d18d58ff000749e55297ec550190e36688aadd3eda4e656fdca2f` |
 | `tests/test_replan.py` | 248 | `1cdcfa759410d1ab05ad1193644f80691b68ddac63add6c718c3473b3fc5f631` |
 | `tests/test_security.py` | 288 | `f0c835c464480e88c79c761722035ae3e00f638dc83afa2f7edec944f80d1223` |
-| `tests/test_store.py` | 206 | `788a5e82b30099a050cb7418cdda4e9dc344f2c1c3efde33883df8afa63158b8` |
+| `tests/test_store.py` | 262 | `ea8c1a1ccbce28a66cfd4364b0a5754d7d2ee958c8b588ac1ff05042e61f0ca7` |
 | `tests/test_tools.py` | 168 | `39a9eab038118fdd16f2d64d06258d94566b154150559251ec5363855d1dd080` |
 | `scripts/build_report.py` | 88 | `686551b4ef3cd382a138fd8745af0d49b6148912258f1c9f17eccb811bfdd41e` |
+| `scripts/experiment_iteration11.py` | 203 | `eaa5f68917715ef5a818ea5005549b6ad4eb632cca10cb5443f485598ac8ceb0` |
 | `scripts/experiment_iteration5.py` | 162 | `1e6ee5e3bf2d3eca39783ef17f18cf984b0b5f1883cacce0f27d7e2a3b3bd76c` |
 | `scripts/measure_sandbox.py` | 191 | `ce6b7dd672fcb9e157115b84223d90e9d456b9b9d075e23c5620aa53d9b67ebf` |
 | `pyproject.toml` | 18 | `4b903a6be2950e20cd8d658720d5c601b96ed21e34e6388f41aa52172461905c` |
-| `README.md` | 195 | `9f9630c6ab596a348cd9bf3b4dadf47f15b179812545436243511e48f8ffd7c9` |
+| `README.md` | 197 | `d6a36425cab24cb4dbff0eac01e04978e063773ade693863c68c7cfc195acc8b` |
 
 ## Vollständiger Quelltext
 
@@ -1101,7 +1103,7 @@ class RunGuard:
 
 ### `agentlab/cli.py`
 
-Zeilen: 610 · SHA-256: `8b32e238d1da26fec078d9684270575e79e030ed2942c8756d1e167bcd1a6a9f`
+Zeilen: 671 · SHA-256: `4f93d4dc1bec19c307b8ee8b4e63043d523654ad950570522a0b10a252aa807f`
 
 ```python
 """Command line interface for AgentLab."""
@@ -1109,7 +1111,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import secrets
+import socket
 import sys
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -1325,17 +1331,49 @@ def cmd_memory(args: argparse.Namespace) -> int:
     return 0
 
 
+class _JobLease:
+    """Background heartbeat that keeps a claimed job lease alive while work runs."""
+
+    def __init__(self, store: Store, job_id: int, owner: str, lease_seconds: float):
+        self.store = store
+        self.job_id = job_id
+        self.owner = owner
+        self.lease_seconds = max(0.05, float(lease_seconds))
+        self.lost = False
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+
+    def __enter__(self) -> "_JobLease":
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc_info: Any) -> None:
+        self._stop.set()
+        self._thread.join(timeout=1.0)
+
+    def _run(self) -> None:
+        interval = max(0.02, self.lease_seconds / 3.0)
+        while not self._stop.wait(interval):
+            try:
+                if not self.store.heartbeat_job(self.job_id, self.owner, self.lease_seconds):
+                    self.lost = True
+                    return
+            except Exception:
+                self.lost = True
+                return
+
+
 def cmd_queue(args: argparse.Namespace) -> int:
     if args.queue_command == "add":
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
         try:
             if args.goal:
-                job_id = store.enqueue_job("run", {"goal": args.goal})
+                job_id = store.enqueue_job("run", {"goal": args.goal}, dedupe=True)
             else:
                 if store.get_task(args.resume_task) is None:
                     print(f"Unknown task: {args.resume_task}", file=sys.stderr)
                     return 1
-                job_id = store.enqueue_job("resume", {"task_id": args.resume_task})
+                job_id = store.enqueue_job("resume", {"task_id": args.resume_task}, dedupe=True)
             print(f"Queued job {job_id}")
         finally:
             store.close()
@@ -1355,52 +1393,75 @@ def cmd_queue(args: argparse.Namespace) -> int:
         return 0
     # queue work
     app = AgentLab(args.home, seed=args.seed, offline_only=args.offline_only)
+    owner = f"{socket.gethostname()}:{os.getpid()}:{secrets.token_hex(4)}"
+    lease_seconds = float(args.lease_seconds)
     processed = 0
     any_failed = False
     try:
         while processed < args.limit:
-            job = app.store.next_queued_job()
+            job = app.store.claim_next_job(owner, lease_seconds=lease_seconds)
             if job is None:
                 break
-            app.store.update_job(job["id"], "running")
             processed += 1
-            try:
-                if job["kind"] == "run":
-                    budget = _budget_from_args(args)
-                    row = app.run(job["payload"]["goal"], budget=budget)
+            job_id = job["id"]
+            with _JobLease(app.store, job_id, owner, lease_seconds) as lease:
+                def finish(status: str, **extra: Any) -> bool:
+                    ok = app.store.update_job(job_id, status, owner=owner, **extra)
+                    if not ok:
+                        print(f"job {job_id}: lease lost, result not recorded", file=sys.stderr)
+                    return ok
+
+                try:
+                    if job["kind"] == "run":
+                        # Deterministic task id makes replay after a crash idempotent:
+                        # an existing task is continued instead of running a second time.
+                        task_id = job.get("result_task_id") or f"job_{job_id}"
+                        existing = app.store.get_task(task_id)
+                        if existing is None:
+                            budget = _budget_from_args(args)
+                            row = app.run(job["payload"]["goal"], budget=budget, task_id=task_id)
+                        elif existing["status"] == "completed":
+                            if finish("done", result_task_id=task_id):
+                                print(f"job {job_id}: task {task_id} already completed")
+                            continue
+                        else:
+                            row = app.resume(task_id, **_budget_kwargs(args, resume=True))
+                    else:
+                        task_id = job["payload"]["task_id"]
+                        existing = app.store.get_task(task_id)
+                        if existing is None:
+                            raise ValueError(f"unknown task: {task_id}")
+                        if existing["status"] == "completed":
+                            if finish("done", result_task_id=task_id):
+                                print(f"job {job_id}: task {task_id} already completed")
+                            continue
+                        row = app.resume(task_id, **_budget_kwargs(args, resume=True))
+                except (AgentLabError, ValueError) as exc:
+                    any_failed = True
+                    if finish("failed", error=str(exc)):
+                        print(f"job {job_id} failed: {exc}")
+                    continue
+                task_id = row["id"]
+                status = row["status"]
+                if status == "completed":
+                    if finish("done", result_task_id=task_id):
+                        print(f"job {job_id} done: task {task_id} completed")
+                elif status == "paused":
+                    error = row.get("error") or ""
+                    finish("paused", result_task_id=task_id, error=error)
+                    requeue = (("step slice" in error or "time slice" in error)
+                               and not app.store.has_queued_resume(task_id))
+                    if requeue:
+                        app.store.enqueue_job("resume", {"task_id": task_id}, dedupe=True)
+                    print(f"job {job_id} paused: task {task_id} ({error})"
+                          + (" [requeued]" if requeue else ""))
                 else:
-                    task_id = job["payload"]["task_id"]
-                    existing = app.store.get_task(task_id)
-                    if existing is None:
-                        raise ValueError(f"unknown task: {task_id}")
-                    if existing["status"] == "completed":
-                        app.store.update_job(job["id"], "done", result_task_id=task_id)
-                        print(f"job {job['id']}: task {task_id} already completed")
-                        continue
-                    row = app.resume(task_id, **_budget_kwargs(args, resume=True))
-            except (AgentLabError, ValueError) as exc:
-                any_failed = True
-                app.store.update_job(job["id"], "failed", error=str(exc))
-                print(f"job {job['id']} failed: {exc}")
-                continue
-            task_id = row["id"]
-            status = row["status"]
-            if status == "completed":
-                app.store.update_job(job["id"], "done", result_task_id=task_id)
-                print(f"job {job['id']} done: task {task_id} completed")
-            elif status == "paused":
-                error = row.get("error") or ""
-                requeue = ("step slice" in error or "time slice" in error) and not app.store.has_queued_resume(task_id)
-                if requeue:
-                    app.store.enqueue_job("resume", {"task_id": task_id})
-                app.store.update_job(job["id"], "paused", result_task_id=task_id, error=error)
-                print(f"job {job['id']} paused: task {task_id} ({error})"
-                      + (" [requeued]" if requeue else ""))
-            else:
-                any_failed = True
-                app.store.update_job(job["id"], "failed", result_task_id=task_id,
-                                     error=row.get("error") or "task failed")
-                print(f"job {job['id']} failed: task {task_id}: {(row.get('error') or '')[:120]}")
+                    any_failed = True
+                    if finish("failed", result_task_id=task_id,
+                              error=row.get("error") or "task failed"):
+                        print(f"job {job_id} failed: task {task_id}: {(row.get('error') or '')[:120]}")
+                if lease.lost:
+                    any_failed = True
     finally:
         app.close()
     return 1 if any_failed else 0
@@ -1632,6 +1693,8 @@ def build_parser() -> argparse.ArgumentParser:
     q = qsub.add_parser("work")
     q.add_argument("--limit", type=int, default=20, help="maximum job executions")
     q.add_argument("--seed", type=int, default=0)
+    q.add_argument("--lease-seconds", type=float, default=120.0,
+                   help="lease duration before a crashed worker's job is reclaimed")
     q.add_argument("--offline-only", action="store_true")
     _add_budget_args(q)
     p.set_defaults(func=cmd_queue)
@@ -4562,7 +4625,7 @@ if __name__ == "__main__":
 
 ### `agentlab/store.py`
 
-Zeilen: 699 · SHA-256: `ecc9b52f017a8394591541ac5fc1930bc02086e9b989183f5fc8032b712ba278`
+Zeilen: 812 · SHA-256: `d009a573b22b028b82d84d0905d20558fd1dbf4324e4ab1a7e952c4b6b37b8f6`
 
 ```python
 """SQLite persistence for tasks, checkpoints, attempts, memory and experiments."""
@@ -4571,6 +4634,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -4707,9 +4771,13 @@ CREATE TABLE IF NOT EXISTS jobs (
     result_task_id TEXT,
     error TEXT,
     created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    lease_owner TEXT,
+    lease_expires_at REAL,
+    attempts INTEGER NOT NULL DEFAULT 0
 );
 """
+DEFAULT_JOB_LEASE_SECONDS = 120.0
 
 
 def utcnow() -> str:
@@ -4730,7 +4798,20 @@ class Store:
             self._conn.execute("PRAGMA synchronous=NORMAL")
             self._conn.execute("PRAGMA busy_timeout=30000")
             self._conn.executescript(SCHEMA)
+            self._migrate_jobs_locked()
             self._conn.commit()
+
+    def _migrate_jobs_locked(self) -> None:
+        """Add lease columns to jobs databases created by earlier versions."""
+        columns = {row["name"] for row in self._conn.execute("PRAGMA table_info(jobs)")}
+        additions = (
+            ("lease_owner", "TEXT"),
+            ("lease_expires_at", "REAL"),
+            ("attempts", "INTEGER NOT NULL DEFAULT 0"),
+        )
+        for name, ddl in additions:
+            if name not in columns:
+                self._conn.execute(f"ALTER TABLE jobs ADD COLUMN {name} {ddl}")
 
     def close(self) -> None:
         with self._lock:
@@ -5203,15 +5284,35 @@ class Store:
             return int(cur.lastrowid)
 
     # ------------------------------------------------------------ job queue
-    def enqueue_job(self, kind: str, payload: dict[str, Any]) -> int:
+    def enqueue_job(self, kind: str, payload: dict[str, Any], *, dedupe: bool = False) -> int:
         if kind not in ("run", "resume"):
             raise ValueError("job kind must be 'run' or 'resume'")
         now = utcnow()
-        with self._lock, self._conn:
-            cur = self._conn.execute(
-                "INSERT INTO jobs(kind,payload_json,status,created_at,updated_at) "
-                "VALUES(?,?,'queued',?,?)", (kind, json.dumps(payload), now, now))
-            return int(cur.lastrowid)
+        payload_json = json.dumps(payload, sort_keys=True)
+        with self._lock:
+            if not dedupe:
+                with self._conn:
+                    cur = self._conn.execute(
+                        "INSERT INTO jobs(kind,payload_json,status,created_at,updated_at) "
+                        "VALUES(?,?,'queued',?,?)", (kind, payload_json, now, now))
+                    return int(cur.lastrowid)
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                row = self._conn.execute(
+                    "SELECT id FROM jobs WHERE kind=? AND payload_json=? "
+                    "AND status IN ('queued','running') ORDER BY id LIMIT 1",
+                    (kind, payload_json)).fetchone()
+                if row is not None:
+                    self._conn.commit()
+                    return int(row["id"])
+                cur = self._conn.execute(
+                    "INSERT INTO jobs(kind,payload_json,status,created_at,updated_at) "
+                    "VALUES(?,?,'queued',?,?)", (kind, payload_json, now, now))
+                self._conn.commit()
+                return int(cur.lastrowid)
+            except BaseException:
+                self._conn.rollback()
+                raise
 
     def _job_row(self, row: sqlite3.Row) -> dict[str, Any]:
         item = dict(row)
@@ -5224,19 +5325,94 @@ class Store:
                 "SELECT * FROM jobs WHERE status='queued' ORDER BY id LIMIT 1").fetchone()
         return self._job_row(row) if row else None
 
+    def claim_next_job(self, owner: str, lease_seconds: float = DEFAULT_JOB_LEASE_SECONDS,
+                       now: float | None = None) -> dict[str, Any] | None:
+        """Atomically reclaim expired leases and claim the next queued job.
+
+        The lease is a time-based ownership token: only the worker holding the current
+        ``lease_owner`` may heartbeat or finish the job. A worker that dies without
+        releasing the job loses it after ``lease_seconds`` and another worker can claim
+        it again (attempt count is incremented for auditing).
+        """
+        if not owner or not str(owner).strip():
+            raise ValueError("lease owner must not be empty")
+        if float(lease_seconds) <= 0:
+            raise ValueError("lease_seconds must be positive")
+        now_epoch = time.time() if now is None else float(now)
+        stamp = utcnow()
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                self._conn.execute(
+                    "UPDATE jobs SET status='queued', lease_owner=NULL, lease_expires_at=NULL, "
+                    "updated_at=? WHERE status='running' AND (lease_expires_at IS NULL "
+                    "OR lease_expires_at < ?)", (stamp, now_epoch))
+                row = self._conn.execute(
+                    "SELECT * FROM jobs WHERE status='queued' ORDER BY id LIMIT 1").fetchone()
+                if row is None:
+                    self._conn.commit()
+                    return None
+                expires = now_epoch + float(lease_seconds)
+                cur = self._conn.execute(
+                    "UPDATE jobs SET status='running', lease_owner=?, lease_expires_at=?, "
+                    "attempts=attempts+1, updated_at=? WHERE id=? AND status='queued'",
+                    (owner, expires, stamp, row["id"]))
+                if cur.rowcount != 1:
+                    self._conn.rollback()
+                    return None
+                claimed = self._conn.execute(
+                    "SELECT * FROM jobs WHERE id=?", (row["id"],)).fetchone()
+                self._conn.commit()
+            except BaseException:
+                self._conn.rollback()
+                raise
+        return self._job_row(claimed)
+
+    def heartbeat_job(self, job_id: int, owner: str,
+                      lease_seconds: float = DEFAULT_JOB_LEASE_SECONDS,
+                      now: float | None = None) -> bool:
+        """Renew the lease of a running job; returns False if the owner is stale."""
+        if float(lease_seconds) <= 0:
+            raise ValueError("lease_seconds must be positive")
+        now_epoch = time.time() if now is None else float(now)
+        with self._lock, self._conn:
+            cur = self._conn.execute(
+                "UPDATE jobs SET lease_expires_at=?, updated_at=? WHERE id=? AND "
+                "status='running' AND lease_owner=?",
+                (now_epoch + float(lease_seconds), utcnow(), int(job_id), owner))
+            return cur.rowcount == 1
+
+    def recover_expired_jobs(self, now: float | None = None) -> int:
+        """Requeue running jobs whose lease expired (for example after a crash)."""
+        now_epoch = time.time() if now is None else float(now)
+        with self._lock, self._conn:
+            cur = self._conn.execute(
+                "UPDATE jobs SET status='queued', lease_owner=NULL, lease_expires_at=NULL, "
+                "updated_at=? WHERE status='running' AND (lease_expires_at IS NULL "
+                "OR lease_expires_at < ?)", (utcnow(), now_epoch))
+            return int(cur.rowcount)
+
     def get_job(self, job_id: int) -> dict[str, Any] | None:
         with self._lock:
             row = self._conn.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
         return self._job_row(row) if row else None
 
     def update_job(self, job_id: int, status: str, *, result_task_id: str | None = None,
-                   error: str | None = None) -> None:
+                   error: str | None = None, owner: str | None = None) -> bool:
+        """Update a job; when ``owner`` is given only the current lease holder may write."""
+        sql = ("UPDATE jobs SET status=?, result_task_id=COALESCE(?, result_task_id), "
+               "error=?, updated_at=?")
+        params: list[Any] = [status, result_task_id, (error or "")[:1000] or None, utcnow()]
+        if status != "running":
+            sql += ", lease_owner=NULL, lease_expires_at=NULL"
+        sql += " WHERE id=?"
+        params.append(job_id)
+        if owner is not None:
+            sql += " AND status='running' AND lease_owner=?"
+            params.append(owner)
         with self._lock, self._conn:
-            self._conn.execute(
-                "UPDATE jobs SET status=?, result_task_id=COALESCE(?, result_task_id), "
-                "error=?, updated_at=? WHERE id=?",
-                (status, result_task_id, (error or "")[:1000] or None, utcnow(), job_id),
-            )
+            cur = self._conn.execute(sql, params)
+            return cur.rowcount == 1
 
     def list_jobs(self, limit: int = 50) -> list[dict[str, Any]]:
         with self._lock:
@@ -7820,6 +7996,218 @@ if __name__ == "__main__":
     unittest.main()
 ```
 
+### `tests/test_multiprocess.py`
+
+Zeilen: 205 · SHA-256: `1d8b099240ffc6e92da39ef1ef08f38639920b50e92766c2833559e63d359536`
+
+```python
+"""R-08: multi-process job claims, crash recovery and idempotent queue execution."""
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+from agentlab.store import Store
+
+ROOT = Path(__file__).resolve().parents[1]
+
+CLAIM_WORKER = """
+import json, sys
+from agentlab.store import Store
+path, owner, out = sys.argv[1:4]
+store = Store(path)
+claimed = []
+while True:
+    job = store.claim_next_job(owner, lease_seconds=30.0)
+    if job is None:
+        break
+    claimed.append(job["id"])
+    if not store.update_job(job["id"], "done", owner=owner):
+        raise SystemExit(f"lost lease for job {job['id']}")
+store.close()
+open(out, "w", encoding="utf-8").write(json.dumps(claimed))
+"""
+
+CRASH_WORKER = """
+import json, sys, time
+from agentlab.store import Store
+path, owner, out = sys.argv[1:4]
+store = Store(path)
+job = store.claim_next_job(owner, lease_seconds=1.0)
+open(out, "w", encoding="utf-8").write(json.dumps(job["id"] if job else None))
+time.sleep(60)
+"""
+
+
+def _wait_for_file(path: Path, timeout: float = 10.0) -> None:
+    deadline = time.monotonic() + timeout
+    while not path.exists():
+        if time.monotonic() > deadline:
+            raise AssertionError(f"worker did not write {path}")
+        time.sleep(0.05)
+
+
+class MultiprocessQueueTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self.tmp.name)
+        self.db = self.home / "agentlab.db"
+        self.env = os.environ.copy()
+        self.env["PYTHONPATH"] = str(ROOT) + os.pathsep + self.env.get("PYTHONPATH", "")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _run_worker(self, code: str, *args: str) -> subprocess.Popen:
+        return subprocess.Popen(
+            [sys.executable, "-c", code, *args], cwd=str(ROOT), env=self.env,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+
+    def test_concurrent_processes_claim_each_job_exactly_once(self):
+        store = Store(self.db)
+        try:
+            job_ids = [store.enqueue_job("run", {"goal": f"g{i}"}) for i in range(40)]
+        finally:
+            store.close()
+        out_files = [self.home / f"claims_{i}.json" for i in range(4)]
+        procs = [
+            self._run_worker(CLAIM_WORKER, str(self.db), f"w{i}", str(out_files[i]))
+            for i in range(4)
+        ]
+        for proc in procs:
+            stdout, stderr = proc.communicate(timeout=60)
+            self.assertEqual(proc.returncode, 0, f"worker failed: {stderr}\n{stdout}")
+        claimed: list[int] = []
+        for path in out_files:
+            claimed.extend(json.loads(path.read_text(encoding="utf-8")))
+        self.assertEqual(sorted(claimed), job_ids)
+        self.assertEqual(len(claimed), len(set(claimed)))
+        store = Store(self.db)
+        try:
+            jobs = store.list_jobs(limit=100)
+            self.assertEqual(len(jobs), 40)
+            self.assertTrue(all(job["status"] == "done" for job in jobs))
+            self.assertTrue(all(job["attempts"] == 1 for job in jobs))
+            self.assertTrue(all(job["lease_owner"] is None for job in jobs))
+        finally:
+            store.close()
+
+    def test_sigkill_worker_lease_is_reclaimed_and_stale_writer_rejected(self):
+        store = Store(self.db)
+        try:
+            job_id = store.enqueue_job("run", {"goal": "fragile"})
+        finally:
+            store.close()
+        out_file = self.home / "claimed.json"
+        proc = self._run_worker(CRASH_WORKER, str(self.db), "victim", str(out_file))
+        try:
+            _wait_for_file(out_file)
+            self.assertEqual(json.loads(out_file.read_text(encoding="utf-8")), job_id)
+            proc.kill()
+            proc.wait(timeout=10)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=10)
+            for stream in (proc.stdout, proc.stderr):
+                if stream is not None:
+                    stream.close()
+        store = Store(self.db)
+        try:
+            running = store.get_job(job_id)
+            self.assertEqual(running["status"], "running")
+            self.assertEqual(running["lease_owner"], "victim")
+            self.assertEqual(store.recover_expired_jobs(now=time.time() + 2.0), 1)
+            reclaimed = store.claim_next_job("rescuer", lease_seconds=30.0)
+            self.assertEqual(reclaimed["id"], job_id)
+            self.assertEqual(reclaimed["attempts"], 2)
+            self.assertFalse(store.update_job(job_id, "done", owner="victim"))
+            self.assertTrue(store.update_job(job_id, "done", owner="rescuer"))
+            self.assertEqual(store.get_job(job_id)["status"], "done")
+        finally:
+            store.close()
+
+    def test_queue_work_replay_after_crash_does_not_duplicate_task(self):
+        code, out, err = self._cli("queue", "add", "--goal", "What is 6 * 7?")
+        self.assertEqual(code, 0, err)
+        self.assertIn("Queued job 1", out)
+        code, out, err = self._cli("queue", "work", "--limit", "1", "--offline-only")
+        self.assertEqual(code, 0, err)
+        self.assertIn("job 1 done", out)
+        # Simulate a crash after the task was created but before the job status was written.
+        conn = sqlite3.connect(str(self.db))
+        try:
+            conn.execute(
+                "UPDATE jobs SET status='queued', result_task_id=NULL, lease_owner=NULL, "
+                "lease_expires_at=NULL WHERE id=1")
+            conn.commit()
+        finally:
+            conn.close()
+        # A duplicate 'queue add' while the job is active must return the same job.
+        code, out, err = self._cli("queue", "add", "--goal", "What is 6 * 7?")
+        self.assertEqual(code, 0, err)
+        self.assertIn("Queued job 1", out)
+        code, out, err = self._cli("queue", "work", "--limit", "5", "--offline-only")
+        self.assertEqual(code, 0, err)
+        self.assertIn("job 1: task job_1 already completed", out)
+        conn = sqlite3.connect(str(self.db))
+        try:
+            tasks = conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
+            job = conn.execute("SELECT status, result_task_id FROM jobs WHERE id=1").fetchone()
+        finally:
+            conn.close()
+        self.assertEqual(tasks, 1)
+        self.assertEqual(tuple(job), ("done", "job_1"))
+
+    def test_two_queue_workers_execute_all_jobs_without_duplicate_tasks(self):
+        n_jobs = 12
+        for i in range(n_jobs):
+            code, out, err = self._cli("queue", "add", "--goal", f"What is {i} + 1?")
+            self.assertEqual(code, 0, err)
+        procs = [
+            subprocess.Popen(
+                [sys.executable, "-m", "agentlab", "--home", str(self.home), "queue",
+                 "work", "--limit", "20", "--offline-only"],
+                cwd=str(ROOT), env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                text=True,
+            )
+            for _ in range(2)
+        ]
+        for proc in procs:
+            stdout, stderr = proc.communicate(timeout=90)
+            self.assertEqual(proc.returncode, 0, f"{stderr}\n{stdout}")
+        conn = sqlite3.connect(str(self.db))
+        try:
+            task_count = conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
+            done_count = conn.execute(
+                "SELECT COUNT(*) FROM jobs WHERE status='done'").fetchone()[0]
+            attempts = [row[0] for row in conn.execute("SELECT attempts FROM jobs").fetchall()]
+        finally:
+            conn.close()
+        self.assertEqual(task_count, n_jobs)
+        self.assertEqual(done_count, n_jobs)
+        self.assertTrue(all(a >= 1 for a in attempts))
+
+    def _cli(self, *args: str) -> tuple[int, str, str]:
+        proc = subprocess.run(
+            [sys.executable, "-m", "agentlab", "--home", str(self.home), *args],
+            cwd=str(ROOT), env=self.env, capture_output=True, text=True, timeout=120,
+        )
+        return proc.returncode, proc.stdout, proc.stderr
+
+
+if __name__ == "__main__":
+    unittest.main()
+```
+
 ### `tests/test_online_eval.py`
 
 Zeilen: 224 · SHA-256: `7cdb6dbe75872ec531e93174c3aed9872362b6f913e2771741390f86a794dcf2`
@@ -9040,7 +9428,7 @@ if __name__ == "__main__":
 
 ### `tests/test_store.py`
 
-Zeilen: 206 · SHA-256: `788a5e82b30099a050cb7418cdda4e9dc344f2c1c3efde33883df8afa63158b8`
+Zeilen: 262 · SHA-256: `ea8c1a1ccbce28a66cfd4364b0a5754d7d2ee958c8b588ac1ff05042e61f0ca7`
 
 ```python
 import tempfile
@@ -9236,6 +9624,62 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(len(self.store.list_jobs()), 2)
         with self.assertRaises(ValueError):
             self.store.enqueue_job("shell", {})
+
+    def test_job_leases_are_exclusive_reclaimed_and_fence_stale_writes(self):
+        j1 = self.store.enqueue_job("run", {"goal": "a"})
+        j2 = self.store.enqueue_job("run", {"goal": "b"})
+        first = self.store.claim_next_job("w1", lease_seconds=10.0, now=1000.0)
+        self.assertEqual(first["id"], j1)
+        self.assertEqual(first["status"], "running")
+        self.assertEqual(first["lease_owner"], "w1")
+        self.assertEqual(first["attempts"], 1)
+        second = self.store.claim_next_job("w2", lease_seconds=10.0, now=1000.5)
+        self.assertEqual(second["id"], j2)
+        self.assertIsNone(self.store.claim_next_job("w3", lease_seconds=10.0, now=1001.0))
+        # Only the lease holder can renew or finish a running job.
+        self.assertTrue(self.store.heartbeat_job(j1, "w1", lease_seconds=10.0, now=1005.0))
+        self.assertFalse(self.store.heartbeat_job(j1, "w2", lease_seconds=10.0, now=1005.0))
+        self.assertFalse(self.store.update_job(j1, "done", owner="w2"))
+        # j2 expired at 1010.5; j1 was renewed to 1015.0.
+        self.assertEqual(self.store.recover_expired_jobs(now=1014.0), 1)
+        self.assertEqual(self.store.get_job(j2)["status"], "queued")
+        self.assertIsNone(self.store.get_job(j2)["lease_owner"])
+        reclaimed = self.store.claim_next_job("w3", lease_seconds=10.0, now=1014.0)
+        self.assertEqual(reclaimed["id"], j2)
+        self.assertEqual(reclaimed["attempts"], 2)
+        self.assertFalse(self.store.update_job(j2, "done", owner="w2"))
+        self.assertTrue(self.store.update_job(j2, "done", owner="w3"))
+        self.assertEqual(self.store.get_job(j2)["status"], "done")
+        self.assertIsNone(self.store.get_job(j2)["lease_owner"])
+        # Later the first worker's job also expires and is claimed again.
+        self.assertEqual(self.store.recover_expired_jobs(now=1016.0), 1)
+        again = self.store.claim_next_job("w2", lease_seconds=10.0, now=1016.0)
+        self.assertEqual(again["id"], j1)
+        self.assertEqual(again["attempts"], 2)
+        self.assertFalse(self.store.update_job(j1, "failed", owner="w1"))
+        self.assertTrue(self.store.update_job(j1, "failed", error="boom", owner="w2"))
+
+    def test_enqueue_dedupe_is_atomic_and_scoped_to_active_jobs(self):
+        first = self.store.enqueue_job("run", {"goal": "same"}, dedupe=True)
+        second = self.store.enqueue_job("run", {"goal": "same"}, dedupe=True)
+        other = self.store.enqueue_job("run", {"goal": "other"}, dedupe=True)
+        self.assertEqual(first, second)
+        self.assertNotEqual(first, other)
+        job = self.store.claim_next_job("w1", lease_seconds=30.0)
+        self.assertEqual(job["id"], first)
+        # A running job still deduplicates queued duplicates.
+        self.assertEqual(self.store.enqueue_job("run", {"goal": "same"}, dedupe=True), first)
+        self.assertTrue(self.store.update_job(first, "done", owner="w1"))
+        fresh = self.store.enqueue_job("run", {"goal": "same"}, dedupe=True)
+        self.assertNotEqual(fresh, first)
+        # Without dedupe every call creates a new job.
+        a = self.store.enqueue_job("run", {"goal": "repeat"})
+        b = self.store.enqueue_job("run", {"goal": "repeat"})
+        self.assertNotEqual(a, b)
+        with self.assertRaises(ValueError):
+            self.store.claim_next_job("")
+        with self.assertRaises(ValueError):
+            self.store.claim_next_job("w1", lease_seconds=0)
 
     def test_sql_injection_in_values_is_inert(self):
         evil = "x'); DROP TABLE tasks; --"
@@ -9519,6 +9963,216 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+```
+
+### `scripts/experiment_iteration11.py`
+
+Zeilen: 203 · SHA-256: `eaa5f68917715ef5a818ea5005549b6ad4eb632cca10cb5443f485598ac8ceb0`
+
+```python
+"""Controlled experiments for Iteration 11 (multi-process queue, leases, idempotency).
+
+Writes measured results to benchmarks/results/iteration11_multiprocess.json.
+No hand-entered numbers: every value is computed from an actual run.
+"""
+from __future__ import annotations
+
+import json
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from agentlab.store import Store
+
+N_JOBS = 16
+WORKERS = (1, 2, 4)
+
+
+def _run_workers(home: Path, count: int) -> tuple[float, list[tuple[int, str, str]]]:
+    procs = [
+        subprocess.Popen(
+            [sys.executable, "-m", "agentlab", "--home", str(home), "queue", "work",
+             "--limit", str(N_JOBS + 4), "--offline-only"],
+            cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        for _ in range(count)
+    ]
+    started = time.perf_counter()
+    outputs = []
+    for proc in procs:
+        out, err = proc.communicate(timeout=120)
+        outputs.append((proc.returncode, out, err))
+    wall_ms = (time.perf_counter() - started) * 1000.0
+    return wall_ms, outputs
+
+
+def run_throughput() -> dict:
+    rows = []
+    for workers in WORKERS:
+        with tempfile.TemporaryDirectory(prefix="agentlab-mp-") as tmp:
+            home = Path(tmp)
+            store = Store(home / "agentlab.db")
+            try:
+                for i in range(N_JOBS):
+                    store.enqueue_job("run", {"goal": f"What is {i} + 1?"})
+            finally:
+                store.close()
+            wall_ms, outputs = _run_workers(home, workers)
+            conn = sqlite3.connect(str(home / "agentlab.db"))
+            try:
+                task_count = conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
+                done = conn.execute(
+                    "SELECT COUNT(*) FROM jobs WHERE status='done'").fetchone()[0]
+                failed = conn.execute(
+                    "SELECT COUNT(*) FROM jobs WHERE status='failed'").fetchone()[0]
+                attempts = [r[0] for r in conn.execute("SELECT attempts FROM jobs")]
+            finally:
+                conn.close()
+            rows.append({
+                "workers": workers,
+                "jobs": N_JOBS,
+                "wall_ms": round(wall_ms, 2),
+                "task_count": int(task_count),
+                "done_jobs": int(done),
+                "failed_jobs": int(failed),
+                "duplicate_tasks": int(task_count - N_JOBS),
+                "max_attempts": int(max(attempts)) if attempts else 0,
+                "worker_exit_codes": [code for code, _, _ in outputs],
+                "worker_stderr": [err[:300] for _, _, err in outputs if err.strip()],
+            })
+    by_workers = {row["workers"]: row for row in rows}
+    speedup_2 = round(by_workers[1]["wall_ms"] / by_workers[2]["wall_ms"], 3)
+    speedup_4 = round(by_workers[1]["wall_ms"] / by_workers[4]["wall_ms"], 3)
+    return {
+        "rows": rows,
+        "speedup_2_vs_1": speedup_2,
+        "speedup_4_vs_1": speedup_4,
+        "duplicate_tasks_total": sum(row["duplicate_tasks"] for row in rows),
+    }
+
+
+def run_crash_recovery() -> dict:
+    crash_worker = (
+        "import json, sys, time\n"
+        "from agentlab.store import Store\n"
+        "store = Store(sys.argv[1])\n"
+        "job = store.claim_next_job('victim', lease_seconds=1.0)\n"
+        "open(sys.argv[2], 'w').write(json.dumps(job['id'] if job else None))\n"
+        "time.sleep(60)\n"
+    )
+    with tempfile.TemporaryDirectory(prefix="agentlab-crash-") as tmp:
+        home = Path(tmp)
+        db = home / "agentlab.db"
+        store = Store(db)
+        try:
+            job_id = store.enqueue_job("run", {"goal": "What is 6 * 7?"})
+        finally:
+            store.close()
+        claimed_path = home / "claimed.json"
+        proc = subprocess.Popen(
+            [sys.executable, "-c", crash_worker, str(db), str(claimed_path)],
+            cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        deadline = time.monotonic() + 10.0
+        while not claimed_path.exists():
+            if time.monotonic() > deadline:
+                proc.kill()
+                raise RuntimeError("crash worker did not claim a job")
+            time.sleep(0.02)
+        proc.kill()
+        proc.wait(timeout=10)
+        for stream in (proc.stdout, proc.stderr):
+            if stream is not None:
+                stream.close()
+        store = Store(db)
+        try:
+            before = store.get_job(job_id)
+            time.sleep(1.1)
+            recovered = store.recover_expired_jobs()
+            claimed = store.claim_next_job("rescuer", lease_seconds=30.0)
+            stale_write = store.update_job(job_id, "done", owner="victim")
+            fresh_write = store.update_job(job_id, "done", owner="rescuer")
+            final = store.get_job(job_id)
+        finally:
+            store.close()
+    return {
+        "job_id": int(job_id),
+        "status_after_kill": before["status"],
+        "owner_after_kill": before["lease_owner"],
+        "recovered_jobs": int(recovered),
+        "reclaimed_attempts": int(claimed["attempts"]) if claimed else None,
+        "stale_write_accepted": bool(stale_write),
+        "fresh_write_accepted": bool(fresh_write),
+        "final_status": final["status"],
+    }
+
+
+def run_idempotent_replay() -> dict:
+    with tempfile.TemporaryDirectory(prefix="agentlab-replay-") as tmp:
+        home = Path(tmp)
+        db = home / "agentlab.db"
+        store = Store(db)
+        try:
+            first = store.enqueue_job("run", {"goal": "What is 8 * 9?"}, dedupe=True)
+            second = store.enqueue_job("run", {"goal": "What is 8 * 9?"}, dedupe=True)
+        finally:
+            store.close()
+        cmd = [sys.executable, "-m", "agentlab", "--home", str(home), "queue", "work",
+               "--limit", "1", "--offline-only"]
+        subprocess.run(cmd, cwd=str(ROOT), check=True, capture_output=True, text=True)
+        conn = sqlite3.connect(str(db))
+        try:
+            # Simulate crash after task creation but before job status write.
+            conn.execute(
+                "UPDATE jobs SET status='queued', result_task_id=NULL, lease_owner=NULL, "
+                "lease_expires_at=NULL WHERE id=?", (first,))
+            conn.commit()
+        finally:
+            conn.close()
+        proc = subprocess.run(
+            [sys.executable, "-m", "agentlab", "--home", str(home), "queue", "work",
+             "--limit", "2", "--offline-only"],
+            cwd=str(ROOT), check=True, capture_output=True, text=True,
+        )
+        conn = sqlite3.connect(str(db))
+        try:
+            task_count = conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
+            job = conn.execute(
+                "SELECT status, result_task_id FROM jobs WHERE id=?", (first,)).fetchone()
+        finally:
+            conn.close()
+    return {
+        "dedupe_same_id": bool(first == second),
+        "task_count_after_replay": int(task_count),
+        "duplicate_tasks": int(task_count - 1),
+        "final_job_status": job[0],
+        "final_task_id": job[1],
+        "replay_message": proc.stdout.strip()[:300],
+    }
+
+
+def main() -> None:
+    result = {
+        "iteration": 11,
+        "task": "R-08 multi-process queue leases and idempotency",
+        "throughput": run_throughput(),
+        "crash_recovery": run_crash_recovery(),
+        "idempotent_replay": run_idempotent_replay(),
+    }
+    out = ROOT / "benchmarks" / "results" / "iteration11_multiprocess.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `scripts/experiment_iteration5.py`
@@ -9915,7 +10569,7 @@ include = ["agentlab*"]
 
 ### `README.md`
 
-Zeilen: 195 · SHA-256: `9f9630c6ab596a348cd9bf3b4dadf47f15b179812545436243511e48f8ffd7c9`
+Zeilen: 197 · SHA-256: `d6a36425cab24cb4dbff0eac01e04978e063773ade693863c68c7cfc195acc8b`
 
 ````markdown
 # AgentLab
@@ -10075,6 +10729,7 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 - Iteration 8 (E-23): Die Code-Sandbox erlaubt harmlose `print`-Aufrufe, fängt die Ausgabe aber in einem Puffer von höchstens 4096 Zeichen ab (kein stdout/stderr, `file=` abgelehnt). T-C3 mit Demo-`print` besteht 4/4. Der erneute echte Modelllauf auf T-C3 (`benchmarks/results/t_c3_recheck.json`) endet ohne Sandbox-Fehler bei 3/4 Checks (`single`) bzw. 1/4 Checks (`agentlab`); die restlichen Fehler sind Logikfehler des Modells.
 - Iteration 9 (R-02): Die Namespace-Sandbox erhielt einen Seccomp-BPF-Filter (x86_64: 249 Befehle, 117 gesperrte Syscall-Namen und Schreibflags bei `open`/`openat`, `EPERM`). Median-Overhead +13,16 ms (62,60 → 75,76 ms, Faktor 1,210); Rohdaten archiviert als `sandbox_overhead_iteration9.json`.
 - Iteration 10 (R-02 Review): Der Filter blockiert jetzt auch Datei-Metadaten-Syscalls (`setxattr`-Familie, `fchmodat2`, x86_64 `utime`/`utimes`/`futimesat`) → x86_64: 269 Befehle, 127 gesperrte Namen + `open`/`openat`-Prüfung; aarch64: 225 Befehle, 108 + `openat` (ungetestet). Median-Overhead je Code-Prüfung +7,34 ms (67,40 → 74,74 ms, Faktor 1,109), `strict` 75,03 ms; Kompatibilität 1/1 in `off`/`auto`/`strict`, 141/141 Tests. Der Offline-Benchmark mit aktiver Namespace+Seccomp-Sandbox (240 Records) bestätigt Erfolg, Qualität und Tokens der festen Policy (301,90 Tokens/Aufgabe); `agentlab_v0` 393,52 Tokens (UCB-Schwankung); Latenz `agentlab` 18,31 ms Mittel / 3,65 ms Median, Code 79,83 ms (VM-abhängig). AppArmor, cgroups und Container sind auf der VM nicht verfügbar; Details in [ARCHITECTURE.md](ARCHITECTURE.md), [BENCHMARKS.md](BENCHMARKS.md) und `benchmarks/results/sandbox_overhead.json`.
+- Iteration 11 (R-08 Multi-Prozess-Queue): `queue work` übernimmt Jobs per Lease (`claim_next_job`, `lease_owner`/`lease_expires_at`/`attempts`), hält sie per Heartbeat aktiv, reklamiert abgelaufene Leases nach Crash (`SIGKILL`) und weist veraltete Schreiber ab. `queue add`/Resume-Jobs sind für aktive Duplikate idempotent; `run`-Jobs nutzen die deterministische Task-ID `job_<id>` und legen bei Replay keine zweite Aufgabe an. Nachweis: 4 Prozesse/40 Jobs (jeder genau einmal), SIGKILL-Recovery (`attempts=2`), 2 Worker/12 Jobs ohne Duplikate, 147/147 Tests; Messung `benchmarks/results/iteration11_multiprocess.json` (0 Doppelausführungen; bei kurzen Offline-Jobs kein Durchsatzgewinn durch mehr Worker: 87,03/88,41/110,45 ms für 1/2/4 Worker). Offline-Benchmark unverändert (301,9 Tokens/Aufgabe). Details in [ARCHITECTURE.md](ARCHITECTURE.md), [PROGRESS.md](PROGRESS.md), [EXPERIMENTS.md](EXPERIMENTS.md).
 - Latenzwerte sind maschinenabhängig und schwanken auf der geteilten VM; Tokens, Aufrufzahlen, Erfolgsquote und Qualität sind stabil.
 - **Wichtig:** Das Offline-Backend ist ein begrenztes Referenzmodell. Der Benchmark misst Orchestrierungsmechanik, nicht die Überlegenheit von Multi-Agenten mit Frontier-LLMs.
 
@@ -10082,7 +10737,7 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 ```bash
 python3 -m unittest discover -s tests
-# 141 Tests, ca. 13 s, alle bestanden
+# 147 Tests, ca. 8 s, alle bestanden
 ```
 
 Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung und Nutzungsgewichtung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.
@@ -10101,7 +10756,7 @@ Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fall
 - [REPORT.md](REPORT.md) — vollständiger Abschlussbericht
 - [SOURCE_CODE.md](SOURCE_CODE.md) — vollständige Quellcode-Anlage (automatisch erzeugt)
 
-Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), [benchmarks/results/benchmark_online.json](benchmarks/results/benchmark_online.json), [benchmarks/results/t_c3_recheck.json](benchmarks/results/t_c3_recheck.json), [benchmarks/results/sandbox_overhead.json](benchmarks/results/sandbox_overhead.json) (Iteration 10), archivierte Sandbox-Messungen `sandbox_overhead_iteration9.json` und `sandbox_overhead_iteration7.json`, archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Iterations-5-Experimente `iteration5_experiments.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
+Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), [benchmarks/results/benchmark_online.json](benchmarks/results/benchmark_online.json), [benchmarks/results/t_c3_recheck.json](benchmarks/results/t_c3_recheck.json), [benchmarks/results/sandbox_overhead.json](benchmarks/results/sandbox_overhead.json) (Iteration 10), `benchmarks/results/iteration11_multiprocess.json` (Iteration 11), archivierte Sandbox-Messungen `sandbox_overhead_iteration9.json` und `sandbox_overhead_iteration7.json`, archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Iterations-5-Experimente `iteration5_experiments.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
 
 ## Grenzen
 
@@ -10110,6 +10765,7 @@ Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json)
 - Code-Sandbox nutzt standardmäßig Namespace-Isolation (read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) plus Seccomp-BPF-Filter (`EPERM` für Netzwerk, Fork/Exec, Datei-Schreiben und -Metadaten u. a.; Lesen erlaubt). Sie ist kein Container: kein AppArmor, keine cgroups, keine Kernel-Härtung; alle Dateien bleiben lesbar, Host-Speicher/CPU/PIDs haben kein cgroup-Limit, und ohne Namespaces/Seccomp greift die Prozess-Sandbox ohne Filter. Nicht für feindlichen Code ohne zusätzliche Härtung geeignet. `print` ist erlaubt, wird aber in einen Puffer von höchstens 4096 Zeichen abgefangen und schreibt nie auf stdout/stderr oder in Dateien. Beim T-C3-Recheck mit echtem Modell scheiterten die Lösungen weiterhin an eigenen Logikfehlern (3/4 bzw. 1/4 Checks).
 - `general`-Aufgaben haben keinen deterministischen Qualitätsprüfer (nur Nicht-Leer-Prüfung); externe Rubrics bewerten Freitext separat.
 - Kleine Stichproben (offline 20 Testaufgaben, 3 Wiederholungen; online 30 Aufgaben, 1 Wiederholung); keine Signifikanzaussage.
+- Multi-Prozess-Queue nur auf einem Host mit lokaler SQLite-Datei und kurzen Offline-Jobs getestet; keine verteilten Hosts, kein Netzwerk-Dateisystem, kein echtes LLM unter paralleler Last. Mehr Worker brachten bei 16 kurzen Offline-Jobs keinen Durchsatzgewinn (1/2/4 Worker: 87,03/88,41/110,45 ms); belegt ist die Korrektheitsgarantie (0 Doppelausführungen).
 - Policy-Evolution optimiert Policy-Daten, nicht beliebigen Quellcode; der Gate ist durch gepaarte Mehrfachmessung stabilisiert, Latenz bleibt aber maschinenabhängig.
 - Lehren-Gewichtung ist mit kontrolliertem Speicherexperiment belegt, nicht mit kontrolliertem LLM-Experiment; Plan-Reparatur wurde online beobachtet (28-mal `escalate_general`), aber nicht isoliert gemessen.
 - Tokenzahlen des Offline-Backends sind Schätzungen aus Zeichenlängen; online sind es echte Usage-Werte. Bootstrap-Intervalle zeigen die Unsicherheit der kleinen Stichprobe, ersetzen aber keine Signifikanztests.

@@ -3,12 +3,22 @@
 ## Aktueller Stand
 
 - **Datum:** 2026-12-20 (UTC)
-- **Version:** 0.1.0, Iteration 10; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
-- **Branch:** `freebuff/bf7df2327b0d6c551b520f81`
-- **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4, `1773473` Iteration 5 (Plan-Reparatur, Lehren-Nützlichkeit, Planerbudget, Bootstrap-Intervalle), `5a5744b` Iteration 6 (R-01 Online-Evaluation mit echtem lokalen LLM), `3f7a518` Iteration 7 (R-02 Namespace-Sandbox), `3ae6c2c` Iteration 8 (`print`-Abfang, E-23), `bad77b2` Iteration 9 (R-02 Seccomp-BPF), `90d0934` Iteration 10 (Review Seccomp, Offline-Benchmark mit Sandbox).
-- **Tests:** 141/141 bestanden, Laufzeit 13,261 s (ca. 13 s; `python3 -m unittest discover -s tests`)
+- **Version:** 0.1.0, Iteration 11; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
+- **Branch:** `main`
+- **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4, `1773473` Iteration 5 (Plan-Reparatur, Lehren-Nützlichkeit, Planerbudget, Bootstrap-Intervalle), `5a5744b` Iteration 6 (R-01 Online-Evaluation mit echtem lokalen LLM), `3f7a518` Iteration 7 (R-02 Namespace-Sandbox), `3ae6c2c` Iteration 8 (`print`-Abfang, E-23), `bad77b2` Iteration 9 (R-02 Seccomp-BPF), `90d0934` Iteration 10 (Review Seccomp, Offline-Benchmark mit Sandbox), Iteration 11 (R-08 Multi-Prozess-Queue mit Leases und Idempotenz).
+- **Tests:** 147/147 bestanden, Laufzeit 8,080 s (ca. 8 s; `python3 -m unittest discover -s tests`)
 - **Benchmark:** Offline-Referenz `benchmarks/results/benchmark.json` / `BENCHMARKS.md` (Iteration 10, 240 Records, mit aktiver Namespace+Seccomp-Sandbox; Erfolg, Qualität und Tokens für `single`, `agentlab` und `agentlab_serial` unverändert zu Iteration 7: 95,25 / 301,90 / 301,90; `agentlab_v0` 393,52 statt 392,35 durch bekannte UCB-Schwankung; Latenz `agentlab` 18,31 ms Mittel / 3,65 ms Median, Code 79,83 ms); echte lokale LLM-Evaluation `benchmarks/results/benchmark_online.json` / `BENCHMARKS_ONLINE.md` (Iteration 6, 60 Records); T-C3-Recheck `benchmarks/results/t_c3_recheck.json` (Iteration 8); Sandbox-Messung `benchmarks/results/sandbox_overhead.json` (Iteration 10, Namespace+Seccomp; Iteration 9 archiviert als `sandbox_overhead_iteration9.json`, Iteration 7 als `sandbox_overhead_iteration7.json`).
 - **Resumierbarkeit:** keine laufenden Hintergrundprozesse, keine offenen Jobs im Projekt-Home; alle Benchmarks liefen in temporären Verzeichnissen. Lokaler Modellserver und Modell liegen ignoriert unter `.llm/` und sind nach einem Neustart manuell zu starten.
+
+### Iteration 11 — Multi-Prozess-Queue, Leases und Idempotenz (R-08, abgeschlossen)
+
+- **Problem:** Die Job-Queue war nur für einen Prozess gedacht. Ein Absturz nach `status='running'` ließ einen Job dauerhaft liegen; zwei Prozesse auf derselben SQLite-Datei konnten denselben Job beanspruchen, und ein erneutes `queue add` oder ein Replay nach Crash konnte doppelte Aufgaben ausführen.
+- **Änderung (`agentlab/store.py`):** `jobs` hat jetzt `lease_owner`, `lease_expires_at` und `attempts` (automatische Migration alter Datenbanken). `claim_next_job(owner, lease_seconds)` setzt die Übernahme atomar per `BEGIN IMMEDIATE` und erhöht `attempts`; `heartbeat_job` verlängert die Lease nur für den aktuellen Besitzer; `recover_expired_jobs` reiht abgelaufene `running`-Jobs wieder als `queued` ein; `update_job(..., owner=...)` weist veraltete Schreiber ab (Fencing); `enqueue_job(..., dedupe=True)` liefert für aktive gleiche Payloads dieselbe Job-ID atomar zurück.
+- **Änderung (`agentlab/cli.py`):** `queue work` erzeugt eine Worker-ID, übernimmt Jobs nur per `claim_next_job` und hält die Lease während der Arbeit per Hintergrund-Heartbeat (`_JobLease`) aktiv. `--lease-seconds` steuert die Lease-Dauer (Standard 120 s). Ein `run`-Job nutzt die deterministische Task-ID `job_<id>`: Existiert die Aufgabe bereits (Crash nach Task-Erzeugung, vor Job-Status), wird sie fortgesetzt bzw. als `done` vermerkt, statt ein zweites Mal zu laufen. `queue add` und automatische Resume-Jobs nutzen `dedupe=True`.
+- **Tests (`tests/test_store.py`, `tests/test_multiprocess.py`):** 6 neue Tests: exklusive Lease-Vergabe, Heartbeat, Ablauf/Reclaim, Fencing veralteter Schreiber, atomare Deduplizierung; 4 Prozesse auf 40 Jobs beanspruchen jeden Job genau einmal; SIGKILL eines Workers mit Lease-Ablauf und Reclaim durch einen zweiten Worker; Replay nach simuliertem Crash erzeugt keine doppelte Aufgabe; zwei `queue work`-Prozesse führen 12 Jobs ohne Duplikat aus. **147/147 Tests bestanden (8,080 s).**
+- **Messung (`benchmarks/results/iteration11_multiprocess.json`, Skript `scripts/experiment_iteration11.py`):** 16 Offline-Jobs: 1 Worker 87,03 ms, 2 Worker 88,41 ms, 4 Worker 110,45 ms; alle 16 Aufgaben und 16 Jobs `done`, 0 doppelte Aufgaben, max. 1 Versuch pro Job. Crash-Recovery: Job nach SIGKILL `running` mit Besitzer `victim`, Reclaim durch `rescuer` mit `attempts=2`, veralteter Schreibversuch abgelehnt, final `done`. Idempotentes Replay: `dedupe` liefert dieselbe ID, nach Replay 1 Aufgabe statt 2. **Ehrliche Einordnung:** Bei solchen kurzen Offline-Jobs bringt mehr Prozess-Parallelität keinen Durchsatzgewinn (Start- und SQLite-Overhead dominieren); die Zusage ist Korrektheit (0 Doppelausführungen), nicht Geschwindigkeit.
+- **Offline-Benchmark (`benchmarks/results/benchmark.json`, `BENCHMARKS.md`, Seed 20261218, 20 Testaufgaben, 3 Wiederholungen, 240 Records):** `single` 50,0 % / 95,25 Tokens; `agentlab_v0` 100 % / 392,6 Tokens; `agentlab` 100 % / 301,9 Tokens; `agentlab_serial` 100 % / 301,9 Tokens; Erfolg, Qualität und Tokens unverändert (Latenz VM-abhängig: `agentlab` 8,06 ms Mittel). Evolution aktive Policy `{'explore': {}, 'prompt_strategy': 'fixed_base'}` unverändert.
+- **Grenzen:** Leases schützen gegen Abstürze und Doppelausführung im getesteten Ein-Host-Betrieb mit lokaler SQLite-Datei (WAL, `BEGIN IMMEDIATE`, `busy_timeout`); ein verteilter Betrieb über mehrere Hosts, Uhrenversatz, Netzwerk-Dateisysteme oder echte Multi-Host-Lasttests sind nicht getestet. Die Idempotenzgarantie gilt für `run`-Jobs durch die deterministische Task-ID; ein Replay eines bereits laufenden `resume`-Jobs kann eine laufende Aufgabe weiterführen (Engine-State bleibt erhalten), wurde aber nicht mit echten LLM-Langzeitläufen gemessen. Ein Worker, der seine Lease verliert, bricht die laufende Arbeit nicht ab; sein Ergebnis wird verworfen, weil `update_job` mit Besitzerprüfung scheitert.
 
 ## Iterationsprotokoll
 
@@ -138,7 +148,7 @@
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m unittest discover -s tests` | 141 Tests bestanden, 0 Fehler (13,261 s) |
+| `python3 -m unittest discover -s tests` | 147 Tests bestanden, 0 Fehler (8,080 s) |
 | Online-Evaluation mit echtem lokalen LLM (Qwen2.5-1.5B-Instruct, 30 Aufgaben, 1 Wiederholung) | abgeschlossen, 60 Records, echte Usage-Tokens, JSON + `BENCHMARKS_ONLINE.md`, 0 USD API-Kosten |
 | vollständiger Offline-Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI; Iteration 10 mit aktiver Namespace+Seccomp-Sandbox: Erfolg/Qualität/Tokens für `single`, `agentlab`, `agentlab_serial` unverändert (95,25 / 301,90 / 301,90), `agentlab_v0` 393,52 (UCB-Schwankung); Latenz `agentlab` 18,31 / 3,65 ms, Code 79,83 ms |
 | Namespace-Sandbox (Escape-Suite, Fallback, Strict-Modus, Timeout) | Tests bestanden: Namespace-Schicht allein (`seccomp=False`) mit read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), 8-MiB-tmpfs `/tmp`, UID 0 / PID 1, Prozessgruppen-Kill, Fallback und `strict`-Verweigerung |
@@ -155,10 +165,12 @@
 | Bootstrap-Konfidenzintervalle | deterministisch, umschließen den Mittelwert, in Benchmark-Zusammenfassung und Bericht |
 | `python3 -m pip wheel . --no-build-isolation --no-deps -w dist/` | erfolgreich nach Iteration 10: `agentlab-0.1.0-py3-none-any.whl`, 95.197 Bytes |
 | CLI-Rauchtest (Run, Pause, Resume, Queue, Status, Trace, Knowledge, Policy) | durch `tests/test_cli.py` abgedeckt, bestanden |
+| Multi-Prozess-Queue, Leases und Idempotenz (Iteration 11, R-08) | 4 Prozesse auf 40 Jobs: jeder Job genau einmal, 0 Doppelausführungen, `attempts=1`; SIGKILL-Worker nach Lease-Ablauf reklamiert (`attempts=2`), veralteter Schreiber abgelehnt; Replay nach Crash 1 Aufgabe statt 2; 2 `queue work`-Prozesse auf 12 Jobs: 12 Aufgaben, 12 `done`, 0 Duplikate; `iteration11_multiprocess.json` |
 
 ## Was nicht verifiziert wurde
 
 - Kein Lauf mit einem größeren, gehosteten oder kostenpflichtigen LLM; die Online-Messung nutzt ein kleines quantisiertes CPU-Modell, 30 Aufgaben und eine Wiederholung. Keine statistische Signifikanz (Konfidenzintervalle überlappen); keine Mehrfach-Seed-Varianz online.
+- Multi-Prozess-Queue nur auf einem Host mit lokaler SQLite-Datei und kurzen Offline-Jobs getestet; keine verteilten Hosts, kein Netzwerk-Dateisystem, kein echtes LLM unter Last. Parallele Worker bringen bei 16 kurzen Offline-Jobs keinen Durchsatzgewinn (1 Worker 87,03 ms, 2 Worker 88,41 ms, 4 Worker 110,45 ms); gemessen ist nur die Korrektheitsgarantie gegen Doppelausführung.
 - `general` hat weiterhin keinen inhaltlichen Prüfer; `escalate_general` kann falsche Antworten als verifiziert durchlassen. Plan-Reparatur und Lehren-Gewichtung sind mit echtem LLM beobachtet, aber nicht isoliert (mit/ohne) gemessen.
 - Kein `pip install -e .` in der Systemumgebung (PEP 668) und keine vollständige Editable-Installation in einer venv (kein `setuptools` in der VM-venv); Wheel-Build ist verifiziert.
 - Namespace+Seccomp-Sandbox statt Container: Seccomp-BPF ist implementiert und getestet, aber es gibt kein AppArmor, keine cgroups, keinen Container und keine Kernel-Härtung; alle Dateien bleiben lesbar (nur schreibgeschützt), Host-Speicher/CPU/PIDs haben kein cgroup-Limit. Der Fallback ohne Namespaces oder Seccomp ist nur per Mock getestet, nicht auf einer Maschine ohne diese Funktionen; der Prozess-Fallback enthält keinen Seccomp-Filter. Kein Lauf auf aarch64; der Offline-Benchmark wurde in Iteration 10 mit aktiver Namespace+Seccomp-Sandbox neu gemessen. `print` ist erlaubt und wird abgefangen; T-C3 bleibt im echten Modelllauf dennoch inhaltlich erfolglos (3/4 bzw. 1/4 Checks). Keine echten Multi-Prozess-Lasttests auf einer gemeinsamen SQLite-Datei.
@@ -180,5 +192,5 @@
 - Sandbox-Härtung jenseits von Namespace+Seccomp (AppArmor, cgroups, Container, Kernel-Härtung, Dateisichtbarkeit) (R-02 Rest).
 - Prompt-Optimierung mit stochastischen Modellen (R-05).
 - Lehren-Übertragungsgewinn mit echtem Modell, zeitliche Abwertung, Embedding-Suche (R-06 Teil 3).
-- Hierarchische Replanung mit echtem LLM (R-07 Teil 2), Multi-Prozess-Betrieb (R-08), Dauerbetrieb (R-09).
+- Hierarchische Replanung mit echtem LLM (R-07 Teil 2), Dauerbetrieb (R-09); Multi-Prozess-Betrieb (R-08) ist in Iteration 11 umgesetzt.
 - Kalibrierung der Token-Schätzung, Tages-/Projekt-Kostenlimits (R-10 Teil 3).

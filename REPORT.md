@@ -2,7 +2,7 @@
 
 **Version:** 0.1.0  
 **Datum:** 20. Dezember 2026  
-**Arbeitsstand:** Branch `freebuff/bf7df2327b0d6c551b520f81`  
+**Arbeitsstand:** Branch `main`, Iteration 11  
 **Quellcode-Anlage:** [SOURCE_CODE.md](SOURCE_CODE.md) (vollständig, automatisch erzeugt, mit SHA-256-Prüfsummen)
 
 ---
@@ -25,8 +25,9 @@ AgentLab ist ein lauffähiges Multi-Agenten-System in Python, das Aufgaben zerle
 - **Iteration 8 (`print`-Regel, E-23):** `print` in Modellcode ist erlaubt, wird aber von der Harness in einem Puffer von höchstens 4096 Zeichen abgefangen (kein stdout/stderr, `file=` abgelehnt, keine Dateischreibzugriffe, keine gefälschten Harness-Marker). T-C3 mit Demo-`print` besteht 4/4; der erneute echte Modelllauf (`benchmarks/results/t_c3_recheck.json`) endet ohne Sandbox-Fehler bei 3/4 Checks (`single`, Qualität 0,75, 392 Tokens) und 1/4 Checks (`agentlab`, Qualität 0,25, 1.738 Tokens, 4 Aufrufe, 1 `escalate_general`). Die Restfehler sind Modelllogik.
 - **Iteration 9 (Seccomp-BPF, R-02):** Die Namespace-Sandbox installiert vor dem eigenen Code per `prctl` einen Seccomp-BPF-Filter (x86_64: 249 Befehle, 117 gesperrte Syscall-Namen plus Schreibflag-Prüfung für `open`/`openat`; `EPERM`; aarch64-Tabelle vorhanden, ungetestet). Blockiert sind u. a. Sockets, Prozessstart/`exec`, `ptrace`, Namespaces/Mount, Kernel-Funktionen, Dateiänderungen, Signale, IPC und `openat2`; Lesen bleibt erlaubt. `auto`/`strict` verlangen Namespace+Seccomp; sonst greift die Prozess-Sandbox (ohne Filter), `strict` verweigert. Messung: Median 62,60 ms (Prozess) vs. 75,76 ms (Namespace+Seccomp), +13,16 ms (Faktor 1,210), `strict` 72,66 ms; Kompatibilität 1/1 in allen Modi; Escape-Probe: `Seccomp: 2`, `Seccomp_filters: 1`, `EPERM` für Socket/Fork/Exec/Schreiben, Lesen erlaubt. AppArmor (kein Parser, Profil `unconfined`), cgroups (delegiertes Verzeichnis nicht schreibbar, cgroup2-Mount verweigert) und Container (keine Werkzeuge) sind auf der VM nicht nutzbar. Rohdaten: `benchmarks/results/sandbox_overhead_iteration9.json` (archiviert; Iteration 7: `sandbox_overhead_iteration7.json`).
 - **Iteration 10 (Review Seccomp, Offline-Benchmark mit Sandbox, R-02):** Ein Review fand eine Filterlücke: `fchmodat2`, die xattr-Familie und x86_64 `utime`/`utimes`/`futimesat` wurden nicht per Seccomp blockiert, sondern nur durch den read-only Mount (`EROFS`, 30); die Deny-Liste wurde um 10 Namen (x86_64) bzw. 7 (aarch64) ergänzt (E-24). Stand: x86_64 269 BPF-Befehle, 127 gesperrte Syscall-Namen + `open`/`openat`-Prüfung; aarch64 225 Befehle, 108 + `openat` (ungetestet); Syscall-Nummern gegen Header abgeglichen. Tests prüfen zusätzlich `O_RDONLY|O_TRUNC`, `openat` `O_RDWR`, `O_APPEND|O_CREAT`, `unlink`, `setxattr`, `fchmodat2`, `utime` → `EPERM`; 141/141 Tests. Messung Iteration 10: Median 67,40 ms (Prozess) vs. 74,74 ms (Namespace+Seccomp), +7,34 ms (Faktor 1,109), `strict` 75,03 ms; Kompatibilität 1/1. Offline-Benchmark mit aktiver Namespace+Seccomp-Sandbox (240 Records, `benchmarks/results/benchmark.json`): Erfolg, Qualität und Tokens der festen Policy unverändert (95,25 / 301,90 / 301,90); `agentlab_v0` 393,52 statt 392,35 (UCB-Schwankung); Latenz `agentlab` 18,31 ms Mittel / 3,65 ms Median, Code 79,83 ms (VM-abhängig). Details: [BENCHMARKS.md](BENCHMARKS.md), `benchmarks/results/sandbox_overhead.json`.
-- **Tests:** 141/141 automatisierte Tests bestanden (Unit, Integration, Sicherheit inkl. Namespace-Sandbox, Seccomp und `print`-Abfang, Last, CLI, Evolution, Budgetreservierung, Plan-Reparatur, Planerbudget, Lehrengewichtung, Rubric-Grading, Online-Adapter/Online-Modus), Laufzeit 13,261 s.
-- **Wheel-Build:** erfolgreich (`agentlab-0.1.0-py3-none-any.whl`, 95.197 Bytes).
+- **Iteration 11 (Multi-Prozess-Queue, R-08):** `jobs` speichert `lease_owner`, `lease_expires_at`, `attempts`; `claim_next_job` übernimmt atomar per `BEGIN IMMEDIATE`, `heartbeat_job` verlängert die Lease, `recover_expired_jobs` reklamiert abgelaufene Jobs, `update_job(..., owner=...)` fängt veraltete Schreiber ab, und `enqueue_job(..., dedupe=True)` dedupliziert aktive Jobs. `queue work` hält die Lease per Hintergrund-Heartbeat und nutzt die deterministische Task-ID `job_<id>`, damit ein Replay nach Crash keine zweite Aufgabe anlegt. Nachweis: 4 Prozesse/40 Jobs (jeder genau einmal), SIGKILL-Recovery (`attempts=2`, veralteter Schreibversuch abgelehnt), 2 Worker/12 Jobs ohne Duplikate, Replay 1 Aufgabe statt 2; 147/147 Tests (8,080 s). Messung `benchmarks/results/iteration11_multiprocess.json`: 16 Offline-Jobs, 0 doppelte Aufgaben; 1/2/4 Worker 87,03/88,41/110,45 ms (kein Durchsatzgewinn bei kurzen Offline-Jobs, Start-/SQLite-Overhead dominiert); Offline-Benchmark unverändert (301,9 Tokens/Aufgabe). Fehler E-25 (Deduplizierung kollidierte mit automatischer Wieder-Einreihung) wurde gefunden und behoben.
+- **Tests:** 147/147 automatisierte Tests bestanden (Unit, Integration, Sicherheit inkl. Namespace-Sandbox, Seccomp und `print`-Abfang, Multi-Prozess-Queue/Leases/SIGKILL-Recovery/Idempotenz, Last, CLI, Evolution, Budgetreservierung, Plan-Reparatur, Planerbudget, Lehrengewichtung, Rubric-Grading, Online-Adapter/Online-Modus), Laufzeit 8,080 s.
+- **Wheel-Build:** erfolgreich (`agentlab-0.1.0-py3-none-any.whl`, 97.717 Bytes nach Iteration 11).
 
 **Zentrale Ehrlichkeitseinschränkung:** Das Offline-Backend versteht dokumentierte strukturierte Operationen und bekannte Code-Rezepte; es misst Orchestrierungsmechanik, nicht Frontier-LLM-Qualität. Die Online-Evaluation nutzt ein kleines quantisiertes CPU-Modell mit 30 Aufgaben und einer Wiederholung. Die Erfolgs-Konfidenzintervalle überlappen; die Ergebnisse sind nicht statistisch signifikant und nicht auf größere Modelle übertragbar. `general` hat weiterhin keinen inhaltlichen Prüfer.
 
@@ -331,7 +332,7 @@ Overhead `auto` vs. `off`: Median +7,34 ms (Faktor 1,109), Mittel +7,43 ms. Ein 
 
 ## 8. Fehleranalyse und bekannte Schwachstellen
 
-**Während der Entwicklung gefunden und behoben:** 24 protokollierte Punkte in [ERRORS.md](ERRORS.md), darunter Zyklusprüfung, Blattberechnung im LLM-Planer, Prompt-Formatierung, CLI-Argumentfehler, zu strenge Sandbox-Regel, inkonsistente Slug-Semantik, falsche Testannahmen, HTTP-Socket-Leak, Planlimit für breite DAGs, UCB-Testverhalten, weiches Tokenbudget (E-15), instabiler Evolutions-Gate (E-16), doppelte Lehren (E-17), nicht reserviertes Planerbudget und eingabenlose LLM-Teilschritte (E-18), Rückkehr einer pensionierten Lehre über das Fehlermuster (E-19), Code-Fences (E-20), zu dichter Single-Format-Hinweis (E-21), Fehlklassifikation/Überzerlegung durch den LLM-Planer (E-22, teilweise gemildert) blockierte `print`-Demoaufrufe (E-23, in Iteration 8 behoben) und nicht per Seccomp blockierte Datei-Metadaten-Syscalls (E-24, in Iteration 10 behoben).
+**Während der Entwicklung gefunden und behoben:** 25 protokollierte Punkte in [ERRORS.md](ERRORS.md), darunter Zyklusprüfung, Blattberechnung im LLM-Planer, Prompt-Formatierung, CLI-Argumentfehler, zu strenge Sandbox-Regel, inkonsistente Slug-Semantik, falsche Testannahmen, HTTP-Socket-Leak, Planlimit für breite DAGs, UCB-Testverhalten, weiches Tokenbudget (E-15), instabiler Evolutions-Gate (E-16), doppelte Lehren (E-17), nicht reserviertes Planerbudget und eingabenlose LLM-Teilschritte (E-18), Rückkehr einer pensionierten Lehre über das Fehlermuster (E-19), Code-Fences (E-20), zu dichter Single-Format-Hinweis (E-21), Fehlklassifikation/Überzerlegung durch den LLM-Planer (E-22, teilweise gemildert) blockierte `print`-Demoaufrufe (E-23, in Iteration 8 behoben) und nicht per Seccomp blockierte Datei-Metadaten-Syscalls (E-24, in Iteration 10 behoben) sowie die Kollision zwischen Job-Deduplizierung und automatischer Resume-Einreihung (E-25, in Iteration 11 behoben).
 
 **Bekannte Schwachstellen (offen):**
 
@@ -360,7 +361,7 @@ Priorisierte Roadmap mit Akzeptanzkriterien: [ROADMAP.md](ROADMAP.md). Kurzfassu
 4. **R-07 Teil 2/R-08/R-09:** Hierarchische Replanung mit echtem LLM, Multi-Prozess-Betrieb mit Leases/Idempotenz, Dauerbetriebs-Dienst.
 5. **R-10 Teil 3/R-11:** Budgetreservierung an echte Usage kalibrieren, Tages-/Projekt-Kostenlimits; isolierte Patch-Pipeline für Quellcode-Verbesserungen mit Tests und Freigabe.
 
-Erledigt in Iteration 3–10: R-01 Teil 1 (echte lokale LLM-Evaluation mit 30 Aufgaben, echten Usage-Tokens, Latenz und Kosten), R-02 Teil 1 (Namespace-Sandbox mit read-only Root, keinem Netz, PID-Namespace und Fallback), `print`-Regel (abgefangene Ausgabe, Iteration 8) und Seccomp-BPF (Iteration 9, Review und Offline-Benchmark mit Sandbox in Iteration 10), R-03 (gepaarter Gate, 5/5 stabile Endpolicy), R-04 Teil 1 (Bootstrap-Intervalle), R-06 Teile 1–2 (Deduplizierung, Nutzungsgewichtung und Pensionierung), R-07 Teil 1 (deterministische Plan-Reparatur), R-10 Teile 1–2 (Reservierung für Worker und LLM-Planer).
+Erledigt in Iteration 3–11: R-01 Teil 1 (echte lokale LLM-Evaluation mit 30 Aufgaben, echten Usage-Tokens, Latenz und Kosten), R-02 Teil 1 (Namespace-Sandbox mit read-only Root, keinem Netz, PID-Namespace und Fallback), `print`-Regel (abgefangene Ausgabe, Iteration 8) und Seccomp-BPF (Iteration 9, Review und Offline-Benchmark mit Sandbox in Iteration 10), R-03 (gepaarter Gate, 5/5 stabile Endpolicy), R-04 Teil 1 (Bootstrap-Intervalle), R-06 Teile 1–2 (Deduplizierung, Nutzungsgewichtung und Pensionierung), R-07 Teil 1 (deterministische Plan-Reparatur), R-10 Teile 1–2 (Reservierung für Worker und LLM-Planer), R-08 (Multi-Prozess-Queue mit Leases, Crash-Recovery und Idempotenz, Iteration 11).
 
 ---
 
@@ -394,14 +395,15 @@ python3 scripts/build_report.py   # erzeugt SOURCE_CODE.md neu
 | Artefakt | Pfad |
 |---|---|
 | Paket | `agentlab/` (23 Module) |
-| Tests | `tests/` (12 Dateien, 141 Tests) |
-| Build-/Report-Skripte | `scripts/build_report.py`, `scripts/experiment_iteration5.py`, `scripts/measure_sandbox.py` |
+| Tests | `tests/` (13 Dateien, 147 Tests) |
+| Build-/Report-Skripte | `scripts/build_report.py`, `scripts/experiment_iteration5.py`, `scripts/measure_sandbox.py`, `scripts/experiment_iteration11.py` |
 | Finaler Offline-Benchmark (JSON, 240 Records, Iteration 10) | `benchmarks/results/benchmark.json` |
 | Sandbox-Messung (JSON, Iteration 10) | `benchmarks/results/sandbox_overhead.json` |
 | Archiv Sandbox-Messung (JSON, Iteration 9) | `benchmarks/results/sandbox_overhead_iteration9.json` |
 | Archiv Sandbox-Messung (JSON, Iteration 7) | `benchmarks/results/sandbox_overhead_iteration7.json` |
 | Online-Benchmark (JSON, 60 Records) | `benchmarks/results/benchmark_online.json` |
 | T-C3-Recheck (JSON, 2 Records, Iteration 8) | `benchmarks/results/t_c3_recheck.json` |
+| Multi-Prozess-Experiment (JSON, Iteration 11) | `benchmarks/results/iteration11_multiprocess.json` |
 | Iterations-5-Experimente (JSON) | `benchmarks/results/iteration5_experiments.json` |
 | Archiv Iteration 1–4 (JSON) | `benchmarks/results/benchmark_iteration1.json` bis `benchmark_iteration4.json` |
 | Evolutions-Stabilität (JSON) | `benchmarks/results/evolution_stability.json`, `evolution_stability_v1_unpaired.json`, `evolution_stability_v2_paired_median.json` |

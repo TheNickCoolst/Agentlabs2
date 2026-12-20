@@ -14,7 +14,31 @@ python3 -m agentlab benchmark-online --base-url http://127.0.0.1:11434/v1 \
   --out benchmarks/results/benchmark_online.json --md BENCHMARKS_ONLINE.md
 ```
 
-## 0. Aktueller Stand (Iteration 10) — Review der Seccomp-Schicht und Offline-Benchmark mit Seccomp (R-02)
+## 0. Aktueller Stand (Iteration 11) — Multi-Prozess-Queue, Leases und Idempotenz (R-08)
+
+**Frage:** Können mehrere `queue work`-Prozesse dieselbe SQLite-Datenbank sicher nutzen, ohne einen Job doppelt auszuführen, und werden Jobs eines per `SIGKILL` beendeten Workers nach Lease-Ablauf wieder übernommen?
+
+**Änderung:** `jobs` speichert `lease_owner`, `lease_expires_at` und `attempts` (Migration für alte DBs). `claim_next_job` übernimmt einen Job atomar per `BEGIN IMMEDIATE` und erhöht `attempts`; `heartbeat_job` verlängert die Lease nur für den Besitzer; `recover_expired_jobs` setzt abgelaufene `running`-Jobs zurück auf `queued`; `update_job(..., owner=...)` weist veraltete Schreiber ab; `enqueue_job(..., dedupe=True)` liefert für aktive gleiche Payloads dieselbe ID. `queue work` nutzt eine Worker-ID, einen Hintergrund-Heartbeat (`_JobLease`), `--lease-seconds` (Standard 120 s) und die deterministische Task-ID `job_<id>`, sodass ein Replay nach Crash eine vorhandene Aufgabe fortsetzt statt eine zweite anzulegen.
+
+**Messung (`benchmarks/results/iteration11_multiprocess.json`, Skript `scripts/experiment_iteration11.py`, 16 Offline-Jobs `What is i + 1?`):**
+
+| Worker-Prozesse | Wanduhr (ms) | Aufgaben | `done` | Fehlgeschlagen | Doppelte Aufgaben | Max. Versuche |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 87,03 | 16 | 16 | 0 | 0 | 1 |
+| 2 | 88,41 | 16 | 16 | 0 | 0 | 1 |
+| 4 | 110,45 | 16 | 16 | 0 | 0 | 1 |
+
+**Crash-Recovery:** Ein Worker übernimmt Job 1 mit Lease 1,0 s, wird per `SIGKILL` beendet; der Job bleibt `running` mit Besitzer `victim`. Nach Ablauf reklamiert der zweite Worker (neuer Versuch `attempts=2`), der veraltete Schreibversuch von `victim` wird abgelehnt (`stale_write_accepted=false`), der neue akzeptiert, final `done`.
+
+**Idempotentes Replay:** `queue add` mit gleichem Ziel liefert bei aktivem Job dieselbe Job-ID. Nach einem simulierten Crash (Job wieder `queued`, `result_task_id=NULL`, während die Aufgabe bereits `completed` ist) verarbeitet `queue work` den Job erneut, meldet `task job_1 already completed` und legt keine zweite Aufgabe an: 1 Aufgabe, 0 Duplikate, Job `done`.
+
+**Weitere Tests (`tests/test_multiprocess.py`, `tests/test_store.py`):** 4 Prozesse auf 40 Jobs beanspruchen jeden Job genau einmal (40 `done`, alle `attempts=1`); 2 `queue work`-Prozesse auf 12 Jobs erzeugen 12 Aufgaben und 12 `done`-Jobs; Lease-/Fencing-/Deduplizierungs-Unit-Tests. **147/147 Tests bestanden (8,080 s).**
+
+**Offline-Referenzbenchmark (`benchmarks/results/benchmark.json`, `BENCHMARKS.md`, Seed 20261218, 20 Testaufgaben, 3 Wiederholungen, 240 Records):** `single` 50,0 % / 95,25 Tokens; `agentlab_v0` 100 % / 392,6 Tokens; `agentlab` 100 % / 301,9 Tokens; `agentlab_serial` 100 % / 301,9 Tokens; Erfolg, Qualität und Tokens der festen Policy unverändert zu Iteration 10; Latenz `agentlab` 8,06 ms Mittel (VM-abhängig). Evolution: Policy `{'explore': {}, 'prompt_strategy': 'fixed_base'}` unverändert.
+
+**Bewertung:** Die Queue ist jetzt für mehrere Prozesse auf einer lokalen SQLite-Datei abgesichert und idempotent gegen Replay nach Crash; die Tests belegen 0 Doppelausführungen. **Negativ beim Durchsatz:** Bei 16 kurzen Offline-Jobs bringt mehr Parallelität keinen Gewinn (2 Worker 88,41 ms, 4 Worker 110,45 ms vs. 1 Worker 87,03 ms), weil Prozessstart und SQLite-Sperren dominieren. Nicht getestet: verteilte Hosts, Netzwerk-Dateisysteme, echte LLM-Langläufe, ein Worker, der seine Lease verliert und weiterrechnet (sein Ergebnis wird verworfen, die Arbeit aber nicht abgebrochen).
+
+## 0.1 Iteration 10 (archiviert) — Review der Seccomp-Schicht und Offline-Benchmark mit Seccomp (R-02)
 
 **Frage:** Enthält die Seccomp-Schicht aus Iteration 9 Korrektheitslücken oder Doku-Widersprüche – und bleiben Erfolg, Qualität und Tokens des Offline-Benchmarks mit aktivem Filter unverändert?
 
@@ -52,7 +76,7 @@ Erfolg, Qualität und Tokens sind für `single`, `agentlab` und `agentlab_serial
 
 **Bewertung:** Der Review schloss eine echte Filterlücke bei Datei-Metadaten und beseitigte Doku-Widersprüche. Der Offline-Benchmark mit aktiver Namespace+Seccomp-Sandbox bestätigt Erfolg, Qualität und Tokens der festen Policy; der gemessene Median-Overhead liegt bei +7,34 ms (Faktor 1,109), die VM-Streuung ist größer als der Einfluss der 20 zusätzlichen Filterbefehle. Rohdaten: `benchmarks/results/benchmark.json`, `benchmarks/results/sandbox_overhead.json`.
 
-## 0.1 Iteration 9 (archiviert) — Seccomp-BPF in der Namespace-Sandbox (R-02)
+## 0.2 Iteration 9 (archiviert) — Seccomp-BPF in der Namespace-Sandbox (R-02)
 
 **Frage:** Lassen sich die Grenzen der Namespace-Sandbox ohne Container/AppArmor/cgroups um einen echten Syscall-Filter erweitern, ohne Kompatibilität zu verlieren – und was kostet das?
 

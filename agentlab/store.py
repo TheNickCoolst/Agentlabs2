@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -140,9 +141,13 @@ CREATE TABLE IF NOT EXISTS jobs (
     result_task_id TEXT,
     error TEXT,
     created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    lease_owner TEXT,
+    lease_expires_at REAL,
+    attempts INTEGER NOT NULL DEFAULT 0
 );
 """
+DEFAULT_JOB_LEASE_SECONDS = 120.0
 
 
 def utcnow() -> str:
@@ -163,7 +168,20 @@ class Store:
             self._conn.execute("PRAGMA synchronous=NORMAL")
             self._conn.execute("PRAGMA busy_timeout=30000")
             self._conn.executescript(SCHEMA)
+            self._migrate_jobs_locked()
             self._conn.commit()
+
+    def _migrate_jobs_locked(self) -> None:
+        """Add lease columns to jobs databases created by earlier versions."""
+        columns = {row["name"] for row in self._conn.execute("PRAGMA table_info(jobs)")}
+        additions = (
+            ("lease_owner", "TEXT"),
+            ("lease_expires_at", "REAL"),
+            ("attempts", "INTEGER NOT NULL DEFAULT 0"),
+        )
+        for name, ddl in additions:
+            if name not in columns:
+                self._conn.execute(f"ALTER TABLE jobs ADD COLUMN {name} {ddl}")
 
     def close(self) -> None:
         with self._lock:
@@ -636,15 +654,35 @@ class Store:
             return int(cur.lastrowid)
 
     # ------------------------------------------------------------ job queue
-    def enqueue_job(self, kind: str, payload: dict[str, Any]) -> int:
+    def enqueue_job(self, kind: str, payload: dict[str, Any], *, dedupe: bool = False) -> int:
         if kind not in ("run", "resume"):
             raise ValueError("job kind must be 'run' or 'resume'")
         now = utcnow()
-        with self._lock, self._conn:
-            cur = self._conn.execute(
-                "INSERT INTO jobs(kind,payload_json,status,created_at,updated_at) "
-                "VALUES(?,?,'queued',?,?)", (kind, json.dumps(payload), now, now))
-            return int(cur.lastrowid)
+        payload_json = json.dumps(payload, sort_keys=True)
+        with self._lock:
+            if not dedupe:
+                with self._conn:
+                    cur = self._conn.execute(
+                        "INSERT INTO jobs(kind,payload_json,status,created_at,updated_at) "
+                        "VALUES(?,?,'queued',?,?)", (kind, payload_json, now, now))
+                    return int(cur.lastrowid)
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                row = self._conn.execute(
+                    "SELECT id FROM jobs WHERE kind=? AND payload_json=? "
+                    "AND status IN ('queued','running') ORDER BY id LIMIT 1",
+                    (kind, payload_json)).fetchone()
+                if row is not None:
+                    self._conn.commit()
+                    return int(row["id"])
+                cur = self._conn.execute(
+                    "INSERT INTO jobs(kind,payload_json,status,created_at,updated_at) "
+                    "VALUES(?,?,'queued',?,?)", (kind, payload_json, now, now))
+                self._conn.commit()
+                return int(cur.lastrowid)
+            except BaseException:
+                self._conn.rollback()
+                raise
 
     def _job_row(self, row: sqlite3.Row) -> dict[str, Any]:
         item = dict(row)
@@ -657,19 +695,94 @@ class Store:
                 "SELECT * FROM jobs WHERE status='queued' ORDER BY id LIMIT 1").fetchone()
         return self._job_row(row) if row else None
 
+    def claim_next_job(self, owner: str, lease_seconds: float = DEFAULT_JOB_LEASE_SECONDS,
+                       now: float | None = None) -> dict[str, Any] | None:
+        """Atomically reclaim expired leases and claim the next queued job.
+
+        The lease is a time-based ownership token: only the worker holding the current
+        ``lease_owner`` may heartbeat or finish the job. A worker that dies without
+        releasing the job loses it after ``lease_seconds`` and another worker can claim
+        it again (attempt count is incremented for auditing).
+        """
+        if not owner or not str(owner).strip():
+            raise ValueError("lease owner must not be empty")
+        if float(lease_seconds) <= 0:
+            raise ValueError("lease_seconds must be positive")
+        now_epoch = time.time() if now is None else float(now)
+        stamp = utcnow()
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                self._conn.execute(
+                    "UPDATE jobs SET status='queued', lease_owner=NULL, lease_expires_at=NULL, "
+                    "updated_at=? WHERE status='running' AND (lease_expires_at IS NULL "
+                    "OR lease_expires_at < ?)", (stamp, now_epoch))
+                row = self._conn.execute(
+                    "SELECT * FROM jobs WHERE status='queued' ORDER BY id LIMIT 1").fetchone()
+                if row is None:
+                    self._conn.commit()
+                    return None
+                expires = now_epoch + float(lease_seconds)
+                cur = self._conn.execute(
+                    "UPDATE jobs SET status='running', lease_owner=?, lease_expires_at=?, "
+                    "attempts=attempts+1, updated_at=? WHERE id=? AND status='queued'",
+                    (owner, expires, stamp, row["id"]))
+                if cur.rowcount != 1:
+                    self._conn.rollback()
+                    return None
+                claimed = self._conn.execute(
+                    "SELECT * FROM jobs WHERE id=?", (row["id"],)).fetchone()
+                self._conn.commit()
+            except BaseException:
+                self._conn.rollback()
+                raise
+        return self._job_row(claimed)
+
+    def heartbeat_job(self, job_id: int, owner: str,
+                      lease_seconds: float = DEFAULT_JOB_LEASE_SECONDS,
+                      now: float | None = None) -> bool:
+        """Renew the lease of a running job; returns False if the owner is stale."""
+        if float(lease_seconds) <= 0:
+            raise ValueError("lease_seconds must be positive")
+        now_epoch = time.time() if now is None else float(now)
+        with self._lock, self._conn:
+            cur = self._conn.execute(
+                "UPDATE jobs SET lease_expires_at=?, updated_at=? WHERE id=? AND "
+                "status='running' AND lease_owner=?",
+                (now_epoch + float(lease_seconds), utcnow(), int(job_id), owner))
+            return cur.rowcount == 1
+
+    def recover_expired_jobs(self, now: float | None = None) -> int:
+        """Requeue running jobs whose lease expired (for example after a crash)."""
+        now_epoch = time.time() if now is None else float(now)
+        with self._lock, self._conn:
+            cur = self._conn.execute(
+                "UPDATE jobs SET status='queued', lease_owner=NULL, lease_expires_at=NULL, "
+                "updated_at=? WHERE status='running' AND (lease_expires_at IS NULL "
+                "OR lease_expires_at < ?)", (utcnow(), now_epoch))
+            return int(cur.rowcount)
+
     def get_job(self, job_id: int) -> dict[str, Any] | None:
         with self._lock:
             row = self._conn.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
         return self._job_row(row) if row else None
 
     def update_job(self, job_id: int, status: str, *, result_task_id: str | None = None,
-                   error: str | None = None) -> None:
+                   error: str | None = None, owner: str | None = None) -> bool:
+        """Update a job; when ``owner`` is given only the current lease holder may write."""
+        sql = ("UPDATE jobs SET status=?, result_task_id=COALESCE(?, result_task_id), "
+               "error=?, updated_at=?")
+        params: list[Any] = [status, result_task_id, (error or "")[:1000] or None, utcnow()]
+        if status != "running":
+            sql += ", lease_owner=NULL, lease_expires_at=NULL"
+        sql += " WHERE id=?"
+        params.append(job_id)
+        if owner is not None:
+            sql += " AND status='running' AND lease_owner=?"
+            params.append(owner)
         with self._lock, self._conn:
-            self._conn.execute(
-                "UPDATE jobs SET status=?, result_task_id=COALESCE(?, result_task_id), "
-                "error=?, updated_at=? WHERE id=?",
-                (status, result_task_id, (error or "")[:1000] or None, utcnow(), job_id),
-            )
+            cur = self._conn.execute(sql, params)
+            return cur.rowcount == 1
 
     def list_jobs(self, limit: int = 50) -> list[dict[str, Any]]:
         with self._lock:

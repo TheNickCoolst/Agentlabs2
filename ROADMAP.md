@@ -2,7 +2,7 @@
 
 Priorisierung nach erwartetem Nutzen und Risiko. Jede Änderung braucht eine vorab festgelegte Metrik, Tests und einen Eintrag in `EXPERIMENTS.md`/`PROGRESS.md`.
 
-## Erledigt (Version 0.1.0, Iterationen 0–10)
+## Erledigt (Version 0.1.0, Iterationen 0–11)
 
 - [x] Recherche und Schwachstellenanalyse existierender Multi-Agenten-Systeme (`KNOWLEDGE.md`)
 - [x] Deterministischer Planner, optionaler LLM-Planner mit Schema-/DAG-Validierung
@@ -26,6 +26,7 @@ Priorisierung nach erwartetem Nutzen und Risiko. Jede Änderung braucht eine vor
 - [x] `print`-Regel geklärt (Iteration 8, E-23): Harmlose `print`-Aufrufe sind erlaubt; die Harness fängt die Ausgabe in einem Puffer von höchstens 4096 Zeichen ab, lehnt `file=` ab und schützt die Ergebnis-Marker. T-C3 mit Demo-`print` besteht 4/4; der erneute echte Modelllauf scheitert weiterhin an Modell-Logikfehlern (3/4 bzw. 1/4 Checks), nicht an der Sandbox (`benchmarks/results/t_c3_recheck.json`)
 - [x] Seccomp-BPF in der Namespace-Sandbox (Iteration 9, Review und Offline-Benchmark in Iteration 10, R-02): Die Harness installiert vor dem eigenen Code per `prctl` einen Filter (x86_64: 269 Befehle, 127 gesperrte Syscall-Namen + Schreibflag-Prüfung für `open`/`openat`, `EPERM`; aarch64: 225 Befehle, 108 + `openat`, ungetestet). Blockiert werden u. a. Sockets, Prozessstart/`exec`, `ptrace`, Namespaces/Mount, Kernel-Funktionen, Dateiänderungen inkl. xattr/`fchmodat2`/Legacy-`utime`, Signale, IPC und `openat2`; Lesen bleibt erlaubt. `sandbox_isolation()` verlangt Namespace und Seccomp; `auto` fällt sonst auf die Prozess-Sandbox zurück, `strict` verweigert. Nachweis: Escape-Tests (`Seccomp: 2`, `EPERM` inkl. `setxattr`/`fchmodat2`/`utime`), Fallback-Test ohne Seccomp, Median-Overhead Iteration 10 67,40 → 74,74 ms (+7,34 ms, Faktor 1,109), Kompatibilität 1/1, Offline-Benchmark mit aktiver Sandbox (240 Records; feste Policy 301,90 Tokens, `agentlab_v0` 393,52, Latenz `agentlab` 18,31 / 3,65 ms) (`benchmarks/results/sandbox_overhead.json`, `benchmarks/results/benchmark.json`; archiviert `sandbox_overhead_iteration9.json`, `sandbox_overhead_iteration7.json`)
 - [x] 141 automatisierte Tests (Unit, Integration, Sicherheit inkl. `print`-Abfang, Seccomp und Namespace-Sandbox, Last, CLI, Evolution, Budgetreservierung, Replanung, Planerbudget, Lehrengewichtung, Rubric-Grading, Online-Adapter/Online-Modus)
+- [x] Multi-Prozess-Queue mit Leases und Idempotenz (Iteration 11, R-08): `claim_next_job`/`heartbeat_job`/`recover_expired_jobs` per `BEGIN IMMEDIATE`, Fencing veralteter Schreiber über `lease_owner`, atomare Deduplizierung aktiver Jobs, deterministische Task-ID `job_<id>` für idempotentes Replay; 6 neue Tests (4 Prozesse/40 Jobs, SIGKILL-Recovery, Replay, 2 Worker/12 Jobs); 147/147 Tests; Messung `benchmarks/results/iteration11_multiprocess.json` (0 Doppelausführungen; bei kurzen Offline-Jobs kein Durchsatzgewinn durch mehr Worker), Offline-Benchmark unverändert (301,9 Tokens/Aufgabe)
 - [x] Projektgedächtnis, Bericht, Quellcode-Anlage, Git-Zwischenstände
 
 ## P0 — Als Nächstes (hoher Nutzen, klare Metrik)
@@ -73,10 +74,10 @@ Priorisierung nach erwartetem Nutzen und Risiko. Jede Änderung braucht eine vor
 - **Metrik:** Erfolgsquote bei Aufgaben, die initial fehlschlagen; Zusatzkosten; Endlosschleifen-Schutz.
 - **Akzeptanz:** Replanung nur bei nachweisbarem Nutzen; DAG- und Budget-Invarianten bleiben getestet.
 
-### R-08: Multi-Prozess-Betrieb und Idempotenz
-- Worker-Leases, Heartbeats, Wiederaufnahme verwaister Leases; idempotente Tool-Seiteneffekte; optional PostgreSQL/Redis nur falls nötig.
-- **Metrik:** Crash-Tests mit `SIGKILL`, Doppelausführung von Seiteneffekten = 0; Durchsatz.
-- **Akzeptanz:** Lasttest mit mehreren Prozessen auf derselben DB.
+### R-08: Multi-Prozess-Betrieb und Idempotenz — erledigt in Iteration 11
+- **Umsetzung:** `jobs` mit `lease_owner`, `lease_expires_at`, `attempts`; atomare Übernahme per `BEGIN IMMEDIATE`; Heartbeat im Worker-Prozess; Reclaim abgelaufener Leases; Fencing veralteter Schreiber; idempotente Job-Deduplizierung und deterministische Task-ID `job_<id>` gegen Doppelausführung nach Crash. Optionale PostgreSQL/Redis wurden nicht eingeführt (nicht nötig für den Ein-Host-Betrieb).
+- **Nachweis:** `tests/test_store.py`, `tests/test_multiprocess.py` (4 Prozesse/40 Jobs: jeder Job genau einmal; SIGKILL-Worker reklamiert, `attempts=2`; Replay erzeugt 1 statt 2 Aufgaben; 2 Worker/12 Jobs: 0 Duplikate). Messung `benchmarks/results/iteration11_multiprocess.json`: 16 Jobs, 0 doppelte Aufgaben; Durchsatz 1/2/4 Worker 87,03/88,41/110,45 ms (kein Gewinn bei kurzen Offline-Jobs, Start-/SQLite-Overhead dominiert). 147/147 Tests.
+- **Offen:** verteilter Betrieb über mehrere Hosts, Uhrenversatz, Netzwerk-Dateisysteme, echte Last mit LLM-Aufrufen; ein Worker, der seine Lease verliert, bricht laufende Arbeit nicht ab (Ergebnis wird verworfen).
 
 ### R-09: Dauerbetriebs-Dienst
 - `agentlab daemon` mit Queue-Worker, geplanter Policy-Evolution, Berichtsrotation und sauberem Shutdown; Betrieb über Tage mit Checkpoints.
@@ -119,5 +120,5 @@ Priorisierung nach erwartetem Nutzen und Risiko. Jede Änderung braucht eine vor
 - **Starten:** `python3 -m unittest discover -s tests` (141 Tests) und `python3 -m agentlab --help`.
 - **Online-Modell:** Modell und llama.cpp liegen ignoriert unter `.llm/` (nicht im Repository); Start: `.llm/llama/llama-b13435/llama-server -m .llm/models/qwen2.5-1.5b-instruct-q4_k_m.gguf --host 127.0.0.1 --port 11434 -c 2048 -t 2 -np 1 --no-webui` mit `LD_LIBRARY_PATH=.llm/llama/llama-b13435`. Danach `python3 -m agentlab benchmark-online ...` (siehe `BENCHMARKS_ONLINE.md`).
 - **Sandbox-Messung:** `python3 scripts/measure_sandbox.py` schreibt `benchmarks/results/sandbox_overhead.json` (Iteration 10: Namespace+Seccomp; archiviert `sandbox_overhead_iteration9.json` und `sandbox_overhead_iteration7.json`); `AGENTLAB_SANDBOX_ISOLATION=strict` erzwingt Namespaces und Seccomp, `off` deaktiviert sie.
-- **Nächster Schritt:** R-04 (Korpus ≥ 100 Aufgaben, mehrere Seeds) und größere/gehostete Modelle für Aussagekraft; `general`-Verifikation und Prompt-Optimierung (R-05) auf echten Modellen; danach R-08/R-09 (Multi-Prozess, Dauerbetrieb).
+- **Nächster Schritt:** R-04 (Korpus ≥ 100 Aufgaben, mehrere Seeds) und größere/gehostete Modelle für Aussagekraft; `general`-Verifikation und Prompt-Optimierung (R-05) auf echten Modellen; danach R-09 (Dauerbetrieb). R-08 ist in Iteration 11 abgeschlossen.
 - **Bei Zeitlimit:** Dieses Dokument, `PROGRESS.md`, `EXPERIMENTS.md`, `ERRORS.md` und `git log` reichen zur Wiederaufnahme; keine manuellen Zwischenschritte nötig.

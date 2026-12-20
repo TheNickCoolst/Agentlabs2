@@ -3,7 +3,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import secrets
+import socket
 import sys
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -219,17 +223,49 @@ def cmd_memory(args: argparse.Namespace) -> int:
     return 0
 
 
+class _JobLease:
+    """Background heartbeat that keeps a claimed job lease alive while work runs."""
+
+    def __init__(self, store: Store, job_id: int, owner: str, lease_seconds: float):
+        self.store = store
+        self.job_id = job_id
+        self.owner = owner
+        self.lease_seconds = max(0.05, float(lease_seconds))
+        self.lost = False
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+
+    def __enter__(self) -> "_JobLease":
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc_info: Any) -> None:
+        self._stop.set()
+        self._thread.join(timeout=1.0)
+
+    def _run(self) -> None:
+        interval = max(0.02, self.lease_seconds / 3.0)
+        while not self._stop.wait(interval):
+            try:
+                if not self.store.heartbeat_job(self.job_id, self.owner, self.lease_seconds):
+                    self.lost = True
+                    return
+            except Exception:
+                self.lost = True
+                return
+
+
 def cmd_queue(args: argparse.Namespace) -> int:
     if args.queue_command == "add":
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
         try:
             if args.goal:
-                job_id = store.enqueue_job("run", {"goal": args.goal})
+                job_id = store.enqueue_job("run", {"goal": args.goal}, dedupe=True)
             else:
                 if store.get_task(args.resume_task) is None:
                     print(f"Unknown task: {args.resume_task}", file=sys.stderr)
                     return 1
-                job_id = store.enqueue_job("resume", {"task_id": args.resume_task})
+                job_id = store.enqueue_job("resume", {"task_id": args.resume_task}, dedupe=True)
             print(f"Queued job {job_id}")
         finally:
             store.close()
@@ -249,52 +285,75 @@ def cmd_queue(args: argparse.Namespace) -> int:
         return 0
     # queue work
     app = AgentLab(args.home, seed=args.seed, offline_only=args.offline_only)
+    owner = f"{socket.gethostname()}:{os.getpid()}:{secrets.token_hex(4)}"
+    lease_seconds = float(args.lease_seconds)
     processed = 0
     any_failed = False
     try:
         while processed < args.limit:
-            job = app.store.next_queued_job()
+            job = app.store.claim_next_job(owner, lease_seconds=lease_seconds)
             if job is None:
                 break
-            app.store.update_job(job["id"], "running")
             processed += 1
-            try:
-                if job["kind"] == "run":
-                    budget = _budget_from_args(args)
-                    row = app.run(job["payload"]["goal"], budget=budget)
+            job_id = job["id"]
+            with _JobLease(app.store, job_id, owner, lease_seconds) as lease:
+                def finish(status: str, **extra: Any) -> bool:
+                    ok = app.store.update_job(job_id, status, owner=owner, **extra)
+                    if not ok:
+                        print(f"job {job_id}: lease lost, result not recorded", file=sys.stderr)
+                    return ok
+
+                try:
+                    if job["kind"] == "run":
+                        # Deterministic task id makes replay after a crash idempotent:
+                        # an existing task is continued instead of running a second time.
+                        task_id = job.get("result_task_id") or f"job_{job_id}"
+                        existing = app.store.get_task(task_id)
+                        if existing is None:
+                            budget = _budget_from_args(args)
+                            row = app.run(job["payload"]["goal"], budget=budget, task_id=task_id)
+                        elif existing["status"] == "completed":
+                            if finish("done", result_task_id=task_id):
+                                print(f"job {job_id}: task {task_id} already completed")
+                            continue
+                        else:
+                            row = app.resume(task_id, **_budget_kwargs(args, resume=True))
+                    else:
+                        task_id = job["payload"]["task_id"]
+                        existing = app.store.get_task(task_id)
+                        if existing is None:
+                            raise ValueError(f"unknown task: {task_id}")
+                        if existing["status"] == "completed":
+                            if finish("done", result_task_id=task_id):
+                                print(f"job {job_id}: task {task_id} already completed")
+                            continue
+                        row = app.resume(task_id, **_budget_kwargs(args, resume=True))
+                except (AgentLabError, ValueError) as exc:
+                    any_failed = True
+                    if finish("failed", error=str(exc)):
+                        print(f"job {job_id} failed: {exc}")
+                    continue
+                task_id = row["id"]
+                status = row["status"]
+                if status == "completed":
+                    if finish("done", result_task_id=task_id):
+                        print(f"job {job_id} done: task {task_id} completed")
+                elif status == "paused":
+                    error = row.get("error") or ""
+                    finish("paused", result_task_id=task_id, error=error)
+                    requeue = (("step slice" in error or "time slice" in error)
+                               and not app.store.has_queued_resume(task_id))
+                    if requeue:
+                        app.store.enqueue_job("resume", {"task_id": task_id}, dedupe=True)
+                    print(f"job {job_id} paused: task {task_id} ({error})"
+                          + (" [requeued]" if requeue else ""))
                 else:
-                    task_id = job["payload"]["task_id"]
-                    existing = app.store.get_task(task_id)
-                    if existing is None:
-                        raise ValueError(f"unknown task: {task_id}")
-                    if existing["status"] == "completed":
-                        app.store.update_job(job["id"], "done", result_task_id=task_id)
-                        print(f"job {job['id']}: task {task_id} already completed")
-                        continue
-                    row = app.resume(task_id, **_budget_kwargs(args, resume=True))
-            except (AgentLabError, ValueError) as exc:
-                any_failed = True
-                app.store.update_job(job["id"], "failed", error=str(exc))
-                print(f"job {job['id']} failed: {exc}")
-                continue
-            task_id = row["id"]
-            status = row["status"]
-            if status == "completed":
-                app.store.update_job(job["id"], "done", result_task_id=task_id)
-                print(f"job {job['id']} done: task {task_id} completed")
-            elif status == "paused":
-                error = row.get("error") or ""
-                requeue = ("step slice" in error or "time slice" in error) and not app.store.has_queued_resume(task_id)
-                if requeue:
-                    app.store.enqueue_job("resume", {"task_id": task_id})
-                app.store.update_job(job["id"], "paused", result_task_id=task_id, error=error)
-                print(f"job {job['id']} paused: task {task_id} ({error})"
-                      + (" [requeued]" if requeue else ""))
-            else:
-                any_failed = True
-                app.store.update_job(job["id"], "failed", result_task_id=task_id,
-                                     error=row.get("error") or "task failed")
-                print(f"job {job['id']} failed: task {task_id}: {(row.get('error') or '')[:120]}")
+                    any_failed = True
+                    if finish("failed", result_task_id=task_id,
+                              error=row.get("error") or "task failed"):
+                        print(f"job {job_id} failed: task {task_id}: {(row.get('error') or '')[:120]}")
+                if lease.lost:
+                    any_failed = True
     finally:
         app.close()
     return 1 if any_failed else 0
@@ -526,6 +585,8 @@ def build_parser() -> argparse.ArgumentParser:
     q = qsub.add_parser("work")
     q.add_argument("--limit", type=int, default=20, help="maximum job executions")
     q.add_argument("--seed", type=int, default=0)
+    q.add_argument("--lease-seconds", type=float, default=120.0,
+                   help="lease duration before a crashed worker's job is reclaimed")
     q.add_argument("--offline-only", action="store_true")
     _add_budget_args(q)
     p.set_defaults(func=cmd_queue)

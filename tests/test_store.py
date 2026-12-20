@@ -192,6 +192,62 @@ class StoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.store.enqueue_job("shell", {})
 
+    def test_job_leases_are_exclusive_reclaimed_and_fence_stale_writes(self):
+        j1 = self.store.enqueue_job("run", {"goal": "a"})
+        j2 = self.store.enqueue_job("run", {"goal": "b"})
+        first = self.store.claim_next_job("w1", lease_seconds=10.0, now=1000.0)
+        self.assertEqual(first["id"], j1)
+        self.assertEqual(first["status"], "running")
+        self.assertEqual(first["lease_owner"], "w1")
+        self.assertEqual(first["attempts"], 1)
+        second = self.store.claim_next_job("w2", lease_seconds=10.0, now=1000.5)
+        self.assertEqual(second["id"], j2)
+        self.assertIsNone(self.store.claim_next_job("w3", lease_seconds=10.0, now=1001.0))
+        # Only the lease holder can renew or finish a running job.
+        self.assertTrue(self.store.heartbeat_job(j1, "w1", lease_seconds=10.0, now=1005.0))
+        self.assertFalse(self.store.heartbeat_job(j1, "w2", lease_seconds=10.0, now=1005.0))
+        self.assertFalse(self.store.update_job(j1, "done", owner="w2"))
+        # j2 expired at 1010.5; j1 was renewed to 1015.0.
+        self.assertEqual(self.store.recover_expired_jobs(now=1014.0), 1)
+        self.assertEqual(self.store.get_job(j2)["status"], "queued")
+        self.assertIsNone(self.store.get_job(j2)["lease_owner"])
+        reclaimed = self.store.claim_next_job("w3", lease_seconds=10.0, now=1014.0)
+        self.assertEqual(reclaimed["id"], j2)
+        self.assertEqual(reclaimed["attempts"], 2)
+        self.assertFalse(self.store.update_job(j2, "done", owner="w2"))
+        self.assertTrue(self.store.update_job(j2, "done", owner="w3"))
+        self.assertEqual(self.store.get_job(j2)["status"], "done")
+        self.assertIsNone(self.store.get_job(j2)["lease_owner"])
+        # Later the first worker's job also expires and is claimed again.
+        self.assertEqual(self.store.recover_expired_jobs(now=1016.0), 1)
+        again = self.store.claim_next_job("w2", lease_seconds=10.0, now=1016.0)
+        self.assertEqual(again["id"], j1)
+        self.assertEqual(again["attempts"], 2)
+        self.assertFalse(self.store.update_job(j1, "failed", owner="w1"))
+        self.assertTrue(self.store.update_job(j1, "failed", error="boom", owner="w2"))
+
+    def test_enqueue_dedupe_is_atomic_and_scoped_to_active_jobs(self):
+        first = self.store.enqueue_job("run", {"goal": "same"}, dedupe=True)
+        second = self.store.enqueue_job("run", {"goal": "same"}, dedupe=True)
+        other = self.store.enqueue_job("run", {"goal": "other"}, dedupe=True)
+        self.assertEqual(first, second)
+        self.assertNotEqual(first, other)
+        job = self.store.claim_next_job("w1", lease_seconds=30.0)
+        self.assertEqual(job["id"], first)
+        # A running job still deduplicates queued duplicates.
+        self.assertEqual(self.store.enqueue_job("run", {"goal": "same"}, dedupe=True), first)
+        self.assertTrue(self.store.update_job(first, "done", owner="w1"))
+        fresh = self.store.enqueue_job("run", {"goal": "same"}, dedupe=True)
+        self.assertNotEqual(fresh, first)
+        # Without dedupe every call creates a new job.
+        a = self.store.enqueue_job("run", {"goal": "repeat"})
+        b = self.store.enqueue_job("run", {"goal": "repeat"})
+        self.assertNotEqual(a, b)
+        with self.assertRaises(ValueError):
+            self.store.claim_next_job("")
+        with self.assertRaises(ValueError):
+            self.store.claim_next_job("w1", lease_seconds=0)
+
     def test_sql_injection_in_values_is_inert(self):
         evil = "x'); DROP TABLE tasks; --"
         self.store.remember_knowledge("test", evil, evil, source=evil)
