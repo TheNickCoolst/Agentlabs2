@@ -47,9 +47,9 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 
 ## C — Verifikation, Tools, Sandbox (36–55)
 
-- [ ] **I-36 Verifier für Einheitenrechnung:** einfache physikalische Einheiten in Rechenaufgaben prüfen. Metrik: Dimensionsfehler werden abgelehnt.
-- [ ] **I-37 Datum-/Zeit-Verifier:** ISO-Datumsdifferenzen deterministisch prüfen. Metrik: neue Aufgabenkategorie mit Ground Truth.
-- [ ] **I-38 Prozent-/Zins-Verifier:** Prozent-, Rabatt- und Zinsrechnung strukturiert prüfen. Metrik: 100 % auf neuen Testaufgaben.
+- [x] **I-36 Verifier für Einheitenrechnung:** `Convert: <wert> <einheit> to <einheit>` für Länge, Masse, Zeit, Volumen; Dimensionsfehler werden abgelehnt. Metrik: Tests mit falscher Einheit/Dimension scheitern.
+- [x] **I-37 Datum-/Zeit-Verifier:** ISO-Differenz, Tagesverschiebung und Wochentag; neue Aufgabenkategorie `datetime` mit Ground Truth. Metrik: 6 Testaufgaben + Planner-/Verifier-Tests.
+- [x] **I-38 Prozent-/Zins-Verifier:** Prozent von Wert, Rabatt und einfache Zinsen; neue Aufgabenkategorie `percent`. Metrik: 100 % auf neuen Testaufgaben (Ground-Truth-Test 80/80 Testaufgaben).
 - [ ] **I-39 Statistik-Verifier:** Varianz, Standardabweichung, Perzentile zusätzlich unterstützen. Metrik: exakte Ausgabe mit Toleranz.
 - [ ] **I-40 CSV-Tabellen-Verifier:** Zeilen/Spalten, Summen und Filter auf kleine CSV-Texte. Metrik: deterministischer Parser ohne Abhängigkeiten.
 - [ ] **I-41 Regex-/Such-Verifier:** Muster finden, zählen, ersetzen mit begrenzter Länge. Metrik: ReDoS-Schutz durch Längenlimit.
@@ -72,8 +72,8 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 
 - [x] **I-56 `knowledge export <pfad>`:** exportiert alle Wissenseinträge als versioniertes JSON. Metrik: Roundtrip identisch.
 - [x] **I-57 `knowledge import <pfad>`:** importiert mit Validierung und Upsert; ungültige Dateien scheitern mit Exit 1. Metrik: keine stillen Teilimporte bei Formatfehlern.
-- [ ] **I-58 Zeitliche Abwertung von Lehren:** Nutzen mit Halbwertszeit alter Gewichte. Metrik: alte, früher nützliche Lehren verlieren gegen aktuelle.
-- [ ] **I-59 Lehren-Transfertest:** kontrolliertes Experiment mit neuem Fehlertyp und/ohne Lehre. Metrik: Erfolgsquote und Tokenersparnis als JSON.
+- [x] **I-58 Zeitliche Abwertung von Lehren:** Nutzen wird mit Halbwertszeit (Standard 7 Tage) abgewertet. Metrik: Test und Experiment: alte perfekte Lehre verliert gegen frische moderate Lehre.
+- [x] **I-59 Lehren-Transfertest:** kontrolliertes Experiment mit simuliertem Modell (kein echtes LLM): 0 % → 100 % Erfolg, 229 → 129 Tokens (−43,67 %). Metrik: JSON `iteration15_lessons_transfer.json`.
 - [ ] **I-60 Lexikalische Lehrensuche:** Suchbegriffe aus aktuellem Fehler statt nur `kind`. Metrik: relevantere Lehre in Top-3.
 - [ ] **I-61 Embedding-Suche optional:** lokale, kostenlose Erweiterung hinter Adapter, Offline-Fallback. Metrik: kein Pflichtimport, deterministischer Fallback.
 - [ ] **I-62 Wissens-Konflikterkennung:** gleiche Keys mit abweichendem Inhalt markieren und Version behalten. Metrik: Konfliktliste in `memory`-Ausgabe.
@@ -90,9 +90,9 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 
 - [ ] **I-71 LLM-Plan-Reparatur bei Schemafehlern:** ungültiges JSON gezielt mit Fehlermeldung erneut anfragen. Metrik: Planfehlerrate im Fake-Model sinkt.
 - [ ] **I-72 Plan-Kostenansicht:** geschätzte Tokens/Kosten pro Teilschritt vor Ausführung (`--dry-run`). Metrik: Abweichung zu realer Nutzung gemessen.
-- [ ] **I-73 Tageskostenlimit:** Budget aus SQLite `attempts` je UTC-Tag, Pause bei Überschreitung. Metrik: kein Überschreiten in parallelem Test.
+- [x] **I-73 Tageskostenlimit:** `max_daily_cost_usd`/`--max-daily-cost-usd`, Summe aus `attempts` je UTC-Tag, Reservierung verhindert Überschreitung. Metrik: Pause vor Modellaufruf + Reservierungstest.
 - [ ] **I-74 Projektspezifische Limits:** Budgets per `--budget-profile` oder Meta-Schlüssel. Metrik: Profile isolieren Homes.
-- [ ] **I-75 Token-Schätzung kalibrieren:** Faktor aus echten Online-Usage-Werten ableiten. Metrik: mittlerer Schätzfehler sinkt (aus `benchmark_online.json`).
+- [x] **I-75 Token-Schätzung kalibrieren:** `calibration.py` + `scripts/calibrate_tokens.py`; Test zeigt sinkenden mittleren Fehler. Ehrliche Grenze: historischer `benchmark_online.json` hat keine Zeichenlängen, daher `insufficient_data` und Faktor 4 bleibt.
 - [ ] **I-76 Weiche Budgetwarnung:** Warnereignis bei 80 % Verbrauch ohne Abbruch. Metrik: Event in Trace.
 - [ ] **I-77 Schrittweise Parallelitätsanpassung:** Breite dynamisch nach Backoff/Latenz. Metrik: weniger Latenz bei gleichen Tokens (kontrolliert).
 - [ ] **I-78 Checkpoint-Versionierung:** Plan-/Config-Hash je Resume-Event. Metrik: Manipulationserkennung bei kaputtem State.
@@ -106,8 +106,8 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 
 ## F — Evaluation, Benchmark, Statistik (86–100)
 
-- [ ] **I-86 Korpus auf ≥ 100 Aufgaben erweitern:** 72 neue Aufgaben mit handgeschriebener Ground Truth. Metrik: Test-Split ≥ 60 Aufgaben, Integritätstests.
-- [ ] **I-87 Mehrere Seeds im Benchmark:** `--seeds` für Varianz über 5 Seeds. Metrik: CI und Varianzbericht.
+- [x] **I-86 Korpus auf ≥ 100 Aufgaben erweitern:** 72 neue Aufgaben (12 Dev, 60 Test) mit fester Ground Truth; 100 gesamt (20 Dev/80 Test). Metrik: Integritätstests + Ground-Truth-Test 100/100 gelöst.
+- [x] **I-87 Mehrere Seeds im Benchmark:** `benchmark --seeds 1,2,3,4,5`; Varianzbericht mit Mittel, Std, Min/Max und 95-%-CI. Metrik: `benchmark_multiseed.json`, `BENCHMARKS_MULTISEED.md`.
 - [ ] **I-88 Signifikanztest im Bericht:** Bootstrap-/Permutationstest für Systemunterschiede. Metrik: p-Wert mit Korrekturhinweis.
 - [ ] **I-89 Kategorie-Bootstrap-CI:** Unsicherheit je Kategorie getrennt. Metrik: Bericht zeigt Überlappung.
 - [x] **I-90 Offline-Benchmark-Snapshot-Vergleich:** `benchmark --compare alt.json` markiert Regressionen. Metrik: Exit 1 bei > 2 % Tokenanstieg, Erfolgs-/Qualitätsabfall; Unit- und CLI-Test.

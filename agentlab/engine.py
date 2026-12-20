@@ -93,8 +93,8 @@ class Engine:
             return task
         config = task["config"]
         budget = Budget.from_dict(config.get("budget"))
-        for key in ("max_tokens", "max_cost_usd", "max_seconds", "max_agents",
-                    "max_parallel", "max_attempts", "max_steps", "max_replans"):
+        for key in ("max_tokens", "max_cost_usd", "max_daily_cost_usd", "max_seconds",
+                    "max_agents", "max_parallel", "max_attempts", "max_steps", "max_replans"):
             if overrides.get(key) is not None:
                 setattr(budget, key, overrides[key])
         budget = Budget(**budget.to_dict())
@@ -161,7 +161,7 @@ class Engine:
         # Reserve estimated prompt tokens, maximum completion and worst-case cost before the
         # planner call, exactly like worker calls. A budget that cannot cover the planner
         # pauses the task before any model call instead of overshooting.
-        planner_guard = RunGuard(Usage(), budget)
+        planner_guard = RunGuard(Usage(), budget, daily_cost_usd=self.store.daily_cost_usd())
         prompt_estimate = estimate_tokens(system + "\n" + user)
         try:
             reserve_cost = self.router.cost_upper_bound(
@@ -235,7 +235,8 @@ class Engine:
         old_usage = Usage.from_dict(task.get("usage"))
         usage = self.store.merge_attempt_usage(task_id, old_usage)
         deadline = time.monotonic() + budget.max_seconds if budget.max_seconds > 0 else None
-        guard = RunGuard(usage, budget, deadline=deadline)
+        guard = RunGuard(usage, budget, deadline=deadline,
+                         daily_cost_usd=self.store.daily_cost_usd())
         self.store.update_task(task_id, status=TaskStatus.RUNNING.value, error=None)
         self.store.save_task_usage(task_id, guard.snapshot())
         self.store.add_event(task_id, "run_started", {"usage": guard.snapshot().to_dict()})

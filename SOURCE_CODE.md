@@ -2,8 +2,8 @@
 
 Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `python3 scripts/build_report.py`. Keine manuellen Auslassungen.
 
-- Erzeugt: 2026-12-20T22:55:59Z
-- Dateien: 42; Zeilen: 11270; Bytes: 545229
+- Erzeugt: 2026-12-20T23:13:46Z
+- Dateien: 49; Zeilen: 12726; Bytes: 616596
 - Umfang: Paket `agentlab/`, Tests `tests/`, dieses Skript, `pyproject.toml`, `README.md`.
 - Nicht enthalten: generierte Berichte (`BENCHMARKS.md`, `REPORT.md`), Gedächtnisdateien, Benchmark-Rohdaten (JSON), Wheel-Artefakte.
 
@@ -13,46 +13,53 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 |---|---:|---|
 | `agentlab/__init__.py` | 7 | `90151aabec969db7486ef19de325676123892655db77b7e98db4fd8ee307e64b` |
 | `agentlab/__main__.py` | 4 | `307299fda7b77d22c64cb51430ec75e5f59d78e9c948786afb3b2544fe45e4b7` |
-| `agentlab/agents.py` | 259 | `f85ecbf058db37766d88138986d2a68f0b3031e09df2c8f003fdc8a1aa4d87eb` |
+| `agentlab/agents.py` | 262 | `e27ef5ecd6a11ef6991efed1e906483726a00244ecae1564e3717cf65fbeb82b` |
 | `agentlab/app.py` | 134 | `6ac7606cb76fad08ae4aeba3f299479e762d4248710200e65c085fd3a6ee42af` |
-| `agentlab/benchmarks.py` | 530 | `24ef18a1f9ac7c111af89e7e8b5a409a2d2916f0ed298fa1a306269339afe966` |
-| `agentlab/budget.py` | 137 | `9b6950624aa2bb679512d91de6b254c2a7bbf0a36b17c64b1005486ae4066986` |
-| `agentlab/cli.py` | 903 | `ea74a3f5afe78ed1da13ef5fde4d5c681cc030652764492ceffaa6169b28c99b` |
-| `agentlab/corpus.py` | 204 | `3de527689e26679ff6c097f6587a069c89a66d5c4db9bd5b2642566329effce5` |
-| `agentlab/engine.py` | 421 | `e6a035562efe8ff2c688df2eb5d6ea1a95aa71a9d07991e31ab0a647bc284725` |
+| `agentlab/benchmarks.py` | 635 | `5f499ecc8f2ddcd24f919c5b1b0d22ea25883392839bd88bcc01f123f75e613a` |
+| `agentlab/budget.py` | 154 | `47cec25fefcc4afb136a89bc29d1d612c004379ad6ce13ba591406d4a9c6b646` |
+| `agentlab/calibration.py` | 65 | `df4420caa7b2f44af463b29a507305f193fdbd35a5db852ab06f93712025514b` |
+| `agentlab/cli.py` | 950 | `52b386d35770dff4f1be8f9d29ec21fb72563dc1eec6d149997c3e29ee028de7` |
+| `agentlab/corpus.py` | 209 | `24764c9cf46e22d93214848befb5080b8d2b1443d6a2f6c1dda6589928b2bf3d` |
+| `agentlab/corpus_extra.py` | 298 | `fec4699d5502297c5be28c66bea831d31d6c59e400e605bf82d4db9dba22bea8` |
+| `agentlab/engine.py` | 422 | `30af7d1b093bc2195ef7a79f70670b5c708059c502d7f0ea91c0935f14119d00` |
 | `agentlab/evolve.py` | 227 | `5642efae6a2c7e854201d2e1108a9f89a60c23e579a2165bf2dc192e59248f1e` |
 | `agentlab/freetext.py` | 159 | `1b8e9f773574d74dadab7ce353b48e77cee1ca1e13dfa788079c331989b75764` |
 | `agentlab/memory.py` | 75 | `62c52fc2347538e0cfa99ecf56135d745ea823a69d3d47ff442750d4c87e23e2` |
-| `agentlab/models.py` | 222 | `6084c9d05cdb20d8b0df54e941c223113ac15d52ff9b6a1b567daee2885382a3` |
-| `agentlab/online_eval.py` | 208 | `cb89b0ff42068893fcf91db04cc1efaae7fa8c4c15d78aabc6b99710cdaff218` |
-| `agentlab/planner.py` | 444 | `68ebdb7fb203aacfaf1fed8e76842bf56726e652db3290f6a27dcef3ae2ff442` |
+| `agentlab/models.py` | 230 | `13b9b254bf8db6fdb25a59e440919860f31353a8a91f33226cd19d0acd0cd80f` |
+| `agentlab/online_eval.py` | 208 | `094b974f8594a3014508168e74aaa87bb04523f30db695dbe34aae0492bb8050` |
+| `agentlab/planner.py` | 495 | `153d65d040552bc1fe5f524efca89513473c93fe641b6fd73cb236ccd101dcd2` |
 | `agentlab/prompts.py` | 144 | `6bd4b130b7549ed62b5e03b88a1ee2bf62604742876682bb8ca1d8ceaab8bdf9` |
 | `agentlab/reporting.py` | 540 | `20d4b8dab592453ba537b7ce9446686763849fc20b5e7b3f30ec62ce82c25679` |
 | `agentlab/router.py` | 140 | `7e5e1c382bd747283047c6a3b654027adfab5f3d441da96a0ad40f5e7e6c42be` |
 | `agentlab/sandbox_worker.py` | 63 | `d565fcbd777fd6f889c0f385ad3739170a1311e60fd606aee3862f9caf9df174` |
-| `agentlab/store.py` | 969 | `3962a180539d2dd1db14718c3ef9675c0955a6245d41ff79f1190fc13217946e` |
-| `agentlab/tools.py` | 896 | `18cb25601a276def776c915efc5ab0f8a46e5c11957ddc35a9597c4889311ae9` |
-| `agentlab/types.py` | 329 | `41a6d419caae9ada1d9d9a9bd5e04b5dc0752c0c5997222503a1817bb3a41346` |
-| `agentlab/verification.py` | 148 | `0ba133511685d01d00f313bcd29d4fa3dd8edab4bce4884eb510b192a8387860` |
-| `tests/test_benchmarks.py` | 229 | `26f977964d489ead7d1ff89f93ee27ec45bdc177b06fb5ea3f11f16df74a6aa7` |
-| `tests/test_cli.py` | 284 | `08e5e608c2e759fcfc585b07b644aeb9754b1d72ac97f07a5821869f46869e2f` |
-| `tests/test_engine.py` | 591 | `c447fa66738d8356ecdf8d59a55fcd904b9e6a7133be803cf3fbaba45fcdf608` |
-| `tests/test_evolve.py` | 174 | `3e5b16607fe282f35d3d12254df11bf3c2c919ec15816d19155cde6c8ba2280e` |
+| `agentlab/store.py` | 996 | `31dd24ea075db40cb983df3aa94521190c192cf55d8f7ef5d5ed1b990e874d5d` |
+| `agentlab/tools.py` | 989 | `7b92e3b3a68023bd811673667bcd4d2d1a6b86195375664036d0358d1e644cdf` |
+| `agentlab/types.py` | 334 | `6028e9e393b43629f5c2e13a774a76f2ce53ce016f7a3eecfa7a4f816f570987` |
+| `agentlab/verification.py` | 181 | `b5ddaa071b43c1b84e59402ce83a18c1b5bfac480c4192ab63074ed052b550e7` |
+| `tests/test_benchmarks.py` | 252 | `439c9b3bcbbcb9c7b6598dde583ebc32d916c9f731c1b00a2903d290067c3cac` |
+| `tests/test_calibration.py` | 48 | `8a05aa2f08c47bdba3d5047a4a3c07838be0a77e1d83565c8f2831316e30e66b` |
+| `tests/test_cli.py` | 306 | `2632bccef69fce3c907bd358378dde8e9f6c801e47668d71ba53c875a4493296` |
+| `tests/test_engine.py` | 602 | `7682ca845d6c4d95437cf2be0818363baa92f99bfc7a36adcbfa10a5817ed3dc` |
+| `tests/test_evolve.py` | 174 | `9025a265e06732ebd67aabacd22b20df36691dd88846d6c1221386fc43931e35` |
 | `tests/test_load.py` | 72 | `2f04449b783eef9a7bedbb92dad700a4860f0f4e6fea339368cb6ba4441cbaad` |
 | `tests/test_multiprocess.py` | 205 | `1d8b099240ffc6e92da39ef1ef08f38639920b50e92766c2833559e63d359536` |
-| `tests/test_online_eval.py` | 235 | `2fa504badcc7177e5bfce1068ce646aa26137272cbbb78b3437b6c8e44a33efa` |
-| `tests/test_planner.py` | 168 | `b49a877efee55a03db8dd5f35cf86e2a0e2af7613da80307c6d20aec6d933bdc` |
+| `tests/test_online_eval.py` | 235 | `5cef17550f6ec4c9b4f1375aec6025d81db4c6460f1b432c9bf2640703fb6a36` |
+| `tests/test_planner.py` | 178 | `ad6005cc28a037f3b5a28691c8bdafb85d1a28e3f825bdf4a25734093b378f3c` |
 | `tests/test_prompts_router.py` | 255 | `ce513e0f159d18d58ff000749e55297ec550190e36688aadd3eda4e656fdca2f` |
 | `tests/test_replan.py` | 248 | `1cdcfa759410d1ab05ad1193644f80691b68ddac63add6c718c3473b3fc5f631` |
 | `tests/test_security.py` | 288 | `f0c835c464480e88c79c761722035ae3e00f638dc83afa2f7edec944f80d1223` |
-| `tests/test_store.py` | 323 | `910a7a8bda87b6a5e37356c8f4881d0b5a6227c75184caea3c12331c8c5d3397` |
+| `tests/test_slop_guard.py` | 226 | `f64ffa7fcd9334b1078aa3a68bd96ebc7e981d5a36a52580b30ebfd1070f2bda` |
+| `tests/test_store.py` | 375 | `9699f1e2e22ff45cae2a3ff1106644bf14d42304df728e162cef37bbba6a10c0` |
 | `tests/test_tools.py` | 168 | `39a9eab038118fdd16f2d64d06258d94566b154150559251ec5363855d1dd080` |
+| `tests/test_verifiers.py` | 72 | `618c00ea20dd3079a2968e437c49e87dfd38c0c06a450e22b27f8778e0d249bf` |
 | `scripts/build_report.py` | 88 | `686551b4ef3cd382a138fd8745af0d49b6148912258f1c9f17eccb811bfdd41e` |
+| `scripts/calibrate_tokens.py` | 53 | `7790c0a0fb420c29d2e7063e99d430a35195bb25503f3b5858ae35f712e0af58` |
 | `scripts/experiment_iteration11.py` | 203 | `eaa5f68917715ef5a818ea5005549b6ad4eb632cca10cb5443f485598ac8ceb0` |
 | `scripts/experiment_iteration5.py` | 162 | `1e6ee5e3bf2d3eca39783ef17f18cf984b0b5f1883cacce0f27d7e2a3b3bd76c` |
+| `scripts/experiment_lessons_transfer.py` | 179 | `864f9c4f6f8eacf13b000b4e93925a895b2e8b3ef8d0eb980db622aa43f01cf8` |
 | `scripts/measure_sandbox.py` | 191 | `ce6b7dd672fcb9e157115b84223d90e9d456b9b9d075e23c5620aa53d9b67ebf` |
 | `pyproject.toml` | 18 | `4b903a6be2950e20cd8d658720d5c601b96ed21e34e6388f41aa52172461905c` |
-| `README.md` | 205 | `11d7134c255726cfeed145fa7794de48bbe7337602b545f3e2f6d488d1f5e3e1` |
+| `README.md` | 207 | `349dfe3345080397dd47895e1ad51dd0a03e938802b49219a29d19ab6c3ba719` |
 
 ## Vollständiger Quelltext
 
@@ -83,7 +90,7 @@ if __name__ == "__main__":
 
 ### `agentlab/agents.py`
 
-Zeilen: 259 · SHA-256: `f85ecbf058db37766d88138986d2a68f0b3031e09df2c8f003fdc8a1aa4d87eb`
+Zeilen: 262 · SHA-256: `e27ef5ecd6a11ef6991efed1e906483726a00244ecae1564e3717cf65fbeb82b`
 
 ```python
 """Dynamic agent factory and worker loop with exploration, verification and reflection."""
@@ -115,6 +122,9 @@ ROLE_BY_KIND = {
     "text_transform": ("Text Transformer", ["text_transform"]),
     "dataset": ("Data Analyst", ["dataset"]),
     "logic": ("Logical Reasoner", ["logic"]),
+    "units": ("Unit Analyst", ["units"]),
+    "datetime": ("Date Analyst", ["datetime"]),
+    "percent": ("Percent Analyst", ["percent"]),
     "code": ("Software Engineer", ["python_sandbox"]),
     "synthesize": ("Integrator", []),
     "general": ("Generalist", []),
@@ -490,7 +500,7 @@ class AgentLab:
 
 ### `agentlab/benchmarks.py`
 
-Zeilen: 530 · SHA-256: `24ef18a1f9ac7c111af89e7e8b5a409a2d2916f0ed298fa1a306269339afe966`
+Zeilen: 635 · SHA-256: `5f499ecc8f2ddcd24f919c5b1b0d22ea25883392839bd88bcc01f123f75e613a`
 
 ```python
 """Objective grading, single-agent baseline, benchmark runner and scalability tests."""
@@ -975,6 +985,111 @@ def run_full_benchmark(*, repeats: int = 3, seed: int = 20261218, split: str = "
     return result
 
 
+def aggregate_seed_summaries(per_seed: list[dict[str, Any]]) -> dict[str, Any]:
+    """Aggregate per-seed summaries into mean, sample std, min/max and a normal 95% CI."""
+    systems: list[str] = []
+    for entry in per_seed:
+        for name in entry.get("summaries", {}):
+            if name not in systems:
+                systems.append(name)
+    metrics = ("success_rate", "mean_quality", "mean_tokens_per_task")
+    out: dict[str, Any] = {"seeds": len(per_seed), "systems": {}}
+    for name in systems:
+        rows = [entry["summaries"][name] for entry in per_seed
+                if name in entry.get("summaries", {})]
+        system_result: dict[str, Any] = {"seed_count": len(rows), "metrics": {}}
+        for metric in metrics:
+            values = [float(row.get(metric, 0.0)) for row in rows]
+            if not values:
+                continue
+            mean = statistics.mean(values)
+            std = statistics.stdev(values) if len(values) > 1 else 0.0
+            margin = 1.96 * std / (len(values) ** 0.5) if len(values) > 1 else 0.0
+            system_result["metrics"][metric] = {
+                "mean": round(mean, 4),
+                "std": round(std, 4),
+                "min": round(min(values), 4),
+                "max": round(max(values), 4),
+                "ci95": [round(mean - margin, 4), round(mean + margin, 4)],
+            }
+        out["systems"][name] = system_result
+    return out
+
+
+def render_multiseed_markdown(result: dict[str, Any]) -> str:
+    meta = result.get("meta", {})
+    lines = [
+        "# AgentLab Multi-Seed-Benchmark",
+        "",
+        f"- **Seeds:** {', '.join(str(s) for s in meta.get('seeds', []))}",
+        f"- **Wiederholungen je Seed:** {meta.get('repeats', 1)}",
+        f"- **Split:** {meta.get('split', 'test')}",
+        f"- **Systeme:** {', '.join(s.get('name', '') for s in meta.get('systems', []))}",
+        "",
+        "## Varianz über Seeds",
+        "",
+        "| System | Metrik | Mittel | Std | Min | Max | 95-%-CI (normal) |",
+        "|---|---|---:|---:|---:|---:|---:|",
+    ]
+    for name, data in (result.get("variance", {}).get("systems", {})).items():
+        for metric, cell in data.get("metrics", {}).items():
+            lo, hi = cell["ci95"]
+            lines.append(
+                f"| `{name}` | {metric} | {cell['mean']:.4f} | {cell['std']:.4f} | "
+                f"{cell['min']:.4f} | {cell['max']:.4f} | {lo:.4f} – {hi:.4f} |")
+    lines.extend(["", "## Seeds", "", "| Seed | Aktive Policy | Aufgaben |", "|---:|---|---:|"])
+    for entry in result.get("per_seed", []):
+        lines.append(f"| {entry.get('seed')} | `{entry.get('evolution_active_policy')}` | "
+                     f"{entry.get('task_count', '')} |")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def run_multi_seed_benchmark(*, seeds: list[int], repeats: int = 1, split: str = "test",
+                             evolution_candidates: int | None = None,
+                             out_path: str | Path | None = None,
+                             md_path: str | Path | None = None) -> dict[str, Any]:
+    """Run the full benchmark across several seeds and aggregate variance."""
+    if not seeds:
+        raise ValueError("seeds must not be empty")
+    per_seed: list[dict[str, Any]] = []
+    systems_meta: list[dict[str, Any]] = []
+    for seed in seeds:
+        result = run_full_benchmark(
+            repeats=repeats, seed=int(seed), split=split, include_scalability=False,
+            out_path=None, md_path=None, evolution_candidates=evolution_candidates,
+        )
+        if not systems_meta:
+            systems_meta = list(result["meta"].get("systems", []))
+        per_seed.append({
+            "seed": int(seed),
+            "task_count": result["meta"]["task_count"],
+            "evolution_active_policy": result["evolution"]["active_policy"],
+            "summaries": result["summaries"],
+        })
+    variance = aggregate_seed_summaries(per_seed)
+    first_meta = {
+        "benchmark": "AgentLab multi-seed benchmark",
+        "split": split, "repeats": repeats, "seeds": [int(s) for s in seeds],
+        "task_count": per_seed[0]["task_count"],
+        "systems": systems_meta,
+        "note": "Variance over model seeds; normal 95% CI uses mean +/- 1.96*std/sqrt(n).",
+    }
+    result = {"meta": first_meta, "per_seed": per_seed, "variance": variance}
+    if md_path:
+        path = Path(md_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(render_multiseed_markdown(result), encoding="utf-8")
+        result["meta"]["markdown_report"] = str(path)
+    if out_path:
+        import json
+        path = Path(out_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+        result["meta"]["json_report"] = str(path)
+    return result
+
+
 def compare_summaries(current: dict[str, Any], previous: dict[str, Any], *,
                       max_success_drop: float = 0.02,
                       max_token_increase: float = 0.02,
@@ -1027,7 +1142,7 @@ def compare_summaries(current: dict[str, Any], previous: dict[str, Any], *,
 
 ### `agentlab/budget.py`
 
-Zeilen: 137 · SHA-256: `9b6950624aa2bb679512d91de6b254c2a7bbf0a36b17c64b1005486ae4066986`
+Zeilen: 154 · SHA-256: `47cec25fefcc4afb136a89bc29d1d612c004379ad6ce13ba591406d4a9c6b646`
 
 ```python
 """Thread-safe run guard that enforces token, cost, time and agent budgets."""
@@ -1044,7 +1159,7 @@ class RunGuard:
     """Tracks usage and checks limits before every model call."""
 
     def __init__(self, usage: Usage, budget: Budget, deadline: float | None = None,
-                 clock: Callable[[], float] = time.monotonic):
+                 clock: Callable[[], float] = time.monotonic, daily_cost_usd: float = 0.0):
         self.usage = usage
         self.budget = budget
         self.deadline = deadline
@@ -1052,6 +1167,7 @@ class RunGuard:
         self._lock = threading.Lock()
         self._reserved_tokens = 0
         self._reserved_cost_usd = 0.0
+        self._daily_cost_usd = max(0.0, float(daily_cost_usd))
 
     def remaining_cost(self) -> float:
         with self._lock:
@@ -1085,8 +1201,8 @@ class RunGuard:
                     "resume with a larger --max-tokens"
                 )
             reserved_cost = 0.0
+            cost = max(0.0, float(cost_usd))
             if self.budget.max_cost_usd > 0:
-                cost = max(0.0, float(cost_usd))
                 available_cost = (self.budget.max_cost_usd - self.usage.cost_usd
                                   - self._reserved_cost_usd)
                 if cost > available_cost + 1e-12:
@@ -1095,7 +1211,16 @@ class RunGuard:
                         f"${cost:.6f}, ${max(0.0, available_cost):.6f} available after "
                         "reservations; resume with a larger --max-cost-usd"
                     )
-                reserved_cost = cost
+            if self.budget.max_daily_cost_usd > 0:
+                daily_available = (self.budget.max_daily_cost_usd - self._daily_cost_usd
+                                   - self._reserved_cost_usd)
+                if cost > daily_available + 1e-12:
+                    raise BudgetPaused(
+                        f"daily cost limit reached or too small for the next call: need up to "
+                        f"${cost:.6f}, ${max(0.0, daily_available):.6f} available today; "
+                        "resume with a larger --max-daily-cost-usd"
+                    )
+            reserved_cost = cost
             self._reserved_tokens += need
             self._reserved_cost_usd += reserved_cost
             return need, reserved_cost
@@ -1109,6 +1234,7 @@ class RunGuard:
             self.usage.prompt_tokens += int(prompt_tokens)
             self.usage.completion_tokens += int(completion_tokens)
             self.usage.cost_usd += float(cost_usd)
+            self._daily_cost_usd += float(cost_usd)
             self.usage.latency_ms += float(latency_ms)
             self.usage.model_calls += 1
 
@@ -1132,6 +1258,12 @@ class RunGuard:
         if self.budget.max_cost_usd > 0 and self.usage.cost_usd >= self.budget.max_cost_usd:
             raise BudgetPaused(
                 f"cost budget reached (${self.usage.cost_usd:.6f}/${self.budget.max_cost_usd:.6f})"
+            )
+        if (self.budget.max_daily_cost_usd > 0
+                and self._daily_cost_usd + self._reserved_cost_usd >= self.budget.max_daily_cost_usd):
+            raise BudgetPaused(
+                f"daily cost limit reached (${self._daily_cost_usd:.6f}/"
+                f"${self.budget.max_daily_cost_usd:.6f} today)"
             )
         if self.usage.agents > self.budget.max_agents:
             raise BudgetPaused(
@@ -1169,9 +1301,81 @@ class RunGuard:
             return self.usage.copy()
 ```
 
+### `agentlab/calibration.py`
+
+Zeilen: 65 · SHA-256: `df4420caa7b2f44af463b29a507305f193fdbd35a5db852ab06f93712025514b`
+
+```python
+"""Token estimate calibration helpers (I-75).
+
+The default estimator assumes four characters per token. Given samples of
+``(character_count, actual_tokens)`` the factor can be fitted from real usage data.
+No factor is fabricated when the input file has no character counts.
+"""
+from __future__ import annotations
+
+from typing import Any, Iterable
+
+DEFAULT_CHARS_PER_TOKEN = 4.0
+
+
+def fit_chars_per_token(samples: Iterable[tuple[float, float]]) -> dict[str, Any]:
+    pairs = [(float(chars), float(tokens)) for chars, tokens in samples
+             if float(chars) > 0 and float(tokens) > 0]
+    if not pairs:
+        return {"ok": False, "reason": "no valid (chars, tokens) samples", "samples": 0}
+    denominator = sum(tokens * tokens for _, tokens in pairs)
+    factor = sum(chars * tokens for chars, tokens in pairs) / denominator
+    factor = max(1.0, min(10.0, factor))
+    return {
+        "ok": True,
+        "samples": len(pairs),
+        "chars_per_token": round(factor, 4),
+        "mean_abs_error_default": round(mean_abs_token_error(pairs, DEFAULT_CHARS_PER_TOKEN), 4),
+        "mean_abs_error_calibrated": round(mean_abs_token_error(pairs, factor), 4),
+    }
+
+
+def estimate_with_factor(text: str, chars_per_token: float) -> int:
+    factor = max(1.0, min(10.0, float(chars_per_token)))
+    return max(1, int(round(len(text or "") / factor)))
+
+
+def mean_abs_token_error(samples: Iterable[tuple[float, float]],
+                         chars_per_token: float) -> float:
+    pairs = list(samples)
+    if not pairs:
+        return 0.0
+    return sum(abs(chars / chars_per_token - tokens)
+               for chars, tokens in pairs) / len(pairs)
+
+
+def samples_from_online_data(data: dict[str, Any]) -> list[tuple[float, float]]:
+    """Extract calibration pairs from explicit samples or enriched online records."""
+    samples: list[tuple[float, float]] = []
+    for item in data.get("samples") or []:
+        if isinstance(item, dict):
+            chars = item.get("chars", item.get("prompt_chars"))
+            tokens = item.get("tokens", item.get("prompt_tokens"))
+            if chars is not None and tokens is not None:
+                samples.append((float(chars), float(tokens)))
+    for record in data.get("records") or []:
+        if not isinstance(record, dict):
+            continue
+        prompt_chars = record.get("prompt_chars")
+        prompt_tokens = record.get("prompt_tokens")
+        if prompt_chars and prompt_tokens:
+            samples.append((float(prompt_chars), float(prompt_tokens)))
+        completion_chars = record.get("completion_chars")
+        completion_tokens = record.get("completion_tokens")
+        if completion_chars and completion_tokens:
+            samples.append((float(completion_chars), float(completion_tokens)))
+    return samples
+```
+
 ### `agentlab/cli.py`
 
-Zeilen: 903 · SHA-256: `ea74a3f5afe78ed1da13ef5fde4d5c681cc030652764492ceffaa6169b28c99b`
+Zeilen: 950 · SHA-256: `52b386d35770dff4f1be8f9d29ec21fb72563dc1eec6d149997c3e29ee028de7`
 
 ```python
 """Command line interface for AgentLab."""
@@ -1190,7 +1394,9 @@ from typing import Any
 
 from . import __version__
 from .app import AgentLab, default_home
-from .benchmarks import compare_summaries, run_full_benchmark, run_scalability
+from .benchmarks import (
+    compare_summaries, run_full_benchmark, run_multi_seed_benchmark, run_scalability,
+)
 from .evolve import run_evolution
 from .online_eval import run_online_benchmark
 from .store import Store
@@ -1202,8 +1408,8 @@ def _print_json(data: Any) -> None:
 
 
 def _budget_kwargs(args: argparse.Namespace, *, resume: bool = False) -> dict[str, Any]:
-    keys = ("max_tokens", "max_cost_usd", "max_seconds", "max_agents", "max_parallel",
-            "max_attempts", "max_steps", "max_replans")
+    keys = ("max_tokens", "max_cost_usd", "max_daily_cost_usd", "max_seconds", "max_agents",
+            "max_parallel", "max_attempts", "max_steps", "max_replans")
     out: dict[str, Any] = {}
     for key in keys:
         value = getattr(args, key, None)
@@ -1223,6 +1429,8 @@ def _budget_from_args(args: argparse.Namespace, *, resume: bool = False) -> Budg
 def _add_budget_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--max-tokens", type=int, default=None, help="cumulative token budget")
     parser.add_argument("--max-cost-usd", type=float, default=None, help="cumulative cost limit")
+    parser.add_argument("--max-daily-cost-usd", type=float, default=None,
+                        help="UTC-day cost limit across all tasks in this home")
     parser.add_argument("--max-seconds", type=float, default=None, help="time slice per invocation")
     parser.add_argument("--max-agents", type=int, default=None, help="cumulative agent limit")
     parser.add_argument("--max-parallel", type=int, default=None, help="parallel worker width 1..16")
@@ -1656,7 +1864,48 @@ def cmd_evolve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _parse_seeds(raw: str) -> list[int]:
+    seeds: list[int] = []
+    for piece in str(raw).split(","):
+        piece = piece.strip()
+        if not piece:
+            continue
+        try:
+            seeds.append(int(piece))
+        except ValueError as exc:
+            raise ValueError(f"invalid seed: {piece!r}") from exc
+    if not seeds:
+        raise ValueError("--seeds needs at least one integer seed")
+    return list(dict.fromkeys(seeds))
+
+
 def cmd_benchmark(args: argparse.Namespace) -> int:
+    if args.seeds and args.compare:
+        raise ValueError("--compare cannot be combined with --seeds")
+    if args.seeds:
+        seeds = _parse_seeds(args.seeds)
+        out_path = args.out
+        if out_path == "benchmarks/results/benchmark.json":
+            out_path = "benchmarks/results/benchmark_multiseed.json"
+        result = run_multi_seed_benchmark(
+            seeds=seeds, repeats=args.repeats, split=args.split,
+            evolution_candidates=args.candidates, out_path=out_path, md_path=args.md,
+        )
+        if args.json:
+            _print_json(result)
+        else:
+            print(f"Multi-seed benchmark split={args.split} seeds={seeds} repeats={args.repeats}")
+            print(f"{'system':<18} {'metric':<22} {'mean':>10} {'std':>10} {'ci95':>22}")
+            for name, data in result["variance"]["systems"].items():
+                for metric, cell in data["metrics"].items():
+                    lo, hi = cell["ci95"]
+                    print(f"{name:<18} {metric:<22} {cell['mean']:>10.4f} "
+                          f"{cell['std']:>10.4f} {f'[{lo:.4f}, {hi:.4f}]':>22}")
+            if out_path:
+                print(f"JSON written: {out_path}")
+            if args.md:
+                print(f"Markdown written: {args.md}")
+        return 0
     result = run_full_benchmark(
         repeats=args.repeats, seed=args.seed, split=args.split,
         include_scalability=not args.skip_scalability, out_path=args.out,
@@ -2001,6 +2250,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, default=20261218)
     p.add_argument("--split", choices=("test", "dev", "all"), default="test")
     p.add_argument("--candidates", type=int, default=None)
+    p.add_argument("--seeds", default=None,
+                   help="comma-separated seeds for a multi-seed variance run (e.g. 1,2,3)")
     p.add_argument("--out", default="benchmarks/results/benchmark.json")
     p.add_argument("--md", default=None)
     p.add_argument("--skip-scalability", action="store_true")
@@ -2018,7 +2269,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, default=20261218)
     p.add_argument("--timeout", type=float, default=120.0, help="HTTP timeout per model call (s)")
     p.add_argument("--skip-freetext", action="store_true",
-                   help="use only the 20 held-out corpus tasks")
+                   help="use only the 80 held-out corpus tasks")
     p.add_argument("--prompt-cost-per-1k", type=float, default=0.0)
     p.add_argument("--completion-cost-per-1k", type=float, default=0.0)
     p.add_argument("--model-file", default="", help="model filename for the report")
@@ -2081,7 +2332,7 @@ if __name__ == "__main__":
 
 ### `agentlab/corpus.py`
 
-Zeilen: 204 · SHA-256: `3de527689e26679ff6c097f6587a069c89a66d5c4db9bd5b2642566329effce5`
+Zeilen: 209 · SHA-256: `24764c9cf46e22d93214848befb5080b8d2b1443d6a2f6c1dda6589928b2bf3d`
 
 ```python
 """Reproducible benchmark corpus with hand-written ground truth (no oracle leakage into agents)."""
@@ -2284,15 +2535,325 @@ Checks:
 ]
 
 
+from .corpus_extra import EXTRA_CORPUS  # noqa: E402  (defined after helpers)
+
+CORPUS.extend(EXTRA_CORPUS)
+
+
 def tasks_for_split(split: str = "test") -> list[BenchmarkTask]:
     if split == "all":
         return list(CORPUS)
     return [task for task in CORPUS if task.split == split]
 ```
 
+### `agentlab/corpus_extra.py`
+
+Zeilen: 298 · SHA-256: `fec4699d5502297c5be28c66bea831d31d6c59e400e605bf82d4db9dba22bea8`
+
+```python
+"""Extra hand-written corpus tasks (I-86): 12 dev and 60 test tasks with fixed ground truth."""
+from __future__ import annotations
+
+from .corpus import BenchmarkTask, _code, _multi, _single
+
+
+def _structured(task_id: str, split: str, category: str, goal: str, expected: str) -> BenchmarkTask:
+    return BenchmarkTask(id=task_id, category=category, split=split, goal=goal,
+                         grading="scalar", expected=expected)
+
+
+DEV_EXTRA: list[BenchmarkTask] = [
+    # 4 multi-part
+    _multi("D-XM1", "dev", [
+        "Convert: 2.5 km to m.",
+        "Percent: 15% of 200.",
+    ], ["2500 m", "30"]),
+    _multi("D-XM2", "dev", [
+        "Date: Days between 2026-01-01 and 2026-02-01.",
+        "Calculate: 12 * 4 + 3.",
+    ], ["31", "51"]),
+    _multi("D-XM3", "dev", [
+        "Convert: 3 kg to g.",
+        "Date: Add 10 days to 2026-01-01.",
+        "Discount: price 120 with discount 25%.",
+    ], ["3000 g", "2026-01-11", "90"]),
+    _multi("D-XM4", "dev", [
+        "Percent: 12.5% of 80.",
+        "Logic: Next number in the sequence: 1, 3, 5, 7.",
+        'Analyze the text: "One two three."',
+    ], ["10", "9", "word_count=3; sentence_count=1; longest_word=three"]),
+    # 2 units, 2 datetime, 2 percent
+    _structured("D-SU1", "dev", "units", "Convert: 2 km to m.", "2000 m"),
+    _structured("D-SU2", "dev", "units", "Convert: 4 kg to g.", "4000 g"),
+    _structured("D-SD1", "dev", "datetime",
+                "Date: Days between 2026-01-01 and 2026-01-11.", "10"),
+    _structured("D-SD2", "dev", "datetime",
+                "Date: Add 3 days to 2026-01-01.", "2026-01-04"),
+    _structured("D-SP1", "dev", "percent", "Percent: 10% of 50.", "5"),
+    _structured("D-SP2", "dev", "percent",
+                "Discount: price 100 with discount 20%.", "80"),
+    # 2 code
+    _code("D-XC1", "dev", """
+Write a Python function `def slugify(text):` that converts text to a lowercase ASCII slug: keep letters and digits, replace each run of other characters with one hyphen, and remove leading or trailing hyphens.
+Checks:
+- slugify("Dev Test") == "dev-test"
+- slugify("Hello_World!") == "hello-world"
+- slugify("  X  ") == "x"
+""", ['slugify("Dev Test") == "dev-test"', 'slugify("Hello_World!") == "hello-world"',
+      'slugify("  X  ") == "x"']),
+    _code("D-XC2", "dev", """
+Write a Python function `def count_words(text):` that returns a dictionary mapping each lowercase word to its count. A word is a maximal run of letters and digits; ignore punctuation and case.
+Checks:
+- count_words("a a") == {"a": 2}
+- count_words("One, two, one!") == {"one": 2, "two": 1}
+- count_words("x y") == {"x": 1, "y": 1}
+""", ['count_words("a a") == {"a": 2}',
+      'count_words("One, two, one!") == {"one": 2, "two": 1}',
+      'count_words("x y") == {"x": 1, "y": 1}']),
+]
+
+TEST_EXTRA: list[BenchmarkTask] = [
+    # ------------------------------------------------------- 18 multi-part test
+    _multi("T-XM1", "test", [
+        "Convert: 1500 m to km.",
+        "Percent: 25% of 80.",
+    ], ["1.5 km", "20"]),
+    _multi("T-XM2", "test", [
+        "Date: Days between 2026-01-01 and 2026-03-01.",
+        "Calculate: (14 - 6) * 7.",
+    ], ["59", "56"]),
+    _multi("T-XM3", "test", [
+        "Convert: 2 h to min.",
+        "Date: Add 30 days to 2026-04-15.",
+        "Discount: price 80 with discount 10%.",
+    ], ["120 min", "2026-05-15", "72"]),
+    _multi("T-XM4", "test", [
+        "Percent: 75% of 240.",
+        "Logic: Evaluate the boolean expression: NOT (A AND B) with A=true, B=true.",
+    ], ["180", "false"]),
+    _multi("T-XM5", "test", [
+        "Convert: 2500 g to kg.",
+        "Date: Weekday of 2026-01-01.",
+        'Transform the text: "AgentLab ROCKS" Operation: lower.',
+    ], ["2.5 kg", "Thursday", "agentlab rocks"]),
+    _multi("T-XM6", "test", [
+        "Interest: principal 1000 at 5% for 3 years (simple).",
+        "Calculate: 9 * 9 - 4.",
+        'Analyze the text: "Check. Improve. Ship."',
+    ], ["150", "77", "word_count=3; sentence_count=3; longest_word=Improve"]),
+    _multi("T-XM7", "test", [
+        "Convert: 90 min to h.",
+        "Percent: 8% of 50.",
+        "Date: Days between 2025-12-31 and 2026-01-01.",
+    ], ["1.5 h", "4", "1"]),
+    _multi("T-XM8", "test", [
+        "Discount: price 250 with discount 20%.",
+        "Data: 2, 4, 6, 8. Compute: mean, range.",
+        "Date: Add 1 day to 2024-02-28.",
+    ], ["200", "mean=5; range=6", "2024-02-29"]),
+    _multi("T-XM9", "test", [
+        "Convert: 5000 mm to m.",
+        "Interest: principal 2500 at 4% for 2 years (simple).",
+        'Transform the text: "delta alpha charlie" Operation: sort_words.',
+    ], ["5 m", "200", "alpha charlie delta"]),
+    _multi("T-XM10", "test", [
+        "Date: Weekday of 2026-12-25.",
+        "Calculate: 100 - 17 * 3.",
+        "Percent: 30% of 90.",
+    ], ["Friday", "49", "27"]),
+    _multi("T-XM11", "test", [
+        "Convert: 7.5 l to ml.",
+        'Analyze the text: "Plan. Verify. Integrate."',
+    ], ["7500 ml", "word_count=3; sentence_count=3; longest_word=Integrate"]),
+    _multi("T-XM12", "test", [
+        "Date: Days between 2024-02-28 and 2024-03-01.",
+        "Convert: 400 mg to g.",
+        "Percent: 6% of 450.",
+    ], ["2", "0.4 g", "27"]),
+    _multi("T-XM13", "test", [
+        "Logic: Next number in the sequence: 2, 5, 8, 11.",
+        "Date: Add 10 days to 2026-01-01.",
+        "Discount: price 200 with discount 15%.",
+    ], ["14", "2026-01-11", "170"]),
+    _multi("T-XM14", "test", [
+        "Data: 10, 20, 30. Compute: total, mean, max.",
+        "Convert: 45 s to min.",
+    ], ["total=60; mean=20; max=30", "0.75 min"]),
+    _multi("T-XM15", "test", [
+        "Percent: 12.5% of 80.",
+        "Date: Weekday of 2024-02-29.",
+        "Calculate: 6 ** 3 - 16 / 4.",
+    ], ["10", "Thursday", "212"]),
+    _multi("T-XM16", "test", [
+        "Convert: 0.25 km to cm.",
+        "Logic: Evaluate the boolean expression: (A OR B) AND C with A=false, B=true, C=false.",
+        'Transform the text: "one two three" Operation: reverse_words.',
+    ], ["25000 cm", "false", "three two one"]),
+    _multi("T-XM17", "test", [
+        "Date: Days between 2026-01-01 and 2026-12-31.",
+        "Interest: principal 800 at 2.5% for 4 years (simple).",
+        "Convert: 1200 s to min.",
+    ], ["364", "80", "20 min"]),
+    _multi("T-XM18", "test", [
+        "Percent: 20% of 150.",
+        'Analyze the text: "Small progress. Big wins."',
+        "Date: Add 5 days to 2026-12-28.",
+    ], ["30", "word_count=4; sentence_count=2; longest_word=progress",
+        "2027-01-02"]),
+    # --------------------------------------------------- 6 units test tasks
+    _structured("T-XU1", "test", "units", "Convert: 1500 m to km.", "1.5 km"),
+    _structured("T-XU2", "test", "units", "Convert: 3 kg to g.", "3000 g"),
+    _structured("T-XU3", "test", "units", "Convert: 2 h to min.", "120 min"),
+    _structured("T-XU4", "test", "units", "Convert: 2500 g to kg.", "2.5 kg"),
+    _structured("T-XU5", "test", "units", "Convert: 5000 mm to m.", "5 m"),
+    _structured("T-XU6", "test", "units", "Convert: 7.5 l to ml.", "7500 ml"),
+    # ------------------------------------------------- 6 datetime test tasks
+    _structured("T-XD1", "test", "datetime",
+                "Date: Days between 2026-01-01 and 2026-02-01.", "31"),
+    _structured("T-XD2", "test", "datetime",
+                "Date: Add 10 days to 2026-01-01.", "2026-01-11"),
+    _structured("T-XD3", "test", "datetime",
+                "Date: Weekday of 2026-01-01.", "Thursday"),
+    _structured("T-XD4", "test", "datetime",
+                "Date: Days between 2024-02-28 and 2024-03-01.", "2"),
+    _structured("T-XD5", "test", "datetime",
+                "Date: Add 1 day to 2024-02-28.", "2024-02-29"),
+    _structured("T-XD6", "test", "datetime",
+                "Date: Weekday of 2026-07-04.", "Saturday"),
+    # -------------------------------------------------- 6 percent test tasks
+    _structured("T-XP1", "test", "percent", "Percent: 15% of 200.", "30"),
+    _structured("T-XP2", "test", "percent", "Percent: 12.5% of 80.", "10"),
+    _structured("T-XP3", "test", "percent", "Percent: 75% of 240.", "180"),
+    _structured("T-XP4", "test", "percent",
+                "Discount: price 120 with discount 25%.", "90"),
+    _structured("T-XP5", "test", "percent",
+                "Interest: principal 1000 at 5% for 3 years (simple).", "150"),
+    _structured("T-XP6", "test", "percent",
+                "Discount: price 80 with discount 10%.", "72"),
+    # ------------------------------------------- 12 existing-kind test tasks
+    _single("T-XS1", "test", "What is (5 + 7) * 3?", "36"),
+    _single("T-XS2", "test", "What is 144 / 12 + 8?", "20"),
+    _single("T-XS3", "test", "What is 2 ** 7 - 30?", "98"),
+    _single("T-XS4", "test", "What is 19 % 5 + 6 * 4?", "28"),
+    _single("T-XS5", "test", 'Analyze the text: "Agents learn fast."',
+            "word_count=3; sentence_count=1; longest_word=Agents"),
+    _single("T-XS6", "test", 'Analyze the text: "Plan. Check. Ship."',
+            "word_count=3; sentence_count=3; longest_word=Check"),
+    _single("T-XS7", "test",
+            'Transform the text: "One Two Three" Operation: lower.', "one two three"),
+    _single("T-XS8", "test",
+            'Transform the text: "c b a" Operation: sort_words.', "a b c"),
+    _single("T-XS9", "test", "Data: 2, 4, 6, 8. Compute: mean, range.",
+            "mean=5; range=6"),
+    _single("T-XS10", "test", "Data: 10, 20, 30. Compute: total, max.",
+            "total=60; max=30"),
+    _single("T-XS11", "test", "Next number in the sequence: 2, 5, 8, 11.", "14"),
+    _single("T-XS12", "test",
+            "Evaluate the boolean expression: NOT A OR B with A=false, B=false.", "true"),
+    # ---------------------------------------------------- 12 code test tasks
+    _code("T-XC1", "test", """
+Write a Python function `def slugify(text):` that converts text to a lowercase ASCII slug: keep letters and digits, replace each run of other characters with one hyphen, and remove leading or trailing hyphens.
+Checks:
+- slugify("Agent Lab") == "agent-lab"
+- slugify("Hello, World!") == "hello-world"
+- slugify("A  B") == "a-b"
+""", ['slugify("Agent Lab") == "agent-lab"',
+      'slugify("Hello, World!") == "hello-world"', 'slugify("A  B") == "a-b"']),
+    _code("T-XC2", "test", """
+Write a Python function `def slugify(text):` that converts text to a lowercase ASCII slug: keep letters and digits, replace each run of other characters with one hyphen, and remove leading or trailing hyphens.
+Checks:
+- slugify("X") == "x"
+- slugify("  Trim Me  ") == "trim-me"
+- slugify("a--b") == "a-b"
+""", ['slugify("X") == "x"', 'slugify("  Trim Me  ") == "trim-me"',
+      'slugify("a--b") == "a-b"']),
+    _code("T-XC3", "test", """
+Write a Python function `def slugify(text):` that converts text to a lowercase ASCII slug: keep letters and digits, replace each run of other characters with one hyphen, and remove leading or trailing hyphens.
+Checks:
+- slugify("C++ Guide") == "c-guide"
+- slugify("2026!") == "2026"
+- slugify("Ä") == ""
+""", ['slugify("C++ Guide") == "c-guide"', 'slugify("2026!") == "2026"',
+      'slugify("Ä") == ""']),
+    _code("T-XC4", "test", """
+Write a Python function `def fibonacci(n):` that returns the n-th Fibonacci number with fibonacci(0) == 0 and fibonacci(1) == 1.
+Checks:
+- fibonacci(4) == 3
+- fibonacci(7) == 13
+- fibonacci(12) == 144
+""", ["fibonacci(4) == 3", "fibonacci(7) == 13", "fibonacci(12) == 144"]),
+    _code("T-XC5", "test", """
+Write a Python function `def fibonacci(n):` that returns the n-th Fibonacci number with fibonacci(0) == 0 and fibonacci(1) == 1.
+Checks:
+- fibonacci(5) == 5
+- fibonacci(8) == 21
+- fibonacci(11) == 89
+""", ["fibonacci(5) == 5", "fibonacci(8) == 21", "fibonacci(11) == 89"]),
+    _code("T-XC6", "test", """
+Write a Python function `def fibonacci(n):` that returns the n-th Fibonacci number with fibonacci(0) == 0 and fibonacci(1) == 1.
+Checks:
+- fibonacci(6) == 8
+- fibonacci(9) == 34
+- fibonacci(13) == 233
+""", ["fibonacci(6) == 8", "fibonacci(9) == 34", "fibonacci(13) == 233"]),
+    _code("T-XC7", "test", """
+Write a Python function `def is_palindrome(text):` that returns True when text is a palindrome after ignoring case and non-alphanumeric characters; otherwise False.
+Checks:
+- is_palindrome("Racecar") == True
+- is_palindrome("hello") == False
+- is_palindrome("Was it a car or a cat I saw?") == True
+""", ['is_palindrome("Racecar") == True', 'is_palindrome("hello") == False',
+      'is_palindrome("Was it a car or a cat I saw?") == True']),
+    _code("T-XC8", "test", """
+Write a Python function `def is_palindrome(text):` that returns True when text is a palindrome after ignoring case and non-alphanumeric characters; otherwise False.
+Checks:
+- is_palindrome("12321") == True
+- is_palindrome("ab") == False
+- is_palindrome("A") == True
+""", ['is_palindrome("12321") == True', 'is_palindrome("ab") == False',
+      'is_palindrome("A") == True']),
+    _code("T-XC9", "test", """
+Write a Python function `def is_palindrome(text):` that returns True when text is a palindrome after ignoring case and non-alphanumeric characters; otherwise False.
+Checks:
+- is_palindrome("No lemon, no melon") == True
+- is_palindrome("abc") == False
+- is_palindrome("!!") == True
+""", ['is_palindrome("No lemon, no melon") == True', 'is_palindrome("abc") == False',
+      'is_palindrome("!!") == True']),
+    _code("T-XC10", "test", """
+Write a Python function `def count_words(text):` that returns a dictionary mapping each lowercase word to its count. A word is a maximal run of letters and digits; ignore punctuation and case.
+Checks:
+- count_words("red blue red") == {"red": 2, "blue": 1}
+- count_words("Test test TEST") == {"test": 3}
+- count_words("A1 b2 a1") == {"a1": 2, "b2": 1}
+""", ['count_words("red blue red") == {"red": 2, "blue": 1}',
+      'count_words("Test test TEST") == {"test": 3}',
+      'count_words("A1 b2 a1") == {"a1": 2, "b2": 1}']),
+    _code("T-XC11", "test", """
+Write a Python function `def count_words(text):` that returns a dictionary mapping each lowercase word to its count. A word is a maximal run of letters and digits; ignore punctuation and case.
+Checks:
+- count_words("one") == {"one": 1}
+- count_words("Two, two!") == {"two": 2}
+- count_words(" ") == {}
+""", ['count_words("one") == {"one": 1}', 'count_words("Two, two!") == {"two": 2}',
+      'count_words(" ") == {}']),
+    _code("T-XC12", "test", """
+Write a Python function `def count_words(text):` that returns a dictionary mapping each lowercase word to its count. A word is a maximal run of letters and digits; ignore punctuation and case.
+Checks:
+- count_words("Agent agent AGENT") == {"agent": 3}
+- count_words("x y x") == {"x": 2, "y": 1}
+- count_words("go, go, stop") == {"go": 2, "stop": 1}
+""", ['count_words("Agent agent AGENT") == {"agent": 3}',
+      'count_words("x y x") == {"x": 2, "y": 1}',
+      'count_words("go, go, stop") == {"go": 2, "stop": 1}']),
+]
+
+EXTRA_CORPUS: list[BenchmarkTask] = DEV_EXTRA + TEST_EXTRA
+```
+
 ### `agentlab/engine.py`
 
-Zeilen: 421 · SHA-256: `e6a035562efe8ff2c688df2eb5d6ea1a95aa71a9d07991e31ab0a647bc284725`
+Zeilen: 422 · SHA-256: `30af7d1b093bc2195ef7a79f70670b5c708059c502d7f0ea91c0935f14119d00`
 
 ```python
 """Durable DAG orchestrator: parallel execution, pause/resume and final integration."""
@@ -2390,8 +2951,8 @@ class Engine:
             return task
         config = task["config"]
         budget = Budget.from_dict(config.get("budget"))
-        for key in ("max_tokens", "max_cost_usd", "max_seconds", "max_agents",
-                    "max_parallel", "max_attempts", "max_steps", "max_replans"):
+        for key in ("max_tokens", "max_cost_usd", "max_daily_cost_usd", "max_seconds",
+                    "max_agents", "max_parallel", "max_attempts", "max_steps", "max_replans"):
             if overrides.get(key) is not None:
                 setattr(budget, key, overrides[key])
         budget = Budget(**budget.to_dict())
@@ -2458,7 +3019,7 @@ class Engine:
         # Reserve estimated prompt tokens, maximum completion and worst-case cost before the
         # planner call, exactly like worker calls. A budget that cannot cover the planner
         # pauses the task before any model call instead of overshooting.
-        planner_guard = RunGuard(Usage(), budget)
+        planner_guard = RunGuard(Usage(), budget, daily_cost_usd=self.store.daily_cost_usd())
         prompt_estimate = estimate_tokens(system + "\n" + user)
         try:
             reserve_cost = self.router.cost_upper_bound(
@@ -2532,7 +3093,8 @@ class Engine:
         old_usage = Usage.from_dict(task.get("usage"))
         usage = self.store.merge_attempt_usage(task_id, old_usage)
         deadline = time.monotonic() + budget.max_seconds if budget.max_seconds > 0 else None
-        guard = RunGuard(usage, budget, deadline=deadline)
+        guard = RunGuard(usage, budget, deadline=deadline,
+                         daily_cost_usd=self.store.daily_cost_usd())
         self.store.update_task(task_id, status=TaskStatus.RUNNING.value, error=None)
         self.store.save_task_usage(task_id, guard.snapshot())
         self.store.add_event(task_id, "run_started", {"usage": guard.snapshot().to_dict()})
@@ -3202,7 +3764,7 @@ class Memory:
 
 ### `agentlab/models.py`
 
-Zeilen: 222 · SHA-256: `6084c9d05cdb20d8b0df54e941c223113ac15d52ff9b6a1b567daee2885382a3`
+Zeilen: 230 · SHA-256: `13b9b254bf8db6fdb25a59e440919860f31353a8a91f33226cd19d0acd0cd80f`
 
 ```python
 """Model backends: offline reference model and optional OpenAI-compatible HTTP model."""
@@ -3215,7 +3777,8 @@ from typing import Any, Protocol
 
 from .planner import plan_structured
 from .tools import (
-    dataset_metrics, logic_solve, offline_synthesize_code, safe_calc, text_stats, transform_text,
+    convert_units, dataset_metrics, date_solve, logic_solve, offline_synthesize_code,
+    percent_solve, safe_calc, text_stats, transform_text,
 )
 from .types import ModelError, ModelRequest, ModelResponse, ToolError, UnsupportedError
 
@@ -3241,6 +3804,13 @@ def _solve_structured(kind: str, inputs: dict[str, Any], goal: str) -> str:
         return dataset_metrics(str(inputs["values"]), str(inputs["metrics"]))
     if kind == "logic":
         return logic_solve(str(inputs["mode"]), str(inputs["spec"]), str(inputs.get("assignments", "")))
+    if kind == "units":
+        return convert_units(inputs.get("value"), str(inputs["from_unit"]),
+                             str(inputs["to_unit"]))
+    if kind == "datetime":
+        return date_solve(str(inputs["mode"]), inputs)
+    if kind == "percent":
+        return percent_solve(str(inputs["mode"]), inputs)
     if kind == "code":
         return offline_synthesize_code(goal)
     raise UnsupportedError(f"offline backend cannot solve kind={kind!r}")
@@ -3283,7 +3853,7 @@ class OfflineBackend:
             if request.kind == "single":
                 text = solve_direct_offline(request.goal)
             elif request.kind in ("calculate", "text_stats", "text_transform", "dataset",
-                                  "logic", "code"):
+                                  "logic", "units", "datetime", "percent", "code"):
                 text = _solve_structured(request.kind, request.inputs, request.goal)
             elif request.kind == "synthesize":
                 raise UnsupportedError("synthesize is handled by the deterministic integrator")
@@ -3431,7 +4001,7 @@ class OpenAICompatibleBackend:
 
 ### `agentlab/online_eval.py`
 
-Zeilen: 208 · SHA-256: `cb89b0ff42068893fcf91db04cc1efaae7fa8c4c15d78aabc6b99710cdaff218`
+Zeilen: 208 · SHA-256: `094b974f8594a3014508168e74aaa87bb04523f30db695dbe34aae0492bb8050`
 
 ```python
 """Evaluation with a real OpenAI-compatible LLM: corpus plus new free-text tasks (R-01)."""
@@ -3453,7 +4023,7 @@ from .types import Policy
 
 
 ONLINE_LIMITATIONS = [
-    "Kleine Stichprobe: 20 Korpus-Testaufgaben und standardmäßig bis zu 20 Freitextaufgaben sowie eine greedy Wiederholung.",
+    "Kleine Stichprobe: 80 Korpus-Testaufgaben und standardmäßig bis zu 20 Freitextaufgaben sowie eine greedy Wiederholung.",
     "Die Ergebnisse gelten für dieses kompakte quantisierte lokale Modell und den CPU-Host, nicht für Frontier-LLMs.",
     "Die Freitextbewertung nutzt feste deterministische Rubrics; andere gültige Formulierungen können an strengen Prüfungen scheitern.",
     "Der lokale Modellserver hat einen Inferenz-Slot; clientseitige Parallelität beschleunigt die Generierung nicht.",
@@ -3646,7 +4216,7 @@ def run_online_benchmark(
 
 ### `agentlab/planner.py`
 
-Zeilen: 444 · SHA-256: `68ebdb7fb203aacfaf1fed8e76842bf56726e652db3290f6a27dcef3ae2ff442`
+Zeilen: 495 · SHA-256: `153d65d040552bc1fe5f524efca89513473c93fe641b6fd73cb236ccd101dcd2`
 
 ```python
 """Task analysis, structured decomposition and untrusted LLM-plan validation."""
@@ -3745,6 +4315,57 @@ def parse_instruction(text: str, step_id: str, ordinal: int = 0,
     if match:
         return make("dataset", "Compute dataset metrics", {
             "values": match.group(1), "metrics": _clean(match.group(2)),
+        })
+    match = re.match(
+        r"^Convert:\s*([-+]?\d+(?:\.\d+)?)\s+([A-Za-z]+)\s+to\s+([A-Za-z]+)\.?\s*$",
+        flat, flags=re.I)
+    if match:
+        return make("units", "Convert units", {
+            "value": match.group(1), "from_unit": match.group(2).lower(),
+            "to_unit": match.group(3).lower(),
+        })
+    match = re.match(
+        r"^Percent:\s*([-+]?\d+(?:\.\d+)?)\s*%\s*of\s*([-+]?\d+(?:\.\d+)?)\.?\s*$",
+        flat, flags=re.I)
+    if match:
+        return make("percent", "Compute percentage", {
+            "mode": "of", "percent": match.group(1), "value": match.group(2),
+        })
+    match = re.match(
+        r"^Discount:\s*price\s+([-+]?\d+(?:\.\d+)?)\s+with\s+discount\s+"
+        r"([-+]?\d+(?:\.\d+)?)\s*%\.?\s*$", flat, flags=re.I)
+    if match:
+        return make("percent", "Compute discounted price", {
+            "mode": "discount", "price": match.group(1), "percent": match.group(2),
+        })
+    match = re.match(
+        r"^Interest:\s*principal\s+([-+]?\d+(?:\.\d+)?)\s+at\s+"
+        r"([-+]?\d+(?:\.\d+)?)\s*%\s+for\s+([-+]?\d+(?:\.\d+)?)\s+years?\s+\(simple\)\.?\s*$",
+        flat, flags=re.I)
+    if match:
+        return make("percent", "Compute simple interest", {
+            "mode": "simple_interest", "principal": match.group(1),
+            "rate": match.group(2), "years": match.group(3),
+        })
+    match = re.match(
+        r"^Date:\s*Days between\s+(\d{4}-\d{2}-\d{2})\s+and\s+(\d{4}-\d{2}-\d{2})\.?\s*$",
+        flat, flags=re.I)
+    if match:
+        return make("datetime", "Compute date difference", {
+            "mode": "difference", "start": match.group(1), "end": match.group(2),
+        })
+    match = re.match(
+        r"^Date:\s*Add\s+(\d+)\s+days?\s+to\s+(\d{4}-\d{2}-\d{2})\.?\s*$",
+        flat, flags=re.I)
+    if match:
+        return make("datetime", "Add days to date", {
+            "mode": "add_days", "days": match.group(1), "start": match.group(2),
+        })
+    match = re.match(
+        r"^Date:\s*Weekday of\s+(\d{4}-\d{2}-\d{2})\.?\s*$", flat, flags=re.I)
+    if match:
+        return make("datetime", "Find weekday", {
+            "mode": "weekday", "date": match.group(1),
         })
     match = re.match(
         r"^(?:Logic:\s*)?Next number in the sequence:\s*(.+?)\s*$", flat, flags=re.I)
@@ -5012,7 +5633,7 @@ if __name__ == "__main__":
 
 ### `agentlab/store.py`
 
-Zeilen: 969 · SHA-256: `3962a180539d2dd1db14718c3ef9675c0955a6245d41ff79f1190fc13217946e`
+Zeilen: 996 · SHA-256: `31dd24ea075db40cb983df3aa94521190c192cf55d8f7ef5d5ed1b990e874d5d`
 
 ```python
 """SQLite persistence for tasks, checkpoints, attempts, memory and experiments."""
@@ -5385,6 +6006,15 @@ class Store:
                     "WHERE task_id=? AND subtask_id=?", (task_id, sid))
 
     # -------------------------------------------------------------- attempts
+    def daily_cost_usd(self, day: str | None = None) -> float:
+        """Sum recorded attempt cost for one UTC day (YYYY-MM-DD, default today)."""
+        target = day or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT COALESCE(SUM(cost_usd),0) AS cost FROM attempts "
+                "WHERE substr(created_at,1,10)=?", (target,)).fetchone()
+        return float(row["cost"])
+
     def add_attempt(self, *, task_id: str, subtask_id: str, role: str, model: str,
                     prompt_variant: str, attempt_no: int, prompt_tokens: int,
                     completion_tokens: int, cost_usd: float, latency_ms: float,
@@ -5572,17 +6202,21 @@ class Store:
                     "SELECT * FROM lesson_stats ORDER BY kind, lesson_key").fetchall()
         return [dict(row) for row in rows]
 
-    def lessons_with_keys(self, kind: str, limit: int = 3) -> list[tuple[str, str]]:
-        """Return (key, text) lessons ranked by measured usefulness, then recency.
+    def lessons_with_keys(self, kind: str, limit: int = 3, *, half_life_days: float = 7.0,
+                          now: datetime | None = None) -> list[tuple[str, str]]:
+        """Return (key, text) lessons ranked by decayed usefulness, then recency.
 
         Resolved lessons are scored with Laplace smoothing on verified outcomes after
-        injection. Lessons injected at least three times with a success rate below 20% are
-        retired so stale or misleading advice stops consuming prompt tokens.
+        injection, multiplied by an exponential recency factor (half-life ``half_life_days``).
+        Old lessons therefore lose against fresh successful lessons. Lessons injected at
+        least three times with a success rate below 20% are retired.
         """
         fetch_limit = max(12, limit * 4)
+        reference = now or datetime.now(timezone.utc)
         with self._lock:
             resolved = self._conn.execute(
-                "SELECT r.id, r.error_signature, r.lesson, r.resolution, "
+                "SELECT r.id, r.error_signature, r.lesson, r.resolution, r.created_at, "
+                "s.last_used AS last_used, "
                 "COALESCE(s.injections, 0) AS injections, COALESCE(s.successes, 0) AS successes "
                 "FROM reflections r LEFT JOIN lesson_stats s "
                 "ON s.lesson_key = 'r:' || r.id "
@@ -5608,6 +6242,18 @@ class Store:
                 retired_signatures.add(signature)
                 continue
             usefulness = (successes + 1.0) / (injections + 2.0)
+            stamp = row["last_used"] if injections > 0 and row["last_used"] else row["created_at"]
+            age_days = 0.0
+            if stamp:
+                try:
+                    seen = datetime.fromisoformat(str(stamp))
+                    if seen.tzinfo is None:
+                        seen = seen.replace(tzinfo=timezone.utc)
+                    age_days = max(0.0, (reference - seen).total_seconds() / 86400.0)
+                except ValueError:
+                    age_days = 0.0
+            if half_life_days and half_life_days > 0:
+                usefulness *= 0.5 ** (age_days / float(half_life_days))
             ranked.append((usefulness, int(row["id"]), row))
         ranked.sort(key=lambda item: (item[0], item[1]), reverse=True)
         lessons: list[tuple[str, str]] = []
@@ -5634,9 +6280,11 @@ class Store:
             lessons.append((key, text[:400]))
         return lessons[:limit]
 
-    def lessons_for(self, kind: str, limit: int = 3) -> list[str]:
-        """Return compact, bounded lessons for prompts ranked by usefulness and recency."""
-        return [text for _, text in self.lessons_with_keys(kind, limit=limit)]
+    def lessons_for(self, kind: str, limit: int = 3, *, half_life_days: float = 7.0,
+                    now: datetime | None = None) -> list[str]:
+        """Return compact, bounded lessons for prompts ranked by decayed usefulness."""
+        return [text for _, text in self.lessons_with_keys(
+            kind, limit=limit, half_life_days=half_life_days, now=now)]
 
     # ------------------------------------------------------------- knowledge
     def remember_knowledge(self, kind: str, key: str, content: str, source: str = "agentlab",
@@ -5988,7 +6636,7 @@ class Store:
 
 ### `agentlab/tools.py`
 
-Zeilen: 896 · SHA-256: `18cb25601a276def776c915efc5ab0f8a46e5c11957ddc35a9597c4889311ae9`
+Zeilen: 989 · SHA-256: `7b92e3b3a68023bd811673667bcd4d2d1a6b86195375664036d0358d1e644cdf`
 
 ```python
 """Bounded deterministic tools used by agents, verifiers and code checks."""
@@ -6347,6 +6995,99 @@ def logic_solve(mode: str, spec: str, assignments: str = "") -> str:
     if second and all(close(d, second[0]) for d in second):
         return format_number(values[-1] + diffs[-1] + second[-1])
     raise ToolError("sequence pattern not supported (arithmetic, geometric or quadratic only)")
+
+
+# ------------------------------------------------------- units, dates, percent
+_UNIT_TABLE: dict[str, tuple[str, float]] = {
+    "mm": ("length", 0.001), "cm": ("length", 0.01), "m": ("length", 1.0),
+    "km": ("length", 1000.0),
+    "mg": ("mass", 1e-6), "g": ("mass", 1e-3), "kg": ("mass", 1.0),
+    "s": ("time", 1.0), "min": ("time", 60.0), "h": ("time", 3600.0),
+    "ml": ("volume", 0.001), "l": ("volume", 1.0),
+}
+
+
+def convert_units(value: Any, from_unit: str, to_unit: str) -> str:
+    """Convert a value between linear units of the same physical dimension."""
+    source = str(from_unit).strip().lower()
+    target = str(to_unit).strip().lower()
+    if source not in _UNIT_TABLE:
+        raise ToolError(f"unknown source unit: {from_unit}")
+    if target not in _UNIT_TABLE:
+        raise ToolError(f"unknown target unit: {to_unit}")
+    src_dim, src_factor = _UNIT_TABLE[source]
+    dst_dim, dst_factor = _UNIT_TABLE[target]
+    if src_dim != dst_dim:
+        raise ToolError(
+            f"dimension mismatch: cannot convert {source} ({src_dim}) to {target} ({dst_dim})")
+    try:
+        number = float(str(value).strip())
+    except ValueError as exc:
+        raise ToolError("unit conversion value must be a number") from exc
+    if not math.isfinite(number) or abs(number) > 1e12:
+        raise ToolError("unit conversion value is out of range")
+    result = number * src_factor / dst_factor
+    return f"{format_number(result)} {target}"
+
+
+def percent_solve(mode: str, values: dict[str, Any]) -> str:
+    """Structured percent, discount and simple-interest arithmetic."""
+    def num(key: str) -> float:
+        try:
+            value = float(str(values[key]).strip())
+        except (KeyError, ValueError) as exc:
+            raise ToolError(f"missing or invalid percent input: {key}") from exc
+        if not math.isfinite(value) or abs(value) > 1e12:
+            raise ToolError(f"percent input out of range: {key}")
+        return value
+
+    if mode == "of":
+        result = num("percent") * num("value") / 100.0
+    elif mode == "discount":
+        percent = num("percent")
+        if not 0.0 <= percent <= 100.0:
+            raise ToolError("discount percent must be between 0 and 100")
+        result = num("price") * (1.0 - percent / 100.0)
+    elif mode == "simple_interest":
+        years = num("years")
+        if years < 0:
+            raise ToolError("years must not be negative")
+        result = num("principal") * num("rate") * years / 100.0
+    else:
+        raise ToolError(f"unsupported percent mode: {mode}")
+    return format_number(result)
+
+
+def date_solve(mode: str, values: dict[str, Any]) -> str:
+    """ISO date difference, day shift and weekday calculation (1900..2100)."""
+    from datetime import date, timedelta
+
+    def parse(key: str) -> date:
+        raw = str(values.get(key, "")).strip()
+        try:
+            parsed = date.fromisoformat(raw)
+        except ValueError as exc:
+            raise ToolError(f"invalid ISO date for {key}: {raw!r}") from exc
+        if not 1900 <= parsed.year <= 2100:
+            raise ToolError("date year must be between 1900 and 2100")
+        return parsed
+
+    if mode == "difference":
+        return format_number((parse("end") - parse("start")).days)
+    if mode == "add_days":
+        try:
+            days = int(str(values.get("days", "")).strip())
+        except ValueError as exc:
+            raise ToolError("add_days needs an integer day count") from exc
+        if abs(days) > 100000:
+            raise ToolError("day offset is out of range")
+        result = parse("start") + timedelta(days=days)
+        if not 1900 <= result.year <= 2100:
+            raise ToolError("resulting date is out of range")
+        return result.isoformat()
+    if mode == "weekday":
+        return parse("date").strftime("%A")
+    raise ToolError(f"unsupported date mode: {mode}")
 
 
 # --------------------------------------------------------- sandboxed Python
@@ -6891,7 +7632,7 @@ def offline_synthesize_code(goal: str) -> str:
 
 ### `agentlab/types.py`
 
-Zeilen: 329 · SHA-256: `41a6d419caae9ada1d9d9a9bd5e04b5dc0752c0c5997222503a1817bb3a41346`
+Zeilen: 334 · SHA-256: `6028e9e393b43629f5c2e13a774a76f2ce53ce016f7a3eecfa7a4f816f570987`
 
 ```python
 """Shared data types, error classes and validation helpers for AgentLab."""
@@ -6902,11 +7643,12 @@ from enum import Enum
 from typing import Any
 
 KINDS = (
-    "calculate", "text_stats", "text_transform", "dataset",
-    "logic", "code", "general", "synthesize",
+    "calculate", "text_stats", "text_transform", "dataset", "logic", "units",
+    "datetime", "percent", "code", "general", "synthesize",
 )
 EXPLORE_KINDS = (
-    "calculate", "text_stats", "text_transform", "dataset", "logic", "code", "general",
+    "calculate", "text_stats", "text_transform", "dataset", "logic", "units",
+    "datetime", "percent", "code", "general",
 )
 PROMPT_STRATEGIES = ("ucb", "fixed_base")
 
@@ -7039,6 +7781,7 @@ class Policy:
 class Budget:
     max_tokens: int = 20000
     max_cost_usd: float = 0.0
+    max_daily_cost_usd: float = 0.0
     max_seconds: float = 120.0
     max_agents: int = 64
     max_parallel: int = 4
@@ -7051,6 +7794,8 @@ class Budget:
             raise ValueError("max_tokens must be >= 1")
         if self.max_cost_usd < 0:
             raise ValueError("max_cost_usd must be >= 0")
+        if self.max_daily_cost_usd < 0:
+            raise ValueError("max_daily_cost_usd must be >= 0")
         if self.max_seconds <= 0:
             raise ValueError("max_seconds must be > 0")
         if self.max_agents < 1:
@@ -7068,6 +7813,7 @@ class Budget:
         return {
             "max_tokens": self.max_tokens,
             "max_cost_usd": self.max_cost_usd,
+            "max_daily_cost_usd": self.max_daily_cost_usd,
             "max_seconds": self.max_seconds,
             "max_agents": self.max_agents,
             "max_parallel": self.max_parallel,
@@ -7227,7 +7973,7 @@ class AgentSpec:
 
 ### `agentlab/verification.py`
 
-Zeilen: 148 · SHA-256: `0ba133511685d01d00f313bcd29d4fa3dd8edab4bce4884eb510b192a8387860`
+Zeilen: 181 · SHA-256: `b5ddaa071b43c1b84e59402ce83a18c1b5bfac480c4192ab63074ed052b550e7`
 
 ```python
 """Independent, deterministic verifiers for every subtask kind."""
@@ -7238,8 +7984,8 @@ import re
 from typing import Any
 
 from .tools import (
-    dataset_metrics, extract_python_code, logic_solve, run_code_tests, safe_calc, text_stats,
-    transform_text,
+    convert_units, dataset_metrics, date_solve, extract_python_code, logic_solve,
+    percent_solve, run_code_tests, safe_calc, text_stats, transform_text,
 )
 from .types import Plan, Subtask, ToolError, VerificationResult
 
@@ -7336,6 +8082,39 @@ def verify_subtask(subtask: Subtask, answer: str, plan: Plan | None = None,
             ok = values_equal(got, expected.lower() if mode == "boolean" else expected)
             return VerificationResult(ok, 1.0 if ok else 0.0,
                                       "logic check matched" if ok else f"expected {expected}, got {text}")
+        if kind == "units":
+            expected = convert_units(subtask.inputs.get("value"),
+                                     str(subtask.inputs.get("from_unit", "")),
+                                     str(subtask.inputs.get("to_unit", "")))
+            match = re.fullmatch(r"([-+]?\d+(?:\.\d+)?)\s+([A-Za-z]+)", text)
+            if not match:
+                return VerificationResult(False, 0.0,
+                                          f"expected '<number> <unit>' like {expected!r}, got prose")
+            exp_parts = expected.split()
+            if match.group(2).lower() != exp_parts[1].lower():
+                return VerificationResult(
+                    False, 0.0,
+                    f"incorrect unit: expected {exp_parts[1]}, got {match.group(2)}")
+            if values_equal(match.group(1), exp_parts[0]):
+                return VerificationResult(True, 1.0, "unit conversion matched")
+            return VerificationResult(False, 0.0, f"expected {expected}, got {text}")
+        if kind == "percent":
+            expected = percent_solve(str(subtask.inputs.get("mode", "")), subtask.inputs)
+            try:
+                float(text)
+            except ValueError:
+                return VerificationResult(False, 0.0, f"expected a single number {expected}, got prose")
+            if values_equal(text, expected):
+                return VerificationResult(True, 1.0, "percent calculation matched")
+            return VerificationResult(False, 0.0, f"expected {expected}, got {text}")
+        if kind == "datetime":
+            expected = date_solve(str(subtask.inputs.get("mode", "")), subtask.inputs)
+            mode = str(subtask.inputs.get("mode", ""))
+            got = text.lower() if mode == "weekday" else text
+            exp_cmp = expected.lower() if mode == "weekday" else expected
+            ok = values_equal(got, exp_cmp) if mode == "difference" else got == exp_cmp
+            return VerificationResult(ok, 1.0 if ok else 0.0,
+                                      "date check matched" if ok else f"expected {expected}, got {text}")
         if kind == "code":
             tests = subtask.inputs.get("tests", [])
             if not isinstance(tests, list):
@@ -7382,7 +8161,7 @@ def verify_subtask(subtask: Subtask, answer: str, plan: Plan | None = None,
 
 ### `tests/test_benchmarks.py`
 
-Zeilen: 229 · SHA-256: `26f977964d489ead7d1ff89f93ee27ec45bdc177b06fb5ea3f11f16df74a6aa7`
+Zeilen: 252 · SHA-256: `439c9b3bcbbcb9c7b6598dde583ebc32d916c9f731c1b00a2903d290067c3cac`
 
 ```python
 import tempfile
@@ -7390,8 +8169,9 @@ import unittest
 from pathlib import Path
 
 from agentlab.benchmarks import (
-    SingleAgentRunner, SystemSpec, canonical_compare, compare_summaries, evaluate_system,
-    grade_task, percentile, run_scalability, summarize_records,
+    SingleAgentRunner, SystemSpec, aggregate_seed_summaries, canonical_compare,
+    compare_summaries, evaluate_system, grade_task, percentile, run_scalability,
+    summarize_records,
 )
 from agentlab.corpus import CORPUS, BenchmarkTask, tasks_for_split
 from agentlab.types import Policy
@@ -7462,12 +8242,13 @@ class CorpusTests(unittest.TestCase):
         ids = [t.id for t in CORPUS]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(len(set(t.goal for t in CORPUS)), len(CORPUS))
-        self.assertEqual(len(CORPUS), 28)
-        self.assertEqual(len(tasks_for_split("dev")), 8)
-        self.assertEqual(len(tasks_for_split("test")), 20)
-        self.assertEqual(len(tasks_for_split("all")), 28)
+        self.assertEqual(len(CORPUS), 100)
+        self.assertEqual(len(tasks_for_split("dev")), 20)
+        self.assertEqual(len(tasks_for_split("test")), 80)
+        self.assertEqual(len(tasks_for_split("all")), 100)
         for task in CORPUS:
-            self.assertIn(task.category, ("multi_part", "single_part", "code"))
+            self.assertIn(task.category, ("multi_part", "single_part", "code",
+                                          "units", "datetime", "percent"))
             self.assertTrue(task.goal.strip())
             if task.grading == "parts":
                 self.assertIsInstance(task.expected, dict)
@@ -7480,7 +8261,8 @@ class CorpusTests(unittest.TestCase):
             else:
                 self.assertIsInstance(task.expected, str)
         categories = {t.category for t in tasks_for_split("test")}
-        self.assertEqual(categories, {"multi_part", "single_part", "code"})
+        self.assertEqual(categories, {"multi_part", "single_part", "code",
+                                      "units", "datetime", "percent"})
 
     def test_corpus_ground_truth_is_solved_by_offline_agent(self):
         records = evaluate_system(SystemSpec("agentlab", "agentlab", Policy(explore={})),
@@ -7573,6 +8355,26 @@ class RunnerTests(unittest.TestCase):
         self.assertFalse(quality_drop["ok"])
         self.assertIn("quality dropped", quality_drop["regressions"][0])
 
+    def test_aggregate_seed_summaries_reports_variance_and_ci(self):
+        per_seed = [
+            {"seed": 1, "summaries": {"agentlab": {"success_rate": 1.0,
+                                                "mean_quality": 1.0,
+                                                "mean_tokens_per_task": 300.0}}},
+            {"seed": 2, "summaries": {"agentlab": {"success_rate": 0.9,
+                                                "mean_quality": 0.95,
+                                                "mean_tokens_per_task": 320.0}}},
+        ]
+        agg = aggregate_seed_summaries(per_seed)
+        self.assertEqual(agg["seeds"], 2)
+        cell = agg["systems"]["agentlab"]["metrics"]["mean_tokens_per_task"]
+        self.assertEqual(cell["mean"], 310.0)
+        self.assertGreater(cell["std"], 0.0)
+        self.assertEqual(cell["min"], 300.0)
+        self.assertEqual(cell["max"], 320.0)
+        lo, hi = cell["ci95"]
+        self.assertLess(lo, 310.0)
+        self.assertGreater(hi, 310.0)
+
     def test_percentile_interpolation_and_bounds(self):
         self.assertEqual(percentile([], 0.5), 0.0)
         self.assertEqual(percentile([7.0], 0.95), 7.0)
@@ -7616,9 +8418,64 @@ if __name__ == "__main__":
     unittest.main()
 ```
 
+### `tests/test_calibration.py`
+
+Zeilen: 48 · SHA-256: `8a05aa2f08c47bdba3d5047a4a3c07838be0a77e1d83565c8f2831316e30e66b`
+
+```python
+import unittest
+
+from agentlab.calibration import (
+    DEFAULT_CHARS_PER_TOKEN, estimate_with_factor, fit_chars_per_token,
+    samples_from_online_data,
+)
+from scripts.calibrate_tokens import calibrate
+
+
+class CalibrationTests(unittest.TestCase):
+    def test_fit_reduces_error_on_consistent_samples(self):
+        samples = [(500, 100), (1000, 200), (250, 50), (400, 80)]
+        result = fit_chars_per_token(samples)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["samples"], 4)
+        self.assertAlmostEqual(result["chars_per_token"], 5.0, places=3)
+        self.assertLess(result["mean_abs_error_calibrated"],
+                        result["mean_abs_error_default"])
+        self.assertEqual(estimate_with_factor("1234567890", 5.0), 2)
+        self.assertEqual(DEFAULT_CHARS_PER_TOKEN, 4.0)
+
+    def test_empty_or_invalid_samples_do_not_invent_factor(self):
+        result = fit_chars_per_token([(0, 10), (100, 0)])
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["samples"], 0)
+
+    def test_samples_from_records_and_insufficient_historical_file(self):
+        data = {"records": [
+            {"prompt_chars": 200, "prompt_tokens": 50,
+             "completion_chars": 20, "completion_tokens": 5},
+            {"prompt_tokens": 30, "completion_tokens": 2},
+        ]}
+        samples = samples_from_online_data(data)
+        self.assertEqual(samples, [(200.0, 50.0), (20.0, 5.0)])
+        missing = calibrate("does-not-exist.json")
+        self.assertEqual(missing["status"], "missing_input")
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "online.json"
+            path.write_text('{"records": [{"prompt_tokens": 10}]}', encoding="utf-8")
+            result = calibrate(path)
+            self.assertEqual(result["status"], "insufficient_data")
+            self.assertEqual(result["default_chars_per_token"], 4.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
+```
+
 ### `tests/test_cli.py`
 
-Zeilen: 284 · SHA-256: `08e5e608c2e759fcfc585b07b644aeb9754b1d72ac97f07a5821869f46869e2f`
+Zeilen: 306 · SHA-256: `2632bccef69fce3c907bd358378dde8e9f6c801e47668d71ba53c875a4493296`
 
 ```python
 import io
@@ -7895,6 +8752,28 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("comparison file not found", err)
 
+    def test_benchmark_seeds_calls_multi_seed_run(self):
+        fake = {
+            "meta": {"seeds": [1, 2], "split": "test", "repeats": 1, "systems": []},
+            "per_seed": [],
+            "variance": {"seeds": 2, "systems": {"agentlab": {"seed_count": 2, "metrics": {
+                "success_rate": {"mean": 1.0, "std": 0.0, "min": 1.0, "max": 1.0,
+                                  "ci95": [1.0, 1.0]}}}}},
+        }
+        out_path = Path(self.tmp.name) / "multi.json"
+        with patch("agentlab.cli.run_multi_seed_benchmark", return_value=fake) as mocked:
+            code, out, err = invoke(["--home", self.home, "benchmark", "--seeds", "1,2",
+                                     "--out", str(out_path), "--json"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(mocked.call_args.kwargs["seeds"], [1, 2])
+        data = json.loads(out)
+        self.assertEqual(data["meta"]["seeds"], [1, 2])
+        with patch("agentlab.cli.run_multi_seed_benchmark", return_value=fake):
+            code, _, err = invoke(["--home", self.home, "benchmark", "--seeds", "1,2",
+                                   "--compare", "x.json", "--out", str(out_path)])
+        self.assertEqual(code, 1)
+        self.assertIn("cannot be combined", err)
+
     def test_unknown_task_and_bad_arguments(self):
         code, _, err = invoke(["--home", self.home, "resume", "missing"])
         self.assertEqual(code, 1)
@@ -7909,7 +8788,7 @@ if __name__ == "__main__":
 
 ### `tests/test_engine.py`
 
-Zeilen: 591 · SHA-256: `c447fa66738d8356ecdf8d59a55fcd904b9e6a7133be803cf3fbaba45fcdf608`
+Zeilen: 602 · SHA-256: `7682ca845d6c4d95437cf2be0818363baa92f99bfc7a36adcbfa10a5817ed3dc`
 
 ```python
 import json
@@ -7973,6 +8852,17 @@ class OfflineEngineTests(unittest.TestCase):
 
     def tearDown(self):
         self.h.close()
+
+    def test_daily_cost_limit_pauses_before_model_call(self):
+        self.h.store.add_attempt(task_id="previous", subtask_id="s1", role="Quantitative Analyst",
+                                 model="m", prompt_variant="base", attempt_no=1,
+                                 prompt_tokens=10, completion_tokens=5, cost_usd=0.06,
+                                 latency_ms=1.0, verified=True, reward=1.0)
+        task = self.h.engine.run("What is 6 * 7?",
+                                 budget=Budget(max_cost_usd=1.0, max_daily_cost_usd=0.05))
+        self.assertEqual(task["status"], "paused")
+        self.assertIn("daily cost limit", task["error"])
+        self.assertEqual(task["usage"]["model_calls"], 0)
 
     def test_cancel_check_pauses_before_work_and_can_resume(self):
         cancelled = self.h.engine.run(THREE_PART_GOAL, cancel_check=lambda: True)
@@ -8507,7 +9397,7 @@ if __name__ == "__main__":
 
 ### `tests/test_evolve.py`
 
-Zeilen: 174 · SHA-256: `3e5b16607fe282f35d3d12254df11bf3c2c919ec15816d19155cde6c8ba2280e`
+Zeilen: 174 · SHA-256: `9025a265e06732ebd67aabacd22b20df36691dd88846d6c1221386fc43931e35`
 
 ```python
 import tempfile
@@ -8625,7 +9515,7 @@ class IsolatedEvolutionTests(unittest.TestCase):
         result = run_isolated_eval(Policy(explore={}), split="dev", seed=0, repeats=1, timeout_s=60)
         self.assertTrue(result.get("ok"), result.get("error"))
         summary = result["summary"]
-        self.assertEqual(summary["tasks"], 8)
+        self.assertEqual(summary["tasks"], 20)
         self.assertEqual(summary["success_rate"], 1.0)
         self.assertEqual(result["policy"], {"explore": {}, "prompt_strategy": "ucb"})
 
@@ -8637,10 +9527,10 @@ class IsolatedEvolutionTests(unittest.TestCase):
         self.assertTrue(result.get("ok"), result.get("error"))
         self.assertEqual(result["policy"], candidate.to_dict())
         self.assertEqual(result["baseline_policy"], base.to_dict())
-        self.assertEqual(result["summary"]["tasks"], 8)
-        self.assertEqual(result["baseline_summary"]["tasks"], 8)
-        self.assertEqual(result["summary"]["runs"], 8)
-        self.assertEqual(result["baseline_summary"]["runs"], 8)
+        self.assertEqual(result["summary"]["tasks"], 20)
+        self.assertEqual(result["baseline_summary"]["tasks"], 20)
+        self.assertEqual(result["summary"]["runs"], 20)
+        self.assertEqual(result["baseline_summary"]["runs"], 20)
         self.assertLess(result["summary"]["mean_tokens_per_task"],
                         result["baseline_summary"]["mean_tokens_per_task"])
 
@@ -8660,11 +9550,11 @@ class IsolatedEvolutionTests(unittest.TestCase):
             self.assertTrue(exp["paired"])
             self.assertEqual(exp["metrics"]["mean_quality"], 1.0)
             self.assertIn("paired_baseline_metrics", exp)
-            self.assertEqual(exp["paired_baseline_metrics"]["runs"], 24)
+            self.assertEqual(exp["paired_baseline_metrics"]["runs"], 60)
             self.assertLess(result["final_metrics"]["tokens_per_task"],
                             result["initial_metrics"]["tokens_per_task"])
             self.assertIn("median_wall_ms", result["final_metrics"])
-            self.assertEqual(result["initial_metrics"]["runs"], 24)
+            self.assertEqual(result["initial_metrics"]["runs"], 60)
             self.assertIn("subprocess", result["isolation"])
             from agentlab.types import Policy as P
             from agentlab.store import Store
@@ -8979,7 +9869,7 @@ if __name__ == "__main__":
 
 ### `tests/test_online_eval.py`
 
-Zeilen: 235 · SHA-256: `2fa504badcc7177e5bfce1068ce646aa26137272cbbb78b3437b6c8e44a33efa`
+Zeilen: 235 · SHA-256: `5cef17550f6ec4c9b4f1375aec6025d81db4c6460f1b432c9bf2640703fb6a36`
 
 ```python
 import json
@@ -9055,8 +9945,8 @@ class RubricAndFreetextTests(unittest.TestCase):
             self.assertEqual(task.grading, "rubric")
             self.assertTrue(task.rubric)
             self.assertTrue(task.goal.strip())
-        self.assertEqual(len(online_tasks()), 40)
-        self.assertEqual(len(online_tasks(include_freetext=False)), 20)
+        self.assertEqual(len(online_tasks()), 100)
+        self.assertEqual(len(online_tasks(include_freetext=False)), 80)
 
     def test_grade_rubric_full_partial_and_fail(self):
         by_id = {task.id: task for task in FREETEXT_TASKS}
@@ -9221,7 +10111,7 @@ if __name__ == "__main__":
 
 ### `tests/test_planner.py`
 
-Zeilen: 168 · SHA-256: `b49a877efee55a03db8dd5f35cf86e2a0e2af7613da80307c6d20aec6d933bdc`
+Zeilen: 178 · SHA-256: `ad6005cc28a037f3b5a28691c8bdafb85d1a28e3f825bdf4a25734093b378f3c`
 
 ```python
 import json
@@ -9267,6 +10157,16 @@ class StructuredPlannerTests(unittest.TestCase):
         self.assertEqual(logic.inputs["mode"], "boolean")
         seq = parse_instruction("Next number in the sequence: 1, 2, 3, 4.", "s1")
         self.assertEqual(seq.inputs["mode"], "sequence")
+        units = parse_instruction("Convert: 2.5 km to m.", "s1")
+        self.assertEqual((units.kind, units.inputs["from_unit"], units.inputs["to_unit"]),
+                         ("units", "km", "m"))
+        date = parse_instruction("Date: Add 10 days to 2026-01-01.", "s1")
+        self.assertEqual((date.kind, date.inputs["mode"]), ("datetime", "add_days"))
+        percent = parse_instruction("Discount: price 120 with discount 25%.", "s1")
+        self.assertEqual((percent.kind, percent.inputs["mode"]), ("percent", "discount"))
+        interest = parse_instruction(
+            "Interest: principal 1000 at 5% for 3 years (simple).", "s1")
+        self.assertEqual((interest.kind, interest.inputs["mode"]), ("percent", "simple_interest"))
         general = plan_structured("Tell me a story about a careful robot.")
         self.assertEqual(general.planner, "single")
         self.assertEqual(general.subtasks[0].kind, "general")
@@ -10206,9 +11106,242 @@ if __name__ == "__main__":
     unittest.main()
 ```
 
+### `tests/test_slop_guard.py`
+
+Zeilen: 226 · SHA-256: `f64ffa7fcd9334b1078aa3a68bd96ebc7e981d5a36a52580b30ebfd1070f2bda`
+
+```python
+import importlib.util
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+GUARD_PATH = ROOT / ".github" / "scripts" / "slop_guard.py"
+SPEC = importlib.util.spec_from_file_location("slop_guard", GUARD_PATH)
+slop_guard = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(slop_guard)
+
+
+def rules(findings, severity=None):
+    return {rule for sev, rule, _ in findings if severity is None or sev == severity}
+
+
+class LineRuleTests(unittest.TestCase):
+    def test_flags_hardcoded_secrets(self):
+        for secret in [
+            "token = '" + "ghp_" + "A" * 30 + "'",
+            "key = '" + "AKIA" + "ABCDEFGHIJKLMNOP" + "'",
+            "api = '" + "sk-" + "ant-" + "A" * 30 + "'",
+            "-----BEGIN " + "PRIVATE KEY-----",
+        ]:
+            with self.subTest(secret=secret[:20]):
+                self.assertIn("hardcoded-secret", rules(slop_guard.check_line("app.py", secret)))
+
+    def test_flags_debug_leftovers(self):
+        for line in [
+            "    " + "breakpoint" + "()",
+            "    pdb." + "set_trace" + "()",
+            "  " + "debugger" + ";",
+            "print(" + "'DEBUG value', x)",
+        ]:
+            with self.subTest(line=line):
+                self.assertIn("debug-leftover", rules(slop_guard.check_line("app.py", line), "error"))
+
+    def test_flags_bad_python_error_handling(self):
+        self.assertIn("bare-except", rules(slop_guard.check_line("app.py", "    except:")))
+        self.assertIn("silent-except", rules(slop_guard.check_line(
+            "app.py", "    except Exception: pass")))
+        self.assertIn("dynamic-exec", rules(slop_guard.check_line(
+            "app.py", "result = " + "eval" + "(text)")))
+        self.assertIn("dynamic-exec", rules(slop_guard.check_line(
+            "app.py", "mod = " + "__import__" + "(name)")))
+
+    def test_allows_specific_exception_and_normal_calls(self):
+        for line in [
+            "    except ValueError as exc:",
+            "    except OSError:",
+            "    raise ValueError(exc)",
+            "value = self.evaluate(expr)",
+            "def eval_expression(text):",
+        ]:
+            with self.subTest(line=line):
+                self.assertEqual(
+                    [f for f in slop_guard.check_line("app.py", line) if f[0] == "error"], []
+                )
+
+    def test_flags_conflict_marker_in_any_file(self):
+        marker = "<" * 7 + " HEAD"
+        self.assertIn("conflict-marker", rules(slop_guard.check_line("README.md", marker)))
+
+    def test_ignore_mark_suppresses_all_findings(self):
+        line = "result = " + "eval" + "(text)  # slop-ignore: sandbox harness"
+        self.assertEqual(slop_guard.check_line("app.py", line), [])
+
+    def test_console_log_and_todo_are_warnings_only(self):
+        findings = slop_guard.check_line("web.ts", "  console." + "log('x')")
+        self.assertEqual([f for f in findings if f[0] == "error"], [])
+        self.assertIn("cleanup", rules(findings, "warning"))
+        todo = slop_guard.check_line("app.py", "# TODO: finish this")
+        self.assertEqual([f for f in todo if f[0] == "error"], [])
+
+    def test_skips_lockfiles_and_binaries(self):
+        self.assertTrue(slop_guard.should_skip("package-lock.json"))
+        self.assertTrue(slop_guard.should_skip("node_modules/pkg/index.js"))
+        self.assertTrue(slop_guard.should_skip("native/libfast_factor.so"))
+        self.assertFalse(slop_guard.should_skip("agentlab/engine.py"))
+
+
+class DiffParsingTests(unittest.TestCase):
+    def test_parses_added_lines_with_numbers(self):
+        diff = (
+            "--- a/app.py\n"
+            "+++ b/app.py\n"
+            "@@ -1,2 +1,3 @@\n"
+            " keep\n"
+            "-old\n"
+            "+new line\n"
+            "+second line\n"
+        )
+        self.assertEqual(
+            list(slop_guard.parse_added_lines(diff)),
+            [("app.py", 2, "new line"), ("app.py", 3, "second line")],
+        )
+
+    def test_deleted_file_is_ignored(self):
+        diff = "--- a/gone.py\n+++ /dev/null\n@@ -1 +0,0 @@\n-x = 1\n"
+        self.assertEqual(list(slop_guard.parse_added_lines(diff)), [])
+
+
+class WorkflowRuleTests(unittest.TestCase):
+    def test_flags_unsafe_triggers_and_permissions(self):
+        text = (
+            "on:\n"
+            "  pull_request_target:\n"
+            "    types: [opened]\n"
+            "permissions: write-all\n"
+        )
+        found = {rule for _, _, rule, _ in slop_guard.check_workflow_text("bad.yml", text)}
+        self.assertIn("unsafe-trigger", found)
+        self.assertIn("broad-permissions", found)
+
+    def test_flags_unpinned_actions(self):
+        for ref in ["actions/checkout@main", "actions/checkout@latest", "actions/checkout"]:
+            with self.subTest(ref=ref):
+                text = f"steps:\n  - uses: {ref}\n"
+                found = {rule for _, _, rule, _ in slop_guard.check_workflow_text("bad.yml", text)}
+                self.assertIn("unpinned-action", found)
+
+    def test_accepts_tag_or_sha_and_local_actions(self):
+        for ref in ["actions/checkout@v4", "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683", "./.github/actions/local"]:
+            with self.subTest(ref=ref):
+                text = f"steps:\n  - uses: {ref}\n"
+                self.assertEqual(slop_guard.check_workflow_text("ok.yml", text), [])
+
+    def test_comments_are_ignored(self):
+        text = "# pull_request_target is explained here\nsteps:\n  - uses: actions/checkout@v4\n"
+        self.assertEqual(slop_guard.check_workflow_text("ok.yml", text), [])
+
+    def test_warns_about_costly_and_self_hosted_runners(self):
+        for runner, rule in [
+            ("macos-latest", "costly-runner"),
+            ("windows-latest", "costly-runner"),
+            ("[self-hosted, linux]", "self-hosted-runner"),
+        ]:
+            with self.subTest(runner=runner):
+                text = f"jobs:\n  x:\n    runs-on: {runner}\n"
+                found = slop_guard.check_workflow_text("cost.yml", text)
+                self.assertEqual([(sev, r) for sev, _, r, _ in found], [("warning", rule)])
+        ok = "jobs:\n  x:\n    runs-on: ubuntu-latest\n"
+        self.assertEqual(slop_guard.check_workflow_text("ok.yml", ok), [])
+
+    def test_warns_about_schedules_more_often_than_hourly(self):
+        for cron in ['"*/5 * * * *"', '"* * * * *"', '"* 3 * * *"']:
+            with self.subTest(cron=cron):
+                text = f"on:\n  schedule:\n    - cron: {cron}\n"
+                found = slop_guard.check_workflow_text("freq.yml", text)
+                self.assertEqual([(sev, r) for sev, _, r, _ in found], [("warning", "frequent-schedule")])
+        for cron in ['"17 * * * *"', '"43 3 * * 1"']:
+            with self.subTest(cron=cron):
+                text = f"on:\n  schedule:\n    - cron: {cron}\n"
+                self.assertEqual(slop_guard.check_workflow_text("ok.yml", text), [])
+
+
+class GitDiffIntegrationTests(unittest.TestCase):
+    def _git(self, repo, *args):
+        subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True)
+
+    def test_scan_diff_only_reports_new_lines(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            self._git(repo, "init", "-q")
+            self._git(repo, "config", "user.email", "test@example.com")
+            self._git(repo, "config", "user.name", "Test")
+            source = repo / "app.py"
+            source.write_text("def ok():\n    return 1\n", encoding="utf-8")
+            self._git(repo, "add", "app.py")
+            self._git(repo, "commit", "-q", "-m", "base")
+            self.assertEqual(slop_guard.scan_diff(repo, "HEAD"), [])
+
+            source.write_text(
+                "def ok():\n    return 1\n\n"
+                "def bad():\n"
+                "    x = " + "eval" + "(input())\n"
+                "    return x  # TODO\n",
+                encoding="utf-8",
+            )
+            problems = slop_guard.scan_diff(repo, "HEAD")
+            rules_found = {(p["rule"], p["line"], p["severity"]) for p in problems}
+            self.assertIn(("dynamic-exec", 5, "error"), rules_found)
+            self.assertIn(("cleanup", 6, "warning"), rules_found)
+
+    def test_scan_paths_reports_whole_file_and_skips_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "bad.ts"
+            target.write_text("const x = 1;\nconsole." + "log(x);\n", encoding="utf-8")
+            problems = slop_guard.scan_paths(root, ["bad.ts", "missing.ts"])
+            self.assertEqual(len(problems), 1)
+            self.assertEqual(problems[0]["severity"], "warning")
+
+    def test_check_workflows_reads_workflow_dir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            wf = root / ".github" / "workflows"
+            wf.mkdir(parents=True)
+            (wf / "ci.yml").write_text("on: [pull_request]\njobs:\n  x:\n    steps:\n      - uses: actions/checkout@v4\n", encoding="utf-8")
+            (wf / "bad.yml").write_text("on: [pull_request_target]\n", encoding="utf-8")
+            found = slop_guard.check_workflows(root)
+            self.assertEqual([(p["file"], p["rule"]) for p in found], [(".github/workflows/bad.yml", "unsafe-trigger")])
+
+
+class CommandLineTests(unittest.TestCase):
+    def test_returns_one_on_error_and_zero_with_ignore(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "app.py"
+            target.write_text("x = " + "eval" + "(y)\n", encoding="utf-8")
+            self.assertEqual(slop_guard.main(["--root", str(root), "--files", "app.py", "--no-workflows"]), 1)
+            target.write_text("x = " + "eval" + "(y)  # slop-ignore: harness\n", encoding="utf-8")
+            self.assertEqual(slop_guard.main(["--root", str(root), "--files", "app.py", "--no-workflows"]), 0)
+
+    def test_real_repository_passes_workflow_check(self):
+        problems = slop_guard.check_workflows(ROOT)
+        self.assertEqual(problems, [])
+
+    def test_guard_script_itself_has_no_findings(self):
+        problems = slop_guard.scan_paths(ROOT, [".github/scripts/slop_guard.py"])
+        self.assertEqual(problems, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
+```
+
 ### `tests/test_store.py`
 
-Zeilen: 323 · SHA-256: `910a7a8bda87b6a5e37356c8f4881d0b5a6227c75184caea3c12331c8c5d3397`
+Zeilen: 375 · SHA-256: `9699f1e2e22ff45cae2a3ff1106644bf14d42304df728e162cef37bbba6a10c0`
 
 ```python
 import tempfile
@@ -10522,6 +11655,58 @@ class StoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.store.purge_jobs(status="done", older_than_days=-1)
 
+    def test_daily_cost_sums_only_matching_utc_day(self):
+        self.store.add_attempt(task_id="t1", subtask_id="s1", role="r", model="m",
+                               prompt_variant="base", attempt_no=1, prompt_tokens=1,
+                               completion_tokens=1, cost_usd=0.02, latency_ms=1.0,
+                               verified=True, reward=1.0)
+        self.store.add_attempt(task_id="t2", subtask_id="s1", role="r", model="m",
+                               prompt_variant="base", attempt_no=1, prompt_tokens=1,
+                               completion_tokens=1, cost_usd=0.03, latency_ms=1.0,
+                               verified=True, reward=1.0)
+        self.assertAlmostEqual(self.store.daily_cost_usd(), 0.05)
+        self.assertEqual(self.store.daily_cost_usd("1999-01-01"), 0.0)
+
+    def test_lessons_temporal_decay_prefers_fresh_moderate_lesson(self):
+        from datetime import datetime, timezone
+        sig_old = error_signature("calculate", "verification", "old error")
+        self.memory.record_failure("t-old", "calculate", "verification", "old error")
+        self.memory.record_recovery("t-old", "calculate", sig_old, "Old proven fix")
+        sig_fresh = error_signature("calculate", "verification", "fresh error")
+        self.memory.record_failure("t-fresh", "calculate", "verification", "fresh error")
+        self.memory.record_recovery("t-fresh", "calculate", sig_fresh, "Fresh moderate fix")
+        now = datetime(2026, 12, 20, tzinfo=timezone.utc)
+        old_key = next(k for k, text in self.store.lessons_with_keys(
+            "calculate", limit=5, half_life_days=0, now=now) if "Old proven fix" in text)
+        fresh_key = next(k for k, text in self.store.lessons_with_keys(
+            "calculate", limit=5, half_life_days=0, now=now) if "Fresh moderate fix" in text)
+        for _ in range(10):
+            self.store.record_lesson_outcomes([old_key], "calculate", True)
+        for _ in range(3):
+            self.store.record_lesson_outcomes([fresh_key], "calculate", True)
+            self.store.record_lesson_outcomes([fresh_key], "calculate", False)
+        old_id = int(old_key.split(":", 1)[1])
+        fresh_id = int(fresh_key.split(":", 1)[1])
+        self.store._conn.execute(
+            "UPDATE lesson_stats SET last_used=? WHERE lesson_key=?",
+            ("2026-10-21T00:00:00+00:00", old_key))
+        self.store._conn.execute(
+            "UPDATE reflections SET created_at=? WHERE id=?",
+            ("2026-10-21T00:00:00+00:00", old_id))
+        self.store._conn.execute(
+            "UPDATE lesson_stats SET last_used=? WHERE lesson_key=?",
+            ("2026-12-19T00:00:00+00:00", fresh_key))
+        self.store._conn.execute(
+            "UPDATE reflections SET created_at=? WHERE id=?",
+            ("2026-12-19T00:00:00+00:00", fresh_id))
+        self.store._conn.commit()
+        no_decay = [k for k, _ in self.store.lessons_with_keys(
+            "calculate", limit=2, half_life_days=0, now=now)]
+        decayed = [k for k, _ in self.store.lessons_with_keys(
+            "calculate", limit=2, half_life_days=7, now=now)]
+        self.assertEqual(no_decay[0], old_key)
+        self.assertEqual(decayed[0], fresh_key)
+
     def test_sql_injection_in_values_is_inert(self):
         evil = "x'); DROP TABLE tasks; --"
         self.store.remember_knowledge("test", evil, evil, source=evil)
@@ -10711,6 +11896,85 @@ if __name__ == "__main__":
     unittest.main()
 ```
 
+### `tests/test_verifiers.py`
+
+Zeilen: 72 · SHA-256: `618c00ea20dd3079a2968e437c49e87dfd38c0c06a450e22b27f8778e0d249bf`
+
+```python
+import unittest
+
+from agentlab.planner import plan_structured
+from agentlab.tools import convert_units, date_solve, percent_solve
+from agentlab.types import Budget, BudgetPaused, ToolError, Usage
+from agentlab.budget import RunGuard
+from agentlab.verification import verify_subtask
+
+
+class NewVerifierTests(unittest.TestCase):
+    def test_units_conversion_and_dimension_mismatch(self):
+        self.assertEqual(convert_units("2.5", "km", "m"), "2500 m")
+        self.assertEqual(convert_units("90", "min", "h"), "1.5 h")
+        with self.assertRaises(ToolError) as ctx:
+            convert_units("1", "km", "kg")
+        self.assertIn("dimension mismatch", str(ctx.exception))
+        with self.assertRaises(ToolError):
+            convert_units("1", "parsec", "m")
+
+    def test_units_verifier_rejects_wrong_dimension_and_accepts_correct(self):
+        subtask = plan_structured("Convert: 2.5 km to m.").subtasks[0]
+        self.assertTrue(verify_subtask(subtask, "2500 m").passed)
+        wrong = verify_subtask(subtask, "2500 kg")
+        self.assertFalse(wrong.passed)
+        self.assertIn("incorrect unit", wrong.message)
+        self.assertFalse(verify_subtask(subtask, "2500").passed)
+        self.assertFalse(verify_subtask(subtask, "2.5 km").passed)
+
+    def test_date_difference_shift_and_weekday(self):
+        self.assertEqual(date_solve("difference", {"start": "2026-01-01", "end": "2026-02-01"}), "31")
+        self.assertEqual(date_solve("difference", {"start": "2024-02-28", "end": "2024-03-01"}), "2")
+        self.assertEqual(date_solve("add_days", {"start": "2024-02-28", "days": "1"}), "2024-02-29")
+        self.assertEqual(date_solve("weekday", {"date": "2026-01-01"}), "Thursday")
+        with self.assertRaises(ToolError):
+            date_solve("weekday", {"date": "2026-13-40"})
+        subtask = plan_structured("Date: Weekday of 2026-07-04.").subtasks[0]
+        self.assertTrue(verify_subtask(subtask, "Saturday").passed)
+        self.assertFalse(verify_subtask(subtask, "Friday").passed)
+        diff = plan_structured(
+            "Date: Days between 2026-01-01 and 2026-02-01.").subtasks[0]
+        self.assertTrue(verify_subtask(diff, "31").passed)
+        self.assertFalse(verify_subtask(diff, "30").passed)
+
+    def test_percent_discount_and_interest(self):
+        self.assertEqual(percent_solve("of", {"percent": "15", "value": "200"}), "30")
+        self.assertEqual(percent_solve("discount", {"price": "120", "percent": "25"}), "90")
+        self.assertEqual(percent_solve(
+            "simple_interest", {"principal": "1000", "rate": "5", "years": "3"}), "150")
+        with self.assertRaises(ToolError):
+            percent_solve("discount", {"price": "120", "percent": "150"})
+        with self.assertRaises(ToolError):
+            percent_solve("unknown", {})
+        subtask = plan_structured("Discount: price 80 with discount 10%.").subtasks[0]
+        self.assertTrue(verify_subtask(subtask, "72").passed)
+        self.assertFalse(verify_subtask(subtask, "8").passed)
+
+    def test_daily_cost_reservation_blocks_parallel_overshoot(self):
+        guard = RunGuard(Usage(), Budget(max_cost_usd=1.0, max_daily_cost_usd=0.10),
+                         daily_cost_usd=0.06)
+        reservation = guard.reserve_model_call(10, 0, cost_usd=0.04)
+        with self.assertRaises(BudgetPaused) as ctx:
+            guard.reserve_model_call(10, 0, cost_usd=0.02)
+        self.assertIn("daily cost limit", str(ctx.exception))
+        guard.settle_model_call(reservation, prompt_tokens=10, completion_tokens=0,
+                                cost_usd=0.04, latency_ms=1.0)
+        with self.assertRaises(BudgetPaused):
+            guard.ensure_model_call()
+        self.assertAlmostEqual(guard.snapshot().cost_usd, 0.04)
+
+
+if __name__ == "__main__":
+    unittest.main()
+```
+
 ### `scripts/build_report.py`
 
 Zeilen: 88 · SHA-256: `686551b4ef3cd382a138fd8745af0d49b6148912258f1c9f17eccb811bfdd41e`
@@ -10799,6 +12063,66 @@ def main() -> int:
         out.append("")
     (ROOT / "SOURCE_CODE.md").write_text("\n".join(out), encoding="utf-8")
     print(f"Wrote SOURCE_CODE.md: {len(entries)} files, {total_lines} lines, {total_bytes} bytes")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+### `scripts/calibrate_tokens.py`
+
+Zeilen: 53 · SHA-256: `7790c0a0fb420c29d2e7063e99d430a35195bb25503f3b5858ae35f712e0af58`
+
+```python
+"""Fit a token-estimation factor from real usage samples in a benchmark JSON file.
+
+Reads explicit ``samples`` entries or enriched online records that contain
+``prompt_chars``/``completion_chars`` next to real ``prompt_tokens``/``completion_tokens``.
+If the input has no character counts, it reports ``insufficient_data`` instead of inventing
+a factor. Writes ``benchmarks/results/token_calibration.json`` by default.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from agentlab.calibration import (  # noqa: E402
+    DEFAULT_CHARS_PER_TOKEN, fit_chars_per_token, samples_from_online_data,
+)
+
+
+def calibrate(path: str | Path) -> dict:
+    source = Path(path)
+    if not source.exists():
+        return {"status": "missing_input", "input": str(source), "samples": 0,
+                "default_chars_per_token": DEFAULT_CHARS_PER_TOKEN}
+    data = json.loads(source.read_text(encoding="utf-8"))
+    samples = samples_from_online_data(data if isinstance(data, dict) else {})
+    fitted = fit_chars_per_token(samples)
+    if not fitted.get("ok"):
+        return {
+            "status": "insufficient_data",
+            "input": str(source),
+            "reason": "input has no records with character counts paired to real tokens",
+            "samples": 0,
+            "default_chars_per_token": DEFAULT_CHARS_PER_TOKEN,
+        }
+    return {"status": "ok", "input": str(source), **fitted}
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    path = Path(args[0]) if args else Path("benchmarks/results/benchmark_online.json")
+    out = Path(args[1]) if len(args) > 1 else Path("benchmarks/results/token_calibration.json")
+    result = calibrate(path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    print(f"written: {out}")
     return 0
 
 
@@ -11185,6 +12509,192 @@ if __name__ == "__main__":
     raise SystemExit(main())
 ```
 
+### `scripts/experiment_lessons_transfer.py`
+
+Zeilen: 179 · SHA-256: `864f9c4f6f8eacf13b000b4e93925a895b2e8b3ef8d0eb980db622aa43f01cf8`
+
+```python
+"""Controlled lesson-transfer experiment (I-58/I-59).
+
+This uses a deterministic simulated model, not a real LLM. It isolates the effect of lesson
+injection: a new failure type returns a wrong answer until the injected lesson is present.
+It also measures temporal decay of lesson ranking with old versus fresh successful lessons.
+
+Writes `benchmarks/results/iteration15_lessons_transfer.json`.
+"""
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from agentlab.engine import Engine  # noqa: E402
+from agentlab.memory import Memory  # noqa: E402
+from agentlab.models import ModelResponse, OfflineBackend, estimate_tokens  # noqa: E402
+from agentlab.prompts import PromptRegistry  # noqa: E402
+from agentlab.router import ModelRouter  # noqa: E402
+from agentlab.store import Store  # noqa: E402
+from agentlab.types import Budget, ModelProfile, Policy, Usage  # noqa: E402
+
+LESSON_MARKER = "Use decimal division instead of integer truncation."
+
+
+class LessonAwareBackend:
+    """Simulated model for a new failure type: wrong answer unless the lesson is injected."""
+
+    def __init__(self):
+        self.offline = OfflineBackend()
+
+    def complete(self, request):
+        prompt = request.system_prompt + "\n" + request.user_prompt
+        if request.kind == "calculate":
+            text = "2.5" if LESSON_MARKER in prompt else "2"
+            return ModelResponse(
+                text=text,
+                prompt_tokens=estimate_tokens(prompt),
+                completion_tokens=estimate_tokens(text),
+            )
+        return self.offline.complete(request)
+
+
+def seed_lesson(memory: Memory, store: Store) -> None:
+    sig = memory.record_failure(
+        "lesson-seed", "calculate", "verification", "expected 2.5, got truncated 2")
+    memory.record_recovery("lesson-seed", "calculate", sig, LESSON_MARKER)
+
+
+def run_trial(with_lesson: bool, index: int) -> dict:
+    with tempfile.TemporaryDirectory(prefix="agentlab-lesson-transfer-") as tmp:
+        store = Store(Path(tmp) / "agentlab.db")
+        memory = Memory(store)
+        try:
+            if with_lesson:
+                seed_lesson(memory, store)
+            policy = Policy(explore={})
+            prompts = PromptRegistry(store, policy.prompt_strategy)
+            router = ModelRouter(store)
+            router.add(ModelProfile("lesson-aware-sim", quality=0.8, general_purpose=False),
+                       LessonAwareBackend())
+            engine = Engine(router, store, memory, prompts, policy, seed=index)
+            task = engine.run("What is 10 / 4?", budget=Budget(max_attempts=2, max_tokens=5000))
+            usage = Usage.from_dict(task.get("usage"))
+            return {
+                "trial": index,
+                "with_lesson": with_lesson,
+                "status": task["status"],
+                "answer": task.get("answer") or "",
+                "success": task["status"] == "completed" and task.get("answer") == "2.5",
+                "tokens": usage.total_tokens,
+                "model_calls": usage.model_calls,
+            }
+        finally:
+            store.close()
+
+
+def run_transfer(trials: int = 20) -> dict:
+    rows = []
+    for with_lesson in (False, True):
+        for index in range(trials):
+            rows.append(run_trial(with_lesson, index))
+    summary = {}
+    for mode, flag in (("without_lesson", False), ("with_lesson", True)):
+        subset = [row for row in rows if row["with_lesson"] is flag]
+        summary[mode] = {
+            "trials": len(subset),
+            "success_rate": round(sum(row["success"] for row in subset) / len(subset), 4),
+            "mean_tokens": round(sum(row["tokens"] for row in subset) / len(subset), 2),
+            "mean_model_calls": round(sum(row["model_calls"] for row in subset) / len(subset), 3),
+        }
+    base = summary["without_lesson"]["mean_tokens"]
+    saved = (base - summary["with_lesson"]["mean_tokens"]) / base * 100 if base else 0.0
+    return {
+        "hypothesis": "Injecting a stored lesson for a new failure type removes the repeated "
+                      "wrong attempt and reduces tokens.",
+        "metric": "success rate, mean tokens, mean model calls (with vs without lesson)",
+        "model": "deterministic lesson-aware simulated backend (not an LLM)",
+        "lesson_marker": LESSON_MARKER,
+        "summary": summary,
+        "token_savings_pct": round(saved, 2),
+        "records": rows,
+    }
+
+
+def run_decay_comparison() -> dict:
+    now = datetime(2026, 12, 20, tzinfo=timezone.utc)
+    with tempfile.TemporaryDirectory(prefix="agentlab-lesson-decay-") as tmp:
+        store = Store(Path(tmp) / "agentlab.db")
+        memory = Memory(store)
+        try:
+            old_sig = memory.record_failure("old", "calculate", "verification", "old error")
+            memory.record_recovery("old", "calculate", old_sig, "Old proven fix")
+            fresh_sig = memory.record_failure("fresh", "calculate", "verification", "fresh error")
+            memory.record_recovery("fresh", "calculate", fresh_sig, "Fresh moderate fix")
+            old_row = store._conn.execute(
+                "SELECT id FROM reflections WHERE resolution='Old proven fix'").fetchone()
+            fresh_row = store._conn.execute(
+                "SELECT id FROM reflections WHERE resolution='Fresh moderate fix'").fetchone()
+            old_key = f"r:{old_row['id']}"
+            fresh_key = f"r:{fresh_row['id']}"
+            for _ in range(10):
+                store.record_lesson_outcomes([old_key], "calculate", True)
+            for _ in range(3):
+                store.record_lesson_outcomes([fresh_key], "calculate", True)
+                store.record_lesson_outcomes([fresh_key], "calculate", False)
+            old_stamp = (now - timedelta(days=60)).isoformat(timespec="seconds")
+            fresh_stamp = (now - timedelta(days=1)).isoformat(timespec="seconds")
+            store._conn.execute(
+                "UPDATE lesson_stats SET last_used=? WHERE lesson_key=?", (old_stamp, old_key))
+            store._conn.execute(
+                "UPDATE reflections SET created_at=? WHERE id=?",
+                (old_stamp, old_row["id"]))
+            store._conn.execute(
+                "UPDATE lesson_stats SET last_used=? WHERE lesson_key=?", (fresh_stamp, fresh_key))
+            store._conn.execute(
+                "UPDATE reflections SET created_at=? WHERE id=?",
+                (fresh_stamp, fresh_row["id"]))
+            store._conn.commit()
+            no_decay = [key for key, _ in store.lessons_with_keys(
+                "calculate", limit=2, half_life_days=0, now=now)]
+            decayed = [key for key, _ in store.lessons_with_keys(
+                "calculate", limit=2, half_life_days=7, now=now)]
+            return {
+                "hypothesis": "With a 7-day half-life an old perfect lesson loses against a "
+                              "fresh moderately successful lesson.",
+                "old_key": old_key, "fresh_key": fresh_key,
+                "order_without_decay": no_decay, "order_with_decay": decayed,
+                "old_loses_with_decay": decayed and decayed[0] == fresh_key,
+            }
+        finally:
+            store.close()
+
+
+def main() -> int:
+    result = {
+        "iteration": 15,
+        "lessons_transfer": run_transfer(),
+        "lessons_decay": run_decay_comparison(),
+    }
+    out = Path("benchmarks/results/iteration15_lessons_transfer.json")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps({
+        "transfer": result["lessons_transfer"]["summary"],
+        "token_savings_pct": result["lessons_transfer"]["token_savings_pct"],
+        "decay": {k: result["lessons_decay"][k] for k in (
+            "order_without_decay", "order_with_decay", "old_loses_with_decay")},
+    }, indent=2))
+    print(f"written: {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
 ### `scripts/measure_sandbox.py`
 
 Zeilen: 191 · SHA-256: `ce6b7dd672fcb9e157115b84223d90e9d456b9b9d075e23c5620aa53d9b67ebf`
@@ -11410,7 +12920,7 @@ include = ["agentlab*"]
 
 ### `README.md`
 
-Zeilen: 205 · SHA-256: `11d7134c255726cfeed145fa7794de48bbe7337602b545f3e2f6d488d1f5e3e1`
+Zeilen: 207 · SHA-256: `349dfe3345080397dd47895e1ad51dd0a03e938802b49219a29d19ab6c3ba719`
 
 ````markdown
 # AgentLab
@@ -11479,7 +12989,7 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab doctor [--json]` | Python, Home, DB-Integrität, Backend, Queue und Sandbox prüfen |
 | `agentlab version [--json]` / `agentlab --version` | AgentLab-, Python- und SQLite-Version anzeigen |
 | `agentlab evolve [--candidates N --repeats 3]` | Policy in isolierten Subprozessen gegen Dev-Split verbessern (gepaarte Baseline/Kandidat-Blöcke) |
-| `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md] [--compare alt.json]` | vollständiger reproduzierbarer Offline-Benchmark inkl. Evolution und Skalierbarkeit; `--compare` meldet Regressionen (Exit 1) |
+| `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md] [--compare alt.json] [--seeds 1,2,3,4,5]` | Offline-Benchmark inkl. Evolution/Skalierbarkeit; `--compare` meldet Regressionen, `--seeds` schreibt Varianzbericht |
 | `agentlab benchmark-online --base-url URL --model NAME [--repeats 1]` | echte LLM-Evaluation auf Korpus + Freitextaufgaben, schreibt `BENCHMARKS_ONLINE.md` |
 | `agentlab stress` | Skalierbarkeit über Teilezahl und Parallelbreite |
 | `agentlab policy show\|reset` | aktive Policy und Modell-Statistiken |
@@ -11532,7 +13042,7 @@ python3 -m agentlab benchmark-online --base-url http://127.0.0.1:11434/v1 \
   --out benchmarks/results/benchmark_online.json --md BENCHMARKS_ONLINE.md
 ```
 
-> Hinweis: Der Standard-Onlinesatz umfasst inzwischen 20 Freitextaufgaben (FT-1 bis FT-20, zusammen 40 Aufgaben). Die folgende Messung aus Iteration 6 nutzte 10 Freitextaufgaben (30 Aufgaben) und bleibt als historischer Messwert unverändert.
+> Hinweis: Der aktuelle Korpus hat 100 Aufgaben (20 Dev, 80 Test), der Standard-Onlinesatz umfasst 100 Aufgaben (80 Korpus-Test + 20 Freitext, FT-1 bis FT-20). Die folgende Messung aus Iteration 6 nutzte 10 Freitextaufgaben (30 Aufgaben) und bleibt als historischer Messwert unverändert.
 
 Gemessen wurden 30 Aufgaben (20 Korpus-Testaufgaben + 10 neue Freitextaufgaben mit deterministischen Rubrics), Temperatur 0.0, eine Wiederholung, echte `usage`-Tokens:
 
@@ -11545,12 +13055,12 @@ AgentLab verbesserte Erfolg (+6,7 Prozentpunkte) und Qualität (+0,139), kostete
 
 ## Architektur in Kürze
 
-- **Planner:** strukturierte Zerlegung für Code-Specs, nummerierte Multi-Part-Aufgaben und Einzeloperationen; optionaler LLM-Planner mit strikter JSON-/DAG-Validierung; deterministische Plan-Reparatur bei Teilschrittfehlern (`reclassify`, `split`, `escalate_general`, begrenzt durch `--max-replans`, Standard 2).
+- **Planner:** strukturierte Zerlegung für Code-Specs, nummerierte Multi-Part-Aufgaben und Einzeloperationen (inkl. Einheiten, Datum, Prozent); optionaler LLM-Planner mit strikter JSON-/DAG-Validierung; deterministische Plan-Reparatur bei Teilschrittfehlern (`reclassify`, `split`, `escalate_general`, begrenzt durch `--max-replans`, Standard 2).
 - **AgentFactory:** pro Teilschritt Rolle, Prompt und minimale Tool-Liste (`Quantitative Analyst`, `Text Analyst`, `Text Transformer`, `Data Analyst`, `Logical Reasoner`, `Software Engineer`, `Integrator`, `Generalist`).
 - **Worker:** Best-of-k-Parallelkandidaten, unabhängige Verifikation, Mehrheitsvotum, Feedback-Retries, Reflexionen und Lehren.
-- **Verifier:** sicherer AST-Rechner, Text-/Datensatz-/Logik-Neuberechnung, Code-Sandbox mit AST-Allowlist, Ressourcenlimits, Namespace-Isolation (`unshare`: read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) und Seccomp-BPF-Filter (127 gesperrte Syscall-Namen inkl. Datei-Metadaten, Schreibflags bei `open`/`openat`, `EPERM`; Lesen erlaubt; Fallback auf Prozess-Sandbox; harmloses `print` wird in einen begrenzten Puffer abgefangen); deterministischer Integrator.
-- **Budget-Guard:** Tokens, Kosten, Zeit, Agenten, Schritte; Pause/Resume. Vor jedem Worker- und Planeraufruf werden Tokens und Worst-Case-Kosten reserviert, damit parallele Aufrufe das Limit nicht überschreiten.
-- **Gedächtnis:** SQLite für Aufgaben, Teilschritte, Versuche, Ereignisse, Fehlermuster, Reflexionen, Lehren-Erfolgsbilanz, Wissen, Prompt-/Modellstatistiken, Experimente und Jobs. Lehren werden pro Fehlersignatur dedupliziert, nach gemessenem Nutzen sortiert und bei wiederholtem Misserfolg pensioniert.
+- **Verifier:** sicherer AST-Rechner, Text-/Datensatz-/Logik-Neuberechnung, Einheitenumrechnung mit Dimensionsprüfung, ISO-Datumsrechnung, Prozent/Rabatt/einfache Zinsen, Code-Sandbox mit AST-Allowlist, Ressourcenlimits, Namespace-Isolation (`unshare`: read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) und Seccomp-BPF-Filter (127 gesperrte Syscall-Namen inkl. Datei-Metadaten, Schreibflags bei `open`/`openat`, `EPERM`; Lesen erlaubt; Fallback auf Prozess-Sandbox; harmloses `print` wird in einen begrenzten Puffer abgefangen); deterministischer Integrator.
+- **Budget-Guard:** Tokens, Laufkosten, Tageskosten (`--max-daily-cost-usd`, Summe aus `attempts` je UTC-Tag), Zeit, Agenten, Schritte; Pause/Resume. Vor jedem Worker- und Planeraufruf werden Tokens und Worst-Case-Kosten inklusive Tagesrest reserviert, damit parallele Aufrufe das Limit nicht überschreiten.
+- **Gedächtnis:** SQLite für Aufgaben, Teilschritte, Versuche, Ereignisse, Fehlermuster, Reflexionen, Lehren-Erfolgsbilanz, Wissen, Prompt-/Modellstatistiken, Experimente und Jobs. Lehren werden pro Fehlersignatur dedupliziert, nach gemessenem Nutzen mit 7-Tage-Halbwertszeit abgewertet, sortiert und bei wiederholtem Misserfolg pensioniert.
 - **Optimierung:** UCB1-Promptwahl, beobachtungsbasierter Modell-Router, isolierte Policy-Evolution mit konservativem Gate.
 
 Details: [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -11559,16 +13069,17 @@ Details: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 > Die echte LLM-Messung steht getrennt in [BENCHMARKS_ONLINE.md](BENCHMARKS_ONLINE.md). Die folgenden Zahlen nutzen ausschließlich das Offline-Referenzbackend.
 
-Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabellen und Grenzen in [BENCHMARKS.md](BENCHMARKS.md):
+Test-Split, 80 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabellen und Grenzen in [BENCHMARKS.md](BENCHMARKS.md):
 
 | System | Erfolg | Tokens/Aufgabe | Latenz Median (ms) | Fehlerquote |
 |---|---:|---:|---:|---:|
-| Einzelagent (`single`) | 50,0 % | 95,25 | 0,1 | 50,0 % |
-| AgentLab initial (`agentlab_v0`) | 100,0 % | 393,52 | 3,7 | 0,0 % |
-| AgentLab evolviert (`agentlab`) | 100,0 % | 301,90 | 3,6 | 0,0 % |
+| Einzelagent (`single`) | 65,0 % | 76,47 | 0,03 | 35,0 % |
+| AgentLab initial (`agentlab_v0`) | 100,0 % | 306,03 | 1,22 | 0,0 % |
+| AgentLab evolviert (`agentlab`) | 100,0 % | 226,06 | 1,21 | 0,0 % |
 
-- Der Einzelagent scheitert nur an den 10 mehrteiligen Aufgaben; Einzel- und Code-Aufgaben löst er vollständig.
-- AgentLab benötigt Faktor 3,17 Tokens pro Aufgabe, aber nur Faktor 1,58 pro erfolgreicher Lösung (301,90 vs. 190,50).
+- Der Einzelagent scheitert nur an den 28 mehrteiligen Aufgaben; skalare und Code-Aufgaben löst er vollständig.
+- AgentLab benötigt Faktor 2,96 Tokens pro Aufgabe, aber nur Faktor 1,92 pro erfolgreicher Lösung (226,06 vs. 117,65).
+- Iteration 15: Korpus auf 100 Aufgaben erweitert (80 Test), drei neue Verifier (Einheiten, Datum, Prozent), Tageskostenlimit, Lehren-Abwertung/Multi-Seed. Multi-Seed über 5 Seeds: `agentlab` 226,06 ± 0,00 Tokens; Details in [BENCHMARKS_MULTISEED.md](BENCHMARKS_MULTISEED.md).
 - Iteration 2 (Prompt-Scoping) senkte die Tokens bei 32 Teilen von 14.787,5 auf 3.967,0 (−73,2 %) und bei `multi_part` um 23 %.
 - Iteration 3 (Policy-Evolution mit gepaartem Gate, 3 Wiederholungen) senkte die Test-Tokens von 325,48 auf 301,90 (−7,2 %) bei gleicher Qualität; die Endpolicy `{'explore': {}, 'prompt_strategy': 'fixed_base'}` war in 5/5 unabhängigen Evolutionsläufen identisch.
 - Iteration 4 reserviert Tokens und Worst-Case-Kosten vor jedem Worker-Aufruf; parallele Worker überschreiten das Limit nicht mehr.
@@ -11585,10 +13096,10 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 ```bash
 python3 -m unittest discover -s tests
-# 160 Tests, ca. 10 s, alle bestanden
+# 173 Projekttests, ca. 10 s, alle bestanden
 ```
 
-Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung und Nutzungsgewichtung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.
+Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Einheiten-/Datums-/Prozent-Verifier, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung, Abwertung und Nutzungsgewichtung, Tageskostenlimit, Token-Kalibrierung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Multi-Seed-Aggregation, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.
 
 ## Projektgedächtnis und Berichte
 
@@ -11598,6 +13109,7 @@ Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fall
 - [EXPERIMENTS.md](EXPERIMENTS.md) — Hypothesen, Experimente, Ablationen, negative Ergebnisse
 - [BENCHMARKS.md](BENCHMARKS.md) — automatisch erzeugter Offline-Benchmark-Bericht
 - [BENCHMARKS_ONLINE.md](BENCHMARKS_ONLINE.md) — automatisch erzeugter Bericht der echten lokalen LLM-Evaluation
+- [BENCHMARKS_MULTISEED.md](BENCHMARKS_MULTISEED.md) — Varianzbericht über 5 Seeds
 - [KNOWLEDGE.md](KNOWLEDGE.md) — Literaturanalyse mit Quellen, eigene Erkenntnisse, offene Fragen
 - [ERRORS.md](ERRORS.md) — tatsächliche Fehler, Ursachen, Behebungen, bekannte Risiken
 - [ROADMAP.md](ROADMAP.md) — priorisierte nächste Schritte mit Akzeptanzkriterien
@@ -11605,7 +13117,7 @@ Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fall
 - [REPORT.md](REPORT.md) — vollständiger Abschlussbericht
 - [SOURCE_CODE.md](SOURCE_CODE.md) — vollständige Quellcode-Anlage (automatisch erzeugt)
 
-Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), [benchmarks/results/benchmark_online.json](benchmarks/results/benchmark_online.json), [benchmarks/results/t_c3_recheck.json](benchmarks/results/t_c3_recheck.json), [benchmarks/results/sandbox_overhead.json](benchmarks/results/sandbox_overhead.json) (Iteration 10), `benchmarks/results/iteration11_multiprocess.json` (Iteration 11), archivierte Sandbox-Messungen `sandbox_overhead_iteration9.json` und `sandbox_overhead_iteration7.json`, archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Iterations-5-Experimente `iteration5_experiments.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
+Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), [benchmarks/results/benchmark_multiseed.json](benchmarks/results/benchmark_multiseed.json), [benchmarks/results/benchmark_online.json](benchmarks/results/benchmark_online.json), [benchmarks/results/t_c3_recheck.json](benchmarks/results/t_c3_recheck.json), [benchmarks/results/iteration15_lessons_transfer.json](benchmarks/results/iteration15_lessons_transfer.json), [benchmarks/results/token_calibration.json](benchmarks/results/token_calibration.json), [benchmarks/results/sandbox_overhead.json](benchmarks/results/sandbox_overhead.json) (Iteration 10), `benchmarks/results/iteration11_multiprocess.json` (Iteration 11), archivierte Sandbox-Messungen `sandbox_overhead_iteration9.json` und `sandbox_overhead_iteration7.json`, archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Iterations-5-Experimente `iteration5_experiments.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
 
 ## Grenzen
 
@@ -11613,7 +13125,7 @@ Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json)
 - AgentLab war auf Freitext schlechter als der Einzelagent (70 % vs. 80 %); der LLM-Planer zerlegte einfache Aufgaben teils falsch oder zu fein, und `escalate_general` kann wegen des Nicht-Leer-Verifiers falsche Antworten als verifiziert markieren.
 - Code-Sandbox nutzt standardmäßig Namespace-Isolation (read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) plus Seccomp-BPF-Filter (`EPERM` für Netzwerk, Fork/Exec, Datei-Schreiben und -Metadaten u. a.; Lesen erlaubt). Sie ist kein Container: kein AppArmor, keine cgroups, keine Kernel-Härtung; alle Dateien bleiben lesbar, Host-Speicher/CPU/PIDs haben kein cgroup-Limit, und ohne Namespaces/Seccomp greift die Prozess-Sandbox ohne Filter. Nicht für feindlichen Code ohne zusätzliche Härtung geeignet. `print` ist erlaubt, wird aber in einen Puffer von höchstens 4096 Zeichen abgefangen und schreibt nie auf stdout/stderr oder in Dateien. Beim T-C3-Recheck mit echtem Modell scheiterten die Lösungen weiterhin an eigenen Logikfehlern (3/4 bzw. 1/4 Checks).
 - `general`-Aufgaben haben keinen deterministischen Qualitätsprüfer (nur Nicht-Leer-Prüfung); externe Rubrics bewerten Freitext separat.
-- Kleine Stichproben (offline 20 Testaufgaben, 3 Wiederholungen; online 30 Aufgaben, 1 Wiederholung); keine Signifikanzaussage.
+- Kleine Stichproben (offline 80 Testaufgaben, 3 Wiederholungen; online historisch 30 Aufgaben, 1 Wiederholung); keine Signifikanzaussage. Der Lehren-Transfertest (Iteration 15) nutzt ein simuliertes Modell, kein echtes LLM; die Token-Kalibrierung meldet für den historischen Online-JSON `insufficient_data`, weil Zeichenlängen fehlen. Tageskostenlimit und Verifier sind getestet, nicht mit einem echten LLM-Langzeitlauf gemessen.
 - Multi-Prozess-Queue nur auf einem Host mit lokaler SQLite-Datei und kurzen Offline-Jobs getestet; keine verteilten Hosts, kein Netzwerk-Dateisystem, kein echtes LLM unter paralleler Last. Mehr Worker brachten bei 16 kurzen Offline-Jobs keinen Durchsatzgewinn (1/2/4 Worker: 87,03/88,41/110,45 ms); belegt ist die Korrektheitsgarantie (0 Doppelausführungen).
 - Policy-Evolution optimiert Policy-Daten, nicht beliebigen Quellcode; der Gate ist durch gepaarte Mehrfachmessung stabilisiert, Latenz bleibt aber maschinenabhängig.
 - Lehren-Gewichtung ist mit kontrolliertem Speicherexperiment belegt, nicht mit kontrolliertem LLM-Experiment; Plan-Reparatur wurde online beobachtet (28-mal `escalate_general`), aber nicht isoliert gemessen.

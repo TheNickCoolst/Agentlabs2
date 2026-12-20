@@ -198,6 +198,11 @@ Checks:
 ]
 
 
+from .corpus_extra import EXTRA_CORPUS  # noqa: E402  (defined after helpers)
+
+CORPUS.extend(EXTRA_CORPUS)
+
+
 def tasks_for_split(split: str = "test") -> list[BenchmarkTask]:
     if split == "all":
         return list(CORPUS)

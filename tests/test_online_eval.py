@@ -71,8 +71,8 @@ class RubricAndFreetextTests(unittest.TestCase):
             self.assertEqual(task.grading, "rubric")
             self.assertTrue(task.rubric)
             self.assertTrue(task.goal.strip())
-        self.assertEqual(len(online_tasks()), 40)
-        self.assertEqual(len(online_tasks(include_freetext=False)), 20)
+        self.assertEqual(len(online_tasks()), 100)
+        self.assertEqual(len(online_tasks(include_freetext=False)), 80)
 
     def test_grade_rubric_full_partial_and_fail(self):
         by_id = {task.id: task for task in FREETEXT_TASKS}

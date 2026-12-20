@@ -368,6 +368,15 @@ class Store:
                     "WHERE task_id=? AND subtask_id=?", (task_id, sid))
 
     # -------------------------------------------------------------- attempts
+    def daily_cost_usd(self, day: str | None = None) -> float:
+        """Sum recorded attempt cost for one UTC day (YYYY-MM-DD, default today)."""
+        target = day or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT COALESCE(SUM(cost_usd),0) AS cost FROM attempts "
+                "WHERE substr(created_at,1,10)=?", (target,)).fetchone()
+        return float(row["cost"])
+
     def add_attempt(self, *, task_id: str, subtask_id: str, role: str, model: str,
                     prompt_variant: str, attempt_no: int, prompt_tokens: int,
                     completion_tokens: int, cost_usd: float, latency_ms: float,
@@ -555,17 +564,21 @@ class Store:
                     "SELECT * FROM lesson_stats ORDER BY kind, lesson_key").fetchall()
         return [dict(row) for row in rows]
 
-    def lessons_with_keys(self, kind: str, limit: int = 3) -> list[tuple[str, str]]:
-        """Return (key, text) lessons ranked by measured usefulness, then recency.
+    def lessons_with_keys(self, kind: str, limit: int = 3, *, half_life_days: float = 7.0,
+                          now: datetime | None = None) -> list[tuple[str, str]]:
+        """Return (key, text) lessons ranked by decayed usefulness, then recency.
 
         Resolved lessons are scored with Laplace smoothing on verified outcomes after
-        injection. Lessons injected at least three times with a success rate below 20% are
-        retired so stale or misleading advice stops consuming prompt tokens.
+        injection, multiplied by an exponential recency factor (half-life ``half_life_days``).
+        Old lessons therefore lose against fresh successful lessons. Lessons injected at
+        least three times with a success rate below 20% are retired.
         """
         fetch_limit = max(12, limit * 4)
+        reference = now or datetime.now(timezone.utc)
         with self._lock:
             resolved = self._conn.execute(
-                "SELECT r.id, r.error_signature, r.lesson, r.resolution, "
+                "SELECT r.id, r.error_signature, r.lesson, r.resolution, r.created_at, "
+                "s.last_used AS last_used, "
                 "COALESCE(s.injections, 0) AS injections, COALESCE(s.successes, 0) AS successes "
                 "FROM reflections r LEFT JOIN lesson_stats s "
                 "ON s.lesson_key = 'r:' || r.id "
@@ -591,6 +604,18 @@ class Store:
                 retired_signatures.add(signature)
                 continue
             usefulness = (successes + 1.0) / (injections + 2.0)
+            stamp = row["last_used"] if injections > 0 and row["last_used"] else row["created_at"]
+            age_days = 0.0
+            if stamp:
+                try:
+                    seen = datetime.fromisoformat(str(stamp))
+                    if seen.tzinfo is None:
+                        seen = seen.replace(tzinfo=timezone.utc)
+                    age_days = max(0.0, (reference - seen).total_seconds() / 86400.0)
+                except ValueError:
+                    age_days = 0.0
+            if half_life_days and half_life_days > 0:
+                usefulness *= 0.5 ** (age_days / float(half_life_days))
             ranked.append((usefulness, int(row["id"]), row))
         ranked.sort(key=lambda item: (item[0], item[1]), reverse=True)
         lessons: list[tuple[str, str]] = []
@@ -617,9 +642,11 @@ class Store:
             lessons.append((key, text[:400]))
         return lessons[:limit]
 
-    def lessons_for(self, kind: str, limit: int = 3) -> list[str]:
-        """Return compact, bounded lessons for prompts ranked by usefulness and recency."""
-        return [text for _, text in self.lessons_with_keys(kind, limit=limit)]
+    def lessons_for(self, kind: str, limit: int = 3, *, half_life_days: float = 7.0,
+                    now: datetime | None = None) -> list[str]:
+        """Return compact, bounded lessons for prompts ranked by decayed usefulness."""
+        return [text for _, text in self.lessons_with_keys(
+            kind, limit=limit, half_life_days=half_life_days, now=now)]
 
     # ------------------------------------------------------------- knowledge
     def remember_knowledge(self, kind: str, key: str, content: str, source: str = "agentlab",

@@ -60,6 +60,17 @@ class OfflineEngineTests(unittest.TestCase):
     def tearDown(self):
         self.h.close()
 
+    def test_daily_cost_limit_pauses_before_model_call(self):
+        self.h.store.add_attempt(task_id="previous", subtask_id="s1", role="Quantitative Analyst",
+                                 model="m", prompt_variant="base", attempt_no=1,
+                                 prompt_tokens=10, completion_tokens=5, cost_usd=0.06,
+                                 latency_ms=1.0, verified=True, reward=1.0)
+        task = self.h.engine.run("What is 6 * 7?",
+                                 budget=Budget(max_cost_usd=1.0, max_daily_cost_usd=0.05))
+        self.assertEqual(task["status"], "paused")
+        self.assertIn("daily cost limit", task["error"])
+        self.assertEqual(task["usage"]["model_calls"], 0)
+
     def test_cancel_check_pauses_before_work_and_can_resume(self):
         cancelled = self.h.engine.run(THREE_PART_GOAL, cancel_check=lambda: True)
         self.assertEqual(cancelled["status"], "paused")

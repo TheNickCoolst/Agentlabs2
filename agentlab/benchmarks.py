@@ -480,6 +480,111 @@ def run_full_benchmark(*, repeats: int = 3, seed: int = 20261218, split: str = "
     return result
 
 
+def aggregate_seed_summaries(per_seed: list[dict[str, Any]]) -> dict[str, Any]:
+    """Aggregate per-seed summaries into mean, sample std, min/max and a normal 95% CI."""
+    systems: list[str] = []
+    for entry in per_seed:
+        for name in entry.get("summaries", {}):
+            if name not in systems:
+                systems.append(name)
+    metrics = ("success_rate", "mean_quality", "mean_tokens_per_task")
+    out: dict[str, Any] = {"seeds": len(per_seed), "systems": {}}
+    for name in systems:
+        rows = [entry["summaries"][name] for entry in per_seed
+                if name in entry.get("summaries", {})]
+        system_result: dict[str, Any] = {"seed_count": len(rows), "metrics": {}}
+        for metric in metrics:
+            values = [float(row.get(metric, 0.0)) for row in rows]
+            if not values:
+                continue
+            mean = statistics.mean(values)
+            std = statistics.stdev(values) if len(values) > 1 else 0.0
+            margin = 1.96 * std / (len(values) ** 0.5) if len(values) > 1 else 0.0
+            system_result["metrics"][metric] = {
+                "mean": round(mean, 4),
+                "std": round(std, 4),
+                "min": round(min(values), 4),
+                "max": round(max(values), 4),
+                "ci95": [round(mean - margin, 4), round(mean + margin, 4)],
+            }
+        out["systems"][name] = system_result
+    return out
+
+
+def render_multiseed_markdown(result: dict[str, Any]) -> str:
+    meta = result.get("meta", {})
+    lines = [
+        "# AgentLab Multi-Seed-Benchmark",
+        "",
+        f"- **Seeds:** {', '.join(str(s) for s in meta.get('seeds', []))}",
+        f"- **Wiederholungen je Seed:** {meta.get('repeats', 1)}",
+        f"- **Split:** {meta.get('split', 'test')}",
+        f"- **Systeme:** {', '.join(s.get('name', '') for s in meta.get('systems', []))}",
+        "",
+        "## Varianz über Seeds",
+        "",
+        "| System | Metrik | Mittel | Std | Min | Max | 95-%-CI (normal) |",
+        "|---|---|---:|---:|---:|---:|---:|",
+    ]
+    for name, data in (result.get("variance", {}).get("systems", {})).items():
+        for metric, cell in data.get("metrics", {}).items():
+            lo, hi = cell["ci95"]
+            lines.append(
+                f"| `{name}` | {metric} | {cell['mean']:.4f} | {cell['std']:.4f} | "
+                f"{cell['min']:.4f} | {cell['max']:.4f} | {lo:.4f} – {hi:.4f} |")
+    lines.extend(["", "## Seeds", "", "| Seed | Aktive Policy | Aufgaben |", "|---:|---|---:|"])
+    for entry in result.get("per_seed", []):
+        lines.append(f"| {entry.get('seed')} | `{entry.get('evolution_active_policy')}` | "
+                     f"{entry.get('task_count', '')} |")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def run_multi_seed_benchmark(*, seeds: list[int], repeats: int = 1, split: str = "test",
+                             evolution_candidates: int | None = None,
+                             out_path: str | Path | None = None,
+                             md_path: str | Path | None = None) -> dict[str, Any]:
+    """Run the full benchmark across several seeds and aggregate variance."""
+    if not seeds:
+        raise ValueError("seeds must not be empty")
+    per_seed: list[dict[str, Any]] = []
+    systems_meta: list[dict[str, Any]] = []
+    for seed in seeds:
+        result = run_full_benchmark(
+            repeats=repeats, seed=int(seed), split=split, include_scalability=False,
+            out_path=None, md_path=None, evolution_candidates=evolution_candidates,
+        )
+        if not systems_meta:
+            systems_meta = list(result["meta"].get("systems", []))
+        per_seed.append({
+            "seed": int(seed),
+            "task_count": result["meta"]["task_count"],
+            "evolution_active_policy": result["evolution"]["active_policy"],
+            "summaries": result["summaries"],
+        })
+    variance = aggregate_seed_summaries(per_seed)
+    first_meta = {
+        "benchmark": "AgentLab multi-seed benchmark",
+        "split": split, "repeats": repeats, "seeds": [int(s) for s in seeds],
+        "task_count": per_seed[0]["task_count"],
+        "systems": systems_meta,
+        "note": "Variance over model seeds; normal 95% CI uses mean +/- 1.96*std/sqrt(n).",
+    }
+    result = {"meta": first_meta, "per_seed": per_seed, "variance": variance}
+    if md_path:
+        path = Path(md_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(render_multiseed_markdown(result), encoding="utf-8")
+        result["meta"]["markdown_report"] = str(path)
+    if out_path:
+        import json
+        path = Path(out_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+        result["meta"]["json_report"] = str(path)
+    return result
+
+
 def compare_summaries(current: dict[str, Any], previous: dict[str, Any], *,
                       max_success_drop: float = 0.02,
                       max_token_increase: float = 0.02,

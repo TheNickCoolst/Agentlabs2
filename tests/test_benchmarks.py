@@ -3,8 +3,9 @@ import unittest
 from pathlib import Path
 
 from agentlab.benchmarks import (
-    SingleAgentRunner, SystemSpec, canonical_compare, compare_summaries, evaluate_system,
-    grade_task, percentile, run_scalability, summarize_records,
+    SingleAgentRunner, SystemSpec, aggregate_seed_summaries, canonical_compare,
+    compare_summaries, evaluate_system, grade_task, percentile, run_scalability,
+    summarize_records,
 )
 from agentlab.corpus import CORPUS, BenchmarkTask, tasks_for_split
 from agentlab.types import Policy
@@ -75,12 +76,13 @@ class CorpusTests(unittest.TestCase):
         ids = [t.id for t in CORPUS]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(len(set(t.goal for t in CORPUS)), len(CORPUS))
-        self.assertEqual(len(CORPUS), 28)
-        self.assertEqual(len(tasks_for_split("dev")), 8)
-        self.assertEqual(len(tasks_for_split("test")), 20)
-        self.assertEqual(len(tasks_for_split("all")), 28)
+        self.assertEqual(len(CORPUS), 100)
+        self.assertEqual(len(tasks_for_split("dev")), 20)
+        self.assertEqual(len(tasks_for_split("test")), 80)
+        self.assertEqual(len(tasks_for_split("all")), 100)
         for task in CORPUS:
-            self.assertIn(task.category, ("multi_part", "single_part", "code"))
+            self.assertIn(task.category, ("multi_part", "single_part", "code",
+                                          "units", "datetime", "percent"))
             self.assertTrue(task.goal.strip())
             if task.grading == "parts":
                 self.assertIsInstance(task.expected, dict)
@@ -93,7 +95,8 @@ class CorpusTests(unittest.TestCase):
             else:
                 self.assertIsInstance(task.expected, str)
         categories = {t.category for t in tasks_for_split("test")}
-        self.assertEqual(categories, {"multi_part", "single_part", "code"})
+        self.assertEqual(categories, {"multi_part", "single_part", "code",
+                                      "units", "datetime", "percent"})
 
     def test_corpus_ground_truth_is_solved_by_offline_agent(self):
         records = evaluate_system(SystemSpec("agentlab", "agentlab", Policy(explore={})),
@@ -185,6 +188,26 @@ class RunnerTests(unittest.TestCase):
             previous)
         self.assertFalse(quality_drop["ok"])
         self.assertIn("quality dropped", quality_drop["regressions"][0])
+
+    def test_aggregate_seed_summaries_reports_variance_and_ci(self):
+        per_seed = [
+            {"seed": 1, "summaries": {"agentlab": {"success_rate": 1.0,
+                                                "mean_quality": 1.0,
+                                                "mean_tokens_per_task": 300.0}}},
+            {"seed": 2, "summaries": {"agentlab": {"success_rate": 0.9,
+                                                "mean_quality": 0.95,
+                                                "mean_tokens_per_task": 320.0}}},
+        ]
+        agg = aggregate_seed_summaries(per_seed)
+        self.assertEqual(agg["seeds"], 2)
+        cell = agg["systems"]["agentlab"]["metrics"]["mean_tokens_per_task"]
+        self.assertEqual(cell["mean"], 310.0)
+        self.assertGreater(cell["std"], 0.0)
+        self.assertEqual(cell["min"], 300.0)
+        self.assertEqual(cell["max"], 320.0)
+        lo, hi = cell["ci95"]
+        self.assertLess(lo, 310.0)
+        self.assertGreater(hi, 310.0)
 
     def test_percentile_interpolation_and_bounds(self):
         self.assertEqual(percentile([], 0.5), 0.0)

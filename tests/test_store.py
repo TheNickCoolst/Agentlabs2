@@ -309,6 +309,58 @@ class StoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.store.purge_jobs(status="done", older_than_days=-1)
 
+    def test_daily_cost_sums_only_matching_utc_day(self):
+        self.store.add_attempt(task_id="t1", subtask_id="s1", role="r", model="m",
+                               prompt_variant="base", attempt_no=1, prompt_tokens=1,
+                               completion_tokens=1, cost_usd=0.02, latency_ms=1.0,
+                               verified=True, reward=1.0)
+        self.store.add_attempt(task_id="t2", subtask_id="s1", role="r", model="m",
+                               prompt_variant="base", attempt_no=1, prompt_tokens=1,
+                               completion_tokens=1, cost_usd=0.03, latency_ms=1.0,
+                               verified=True, reward=1.0)
+        self.assertAlmostEqual(self.store.daily_cost_usd(), 0.05)
+        self.assertEqual(self.store.daily_cost_usd("1999-01-01"), 0.0)
+
+    def test_lessons_temporal_decay_prefers_fresh_moderate_lesson(self):
+        from datetime import datetime, timezone
+        sig_old = error_signature("calculate", "verification", "old error")
+        self.memory.record_failure("t-old", "calculate", "verification", "old error")
+        self.memory.record_recovery("t-old", "calculate", sig_old, "Old proven fix")
+        sig_fresh = error_signature("calculate", "verification", "fresh error")
+        self.memory.record_failure("t-fresh", "calculate", "verification", "fresh error")
+        self.memory.record_recovery("t-fresh", "calculate", sig_fresh, "Fresh moderate fix")
+        now = datetime(2026, 12, 20, tzinfo=timezone.utc)
+        old_key = next(k for k, text in self.store.lessons_with_keys(
+            "calculate", limit=5, half_life_days=0, now=now) if "Old proven fix" in text)
+        fresh_key = next(k for k, text in self.store.lessons_with_keys(
+            "calculate", limit=5, half_life_days=0, now=now) if "Fresh moderate fix" in text)
+        for _ in range(10):
+            self.store.record_lesson_outcomes([old_key], "calculate", True)
+        for _ in range(3):
+            self.store.record_lesson_outcomes([fresh_key], "calculate", True)
+            self.store.record_lesson_outcomes([fresh_key], "calculate", False)
+        old_id = int(old_key.split(":", 1)[1])
+        fresh_id = int(fresh_key.split(":", 1)[1])
+        self.store._conn.execute(
+            "UPDATE lesson_stats SET last_used=? WHERE lesson_key=?",
+            ("2026-10-21T00:00:00+00:00", old_key))
+        self.store._conn.execute(
+            "UPDATE reflections SET created_at=? WHERE id=?",
+            ("2026-10-21T00:00:00+00:00", old_id))
+        self.store._conn.execute(
+            "UPDATE lesson_stats SET last_used=? WHERE lesson_key=?",
+            ("2026-12-19T00:00:00+00:00", fresh_key))
+        self.store._conn.execute(
+            "UPDATE reflections SET created_at=? WHERE id=?",
+            ("2026-12-19T00:00:00+00:00", fresh_id))
+        self.store._conn.commit()
+        no_decay = [k for k, _ in self.store.lessons_with_keys(
+            "calculate", limit=2, half_life_days=0, now=now)]
+        decayed = [k for k, _ in self.store.lessons_with_keys(
+            "calculate", limit=2, half_life_days=7, now=now)]
+        self.assertEqual(no_decay[0], old_key)
+        self.assertEqual(decayed[0], fresh_key)
+
     def test_sql_injection_in_values_is_inert(self):
         evil = "x'); DROP TABLE tasks; --"
         self.store.remember_knowledge("test", evil, evil, source=evil)

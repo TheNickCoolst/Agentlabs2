@@ -8,7 +8,8 @@ from typing import Any, Protocol
 
 from .planner import plan_structured
 from .tools import (
-    dataset_metrics, logic_solve, offline_synthesize_code, safe_calc, text_stats, transform_text,
+    convert_units, dataset_metrics, date_solve, logic_solve, offline_synthesize_code,
+    percent_solve, safe_calc, text_stats, transform_text,
 )
 from .types import ModelError, ModelRequest, ModelResponse, ToolError, UnsupportedError
 
@@ -34,6 +35,13 @@ def _solve_structured(kind: str, inputs: dict[str, Any], goal: str) -> str:
         return dataset_metrics(str(inputs["values"]), str(inputs["metrics"]))
     if kind == "logic":
         return logic_solve(str(inputs["mode"]), str(inputs["spec"]), str(inputs.get("assignments", "")))
+    if kind == "units":
+        return convert_units(inputs.get("value"), str(inputs["from_unit"]),
+                             str(inputs["to_unit"]))
+    if kind == "datetime":
+        return date_solve(str(inputs["mode"]), inputs)
+    if kind == "percent":
+        return percent_solve(str(inputs["mode"]), inputs)
     if kind == "code":
         return offline_synthesize_code(goal)
     raise UnsupportedError(f"offline backend cannot solve kind={kind!r}")
@@ -76,7 +84,7 @@ class OfflineBackend:
             if request.kind == "single":
                 text = solve_direct_offline(request.goal)
             elif request.kind in ("calculate", "text_stats", "text_transform", "dataset",
-                                  "logic", "code"):
+                                  "logic", "units", "datetime", "percent", "code"):
                 text = _solve_structured(request.kind, request.inputs, request.goal)
             elif request.kind == "synthesize":
                 raise UnsupportedError("synthesize is handled by the deterministic integrator")

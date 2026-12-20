@@ -259,6 +259,15 @@ Dev-Tokens insgesamt 373,38 → 280,12 (−25,0 % in zwei angenommenen Schritten
 
 Die folgenden Abschnitte 3–7 dokumentieren die Experimente der Iterationen 1–2 im Detail; ihre Zahlen stammen aus den damaligen Rohdaten und bleiben als Verlauf erhalten.
 
+## 0.7 Iteration 15 — Verifier, Korpus, Multi-Seed und Lehren
+
+- **H1 Korpusground-Truth:** 72 neue Aufgaben (12 Dev, 60 Test) mit neuen Verifiern für Einheiten, Datum und Prozent. Ergebnis: Der Offline-Agent löst 100/100 Korpusaufgaben mit Score 1,0; Integritätstest prüft 100 eindeutige Aufgaben, 20 Dev/80 Test. Dimensionsfehler werden in Tests abgelehnt.
+- **H2 Tageskostenlimit:** Tageskosten aus `attempts` je UTC-Tag plus Reservierung im RunGuard. Ergebnis: paralleler Reservierungstest blockt Überschreitung; Engine pausiert vor dem Modellaufruf, wenn das Tageslimit erreicht ist (0 Modellaufrufe).
+- **H3 Lehren-Transfer (simuliert):** Neuer Fehlertyp `10 / 4 → 2` statt `2.5`; ein gespeichertes Lehren-Fix wird injiziert. Ohne Lehre: 20/20 Versuche erfolglos, 2,0 Modellaufrufe, 229 Tokens im Mittel. Mit Lehre: 20/20 erfolgreich, 1,0 Aufruf, 129 Tokens (−43,67 %). **Ehrliche Einordnung:** simuliertes deterministisches Modell, kein echtes LLM; misst Lehren-Injektion, nicht LLM-Qualität.
+- **H4 Zeitliche Lehren-Abwertung:** Alte perfekte Lehre (10/10 Erfolge, 60 Tage alt) gegen frische moderate Lehre (3/4 Erfolge, 1 Tag alt). Ohne Abwertung gewinnt die alte Lehre; mit 7-Tage-Halbwertszeit gewinnt die frische Lehre. Test und `iteration15_lessons_transfer.json` bestätigen die Reihenfolge.
+- **H5 Multi-Seed:** 5 Seeds (1–5), 1 Wiederholung, 80 Testaufgaben, 4 Systeme. `agentlab` 100 % Erfolg, 226,06 Tokens ± 0,00 (CI [226,06; 226,06]); `agentlab_v0` 100 %, 305,99 ± 0,37; `single` 65,0 % ± 0,00. Ergebnis: Mechanik und feste Policy sind über Seeds stabil; die einzige Streuung liegt in der UCB-Initialpolicy (`agentlab_v0`).
+- **H6 Token-Kalibrierung:** `calibration.py` senkt den mittleren Token-Schätzfehler auf synthetischen Paaren mit Faktor 5 (Test). Auf historischem `benchmark_online.json` fehlen Zeichenlängen, daher `status: insufficient_data`; der Standardfaktor 4 bleibt unverändert. Keine erfundene Kalibrierung.
+
 ## 1. Hypothesen
 
 | ID | Hypothese | Status nach Messung |
@@ -405,5 +414,5 @@ Alle 30 Läufe waren erfolgreich. Breite 4 ist bei 32 Teilen Faktor 1,31 schnell
 
 - Die Token- und Aufrufzahlen sind deterministisch bis auf die UCB-Promptvariantenwahl bei Einzelaufgaben (leicht unterschiedliche Promptlängen). Die Erfolgsquote ist über alle 3 Wiederholungen identisch.
 - Latenzen streuen maschinen- und lastabhängig; auf der geteilten VM unterschieden sich zwei vollständige Benchmarks mit identischer Policy und identischen Tokens bei der mittleren Latenz um ca. 12 % (20,89 vs. 23,45 ms). Kleine Latenzunterschiede zwischen Systemen oder Läufen sind deshalb nicht belastbar.
-- `benchmark_iteration1.json`: vor Prompt-Scoping; `benchmark_iteration2.json`: UCB-Policy nach Scoping; `benchmark_iteration3.json`: erste Fassung mit gepaartem Gate; `benchmark.json`: finaler Stand Iteration 10 mit Namespace+Seccomp-Sandbox; `sandbox_overhead_iteration7.json` und `sandbox_overhead_iteration9.json`: archivierte Sandbox-Messungen.
+- `benchmark_iteration1.json`: vor Prompt-Scoping; `benchmark_iteration2.json`: UCB-Policy nach Scoping; `benchmark_iteration3.json`: erste Fassung mit gepaartem Gate; `benchmark.json`: Stand Iteration 15 mit 80 Testaufgaben und Namespace+Seccomp-Sandbox; `benchmark_multiseed.json` (5 Seeds), `iteration15_lessons_transfer.json` (simulierter Transfertest), `token_calibration.json`; `sandbox_overhead_iteration7.json` und `sandbox_overhead_iteration9.json`: archivierte Sandbox-Messungen.
 - `evolution_stability_v1_unpaired.json`, `evolution_stability_v2_paired_median.json` und `evolution_stability.json` dokumentieren die drei Gate-Versionen. Alle Dateien gehören zum Projektgedächtnis.

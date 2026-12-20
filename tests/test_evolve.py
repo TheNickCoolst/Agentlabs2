@@ -113,7 +113,7 @@ class IsolatedEvolutionTests(unittest.TestCase):
         result = run_isolated_eval(Policy(explore={}), split="dev", seed=0, repeats=1, timeout_s=60)
         self.assertTrue(result.get("ok"), result.get("error"))
         summary = result["summary"]
-        self.assertEqual(summary["tasks"], 8)
+        self.assertEqual(summary["tasks"], 20)
         self.assertEqual(summary["success_rate"], 1.0)
         self.assertEqual(result["policy"], {"explore": {}, "prompt_strategy": "ucb"})
 
@@ -125,10 +125,10 @@ class IsolatedEvolutionTests(unittest.TestCase):
         self.assertTrue(result.get("ok"), result.get("error"))
         self.assertEqual(result["policy"], candidate.to_dict())
         self.assertEqual(result["baseline_policy"], base.to_dict())
-        self.assertEqual(result["summary"]["tasks"], 8)
-        self.assertEqual(result["baseline_summary"]["tasks"], 8)
-        self.assertEqual(result["summary"]["runs"], 8)
-        self.assertEqual(result["baseline_summary"]["runs"], 8)
+        self.assertEqual(result["summary"]["tasks"], 20)
+        self.assertEqual(result["baseline_summary"]["tasks"], 20)
+        self.assertEqual(result["summary"]["runs"], 20)
+        self.assertEqual(result["baseline_summary"]["runs"], 20)
         self.assertLess(result["summary"]["mean_tokens_per_task"],
                         result["baseline_summary"]["mean_tokens_per_task"])
 
@@ -148,11 +148,11 @@ class IsolatedEvolutionTests(unittest.TestCase):
             self.assertTrue(exp["paired"])
             self.assertEqual(exp["metrics"]["mean_quality"], 1.0)
             self.assertIn("paired_baseline_metrics", exp)
-            self.assertEqual(exp["paired_baseline_metrics"]["runs"], 24)
+            self.assertEqual(exp["paired_baseline_metrics"]["runs"], 60)
             self.assertLess(result["final_metrics"]["tokens_per_task"],
                             result["initial_metrics"]["tokens_per_task"])
             self.assertIn("median_wall_ms", result["final_metrics"])
-            self.assertEqual(result["initial_metrics"]["runs"], 24)
+            self.assertEqual(result["initial_metrics"]["runs"], 60)
             self.assertIn("subprocess", result["isolation"])
             from agentlab.types import Policy as P
             from agentlab.store import Store

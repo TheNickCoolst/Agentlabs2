@@ -272,6 +272,28 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("comparison file not found", err)
 
+    def test_benchmark_seeds_calls_multi_seed_run(self):
+        fake = {
+            "meta": {"seeds": [1, 2], "split": "test", "repeats": 1, "systems": []},
+            "per_seed": [],
+            "variance": {"seeds": 2, "systems": {"agentlab": {"seed_count": 2, "metrics": {
+                "success_rate": {"mean": 1.0, "std": 0.0, "min": 1.0, "max": 1.0,
+                                  "ci95": [1.0, 1.0]}}}}},
+        }
+        out_path = Path(self.tmp.name) / "multi.json"
+        with patch("agentlab.cli.run_multi_seed_benchmark", return_value=fake) as mocked:
+            code, out, err = invoke(["--home", self.home, "benchmark", "--seeds", "1,2",
+                                     "--out", str(out_path), "--json"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(mocked.call_args.kwargs["seeds"], [1, 2])
+        data = json.loads(out)
+        self.assertEqual(data["meta"]["seeds"], [1, 2])
+        with patch("agentlab.cli.run_multi_seed_benchmark", return_value=fake):
+            code, _, err = invoke(["--home", self.home, "benchmark", "--seeds", "1,2",
+                                   "--compare", "x.json", "--out", str(out_path)])
+        self.assertEqual(code, 1)
+        self.assertIn("cannot be combined", err)
+
     def test_unknown_task_and_bad_arguments(self):
         code, _, err = invoke(["--home", self.home, "resume", "missing"])
         self.assertEqual(code, 1)

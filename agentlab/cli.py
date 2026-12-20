@@ -14,7 +14,9 @@ from typing import Any
 
 from . import __version__
 from .app import AgentLab, default_home
-from .benchmarks import compare_summaries, run_full_benchmark, run_scalability
+from .benchmarks import (
+    compare_summaries, run_full_benchmark, run_multi_seed_benchmark, run_scalability,
+)
 from .evolve import run_evolution
 from .online_eval import run_online_benchmark
 from .store import Store
@@ -26,8 +28,8 @@ def _print_json(data: Any) -> None:
 
 
 def _budget_kwargs(args: argparse.Namespace, *, resume: bool = False) -> dict[str, Any]:
-    keys = ("max_tokens", "max_cost_usd", "max_seconds", "max_agents", "max_parallel",
-            "max_attempts", "max_steps", "max_replans")
+    keys = ("max_tokens", "max_cost_usd", "max_daily_cost_usd", "max_seconds", "max_agents",
+            "max_parallel", "max_attempts", "max_steps", "max_replans")
     out: dict[str, Any] = {}
     for key in keys:
         value = getattr(args, key, None)
@@ -47,6 +49,8 @@ def _budget_from_args(args: argparse.Namespace, *, resume: bool = False) -> Budg
 def _add_budget_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--max-tokens", type=int, default=None, help="cumulative token budget")
     parser.add_argument("--max-cost-usd", type=float, default=None, help="cumulative cost limit")
+    parser.add_argument("--max-daily-cost-usd", type=float, default=None,
+                        help="UTC-day cost limit across all tasks in this home")
     parser.add_argument("--max-seconds", type=float, default=None, help="time slice per invocation")
     parser.add_argument("--max-agents", type=int, default=None, help="cumulative agent limit")
     parser.add_argument("--max-parallel", type=int, default=None, help="parallel worker width 1..16")
@@ -480,7 +484,48 @@ def cmd_evolve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _parse_seeds(raw: str) -> list[int]:
+    seeds: list[int] = []
+    for piece in str(raw).split(","):
+        piece = piece.strip()
+        if not piece:
+            continue
+        try:
+            seeds.append(int(piece))
+        except ValueError as exc:
+            raise ValueError(f"invalid seed: {piece!r}") from exc
+    if not seeds:
+        raise ValueError("--seeds needs at least one integer seed")
+    return list(dict.fromkeys(seeds))
+
+
 def cmd_benchmark(args: argparse.Namespace) -> int:
+    if args.seeds and args.compare:
+        raise ValueError("--compare cannot be combined with --seeds")
+    if args.seeds:
+        seeds = _parse_seeds(args.seeds)
+        out_path = args.out
+        if out_path == "benchmarks/results/benchmark.json":
+            out_path = "benchmarks/results/benchmark_multiseed.json"
+        result = run_multi_seed_benchmark(
+            seeds=seeds, repeats=args.repeats, split=args.split,
+            evolution_candidates=args.candidates, out_path=out_path, md_path=args.md,
+        )
+        if args.json:
+            _print_json(result)
+        else:
+            print(f"Multi-seed benchmark split={args.split} seeds={seeds} repeats={args.repeats}")
+            print(f"{'system':<18} {'metric':<22} {'mean':>10} {'std':>10} {'ci95':>22}")
+            for name, data in result["variance"]["systems"].items():
+                for metric, cell in data["metrics"].items():
+                    lo, hi = cell["ci95"]
+                    print(f"{name:<18} {metric:<22} {cell['mean']:>10.4f} "
+                          f"{cell['std']:>10.4f} {f'[{lo:.4f}, {hi:.4f}]':>22}")
+            if out_path:
+                print(f"JSON written: {out_path}")
+            if args.md:
+                print(f"Markdown written: {args.md}")
+        return 0
     result = run_full_benchmark(
         repeats=args.repeats, seed=args.seed, split=args.split,
         include_scalability=not args.skip_scalability, out_path=args.out,
@@ -825,6 +870,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, default=20261218)
     p.add_argument("--split", choices=("test", "dev", "all"), default="test")
     p.add_argument("--candidates", type=int, default=None)
+    p.add_argument("--seeds", default=None,
+                   help="comma-separated seeds for a multi-seed variance run (e.g. 1,2,3)")
     p.add_argument("--out", default="benchmarks/results/benchmark.json")
     p.add_argument("--md", default=None)
     p.add_argument("--skip-scalability", action="store_true")
@@ -842,7 +889,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, default=20261218)
     p.add_argument("--timeout", type=float, default=120.0, help="HTTP timeout per model call (s)")
     p.add_argument("--skip-freetext", action="store_true",
-                   help="use only the 20 held-out corpus tasks")
+                   help="use only the 80 held-out corpus tasks")
     p.add_argument("--prompt-cost-per-1k", type=float, default=0.0)
     p.add_argument("--completion-cost-per-1k", type=float, default=0.0)
     p.add_argument("--model-file", default="", help="model filename for the report")

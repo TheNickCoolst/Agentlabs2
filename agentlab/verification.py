@@ -6,8 +6,8 @@ import re
 from typing import Any
 
 from .tools import (
-    dataset_metrics, extract_python_code, logic_solve, run_code_tests, safe_calc, text_stats,
-    transform_text,
+    convert_units, dataset_metrics, date_solve, extract_python_code, logic_solve,
+    percent_solve, run_code_tests, safe_calc, text_stats, transform_text,
 )
 from .types import Plan, Subtask, ToolError, VerificationResult
 
@@ -104,6 +104,39 @@ def verify_subtask(subtask: Subtask, answer: str, plan: Plan | None = None,
             ok = values_equal(got, expected.lower() if mode == "boolean" else expected)
             return VerificationResult(ok, 1.0 if ok else 0.0,
                                       "logic check matched" if ok else f"expected {expected}, got {text}")
+        if kind == "units":
+            expected = convert_units(subtask.inputs.get("value"),
+                                     str(subtask.inputs.get("from_unit", "")),
+                                     str(subtask.inputs.get("to_unit", "")))
+            match = re.fullmatch(r"([-+]?\d+(?:\.\d+)?)\s+([A-Za-z]+)", text)
+            if not match:
+                return VerificationResult(False, 0.0,
+                                          f"expected '<number> <unit>' like {expected!r}, got prose")
+            exp_parts = expected.split()
+            if match.group(2).lower() != exp_parts[1].lower():
+                return VerificationResult(
+                    False, 0.0,
+                    f"incorrect unit: expected {exp_parts[1]}, got {match.group(2)}")
+            if values_equal(match.group(1), exp_parts[0]):
+                return VerificationResult(True, 1.0, "unit conversion matched")
+            return VerificationResult(False, 0.0, f"expected {expected}, got {text}")
+        if kind == "percent":
+            expected = percent_solve(str(subtask.inputs.get("mode", "")), subtask.inputs)
+            try:
+                float(text)
+            except ValueError:
+                return VerificationResult(False, 0.0, f"expected a single number {expected}, got prose")
+            if values_equal(text, expected):
+                return VerificationResult(True, 1.0, "percent calculation matched")
+            return VerificationResult(False, 0.0, f"expected {expected}, got {text}")
+        if kind == "datetime":
+            expected = date_solve(str(subtask.inputs.get("mode", "")), subtask.inputs)
+            mode = str(subtask.inputs.get("mode", ""))
+            got = text.lower() if mode == "weekday" else text
+            exp_cmp = expected.lower() if mode == "weekday" else expected
+            ok = values_equal(got, exp_cmp) if mode == "difference" else got == exp_cmp
+            return VerificationResult(ok, 1.0 if ok else 0.0,
+                                      "date check matched" if ok else f"expected {expected}, got {text}")
         if kind == "code":
             tests = subtask.inputs.get("tests", [])
             if not isinstance(tests, list):
