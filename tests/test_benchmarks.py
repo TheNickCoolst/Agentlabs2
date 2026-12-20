@@ -3,8 +3,9 @@ import unittest
 from pathlib import Path
 
 from agentlab.benchmarks import (
-    SingleAgentRunner, SystemSpec, canonical_compare, evaluate_system, grade_task,
-    run_scalability, summarize_records,
+    SingleAgentRunner, SystemSpec, aggregate_seed_summaries, canonical_compare,
+    compare_summaries, evaluate_system, grade_task, percentile, run_scalability,
+    summarize_records,
 )
 from agentlab.corpus import CORPUS, BenchmarkTask, tasks_for_split
 from agentlab.types import Policy
@@ -75,12 +76,13 @@ class CorpusTests(unittest.TestCase):
         ids = [t.id for t in CORPUS]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(len(set(t.goal for t in CORPUS)), len(CORPUS))
-        self.assertEqual(len(CORPUS), 28)
-        self.assertEqual(len(tasks_for_split("dev")), 8)
-        self.assertEqual(len(tasks_for_split("test")), 20)
-        self.assertEqual(len(tasks_for_split("all")), 28)
+        self.assertEqual(len(CORPUS), 100)
+        self.assertEqual(len(tasks_for_split("dev")), 20)
+        self.assertEqual(len(tasks_for_split("test")), 80)
+        self.assertEqual(len(tasks_for_split("all")), 100)
         for task in CORPUS:
-            self.assertIn(task.category, ("multi_part", "single_part", "code"))
+            self.assertIn(task.category, ("multi_part", "single_part", "code",
+                                          "units", "datetime", "percent"))
             self.assertTrue(task.goal.strip())
             if task.grading == "parts":
                 self.assertIsInstance(task.expected, dict)
@@ -93,7 +95,15 @@ class CorpusTests(unittest.TestCase):
             else:
                 self.assertIsInstance(task.expected, str)
         categories = {t.category for t in tasks_for_split("test")}
-        self.assertEqual(categories, {"multi_part", "single_part", "code"})
+        self.assertEqual(categories, {"multi_part", "single_part", "code",
+                                      "units", "datetime", "percent"})
+
+    def test_corpus_ground_truth_is_solved_by_offline_agent(self):
+        records = evaluate_system(SystemSpec("agentlab", "agentlab", Policy(explore={})),
+                                  CORPUS, seed=7, repeats=1)
+        failures = [(r["task_id"], r["status"], r["detail"]) for r in records if not r["success"]]
+        self.assertEqual(failures, [])
+        self.assertTrue(all(r["score"] == 1.0 for r in records))
 
 
 class RunnerTests(unittest.TestCase):
@@ -147,6 +157,77 @@ class RunnerTests(unittest.TestCase):
         self.assertGreaterEqual(ci["success_rate"][1], 0.5)
         self.assertLessEqual(ci["mean_tokens_per_task"][0], 100.0)
         self.assertGreaterEqual(ci["mean_tokens_per_task"][1], 100.0)
+        self.assertEqual(summary["p50_wall_ms"], 10.0)
+        self.assertEqual(summary["p90_wall_ms"], 10.0)
+        self.assertEqual(summary["p95_wall_ms"], 10.0)
+
+    def test_compare_summaries_flags_regressions_and_ignores_improvements(self):
+        previous = {
+            "agentlab": {"success_rate": 1.0, "mean_quality": 1.0, "mean_tokens_per_task": 300.0},
+            "single": {"success_rate": 0.5, "mean_quality": 0.5, "mean_tokens_per_task": 100.0},
+        }
+        current = {
+            "agentlab": {"success_rate": 1.0, "mean_quality": 1.0, "mean_tokens_per_task": 301.0},
+            "single": {"success_rate": 0.4, "mean_quality": 0.5, "mean_tokens_per_task": 110.0},
+        }
+        result = compare_summaries(current, previous)
+        self.assertFalse(result["ok"])
+        by_name = {row["system"]: row for row in result["rows"]}
+        self.assertTrue(by_name["agentlab"]["ok"])
+        self.assertFalse(by_name["single"]["ok"])
+        self.assertEqual(by_name["single"]["success_delta"], -0.1)
+        self.assertEqual(by_name["single"]["tokens_delta_pct"], 10.0)
+        self.assertEqual(len(result["regressions"]), 1)
+        shorter = compare_summaries(
+            {"agentlab": {"success_rate": 1.0, "mean_quality": 1.0, "mean_tokens_per_task": 100.0}},
+            {"agentlab": {"success_rate": 1.0, "mean_quality": 1.0, "mean_tokens_per_task": 300.0}})
+        self.assertTrue(shorter["ok"])
+        self.assertEqual(shorter["rows"][0]["tokens_delta_pct"], -66.67)
+        quality_drop = compare_summaries(
+            {"agentlab": {"success_rate": 1.0, "mean_quality": 0.9, "mean_tokens_per_task": 300.0}},
+            previous)
+        self.assertFalse(quality_drop["ok"])
+        self.assertIn("quality dropped", quality_drop["regressions"][0])
+
+    def test_aggregate_seed_summaries_reports_variance_and_ci(self):
+        per_seed = [
+            {"seed": 1, "summaries": {"agentlab": {"success_rate": 1.0,
+                                                "mean_quality": 1.0,
+                                                "mean_tokens_per_task": 300.0}}},
+            {"seed": 2, "summaries": {"agentlab": {"success_rate": 0.9,
+                                                "mean_quality": 0.95,
+                                                "mean_tokens_per_task": 320.0}}},
+        ]
+        agg = aggregate_seed_summaries(per_seed)
+        self.assertEqual(agg["seeds"], 2)
+        cell = agg["systems"]["agentlab"]["metrics"]["mean_tokens_per_task"]
+        self.assertEqual(cell["mean"], 310.0)
+        self.assertGreater(cell["std"], 0.0)
+        self.assertEqual(cell["min"], 300.0)
+        self.assertEqual(cell["max"], 320.0)
+        lo, hi = cell["ci95"]
+        self.assertLess(lo, 310.0)
+        self.assertGreater(hi, 310.0)
+
+    def test_percentile_interpolation_and_bounds(self):
+        self.assertEqual(percentile([], 0.5), 0.0)
+        self.assertEqual(percentile([7.0], 0.95), 7.0)
+        values = [10.0, 20.0, 30.0, 40.0]
+        self.assertEqual(percentile(values, 0.0), 10.0)
+        self.assertEqual(percentile(values, 1.0), 40.0)
+        self.assertEqual(percentile(values, 0.5), 25.0)
+        self.assertAlmostEqual(percentile(values, 0.9), 37.0)
+        summary = summarize_records([
+            {"system": "s", "task_id": f"t{i}", "category": "single_part", "repeat": 0,
+             "status": "completed", "success": True, "score": 1.0, "tokens": 10,
+             "prompt_tokens": 10, "completion_tokens": 0, "model_calls": 1, "tool_calls": 0,
+             "agents": 1, "cost_usd": 0.0, "backend_latency_ms": 0.0, "wall_ms": wall,
+             "cpu_ms": 1.0, "detail": "", "answer_preview": "", "error": ""}
+            for i, wall in enumerate([10.0, 20.0, 30.0, 40.0])
+        ])
+        self.assertEqual(summary["p50_wall_ms"], 25.0)
+        self.assertEqual(summary["p90_wall_ms"], 37.0)
+        self.assertEqual(summary["p95_wall_ms"], 38.5)
 
     def test_bootstrap_ci_is_deterministic_and_brackets_mean(self):
         from agentlab.benchmarks import bootstrap_ci

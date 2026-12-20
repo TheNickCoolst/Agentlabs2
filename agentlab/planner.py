@@ -96,6 +96,57 @@ def parse_instruction(text: str, step_id: str, ordinal: int = 0,
             "values": match.group(1), "metrics": _clean(match.group(2)),
         })
     match = re.match(
+        r"^Convert:\s*([-+]?\d+(?:\.\d+)?)\s+([A-Za-z]+)\s+to\s+([A-Za-z]+)\.?\s*$",
+        flat, flags=re.I)
+    if match:
+        return make("units", "Convert units", {
+            "value": match.group(1), "from_unit": match.group(2).lower(),
+            "to_unit": match.group(3).lower(),
+        })
+    match = re.match(
+        r"^Percent:\s*([-+]?\d+(?:\.\d+)?)\s*%\s*of\s*([-+]?\d+(?:\.\d+)?)\.?\s*$",
+        flat, flags=re.I)
+    if match:
+        return make("percent", "Compute percentage", {
+            "mode": "of", "percent": match.group(1), "value": match.group(2),
+        })
+    match = re.match(
+        r"^Discount:\s*price\s+([-+]?\d+(?:\.\d+)?)\s+with\s+discount\s+"
+        r"([-+]?\d+(?:\.\d+)?)\s*%\.?\s*$", flat, flags=re.I)
+    if match:
+        return make("percent", "Compute discounted price", {
+            "mode": "discount", "price": match.group(1), "percent": match.group(2),
+        })
+    match = re.match(
+        r"^Interest:\s*principal\s+([-+]?\d+(?:\.\d+)?)\s+at\s+"
+        r"([-+]?\d+(?:\.\d+)?)\s*%\s+for\s+([-+]?\d+(?:\.\d+)?)\s+years?\s+\(simple\)\.?\s*$",
+        flat, flags=re.I)
+    if match:
+        return make("percent", "Compute simple interest", {
+            "mode": "simple_interest", "principal": match.group(1),
+            "rate": match.group(2), "years": match.group(3),
+        })
+    match = re.match(
+        r"^Date:\s*Days between\s+(\d{4}-\d{2}-\d{2})\s+and\s+(\d{4}-\d{2}-\d{2})\.?\s*$",
+        flat, flags=re.I)
+    if match:
+        return make("datetime", "Compute date difference", {
+            "mode": "difference", "start": match.group(1), "end": match.group(2),
+        })
+    match = re.match(
+        r"^Date:\s*Add\s+(\d+)\s+days?\s+to\s+(\d{4}-\d{2}-\d{2})\.?\s*$",
+        flat, flags=re.I)
+    if match:
+        return make("datetime", "Add days to date", {
+            "mode": "add_days", "days": match.group(1), "start": match.group(2),
+        })
+    match = re.match(
+        r"^Date:\s*Weekday of\s+(\d{4}-\d{2}-\d{2})\.?\s*$", flat, flags=re.I)
+    if match:
+        return make("datetime", "Find weekday", {
+            "mode": "weekday", "date": match.group(1),
+        })
+    match = re.match(
         r"^(?:Logic:\s*)?Next number in the sequence:\s*(.+?)\s*$", flat, flags=re.I)
     if match:
         return make("logic", "Find next sequence number", {
@@ -440,5 +491,5 @@ def compose_answer(plan: Plan, dep_results: dict[str, dict[str, Any]]) -> str:
     for dep in synth.depends_on:
         label = plan.subtask(dep).part_label or dep
         answer = str(dep_results.get(dep, {}).get("answer", "")).strip()
-        pieces.append(f"{label}={answer}")
+        pieces.append(f"{label}={answer}" if answer else f"{label}=UNVERIFIED")
     return " | ".join(pieces)

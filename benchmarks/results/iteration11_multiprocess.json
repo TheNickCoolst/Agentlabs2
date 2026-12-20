@@ -1,0 +1,75 @@
+{
+  "iteration": 11,
+  "task": "R-08 multi-process queue leases and idempotency",
+  "throughput": {
+    "rows": [
+      {
+        "workers": 1,
+        "jobs": 16,
+        "wall_ms": 87.03,
+        "task_count": 16,
+        "done_jobs": 16,
+        "failed_jobs": 0,
+        "duplicate_tasks": 0,
+        "max_attempts": 1,
+        "worker_exit_codes": [
+          0
+        ],
+        "worker_stderr": []
+      },
+      {
+        "workers": 2,
+        "jobs": 16,
+        "wall_ms": 88.41,
+        "task_count": 16,
+        "done_jobs": 16,
+        "failed_jobs": 0,
+        "duplicate_tasks": 0,
+        "max_attempts": 1,
+        "worker_exit_codes": [
+          0,
+          0
+        ],
+        "worker_stderr": []
+      },
+      {
+        "workers": 4,
+        "jobs": 16,
+        "wall_ms": 110.45,
+        "task_count": 16,
+        "done_jobs": 16,
+        "failed_jobs": 0,
+        "duplicate_tasks": 0,
+        "max_attempts": 1,
+        "worker_exit_codes": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "worker_stderr": []
+      }
+    ],
+    "speedup_2_vs_1": 0.984,
+    "speedup_4_vs_1": 0.788,
+    "duplicate_tasks_total": 0
+  },
+  "crash_recovery": {
+    "job_id": 1,
+    "status_after_kill": "running",
+    "owner_after_kill": "victim",
+    "recovered_jobs": 1,
+    "reclaimed_attempts": 2,
+    "stale_write_accepted": false,
+    "fresh_write_accepted": true,
+    "final_status": "done"
+  },
+  "idempotent_replay": {
+    "dedupe_same_id": true,
+    "task_count_after_replay": 1,
+    "duplicate_tasks": 0,
+    "final_job_status": "done",
+    "final_task_id": "job_1",
+    "replay_message": "job 1: task job_1 already completed"
+  }
+}

@@ -356,6 +356,99 @@ def logic_solve(mode: str, spec: str, assignments: str = "") -> str:
     raise ToolError("sequence pattern not supported (arithmetic, geometric or quadratic only)")
 
 
+# ------------------------------------------------------- units, dates, percent
+_UNIT_TABLE: dict[str, tuple[str, float]] = {
+    "mm": ("length", 0.001), "cm": ("length", 0.01), "m": ("length", 1.0),
+    "km": ("length", 1000.0),
+    "mg": ("mass", 1e-6), "g": ("mass", 1e-3), "kg": ("mass", 1.0),
+    "s": ("time", 1.0), "min": ("time", 60.0), "h": ("time", 3600.0),
+    "ml": ("volume", 0.001), "l": ("volume", 1.0),
+}
+
+
+def convert_units(value: Any, from_unit: str, to_unit: str) -> str:
+    """Convert a value between linear units of the same physical dimension."""
+    source = str(from_unit).strip().lower()
+    target = str(to_unit).strip().lower()
+    if source not in _UNIT_TABLE:
+        raise ToolError(f"unknown source unit: {from_unit}")
+    if target not in _UNIT_TABLE:
+        raise ToolError(f"unknown target unit: {to_unit}")
+    src_dim, src_factor = _UNIT_TABLE[source]
+    dst_dim, dst_factor = _UNIT_TABLE[target]
+    if src_dim != dst_dim:
+        raise ToolError(
+            f"dimension mismatch: cannot convert {source} ({src_dim}) to {target} ({dst_dim})")
+    try:
+        number = float(str(value).strip())
+    except ValueError as exc:
+        raise ToolError("unit conversion value must be a number") from exc
+    if not math.isfinite(number) or abs(number) > 1e12:
+        raise ToolError("unit conversion value is out of range")
+    result = number * src_factor / dst_factor
+    return f"{format_number(result)} {target}"
+
+
+def percent_solve(mode: str, values: dict[str, Any]) -> str:
+    """Structured percent, discount and simple-interest arithmetic."""
+    def num(key: str) -> float:
+        try:
+            value = float(str(values[key]).strip())
+        except (KeyError, ValueError) as exc:
+            raise ToolError(f"missing or invalid percent input: {key}") from exc
+        if not math.isfinite(value) or abs(value) > 1e12:
+            raise ToolError(f"percent input out of range: {key}")
+        return value
+
+    if mode == "of":
+        result = num("percent") * num("value") / 100.0
+    elif mode == "discount":
+        percent = num("percent")
+        if not 0.0 <= percent <= 100.0:
+            raise ToolError("discount percent must be between 0 and 100")
+        result = num("price") * (1.0 - percent / 100.0)
+    elif mode == "simple_interest":
+        years = num("years")
+        if years < 0:
+            raise ToolError("years must not be negative")
+        result = num("principal") * num("rate") * years / 100.0
+    else:
+        raise ToolError(f"unsupported percent mode: {mode}")
+    return format_number(result)
+
+
+def date_solve(mode: str, values: dict[str, Any]) -> str:
+    """ISO date difference, day shift and weekday calculation (1900..2100)."""
+    from datetime import date, timedelta
+
+    def parse(key: str) -> date:
+        raw = str(values.get(key, "")).strip()
+        try:
+            parsed = date.fromisoformat(raw)
+        except ValueError as exc:
+            raise ToolError(f"invalid ISO date for {key}: {raw!r}") from exc
+        if not 1900 <= parsed.year <= 2100:
+            raise ToolError("date year must be between 1900 and 2100")
+        return parsed
+
+    if mode == "difference":
+        return format_number((parse("end") - parse("start")).days)
+    if mode == "add_days":
+        try:
+            days = int(str(values.get("days", "")).strip())
+        except ValueError as exc:
+            raise ToolError("add_days needs an integer day count") from exc
+        if abs(days) > 100000:
+            raise ToolError("day offset is out of range")
+        result = parse("start") + timedelta(days=days)
+        if not 1900 <= result.year <= 2100:
+            raise ToolError("resulting date is out of range")
+        return result.isoformat()
+    if mode == "weekday":
+        return parse("date").strftime("%A")
+    raise ToolError(f"unsupported date mode: {mode}")
+
+
 # --------------------------------------------------------- sandboxed Python
 _ALLOWED_IMPORTS = {
     "math", "re", "json", "collections", "string", "itertools", "functools",

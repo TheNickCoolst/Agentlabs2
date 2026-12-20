@@ -2,8 +2,8 @@
 
 Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `python3 scripts/build_report.py`. Keine manuellen Auslassungen.
 
-- Erzeugt: 2026-12-20T13:35:05Z
-- Dateien: 40; Zeilen: 9781; Bytes: 473304
+- Erzeugt: 2026-12-20T23:40:33Z
+- Dateien: 50; Zeilen: 13499; Bytes: 657038
 - Umfang: Paket `agentlab/`, Tests `tests/`, dieses Skript, `pyproject.toml`, `README.md`.
 - Nicht enthalten: generierte Berichte (`BENCHMARKS.md`, `REPORT.md`), Gedächtnisdateien, Benchmark-Rohdaten (JSON), Wheel-Artefakte.
 
@@ -13,44 +13,54 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 |---|---:|---|
 | `agentlab/__init__.py` | 7 | `90151aabec969db7486ef19de325676123892655db77b7e98db4fd8ee307e64b` |
 | `agentlab/__main__.py` | 4 | `307299fda7b77d22c64cb51430ec75e5f59d78e9c948786afb3b2544fe45e4b7` |
-| `agentlab/agents.py` | 259 | `f85ecbf058db37766d88138986d2a68f0b3031e09df2c8f003fdc8a1aa4d87eb` |
-| `agentlab/app.py` | 133 | `f7c432d5b532498af561aea19b23a06c273527ee0bba34b3341196d18f44933f` |
-| `agentlab/benchmarks.py` | 463 | `b9658383dad7a8f393353ca4b5120023c34bb3e8985839ea2b35821822979fb9` |
-| `agentlab/budget.py` | 137 | `9b6950624aa2bb679512d91de6b254c2a7bbf0a36b17c64b1005486ae4066986` |
-| `agentlab/cli.py` | 610 | `8b32e238d1da26fec078d9684270575e79e030ed2942c8756d1e167bcd1a6a9f` |
-| `agentlab/corpus.py` | 204 | `3de527689e26679ff6c097f6587a069c89a66d5c4db9bd5b2642566329effce5` |
-| `agentlab/engine.py` | 408 | `906ac9ac6c4a69cbadc0a1aaae449e9bbccc00f4cb2ea6203e98b86df1c49a15` |
+| `agentlab/agents.py` | 262 | `e27ef5ecd6a11ef6991efed1e906483726a00244ecae1564e3717cf65fbeb82b` |
+| `agentlab/app.py` | 134 | `6ac7606cb76fad08ae4aeba3f299479e762d4248710200e65c085fd3a6ee42af` |
+| `agentlab/benchmarks.py` | 635 | `5f499ecc8f2ddcd24f919c5b1b0d22ea25883392839bd88bcc01f123f75e613a` |
+| `agentlab/budget.py` | 154 | `47cec25fefcc4afb136a89bc29d1d612c004379ad6ce13ba591406d4a9c6b646` |
+| `agentlab/calibration.py` | 65 | `df4420caa7b2f44af463b29a507305f193fdbd35a5db852ab06f93712025514b` |
+| `agentlab/cli.py` | 1085 | `a99f3be2a247d486b78e941ccc12fd6b9772be4883eb5d1b7d237c5badb9d76e` |
+| `agentlab/corpus.py` | 209 | `24764c9cf46e22d93214848befb5080b8d2b1443d6a2f6c1dda6589928b2bf3d` |
+| `agentlab/corpus_extra.py` | 298 | `fec4699d5502297c5be28c66bea831d31d6c59e400e605bf82d4db9dba22bea8` |
+| `agentlab/engine.py` | 422 | `30af7d1b093bc2195ef7a79f70670b5c708059c502d7f0ea91c0935f14119d00` |
 | `agentlab/evolve.py` | 227 | `5642efae6a2c7e854201d2e1108a9f89a60c23e579a2165bf2dc192e59248f1e` |
-| `agentlab/freetext.py` | 97 | `254bccd471ebbb9b257102fa7dd88be584af61af687918b14da280394cb81156` |
-| `agentlab/memory.py` | 75 | `62c52fc2347538e0cfa99ecf56135d745ea823a69d3d47ff442750d4c87e23e2` |
-| `agentlab/models.py` | 222 | `6084c9d05cdb20d8b0df54e941c223113ac15d52ff9b6a1b567daee2885382a3` |
-| `agentlab/online_eval.py` | 208 | `35d883e99d25a721a923384ba3142e881214de1b46b772a0deed440e43757eb5` |
-| `agentlab/planner.py` | 444 | `7b8d26104bde7f8dd31de2220a9c168e5b6aa6af73cb52f9e8d3c387ce4256b6` |
+| `agentlab/freetext.py` | 159 | `1b8e9f773574d74dadab7ce353b48e77cee1ca1e13dfa788079c331989b75764` |
+| `agentlab/memory.py` | 77 | `42476f6e793adc5bff7d023396e4cd3bd67c44081fbc9c07c541800ae626d750` |
+| `agentlab/models.py` | 230 | `13b9b254bf8db6fdb25a59e440919860f31353a8a91f33226cd19d0acd0cd80f` |
+| `agentlab/online_eval.py` | 208 | `094b974f8594a3014508168e74aaa87bb04523f30db695dbe34aae0492bb8050` |
+| `agentlab/planner.py` | 495 | `153d65d040552bc1fe5f524efca89513473c93fe641b6fd73cb236ccd101dcd2` |
 | `agentlab/prompts.py` | 144 | `6bd4b130b7549ed62b5e03b88a1ee2bf62604742876682bb8ca1d8ceaab8bdf9` |
-| `agentlab/reporting.py` | 528 | `ec61c87f72419540b07707ec64367ed8f8d69ce846b51e2010e22e0cb5fa16ca` |
+| `agentlab/reporting.py` | 540 | `20d4b8dab592453ba537b7ce9446686763849fc20b5e7b3f30ec62ce82c25679` |
 | `agentlab/router.py` | 140 | `7e5e1c382bd747283047c6a3b654027adfab5f3d441da96a0ad40f5e7e6c42be` |
 | `agentlab/sandbox_worker.py` | 63 | `d565fcbd777fd6f889c0f385ad3739170a1311e60fd606aee3862f9caf9df174` |
-| `agentlab/store.py` | 699 | `ecc9b52f017a8394591541ac5fc1930bc02086e9b989183f5fc8032b712ba278` |
-| `agentlab/tools.py` | 896 | `18cb25601a276def776c915efc5ab0f8a46e5c11957ddc35a9597c4889311ae9` |
-| `agentlab/types.py` | 329 | `41a6d419caae9ada1d9d9a9bd5e04b5dc0752c0c5997222503a1817bb3a41346` |
-| `agentlab/verification.py` | 148 | `0ba133511685d01d00f313bcd29d4fa3dd8edab4bce4884eb510b192a8387860` |
-| `tests/test_benchmarks.py` | 171 | `aa9f722480859f642c80f66575b50f1983f72d0c42bffedb19fdc4fbb2fdd1f8` |
-| `tests/test_cli.py` | 126 | `191f1dfe55cc240fd1cd5a26186181d5bd99826d4135304ba30682e11516709f` |
-| `tests/test_engine.py` | 582 | `8d4c336ad684f15f11ec593a511abca914d17ef3e132ff11feb3279b89897c92` |
-| `tests/test_evolve.py` | 174 | `3e5b16607fe282f35d3d12254df11bf3c2c919ec15816d19155cde6c8ba2280e` |
+| `agentlab/store.py` | 1128 | `1b4f791f15bd641c86e53c24b60c85a9cd669b5cc5129903808f7920b3acde3a` |
+| `agentlab/tools.py` | 989 | `7b92e3b3a68023bd811673667bcd4d2d1a6b86195375664036d0358d1e644cdf` |
+| `agentlab/types.py` | 334 | `6028e9e393b43629f5c2e13a774a76f2ce53ce016f7a3eecfa7a4f816f570987` |
+| `agentlab/verification.py` | 181 | `b5ddaa071b43c1b84e59402ce83a18c1b5bfac480c4192ab63074ed052b550e7` |
+| `tests/test_benchmarks.py` | 252 | `439c9b3bcbbcb9c7b6598dde583ebc32d916c9f731c1b00a2903d290067c3cac` |
+| `tests/test_calibration.py` | 48 | `8a05aa2f08c47bdba3d5047a4a3c07838be0a77e1d83565c8f2831316e30e66b` |
+| `tests/test_cli.py` | 474 | `8922589bf4399a4d41b63ae332ca5851eb6dcb03d89d7f583e784cd4f015e144` |
+| `tests/test_engine.py` | 602 | `7682ca845d6c4d95437cf2be0818363baa92f99bfc7a36adcbfa10a5817ed3dc` |
+| `tests/test_evolve.py` | 174 | `9025a265e06732ebd67aabacd22b20df36691dd88846d6c1221386fc43931e35` |
+| `tests/test_fuzz_robustness.py` | 252 | `bca26cadd2b4a69972cff7142f2a240f28b473b391a077c85e34c9a00ec995a9` |
 | `tests/test_load.py` | 72 | `2f04449b783eef9a7bedbb92dad700a4860f0f4e6fea339368cb6ba4441cbaad` |
-| `tests/test_online_eval.py` | 224 | `7cdb6dbe75872ec531e93174c3aed9872362b6f913e2771741390f86a794dcf2` |
-| `tests/test_planner.py` | 168 | `b49a877efee55a03db8dd5f35cf86e2a0e2af7613da80307c6d20aec6d933bdc` |
+| `tests/test_multiprocess.py` | 205 | `1d8b099240ffc6e92da39ef1ef08f38639920b50e92766c2833559e63d359536` |
+| `tests/test_online_eval.py` | 235 | `5cef17550f6ec4c9b4f1375aec6025d81db4c6460f1b432c9bf2640703fb6a36` |
+| `tests/test_planner.py` | 178 | `ad6005cc28a037f3b5a28691c8bdafb85d1a28e3f825bdf4a25734093b378f3c` |
 | `tests/test_prompts_router.py` | 255 | `ce513e0f159d18d58ff000749e55297ec550190e36688aadd3eda4e656fdca2f` |
 | `tests/test_replan.py` | 248 | `1cdcfa759410d1ab05ad1193644f80691b68ddac63add6c718c3473b3fc5f631` |
 | `tests/test_security.py` | 288 | `f0c835c464480e88c79c761722035ae3e00f638dc83afa2f7edec944f80d1223` |
-| `tests/test_store.py` | 206 | `788a5e82b30099a050cb7418cdda4e9dc344f2c1c3efde33883df8afa63158b8` |
+| `tests/test_slop_guard.py` | 226 | `f64ffa7fcd9334b1078aa3a68bd96ebc7e981d5a36a52580b30ebfd1070f2bda` |
+| `tests/test_store.py` | 455 | `a708195f2eaeb55287667f8852d6e778cb101dd9d66520ebb15bd635a6e0836d` |
 | `tests/test_tools.py` | 168 | `39a9eab038118fdd16f2d64d06258d94566b154150559251ec5363855d1dd080` |
+| `tests/test_verifiers.py` | 72 | `618c00ea20dd3079a2968e437c49e87dfd38c0c06a450e22b27f8778e0d249bf` |
 | `scripts/build_report.py` | 88 | `686551b4ef3cd382a138fd8745af0d49b6148912258f1c9f17eccb811bfdd41e` |
+| `scripts/calibrate_tokens.py` | 53 | `7790c0a0fb420c29d2e7063e99d430a35195bb25503f3b5858ae35f712e0af58` |
+| `scripts/experiment_iteration11.py` | 203 | `eaa5f68917715ef5a818ea5005549b6ad4eb632cca10cb5443f485598ac8ceb0` |
 | `scripts/experiment_iteration5.py` | 162 | `1e6ee5e3bf2d3eca39783ef17f18cf984b0b5f1883cacce0f27d7e2a3b3bd76c` |
+| `scripts/experiment_lessons_transfer.py` | 179 | `864f9c4f6f8eacf13b000b4e93925a895b2e8b3ef8d0eb980db622aa43f01cf8` |
 | `scripts/measure_sandbox.py` | 191 | `ce6b7dd672fcb9e157115b84223d90e9d456b9b9d075e23c5620aa53d9b67ebf` |
 | `pyproject.toml` | 18 | `4b903a6be2950e20cd8d658720d5c601b96ed21e34e6388f41aa52172461905c` |
-| `README.md` | 195 | `9f9630c6ab596a348cd9bf3b4dadf47f15b179812545436243511e48f8ffd7c9` |
+| `README.md` | 211 | `51957cd4ffbeb595da05bbcb584b6811891e492cdae59e042e7df8405b9a4839` |
 
 ## Vollständiger Quelltext
 
@@ -81,7 +91,7 @@ if __name__ == "__main__":
 
 ### `agentlab/agents.py`
 
-Zeilen: 259 · SHA-256: `f85ecbf058db37766d88138986d2a68f0b3031e09df2c8f003fdc8a1aa4d87eb`
+Zeilen: 262 · SHA-256: `e27ef5ecd6a11ef6991efed1e906483726a00244ecae1564e3717cf65fbeb82b`
 
 ```python
 """Dynamic agent factory and worker loop with exploration, verification and reflection."""
@@ -113,6 +123,9 @@ ROLE_BY_KIND = {
     "text_transform": ("Text Transformer", ["text_transform"]),
     "dataset": ("Data Analyst", ["dataset"]),
     "logic": ("Logical Reasoner", ["logic"]),
+    "units": ("Unit Analyst", ["units"]),
+    "datetime": ("Date Analyst", ["datetime"]),
+    "percent": ("Percent Analyst", ["percent"]),
     "code": ("Software Engineer", ["python_sandbox"]),
     "synthesize": ("Integrator", []),
     "general": ("Generalist", []),
@@ -347,7 +360,7 @@ def seed_for(seed: int, *parts: str) -> int:
 
 ### `agentlab/app.py`
 
-Zeilen: 133 · SHA-256: `f7c432d5b532498af561aea19b23a06c273527ee0bba34b3341196d18f44933f`
+Zeilen: 134 · SHA-256: `6ac7606cb76fad08ae4aeba3f299479e762d4248710200e65c085fd3a6ee42af`
 
 ```python
 """High-level AgentLab facade: configuration, router setup and engine wiring."""
@@ -461,10 +474,11 @@ class AgentLab:
         )
 
     def run(self, goal: str, budget: Budget | None = None, policy: Policy | None = None,
-            task_id: str | None = None) -> dict[str, Any]:
+            task_id: str | None = None, cancel_check: Any = None) -> dict[str, Any]:
         chosen_policy = (policy or self.active_policy).validate()
         return self.engine.run(goal, budget=budget or self.budget_default,
-                               policy=chosen_policy, task_id=task_id)
+                               policy=chosen_policy, task_id=task_id,
+                               cancel_check=cancel_check)
 
     def resume(self, task_id: str, **overrides: Any) -> dict[str, Any]:
         return self.engine.resume(task_id, **overrides)
@@ -487,7 +501,7 @@ class AgentLab:
 
 ### `agentlab/benchmarks.py`
 
-Zeilen: 463 · SHA-256: `b9658383dad7a8f393353ca4b5120023c34bb3e8985839ea2b35821822979fb9`
+Zeilen: 635 · SHA-256: `5f499ecc8f2ddcd24f919c5b1b0d22ea25883392839bd88bcc01f123f75e613a`
 
 ```python
 """Objective grading, single-agent baseline, benchmark runner and scalability tests."""
@@ -748,6 +762,20 @@ def bootstrap_ci(values: list[float], *, resamples: int = 1000, seed: int = 1234
     return [round(means[lo], 4), round(means[hi], 4)]
 
 
+def percentile(values: list[float], q: float) -> float:
+    """Linear-interpolated percentile for q in [0, 1]; returns 0 for an empty list."""
+    if not values:
+        return 0.0
+    ordered = sorted(float(v) for v in values)
+    if len(ordered) == 1:
+        return ordered[0]
+    position = (len(ordered) - 1) * max(0.0, min(1.0, float(q)))
+    lower = int(position)
+    upper = min(lower + 1, len(ordered) - 1)
+    fraction = position - lower
+    return ordered[lower] * (1.0 - fraction) + ordered[upper] * fraction
+
+
 def summarize_records(records: list[dict[str, Any]]) -> dict[str, Any]:
     if not records:
         return {}
@@ -796,6 +824,9 @@ def summarize_records(records: list[dict[str, Any]]) -> dict[str, Any]:
         "tokens_per_success": round(sum(tokens) / len(successes), 2) if successes else None,
         "mean_wall_ms": round(sum(wall) / n, 3),
         "median_wall_ms": round(statistics.median(wall), 3),
+        "p50_wall_ms": round(percentile(wall, 0.50), 3),
+        "p90_wall_ms": round(percentile(wall, 0.90), 3),
+        "p95_wall_ms": round(percentile(wall, 0.95), 3),
         "mean_backend_latency_ms": round(
             sum(float(r.get("backend_latency_ms", 0.0)) for r in records) / n, 3),
         "total_backend_latency_ms": round(
@@ -953,11 +984,166 @@ def run_full_benchmark(*, repeats: int = 3, seed: int = 20261218, split: str = "
         path.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
         result["meta"]["json_report"] = str(path)
     return result
+
+
+def aggregate_seed_summaries(per_seed: list[dict[str, Any]]) -> dict[str, Any]:
+    """Aggregate per-seed summaries into mean, sample std, min/max and a normal 95% CI."""
+    systems: list[str] = []
+    for entry in per_seed:
+        for name in entry.get("summaries", {}):
+            if name not in systems:
+                systems.append(name)
+    metrics = ("success_rate", "mean_quality", "mean_tokens_per_task")
+    out: dict[str, Any] = {"seeds": len(per_seed), "systems": {}}
+    for name in systems:
+        rows = [entry["summaries"][name] for entry in per_seed
+                if name in entry.get("summaries", {})]
+        system_result: dict[str, Any] = {"seed_count": len(rows), "metrics": {}}
+        for metric in metrics:
+            values = [float(row.get(metric, 0.0)) for row in rows]
+            if not values:
+                continue
+            mean = statistics.mean(values)
+            std = statistics.stdev(values) if len(values) > 1 else 0.0
+            margin = 1.96 * std / (len(values) ** 0.5) if len(values) > 1 else 0.0
+            system_result["metrics"][metric] = {
+                "mean": round(mean, 4),
+                "std": round(std, 4),
+                "min": round(min(values), 4),
+                "max": round(max(values), 4),
+                "ci95": [round(mean - margin, 4), round(mean + margin, 4)],
+            }
+        out["systems"][name] = system_result
+    return out
+
+
+def render_multiseed_markdown(result: dict[str, Any]) -> str:
+    meta = result.get("meta", {})
+    lines = [
+        "# AgentLab Multi-Seed-Benchmark",
+        "",
+        f"- **Seeds:** {', '.join(str(s) for s in meta.get('seeds', []))}",
+        f"- **Wiederholungen je Seed:** {meta.get('repeats', 1)}",
+        f"- **Split:** {meta.get('split', 'test')}",
+        f"- **Systeme:** {', '.join(s.get('name', '') for s in meta.get('systems', []))}",
+        "",
+        "## Varianz über Seeds",
+        "",
+        "| System | Metrik | Mittel | Std | Min | Max | 95-%-CI (normal) |",
+        "|---|---|---:|---:|---:|---:|---:|",
+    ]
+    for name, data in (result.get("variance", {}).get("systems", {})).items():
+        for metric, cell in data.get("metrics", {}).items():
+            lo, hi = cell["ci95"]
+            lines.append(
+                f"| `{name}` | {metric} | {cell['mean']:.4f} | {cell['std']:.4f} | "
+                f"{cell['min']:.4f} | {cell['max']:.4f} | {lo:.4f} – {hi:.4f} |")
+    lines.extend(["", "## Seeds", "", "| Seed | Aktive Policy | Aufgaben |", "|---:|---|---:|"])
+    for entry in result.get("per_seed", []):
+        lines.append(f"| {entry.get('seed')} | `{entry.get('evolution_active_policy')}` | "
+                     f"{entry.get('task_count', '')} |")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def run_multi_seed_benchmark(*, seeds: list[int], repeats: int = 1, split: str = "test",
+                             evolution_candidates: int | None = None,
+                             out_path: str | Path | None = None,
+                             md_path: str | Path | None = None) -> dict[str, Any]:
+    """Run the full benchmark across several seeds and aggregate variance."""
+    if not seeds:
+        raise ValueError("seeds must not be empty")
+    per_seed: list[dict[str, Any]] = []
+    systems_meta: list[dict[str, Any]] = []
+    for seed in seeds:
+        result = run_full_benchmark(
+            repeats=repeats, seed=int(seed), split=split, include_scalability=False,
+            out_path=None, md_path=None, evolution_candidates=evolution_candidates,
+        )
+        if not systems_meta:
+            systems_meta = list(result["meta"].get("systems", []))
+        per_seed.append({
+            "seed": int(seed),
+            "task_count": result["meta"]["task_count"],
+            "evolution_active_policy": result["evolution"]["active_policy"],
+            "summaries": result["summaries"],
+        })
+    variance = aggregate_seed_summaries(per_seed)
+    first_meta = {
+        "benchmark": "AgentLab multi-seed benchmark",
+        "split": split, "repeats": repeats, "seeds": [int(s) for s in seeds],
+        "task_count": per_seed[0]["task_count"],
+        "systems": systems_meta,
+        "note": "Variance over model seeds; normal 95% CI uses mean +/- 1.96*std/sqrt(n).",
+    }
+    result = {"meta": first_meta, "per_seed": per_seed, "variance": variance}
+    if md_path:
+        path = Path(md_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(render_multiseed_markdown(result), encoding="utf-8")
+        result["meta"]["markdown_report"] = str(path)
+    if out_path:
+        import json
+        path = Path(out_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+        result["meta"]["json_report"] = str(path)
+    return result
+
+
+def compare_summaries(current: dict[str, Any], previous: dict[str, Any], *,
+                      max_success_drop: float = 0.02,
+                      max_token_increase: float = 0.02,
+                      max_quality_drop: float = 0.02) -> dict[str, Any]:
+    """Compare per-system summaries and flag meaningful regressions."""
+    rows: list[dict[str, Any]] = []
+    regressions: list[str] = []
+    epsilon = 1e-9
+    for name in sorted(set(current) & set(previous)):
+        cur = current.get(name) or {}
+        prev = previous.get(name) or {}
+        old_success = float(prev.get("success_rate", 0.0))
+        new_success = float(cur.get("success_rate", 0.0))
+        old_quality = float(prev.get("mean_quality", 0.0))
+        new_quality = float(cur.get("mean_quality", 0.0))
+        old_tokens = float(prev.get("mean_tokens_per_task", 0.0))
+        new_tokens = float(cur.get("mean_tokens_per_task", 0.0))
+        success_delta = new_success - old_success
+        quality_delta = new_quality - old_quality
+        token_delta = ((new_tokens - old_tokens) / old_tokens) if old_tokens > 0 else 0.0
+        issues: list[str] = []
+        if old_success - new_success > max_success_drop + epsilon:
+            issues.append(f"success rate dropped {success_delta:+.3f}")
+        if old_quality - new_quality > max_quality_drop + epsilon:
+            issues.append(f"quality dropped {quality_delta:+.3f}")
+        if token_delta > max_token_increase + epsilon:
+            issues.append(f"tokens/task rose {token_delta * 100:+.1f}%")
+        rows.append({
+            "system": name,
+            "success_delta": round(success_delta, 4),
+            "quality_delta": round(quality_delta, 4),
+            "tokens_delta_pct": round(token_delta * 100, 2),
+            "ok": not issues,
+            "issues": issues,
+        })
+        if issues:
+            regressions.append(f"{name}: " + ", ".join(issues))
+    return {
+        "ok": not regressions,
+        "rows": rows,
+        "regressions": regressions,
+        "thresholds": {
+            "max_success_drop": max_success_drop,
+            "max_token_increase": max_token_increase,
+            "max_quality_drop": max_quality_drop,
+        },
+        "systems_missing_in_current": sorted(set(previous) - set(current)),
+    }
 ```
 
 ### `agentlab/budget.py`
 
-Zeilen: 137 · SHA-256: `9b6950624aa2bb679512d91de6b254c2a7bbf0a36b17c64b1005486ae4066986`
+Zeilen: 154 · SHA-256: `47cec25fefcc4afb136a89bc29d1d612c004379ad6ce13ba591406d4a9c6b646`
 
 ```python
 """Thread-safe run guard that enforces token, cost, time and agent budgets."""
@@ -974,7 +1160,7 @@ class RunGuard:
     """Tracks usage and checks limits before every model call."""
 
     def __init__(self, usage: Usage, budget: Budget, deadline: float | None = None,
-                 clock: Callable[[], float] = time.monotonic):
+                 clock: Callable[[], float] = time.monotonic, daily_cost_usd: float = 0.0):
         self.usage = usage
         self.budget = budget
         self.deadline = deadline
@@ -982,6 +1168,7 @@ class RunGuard:
         self._lock = threading.Lock()
         self._reserved_tokens = 0
         self._reserved_cost_usd = 0.0
+        self._daily_cost_usd = max(0.0, float(daily_cost_usd))
 
     def remaining_cost(self) -> float:
         with self._lock:
@@ -1015,8 +1202,8 @@ class RunGuard:
                     "resume with a larger --max-tokens"
                 )
             reserved_cost = 0.0
+            cost = max(0.0, float(cost_usd))
             if self.budget.max_cost_usd > 0:
-                cost = max(0.0, float(cost_usd))
                 available_cost = (self.budget.max_cost_usd - self.usage.cost_usd
                                   - self._reserved_cost_usd)
                 if cost > available_cost + 1e-12:
@@ -1025,7 +1212,16 @@ class RunGuard:
                         f"${cost:.6f}, ${max(0.0, available_cost):.6f} available after "
                         "reservations; resume with a larger --max-cost-usd"
                     )
-                reserved_cost = cost
+            if self.budget.max_daily_cost_usd > 0:
+                daily_available = (self.budget.max_daily_cost_usd - self._daily_cost_usd
+                                   - self._reserved_cost_usd)
+                if cost > daily_available + 1e-12:
+                    raise BudgetPaused(
+                        f"daily cost limit reached or too small for the next call: need up to "
+                        f"${cost:.6f}, ${max(0.0, daily_available):.6f} available today; "
+                        "resume with a larger --max-daily-cost-usd"
+                    )
+            reserved_cost = cost
             self._reserved_tokens += need
             self._reserved_cost_usd += reserved_cost
             return need, reserved_cost
@@ -1039,6 +1235,7 @@ class RunGuard:
             self.usage.prompt_tokens += int(prompt_tokens)
             self.usage.completion_tokens += int(completion_tokens)
             self.usage.cost_usd += float(cost_usd)
+            self._daily_cost_usd += float(cost_usd)
             self.usage.latency_ms += float(latency_ms)
             self.usage.model_calls += 1
 
@@ -1062,6 +1259,12 @@ class RunGuard:
         if self.budget.max_cost_usd > 0 and self.usage.cost_usd >= self.budget.max_cost_usd:
             raise BudgetPaused(
                 f"cost budget reached (${self.usage.cost_usd:.6f}/${self.budget.max_cost_usd:.6f})"
+            )
+        if (self.budget.max_daily_cost_usd > 0
+                and self._daily_cost_usd + self._reserved_cost_usd >= self.budget.max_daily_cost_usd):
+            raise BudgetPaused(
+                f"daily cost limit reached (${self._daily_cost_usd:.6f}/"
+                f"${self.budget.max_daily_cost_usd:.6f} today)"
             )
         if self.usage.agents > self.budget.max_agents:
             raise BudgetPaused(
@@ -1099,9 +1302,81 @@ class RunGuard:
             return self.usage.copy()
 ```
 
+### `agentlab/calibration.py`
+
+Zeilen: 65 · SHA-256: `df4420caa7b2f44af463b29a507305f193fdbd35a5db852ab06f93712025514b`
+
+```python
+"""Token estimate calibration helpers (I-75).
+
+The default estimator assumes four characters per token. Given samples of
+``(character_count, actual_tokens)`` the factor can be fitted from real usage data.
+No factor is fabricated when the input file has no character counts.
+"""
+from __future__ import annotations
+
+from typing import Any, Iterable
+
+DEFAULT_CHARS_PER_TOKEN = 4.0
+
+
+def fit_chars_per_token(samples: Iterable[tuple[float, float]]) -> dict[str, Any]:
+    pairs = [(float(chars), float(tokens)) for chars, tokens in samples
+             if float(chars) > 0 and float(tokens) > 0]
+    if not pairs:
+        return {"ok": False, "reason": "no valid (chars, tokens) samples", "samples": 0}
+    denominator = sum(tokens * tokens for _, tokens in pairs)
+    factor = sum(chars * tokens for chars, tokens in pairs) / denominator
+    factor = max(1.0, min(10.0, factor))
+    return {
+        "ok": True,
+        "samples": len(pairs),
+        "chars_per_token": round(factor, 4),
+        "mean_abs_error_default": round(mean_abs_token_error(pairs, DEFAULT_CHARS_PER_TOKEN), 4),
+        "mean_abs_error_calibrated": round(mean_abs_token_error(pairs, factor), 4),
+    }
+
+
+def estimate_with_factor(text: str, chars_per_token: float) -> int:
+    factor = max(1.0, min(10.0, float(chars_per_token)))
+    return max(1, int(round(len(text or "") / factor)))
+
+
+def mean_abs_token_error(samples: Iterable[tuple[float, float]],
+                         chars_per_token: float) -> float:
+    pairs = list(samples)
+    if not pairs:
+        return 0.0
+    return sum(abs(chars / chars_per_token - tokens)
+               for chars, tokens in pairs) / len(pairs)
+
+
+def samples_from_online_data(data: dict[str, Any]) -> list[tuple[float, float]]:
+    """Extract calibration pairs from explicit samples or enriched online records."""
+    samples: list[tuple[float, float]] = []
+    for item in data.get("samples") or []:
+        if isinstance(item, dict):
+            chars = item.get("chars", item.get("prompt_chars"))
+            tokens = item.get("tokens", item.get("prompt_tokens"))
+            if chars is not None and tokens is not None:
+                samples.append((float(chars), float(tokens)))
+    for record in data.get("records") or []:
+        if not isinstance(record, dict):
+            continue
+        prompt_chars = record.get("prompt_chars")
+        prompt_tokens = record.get("prompt_tokens")
+        if prompt_chars and prompt_tokens:
+            samples.append((float(prompt_chars), float(prompt_tokens)))
+        completion_chars = record.get("completion_chars")
+        completion_tokens = record.get("completion_tokens")
+        if completion_chars and completion_tokens:
+            samples.append((float(completion_chars), float(completion_tokens)))
+    return samples
+```
+
 ### `agentlab/cli.py`
 
-Zeilen: 610 · SHA-256: `8b32e238d1da26fec078d9684270575e79e030ed2942c8756d1e167bcd1a6a9f`
+Zeilen: 1085 · SHA-256: `a99f3be2a247d486b78e941ccc12fd6b9772be4883eb5d1b7d237c5badb9d76e`
 
 ```python
 """Command line interface for AgentLab."""
@@ -1109,12 +1384,21 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import random
+import secrets
+import socket
 import sys
+import threading
+import time
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from .app import AgentLab, default_home
-from .benchmarks import run_full_benchmark, run_scalability
+from .benchmarks import (
+    compare_summaries, run_full_benchmark, run_multi_seed_benchmark, run_scalability,
+)
 from .evolve import run_evolution
 from .online_eval import run_online_benchmark
 from .store import Store
@@ -1126,8 +1410,8 @@ def _print_json(data: Any) -> None:
 
 
 def _budget_kwargs(args: argparse.Namespace, *, resume: bool = False) -> dict[str, Any]:
-    keys = ("max_tokens", "max_cost_usd", "max_seconds", "max_agents", "max_parallel",
-            "max_attempts", "max_steps", "max_replans")
+    keys = ("max_tokens", "max_cost_usd", "max_daily_cost_usd", "max_seconds", "max_agents",
+            "max_parallel", "max_attempts", "max_steps", "max_replans")
     out: dict[str, Any] = {}
     for key in keys:
         value = getattr(args, key, None)
@@ -1147,6 +1431,8 @@ def _budget_from_args(args: argparse.Namespace, *, resume: bool = False) -> Budg
 def _add_budget_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--max-tokens", type=int, default=None, help="cumulative token budget")
     parser.add_argument("--max-cost-usd", type=float, default=None, help="cumulative cost limit")
+    parser.add_argument("--max-daily-cost-usd", type=float, default=None,
+                        help="UTC-day cost limit across all tasks in this home")
     parser.add_argument("--max-seconds", type=float, default=None, help="time slice per invocation")
     parser.add_argument("--max-agents", type=int, default=None, help="cumulative agent limit")
     parser.add_argument("--max-parallel", type=int, default=None, help="parallel worker width 1..16")
@@ -1226,12 +1512,12 @@ def cmd_status(args: argparse.Namespace) -> int:
                           f"verified={result.get('verified')} error={row.get('error') or '-'}")
                 print(f"Attempts recorded: {len(attempts)}")
         else:
-            tasks = app.store.list_tasks(limit=args.limit)
+            tasks = app.store.list_tasks(limit=args.limit, status=args.status, search=args.search)
             if args.json:
                 _print_json(tasks)
             else:
                 if not tasks:
-                    print("No tasks yet.")
+                    print("No tasks found." if (args.status or args.search) else "No tasks yet.")
                 for task in tasks:
                     goal = " ".join(task["goal"].split())[:70]
                     print(f"{task['id']}  {task['status']:<9}  {task['created_at']}  {goal}")
@@ -1247,7 +1533,17 @@ def cmd_trace(args: argparse.Namespace) -> int:
             print(f"Unknown task: {args.task_id}", file=sys.stderr)
             return 1
         events = app.store.list_events(args.task_id, limit=args.limit)
+        if args.event_type or args.subtask:
+            events = app.store.list_events(args.task_id, limit=100000)
+            if args.event_type:
+                events = [e for e in events if e["type"] == args.event_type]
+            if args.subtask:
+                events = [e for e in events
+                          if str((e.get("data") or {}).get("subtask_id", "")) == args.subtask]
+            events = events[-args.limit:] if args.limit > 0 else []
         attempts = app.store.list_attempts(args.task_id)
+        if args.subtask:
+            attempts = [row for row in attempts if row["subtask_id"] == args.subtask]
         if args.json:
             _print_json({"events": events, "attempts": attempts})
         else:
@@ -1275,7 +1571,8 @@ def cmd_knowledge(args: argparse.Namespace) -> int:
                                      source=args.source, confidence=args.confidence)
             print(f"Stored knowledge {args.kind}:{args.key}")
         elif args.knowledge_command == "list":
-            rows = app.memory.list(kind=args.kind, limit=args.limit)
+            rows = app.memory.list(kind=args.kind, limit=args.limit,
+                                    min_confidence=args.min_confidence)
             if args.json:
                 _print_json(rows)
             else:
@@ -1289,8 +1586,71 @@ def cmd_knowledge(args: argparse.Namespace) -> int:
             else:
                 for row in rows:
                     print(f"[{row['kind']}:{row['key']}] {row['content'][:180]}")
+        elif args.knowledge_command == "export":
+            rows = app.memory.list(limit=100000)
+            items = [
+                {"kind": row["kind"], "key": row["key"], "content": row["content"],
+                 "source": row["source"], "confidence": row["confidence"]}
+                for row in rows
+            ]
+            dest = Path(args.path).expanduser()
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(json.dumps({"version": 1, "items": items}, indent=2,
+                                       ensure_ascii=False), encoding="utf-8")
+            print(f"Exported {len(items)} knowledge items to {dest}")
+        elif args.knowledge_command == "import":
+            src = Path(args.path).expanduser()
+            raw = json.loads(src.read_text(encoding="utf-8"))
+            items = raw.get("items") if isinstance(raw, dict) else raw
+            if not isinstance(items, list):
+                raise ValueError("knowledge import must be a JSON list or an object with an 'items' list")
+            imported = 0
+            skipped = 0
+            for item in items:
+                if not isinstance(item, dict):
+                    raise ValueError("each knowledge item must be an object")
+                kind = str(item.get("kind", "")).strip()
+                key = str(item.get("key", "")).strip()
+                content = str(item.get("content", "")).strip()
+                source = str(item.get("source", "import")).strip() or "import"
+                try:
+                    confidence = float(item.get("confidence", 0.5))
+                except (TypeError, ValueError) as exc:
+                    raise ValueError(f"invalid confidence for {kind}:{key}") from exc
+                if not (0.0 <= confidence <= 1.0):
+                    raise ValueError(f"confidence out of range for {kind}:{key}")
+                if not kind or not key or not content:
+                    skipped += 1
+                    continue
+                app.memory.add_knowledge(kind, key, content, source=source, confidence=confidence)
+                imported += 1
+            print(f"Imported {imported} knowledge items from {src}" + (f" ({skipped} skipped)" if skipped else ""))
     finally:
         app.close()
+    return 0
+
+
+def cmd_usage(args: argparse.Namespace) -> int:
+    store = Store((Path(args.home).expanduser() if args.home else default_home()) / "agentlab.db")
+    try:
+        summary = store.usage_summary(days=args.days)
+        if args.json:
+            _print_json(summary)
+        else:
+            scope = f"last {args.days} day(s)" if args.days is not None else "all time"
+            print(f"Usage ({scope}): attempts={summary['attempts']} "
+                  f"verified={summary['verified_attempts']} "
+                  f"tokens={summary['total_tokens']} "
+                  f"(prompt={summary['prompt_tokens']}, completion={summary['completion_tokens']}) "
+                  f"cost_usd={summary['cost_usd']:.6f} latency_ms={summary['latency_ms']:.1f}")
+            for row in summary["by_day"]:
+                print(f"  {row['day']}  attempts={row['attempts']:<4} "
+                      f"tokens={row['total_tokens']:<7} cost_usd={row['cost_usd']:.6f}")
+            for row in summary["by_model"]:
+                print(f"  model={row['model'] or '-'}  attempts={row['attempts']:<4} "
+                      f"tokens={row['total_tokens']:<7} cost_usd={row['cost_usd']:.6f}")
+    finally:
+        store.close()
     return 0
 
 
@@ -1316,7 +1676,7 @@ def cmd_memory(args: argparse.Namespace) -> int:
                 f"{r['role']:<24} {r['variant']:<9} trials={r['trials']:<4} "
                 f"successes={r['successes']:<4} reward_sum={r['reward_sum']:.2f}") for r in rows]
         elif args.memory_command == "models":
-            rows = app.store.get_model_stats()
+            rows = app.store.get_model_stats(args.role)
             _print_json(rows) if args.json else [print(
                 f"{r['model']:<18} {r['role']:<24} trials={r['trials']:<4} "
                 f"successes={r['successes']:<4} cost={r['total_cost']:.6f}") for r in rows]
@@ -1325,17 +1685,83 @@ def cmd_memory(args: argparse.Namespace) -> int:
     return 0
 
 
+def _lease_interval(lease_seconds: float, rng: random.Random | None = None) -> float:
+    """Heartbeat interval with jitter to avoid synchronized renewals across workers."""
+    generator = rng or random
+    base = max(0.02, float(lease_seconds) / 3.0)
+    return base * (0.8 + 0.4 * generator.random())
+
+
+class _JobLease:
+    """Background heartbeat that keeps a claimed job lease alive while work runs."""
+
+    def __init__(self, store: Store, job_id: int, owner: str, lease_seconds: float):
+        self.store = store
+        self.job_id = job_id
+        self.owner = owner
+        self.lease_seconds = max(0.05, float(lease_seconds))
+        self.lost = False
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+
+    def __enter__(self) -> "_JobLease":
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc_info: Any) -> None:
+        self._stop.set()
+        self._thread.join(timeout=1.0)
+
+    def _run(self) -> None:
+        interval = _lease_interval(self.lease_seconds)
+        while not self._stop.wait(interval):
+            try:
+                if not self.store.heartbeat_job(self.job_id, self.owner, self.lease_seconds):
+                    self.lost = True
+                    return
+            except Exception:
+                self.lost = True
+                return
+
+
+def _wait_for_idle_job(store: Store, owner: str, lease_seconds: float,
+                       idle_sleep: float, idle_timeout: float) -> dict[str, Any] | None:
+    """Poll an empty queue with a fixed sleep instead of a busy loop."""
+    deadline = time.monotonic() + max(0.0, float(idle_timeout))
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return None
+        time.sleep(min(float(idle_sleep), remaining))
+        job = store.claim_next_job(owner, lease_seconds=lease_seconds)
+        if job is not None:
+            return job
+        if time.monotonic() >= deadline:
+            return None
+
+
 def cmd_queue(args: argparse.Namespace) -> int:
     if args.queue_command == "add":
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
         try:
-            if args.goal:
-                job_id = store.enqueue_job("run", {"goal": args.goal})
+            if args.goal is not None or args.goal_file is not None:
+                if args.goal_file is not None:
+                    if args.goal_file == "-":
+                        goal = sys.stdin.read().strip()
+                    else:
+                        goal = Path(args.goal_file).expanduser().read_text(encoding="utf-8").strip()
+                    if not goal:
+                        raise ValueError("goal file is empty")
+                else:
+                    goal = args.goal
+                job_id = store.enqueue_job("run", {"goal": goal}, dedupe=True,
+                                           label=args.label)
             else:
                 if store.get_task(args.resume_task) is None:
                     print(f"Unknown task: {args.resume_task}", file=sys.stderr)
                     return 1
-                job_id = store.enqueue_job("resume", {"task_id": args.resume_task})
+                job_id = store.enqueue_job("resume", {"task_id": args.resume_task},
+                                           dedupe=True, label=args.label)
             print(f"Queued job {job_id}")
         finally:
             store.close()
@@ -1343,64 +1769,185 @@ def cmd_queue(args: argparse.Namespace) -> int:
     if args.queue_command == "list":
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
         try:
-            jobs = store.list_jobs(limit=args.limit)
+            jobs = store.list_jobs(limit=args.limit, status=args.status, kind=args.kind,
+                                   sort=args.sort, has_error=args.has_error, label=args.label)
             if args.json:
                 _print_json(jobs)
             else:
+                now_epoch = time.time()
                 for job in jobs:
-                    print(f"#{job['id']} {job['kind']:<6} {job['status']:<8} "
-                          f"task={job['result_task_id'] or '-'} error={(job['error'] or '')[:70]}")
+                    print(f"#{job['id']} {job['kind']:<6} {job['status']:<9} "
+                          f"attempts={job['attempts']} label={job.get('label') or '-'} "
+                          f"task={job['result_task_id'] or '-'} "
+                          f"error={(job['error'] or '')[:70]}")
+                    if args.verbose:
+                        expires = job.get("lease_expires_at")
+                        owner = job.get("lease_owner") or "-"
+                        if expires is None:
+                            expires_text, lease_state = "-", "-"
+                        else:
+                            expired = job["status"] == "running" and float(expires) < now_epoch
+                            expires_text = f"{float(expires):.3f}"
+                            lease_state = "expired" if expired else "active"
+                        print(f"    lease_owner={owner} lease_expires_at={expires_text} "
+                              f"lease_state={lease_state}")
+        finally:
+            store.close()
+        return 0
+    if args.queue_command == "stats":
+        store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
+        try:
+            stats = store.job_stats()
+            if args.json:
+                _print_json(stats)
+            else:
+                print(f"Jobs total: {stats['total']}  attempts: {stats['total_attempts']} "
+                      f"max={stats['max_attempts']}  expired_leases={stats['expired_leases']}")
+                print("By status: " + ", ".join(
+                    f"{key}={value}" for key, value in stats["by_status"].items()))
+                print("By kind: " + (", ".join(
+                    f"{key}={value}" for key, value in stats["by_kind"].items()) or "-"))
+                if stats["by_label"]:
+                    print("By label: " + ", ".join(
+                        f"{key}={value}" for key, value in stats["by_label"].items()))
+                if args.by_day:
+                    for row in stats["by_day"]:
+                        print(f"  {row['day']}  jobs={row['count']}")
+        finally:
+            store.close()
+        return 0
+    if args.queue_command in ("retry", "cancel"):
+        store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
+        try:
+            if args.queue_command == "retry":
+                if args.all_failed:
+                    count = store.retry_failed_jobs(dry_run=args.dry_run)
+                    verb = "Would requeue" if args.dry_run else "Requeued"
+                    print(f"{verb} {count} failed job(s)")
+                    return 0
+                if args.dry_run:
+                    raise ValueError("--dry-run requires --all-failed")
+                if args.job_id is None:
+                    raise ValueError("retry needs a job_id or --all-failed")
+                job = store.retry_job(args.job_id)
+                print(f"Requeued job {job['id']} (status={job['status']})")
+            else:
+                if args.all_queued:
+                    count = store.cancel_queued_jobs()
+                    print(f"Cancelled {count} queued job(s)")
+                    return 0
+                if args.job_id is None:
+                    raise ValueError("cancel needs a job_id or --all-queued")
+                job = store.cancel_job(args.job_id)
+                if job["status"] == "running":
+                    print(f"Cancel requested for running job {job['id']}")
+                else:
+                    print(f"Cancelled job {job['id']} ({job['status']})")
+        finally:
+            store.close()
+        return 0
+    if args.queue_command == "purge":
+        store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
+        try:
+            count = store.purge_jobs(status=args.status, older_than_days=args.older_than_days,
+                                     dry_run=args.dry_run)
+            verb = "Would purge" if args.dry_run else "Purged"
+            print(f"{verb} {count} {args.status} job(s) older than {args.older_than_days:g} day(s)")
         finally:
             store.close()
         return 0
     # queue work
     app = AgentLab(args.home, seed=args.seed, offline_only=args.offline_only)
+    owner = f"{socket.gethostname()}:{os.getpid()}:{secrets.token_hex(4)}"
+    lease_seconds = float(args.lease_seconds)
+    idle_sleep = float(args.idle_sleep)
+    idle_timeout = float(args.idle_timeout)
+    if idle_sleep < 0:
+        raise ValueError("idle_sleep must not be negative")
+    if idle_timeout < 0:
+        raise ValueError("idle_timeout must not be negative")
     processed = 0
     any_failed = False
     try:
         while processed < args.limit:
-            job = app.store.next_queued_job()
+            job = app.store.claim_next_job(owner, lease_seconds=lease_seconds)
             if job is None:
-                break
-            app.store.update_job(job["id"], "running")
+                if idle_sleep <= 0:
+                    break
+                job = _wait_for_idle_job(app.store, owner, lease_seconds,
+                                         idle_sleep, idle_timeout)
+                if job is None:
+                    break
             processed += 1
-            try:
-                if job["kind"] == "run":
-                    budget = _budget_from_args(args)
-                    row = app.run(job["payload"]["goal"], budget=budget)
-                else:
-                    task_id = job["payload"]["task_id"]
-                    existing = app.store.get_task(task_id)
-                    if existing is None:
-                        raise ValueError(f"unknown task: {task_id}")
-                    if existing["status"] == "completed":
-                        app.store.update_job(job["id"], "done", result_task_id=task_id)
-                        print(f"job {job['id']}: task {task_id} already completed")
+            job_id = job["id"]
+            with _JobLease(app.store, job_id, owner, lease_seconds) as lease:
+                def cancel_check(current_job_id: int = job_id) -> bool:
+                    return app.store.is_cancel_requested(current_job_id)
+
+                def finish(status: str, **extra: Any) -> bool:
+                    ok = app.store.update_job(job_id, status, owner=owner, **extra)
+                    if not ok:
+                        print(f"job {job_id}: lease lost, result not recorded", file=sys.stderr)
+                    return ok
+
+                try:
+                    if job["kind"] == "run":
+                        # Deterministic task id makes replay after a crash idempotent:
+                        # an existing task is continued instead of running a second time.
+                        task_id = job.get("result_task_id") or f"job_{job_id}"
+                        existing = app.store.get_task(task_id)
+                        if existing is None:
+                            budget = _budget_from_args(args)
+                            row = app.run(job["payload"]["goal"], budget=budget, task_id=task_id,
+                                          cancel_check=cancel_check)
+                        elif existing["status"] == "completed":
+                            if finish("done", result_task_id=task_id):
+                                print(f"job {job_id}: task {task_id} already completed")
+                            continue
+                        else:
+                            row = app.resume(task_id, cancel_check=cancel_check,
+                                             **_budget_kwargs(args, resume=True))
+                    else:
+                        task_id = job["payload"]["task_id"]
+                        existing = app.store.get_task(task_id)
+                        if existing is None:
+                            raise ValueError(f"unknown task: {task_id}")
+                        if existing["status"] == "completed":
+                            if finish("done", result_task_id=task_id):
+                                print(f"job {job_id}: task {task_id} already completed")
+                            continue
+                        row = app.resume(task_id, cancel_check=cancel_check,
+                                         **_budget_kwargs(args, resume=True))
+                except (AgentLabError, ValueError) as exc:
+                    any_failed = True
+                    if finish("failed", error=str(exc)):
+                        print(f"job {job_id} failed: {exc}")
+                    continue
+                task_id = row["id"]
+                status = row["status"]
+                if status == "completed":
+                    if finish("done", result_task_id=task_id):
+                        print(f"job {job_id} done: task {task_id} completed")
+                elif status == "paused":
+                    error = row.get("error") or ""
+                    if "cancelled by user" in error:
+                        if finish("cancelled", result_task_id=task_id, error="cancelled by user"):
+                            print(f"job {job_id} cancelled: task {task_id}")
                         continue
-                    row = app.resume(task_id, **_budget_kwargs(args, resume=True))
-            except (AgentLabError, ValueError) as exc:
-                any_failed = True
-                app.store.update_job(job["id"], "failed", error=str(exc))
-                print(f"job {job['id']} failed: {exc}")
-                continue
-            task_id = row["id"]
-            status = row["status"]
-            if status == "completed":
-                app.store.update_job(job["id"], "done", result_task_id=task_id)
-                print(f"job {job['id']} done: task {task_id} completed")
-            elif status == "paused":
-                error = row.get("error") or ""
-                requeue = ("step slice" in error or "time slice" in error) and not app.store.has_queued_resume(task_id)
-                if requeue:
-                    app.store.enqueue_job("resume", {"task_id": task_id})
-                app.store.update_job(job["id"], "paused", result_task_id=task_id, error=error)
-                print(f"job {job['id']} paused: task {task_id} ({error})"
-                      + (" [requeued]" if requeue else ""))
-            else:
-                any_failed = True
-                app.store.update_job(job["id"], "failed", result_task_id=task_id,
-                                     error=row.get("error") or "task failed")
-                print(f"job {job['id']} failed: task {task_id}: {(row.get('error') or '')[:120]}")
+                    finish("paused", result_task_id=task_id, error=error)
+                    requeue = (("step slice" in error or "time slice" in error)
+                               and not app.store.has_queued_resume(task_id))
+                    if requeue:
+                        app.store.enqueue_job("resume", {"task_id": task_id}, dedupe=True)
+                    print(f"job {job_id} paused: task {task_id} ({error})"
+                          + (" [requeued]" if requeue else ""))
+                else:
+                    any_failed = True
+                    if finish("failed", result_task_id=task_id,
+                              error=row.get("error") or "task failed"):
+                        print(f"job {job_id} failed: task {task_id}: {(row.get('error') or '')[:120]}")
+                if lease.lost:
+                    any_failed = True
     finally:
         app.close()
     return 1 if any_failed else 0
@@ -1427,15 +1974,72 @@ def cmd_evolve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _parse_seeds(raw: str) -> list[int]:
+    seeds: list[int] = []
+    for piece in str(raw).split(","):
+        piece = piece.strip()
+        if not piece:
+            continue
+        try:
+            seeds.append(int(piece))
+        except ValueError as exc:
+            raise ValueError(f"invalid seed: {piece!r}") from exc
+    if not seeds:
+        raise ValueError("--seeds needs at least one integer seed")
+    return list(dict.fromkeys(seeds))
+
+
 def cmd_benchmark(args: argparse.Namespace) -> int:
+    if args.seeds and args.compare:
+        raise ValueError("--compare cannot be combined with --seeds")
+    if args.seeds:
+        seeds = _parse_seeds(args.seeds)
+        out_path = args.out
+        if out_path == "benchmarks/results/benchmark.json":
+            out_path = "benchmarks/results/benchmark_multiseed.json"
+        result = run_multi_seed_benchmark(
+            seeds=seeds, repeats=args.repeats, split=args.split,
+            evolution_candidates=args.candidates, out_path=out_path, md_path=args.md,
+        )
+        if args.json:
+            _print_json(result)
+        else:
+            print(f"Multi-seed benchmark split={args.split} seeds={seeds} repeats={args.repeats}")
+            print(f"{'system':<18} {'metric':<22} {'mean':>10} {'std':>10} {'ci95':>22}")
+            for name, data in result["variance"]["systems"].items():
+                for metric, cell in data["metrics"].items():
+                    lo, hi = cell["ci95"]
+                    print(f"{name:<18} {metric:<22} {cell['mean']:>10.4f} "
+                          f"{cell['std']:>10.4f} {f'[{lo:.4f}, {hi:.4f}]':>22}")
+            if out_path:
+                print(f"JSON written: {out_path}")
+            if args.md:
+                print(f"Markdown written: {args.md}")
+        return 0
     result = run_full_benchmark(
         repeats=args.repeats, seed=args.seed, split=args.split,
         include_scalability=not args.skip_scalability, out_path=args.out,
         md_path=args.md, evolution_candidates=args.candidates,
     )
+    comparison = None
+    if args.compare:
+        path = Path(args.compare).expanduser()
+        if not path.exists():
+            raise ValueError(f"comparison file not found: {path}")
+        try:
+            previous_data = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"comparison file is not valid JSON: {exc}") from exc
+        previous = previous_data.get("summaries", previous_data)
+        if not isinstance(previous, dict):
+            raise ValueError("comparison file has no summaries object")
+        comparison = compare_summaries(result["summaries"], previous)
     if args.json:
-        _print_json({"summaries": result["summaries"], "evolution": result["evolution"],
-                     "meta": result["meta"]})
+        payload = {"summaries": result["summaries"], "evolution": result["evolution"],
+                   "meta": result["meta"]}
+        if comparison is not None:
+            payload["comparison"] = comparison
+        _print_json(payload)
     else:
         print(f"Benchmark split={args.split} tasks={result['meta']['task_count']} repeats={args.repeats}")
         print(f"Evolved policy: {result['evolution']['active_policy']}")
@@ -1443,11 +2047,19 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
         for name, s in result["summaries"].items():
             print(f"{name:<18} {s['success_rate']:>8.3f} {s['mean_quality']:>8.3f} "
                   f"{s['mean_tokens_per_task']:>9.1f} {s['error_rate']:>7.3f} {s['mean_wall_ms']:>9.2f}")
+        if comparison is not None:
+            for row in comparison["rows"]:
+                print(f"compare {row['system']}: success {row['success_delta']:+.3f} "
+                      f"quality {row['quality_delta']:+.3f} "
+                      f"tokens {row['tokens_delta_pct']:+.2f}% "
+                      f"{'OK' if row['ok'] else 'REGRESSION'}")
+            print("Comparison: " + ("regressions found: " + "; ".join(comparison["regressions"])
+                                    if comparison["regressions"] else "ok"))
         if args.out:
             print(f"JSON written: {args.out}")
         if args.md:
             print(f"Markdown written: {args.md}")
-    return 0
+    return 1 if comparison is not None and not comparison["ok"] else 0
 
 
 def cmd_benchmark_online(args: argparse.Namespace) -> int:
@@ -1552,10 +2164,86 @@ def cmd_init(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_backup(args: argparse.Namespace) -> int:
+    home = Path(args.home).expanduser() if args.home else default_home()
+    store = Store(home / "agentlab.db")
+    try:
+        dest = store.backup(args.path)
+        print(f"Backup written: {dest}")
+    finally:
+        store.close()
+    return 0
+
+
+def cmd_version(args: argparse.Namespace) -> int:
+    import sqlite3
+    data = {
+        "agentlab": __version__,
+        "python": f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}",
+        "sqlite": sqlite3.sqlite_version,
+    }
+    if args.json:
+        _print_json(data)
+    else:
+        print(f"agentlab {data['agentlab']} (Python {data['python']}, SQLite {data['sqlite']})")
+    return 0
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    checks: list[dict[str, Any]] = []
+
+    def add(name: str, ok: bool, detail: str) -> None:
+        checks.append({"name": name, "ok": bool(ok), "detail": detail})
+
+    add("python", sys.version_info >= (3, 10),
+        f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro} (requires >= 3.10)")
+    home = Path(args.home).expanduser() if args.home else default_home()
+    try:
+        home.mkdir(parents=True, exist_ok=True)
+        probe = home / f".write-probe-{os.getpid()}"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        add("home", True, f"writable: {home}")
+    except OSError as exc:
+        add("home", False, f"not writable: {home} ({exc})")
+    try:
+        app = AgentLab(args.home, offline_only=True)
+    except Exception as exc:  # noqa: BLE001
+        add("database", False, f"cannot open store: {exc}")
+        app = None
+    if app is not None:
+        try:
+            integrity = app.store.integrity_check()
+            add("database", integrity == "ok", f"{app.store.path} quick_check={integrity}")
+            names = [profile["name"] for profile in app.router.describe()]
+            add("offline_backend", "offline-v1" in names, f"models={names}")
+            stats = app.store.job_stats()
+            add("queue", stats["expired_leases"] == 0,
+                f"total={stats['total']} expired_leases={stats['expired_leases']}")
+            add("policy", True, str(app.active_policy.to_dict()))
+        finally:
+            app.close()
+    try:
+        from .tools import sandbox_isolation
+        mode = sandbox_isolation()
+        add("sandbox", mode in ("namespace", "process"), mode)
+    except Exception as exc:  # noqa: BLE001
+        add("sandbox", False, f"probe failed: {exc}")
+    ok = all(item["ok"] for item in checks)
+    if args.json:
+        _print_json({"ok": ok, "checks": checks})
+    else:
+        for item in checks:
+            print(f"[{'ok' if item['ok'] else 'FAIL'}] {item['name']}: {item['detail']}")
+        print(f"Doctor: {'ok' if ok else 'problems found'}")
+    return 0 if ok else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="agentlab", description="AgentLab: reliable, resumable multi-agent orchestration")
     parser.add_argument("--home", default=None, help="AgentLab data directory (default ~/.agentlab)")
+    parser.add_argument("--version", action="version", version=f"agentlab {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("run", help="run a task")
@@ -1579,14 +2267,24 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("status", help="show tasks or one task checkpoint")
     p.add_argument("task_id", nargs="?")
     p.add_argument("--limit", type=int, default=20)
+    p.add_argument("--status", choices=("pending", "running", "paused", "completed", "failed"),
+                   default=None, help="filter task list by status")
+    p.add_argument("--search", default=None, help="case-insensitive text search in goals")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_status)
 
     p = sub.add_parser("trace", help="show persisted event and attempt timeline")
     p.add_argument("task_id")
     p.add_argument("--limit", type=int, default=300)
+    p.add_argument("--event-type", default=None, help="show only events of this type")
+    p.add_argument("--subtask", default=None, help="show only events/attempts of this subtask")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_trace)
+
+    p = sub.add_parser("usage", help="aggregate recorded attempts, tokens and costs")
+    p.add_argument("--days", type=int, default=None, help="limit to the last N UTC days")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_usage)
 
     p = sub.add_parser("knowledge", help="durable project knowledge")
     ksub = p.add_subparsers(dest="knowledge_command", required=True)
@@ -1599,11 +2297,16 @@ def build_parser() -> argparse.ArgumentParser:
     k = ksub.add_parser("list")
     k.add_argument("--kind")
     k.add_argument("--limit", type=int, default=50)
+    k.add_argument("--min-confidence", type=float, default=0.0)
     k.add_argument("--json", action="store_true")
     k = ksub.add_parser("search")
     k.add_argument("query")
     k.add_argument("--limit", type=int, default=5)
     k.add_argument("--json", action="store_true")
+    k = ksub.add_parser("export")
+    k.add_argument("path")
+    k = ksub.add_parser("import")
+    k.add_argument("path")
     p.set_defaults(func=cmd_knowledge)
 
     p = sub.add_parser("memory", help="inspect learned error patterns, reflections and statistics")
@@ -1617,6 +2320,7 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("--role")
     m.add_argument("--json", action="store_true")
     m = msub.add_parser("models")
+    m.add_argument("--role", default=None, help="filter model stats by role")
     m.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_memory)
 
@@ -1625,13 +2329,43 @@ def build_parser() -> argparse.ArgumentParser:
     q = qsub.add_parser("add")
     group = q.add_mutually_exclusive_group(required=True)
     group.add_argument("--goal")
+    group.add_argument("--goal-file", help="read goal from file, or '-' for stdin")
     group.add_argument("--resume-task")
+    q.add_argument("--label", default=None, help="optional job label for grouping/filtering")
     q = qsub.add_parser("list")
     q.add_argument("--limit", type=int, default=50)
+    q.add_argument("--status", default=None,
+                   help="filter by status (queued, running, paused, done, failed, cancelled)")
+    q.add_argument("--kind", default=None, help="filter by kind (run, resume)")
+    q.add_argument("--sort", choices=("id", "updated", "attempts"), default="id")
+    q.add_argument("--has-error", action="store_true", help="show only jobs with an error text")
+    q.add_argument("--label", default=None, help="filter by exact job label")
+    q.add_argument("--verbose", action="store_true", help="show lease owner/expiry details")
     q.add_argument("--json", action="store_true")
+    q = qsub.add_parser("stats")
+    q.add_argument("--by-day", action="store_true", help="print jobs grouped by creation day")
+    q.add_argument("--json", action="store_true")
+    q = qsub.add_parser("retry")
+    q.add_argument("job_id", type=int, nargs="?")
+    q.add_argument("--all-failed", action="store_true", help="requeue every failed job")
+    q.add_argument("--dry-run", action="store_true", help="with --all-failed: only count")
+    q = qsub.add_parser("cancel")
+    q.add_argument("job_id", type=int, nargs="?")
+    q.add_argument("--all-queued", action="store_true", help="cancel every queued job")
+    q = qsub.add_parser("purge", help="delete old finished jobs (never tasks)")
+    q.add_argument("--status", choices=("done", "failed", "cancelled", "paused"),
+                   default="done")
+    q.add_argument("--older-than-days", type=float, default=7.0)
+    q.add_argument("--dry-run", action="store_true")
     q = qsub.add_parser("work")
     q.add_argument("--limit", type=int, default=20, help="maximum job executions")
     q.add_argument("--seed", type=int, default=0)
+    q.add_argument("--lease-seconds", type=float, default=120.0,
+                   help="lease duration before a crashed worker's job is reclaimed")
+    q.add_argument("--idle-sleep", type=float, default=0.0,
+                   help="seconds to wait when the queue is empty (0=exit immediately)")
+    q.add_argument("--idle-timeout", type=float, default=60.0,
+                   help="maximum total idle wait with --idle-sleep")
     q.add_argument("--offline-only", action="store_true")
     _add_budget_args(q)
     p.set_defaults(func=cmd_queue)
@@ -1652,9 +2386,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, default=20261218)
     p.add_argument("--split", choices=("test", "dev", "all"), default="test")
     p.add_argument("--candidates", type=int, default=None)
+    p.add_argument("--seeds", default=None,
+                   help="comma-separated seeds for a multi-seed variance run (e.g. 1,2,3)")
     p.add_argument("--out", default="benchmarks/results/benchmark.json")
     p.add_argument("--md", default=None)
     p.add_argument("--skip-scalability", action="store_true")
+    p.add_argument("--compare", default=None,
+                   help="compare against an earlier benchmark JSON; exit 1 on regression")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_benchmark)
 
@@ -1667,7 +2405,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, default=20261218)
     p.add_argument("--timeout", type=float, default=120.0, help="HTTP timeout per model call (s)")
     p.add_argument("--skip-freetext", action="store_true",
-                   help="use only the 20 held-out corpus tasks")
+                   help="use only the 80 held-out corpus tasks")
     p.add_argument("--prompt-cost-per-1k", type=float, default=0.0)
     p.add_argument("--completion-cost-per-1k", type=float, default=0.0)
     p.add_argument("--model-file", default="", help="model filename for the report")
@@ -1696,6 +2434,18 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("init", help="initialize the AgentLab home directory")
     p.set_defaults(func=cmd_init)
+
+    p = sub.add_parser("backup", help="write a consistent SQLite backup copy")
+    p.add_argument("path")
+    p.set_defaults(func=cmd_backup)
+
+    p = sub.add_parser("doctor", help="check Python, home, database, backend and sandbox")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_doctor)
+
+    p = sub.add_parser("version", help="show AgentLab, Python and SQLite versions")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_version)
     return parser
 
 
@@ -1718,7 +2468,7 @@ if __name__ == "__main__":
 
 ### `agentlab/corpus.py`
 
-Zeilen: 204 · SHA-256: `3de527689e26679ff6c097f6587a069c89a66d5c4db9bd5b2642566329effce5`
+Zeilen: 209 · SHA-256: `24764c9cf46e22d93214848befb5080b8d2b1443d6a2f6c1dda6589928b2bf3d`
 
 ```python
 """Reproducible benchmark corpus with hand-written ground truth (no oracle leakage into agents)."""
@@ -1921,15 +2671,325 @@ Checks:
 ]
 
 
+from .corpus_extra import EXTRA_CORPUS  # noqa: E402  (defined after helpers)
+
+CORPUS.extend(EXTRA_CORPUS)
+
+
 def tasks_for_split(split: str = "test") -> list[BenchmarkTask]:
     if split == "all":
         return list(CORPUS)
     return [task for task in CORPUS if task.split == split]
 ```
 
+### `agentlab/corpus_extra.py`
+
+Zeilen: 298 · SHA-256: `fec4699d5502297c5be28c66bea831d31d6c59e400e605bf82d4db9dba22bea8`
+
+```python
+"""Extra hand-written corpus tasks (I-86): 12 dev and 60 test tasks with fixed ground truth."""
+from __future__ import annotations
+
+from .corpus import BenchmarkTask, _code, _multi, _single
+
+
+def _structured(task_id: str, split: str, category: str, goal: str, expected: str) -> BenchmarkTask:
+    return BenchmarkTask(id=task_id, category=category, split=split, goal=goal,
+                         grading="scalar", expected=expected)
+
+
+DEV_EXTRA: list[BenchmarkTask] = [
+    # 4 multi-part
+    _multi("D-XM1", "dev", [
+        "Convert: 2.5 km to m.",
+        "Percent: 15% of 200.",
+    ], ["2500 m", "30"]),
+    _multi("D-XM2", "dev", [
+        "Date: Days between 2026-01-01 and 2026-02-01.",
+        "Calculate: 12 * 4 + 3.",
+    ], ["31", "51"]),
+    _multi("D-XM3", "dev", [
+        "Convert: 3 kg to g.",
+        "Date: Add 10 days to 2026-01-01.",
+        "Discount: price 120 with discount 25%.",
+    ], ["3000 g", "2026-01-11", "90"]),
+    _multi("D-XM4", "dev", [
+        "Percent: 12.5% of 80.",
+        "Logic: Next number in the sequence: 1, 3, 5, 7.",
+        'Analyze the text: "One two three."',
+    ], ["10", "9", "word_count=3; sentence_count=1; longest_word=three"]),
+    # 2 units, 2 datetime, 2 percent
+    _structured("D-SU1", "dev", "units", "Convert: 2 km to m.", "2000 m"),
+    _structured("D-SU2", "dev", "units", "Convert: 4 kg to g.", "4000 g"),
+    _structured("D-SD1", "dev", "datetime",
+                "Date: Days between 2026-01-01 and 2026-01-11.", "10"),
+    _structured("D-SD2", "dev", "datetime",
+                "Date: Add 3 days to 2026-01-01.", "2026-01-04"),
+    _structured("D-SP1", "dev", "percent", "Percent: 10% of 50.", "5"),
+    _structured("D-SP2", "dev", "percent",
+                "Discount: price 100 with discount 20%.", "80"),
+    # 2 code
+    _code("D-XC1", "dev", """
+Write a Python function `def slugify(text):` that converts text to a lowercase ASCII slug: keep letters and digits, replace each run of other characters with one hyphen, and remove leading or trailing hyphens.
+Checks:
+- slugify("Dev Test") == "dev-test"
+- slugify("Hello_World!") == "hello-world"
+- slugify("  X  ") == "x"
+""", ['slugify("Dev Test") == "dev-test"', 'slugify("Hello_World!") == "hello-world"',
+      'slugify("  X  ") == "x"']),
+    _code("D-XC2", "dev", """
+Write a Python function `def count_words(text):` that returns a dictionary mapping each lowercase word to its count. A word is a maximal run of letters and digits; ignore punctuation and case.
+Checks:
+- count_words("a a") == {"a": 2}
+- count_words("One, two, one!") == {"one": 2, "two": 1}
+- count_words("x y") == {"x": 1, "y": 1}
+""", ['count_words("a a") == {"a": 2}',
+      'count_words("One, two, one!") == {"one": 2, "two": 1}',
+      'count_words("x y") == {"x": 1, "y": 1}']),
+]
+
+TEST_EXTRA: list[BenchmarkTask] = [
+    # ------------------------------------------------------- 18 multi-part test
+    _multi("T-XM1", "test", [
+        "Convert: 1500 m to km.",
+        "Percent: 25% of 80.",
+    ], ["1.5 km", "20"]),
+    _multi("T-XM2", "test", [
+        "Date: Days between 2026-01-01 and 2026-03-01.",
+        "Calculate: (14 - 6) * 7.",
+    ], ["59", "56"]),
+    _multi("T-XM3", "test", [
+        "Convert: 2 h to min.",
+        "Date: Add 30 days to 2026-04-15.",
+        "Discount: price 80 with discount 10%.",
+    ], ["120 min", "2026-05-15", "72"]),
+    _multi("T-XM4", "test", [
+        "Percent: 75% of 240.",
+        "Logic: Evaluate the boolean expression: NOT (A AND B) with A=true, B=true.",
+    ], ["180", "false"]),
+    _multi("T-XM5", "test", [
+        "Convert: 2500 g to kg.",
+        "Date: Weekday of 2026-01-01.",
+        'Transform the text: "AgentLab ROCKS" Operation: lower.',
+    ], ["2.5 kg", "Thursday", "agentlab rocks"]),
+    _multi("T-XM6", "test", [
+        "Interest: principal 1000 at 5% for 3 years (simple).",
+        "Calculate: 9 * 9 - 4.",
+        'Analyze the text: "Check. Improve. Ship."',
+    ], ["150", "77", "word_count=3; sentence_count=3; longest_word=Improve"]),
+    _multi("T-XM7", "test", [
+        "Convert: 90 min to h.",
+        "Percent: 8% of 50.",
+        "Date: Days between 2025-12-31 and 2026-01-01.",
+    ], ["1.5 h", "4", "1"]),
+    _multi("T-XM8", "test", [
+        "Discount: price 250 with discount 20%.",
+        "Data: 2, 4, 6, 8. Compute: mean, range.",
+        "Date: Add 1 day to 2024-02-28.",
+    ], ["200", "mean=5; range=6", "2024-02-29"]),
+    _multi("T-XM9", "test", [
+        "Convert: 5000 mm to m.",
+        "Interest: principal 2500 at 4% for 2 years (simple).",
+        'Transform the text: "delta alpha charlie" Operation: sort_words.',
+    ], ["5 m", "200", "alpha charlie delta"]),
+    _multi("T-XM10", "test", [
+        "Date: Weekday of 2026-12-25.",
+        "Calculate: 100 - 17 * 3.",
+        "Percent: 30% of 90.",
+    ], ["Friday", "49", "27"]),
+    _multi("T-XM11", "test", [
+        "Convert: 7.5 l to ml.",
+        'Analyze the text: "Plan. Verify. Integrate."',
+    ], ["7500 ml", "word_count=3; sentence_count=3; longest_word=Integrate"]),
+    _multi("T-XM12", "test", [
+        "Date: Days between 2024-02-28 and 2024-03-01.",
+        "Convert: 400 mg to g.",
+        "Percent: 6% of 450.",
+    ], ["2", "0.4 g", "27"]),
+    _multi("T-XM13", "test", [
+        "Logic: Next number in the sequence: 2, 5, 8, 11.",
+        "Date: Add 10 days to 2026-01-01.",
+        "Discount: price 200 with discount 15%.",
+    ], ["14", "2026-01-11", "170"]),
+    _multi("T-XM14", "test", [
+        "Data: 10, 20, 30. Compute: total, mean, max.",
+        "Convert: 45 s to min.",
+    ], ["total=60; mean=20; max=30", "0.75 min"]),
+    _multi("T-XM15", "test", [
+        "Percent: 12.5% of 80.",
+        "Date: Weekday of 2024-02-29.",
+        "Calculate: 6 ** 3 - 16 / 4.",
+    ], ["10", "Thursday", "212"]),
+    _multi("T-XM16", "test", [
+        "Convert: 0.25 km to cm.",
+        "Logic: Evaluate the boolean expression: (A OR B) AND C with A=false, B=true, C=false.",
+        'Transform the text: "one two three" Operation: reverse_words.',
+    ], ["25000 cm", "false", "three two one"]),
+    _multi("T-XM17", "test", [
+        "Date: Days between 2026-01-01 and 2026-12-31.",
+        "Interest: principal 800 at 2.5% for 4 years (simple).",
+        "Convert: 1200 s to min.",
+    ], ["364", "80", "20 min"]),
+    _multi("T-XM18", "test", [
+        "Percent: 20% of 150.",
+        'Analyze the text: "Small progress. Big wins."',
+        "Date: Add 5 days to 2026-12-28.",
+    ], ["30", "word_count=4; sentence_count=2; longest_word=progress",
+        "2027-01-02"]),
+    # --------------------------------------------------- 6 units test tasks
+    _structured("T-XU1", "test", "units", "Convert: 1500 m to km.", "1.5 km"),
+    _structured("T-XU2", "test", "units", "Convert: 3 kg to g.", "3000 g"),
+    _structured("T-XU3", "test", "units", "Convert: 2 h to min.", "120 min"),
+    _structured("T-XU4", "test", "units", "Convert: 2500 g to kg.", "2.5 kg"),
+    _structured("T-XU5", "test", "units", "Convert: 5000 mm to m.", "5 m"),
+    _structured("T-XU6", "test", "units", "Convert: 7.5 l to ml.", "7500 ml"),
+    # ------------------------------------------------- 6 datetime test tasks
+    _structured("T-XD1", "test", "datetime",
+                "Date: Days between 2026-01-01 and 2026-02-01.", "31"),
+    _structured("T-XD2", "test", "datetime",
+                "Date: Add 10 days to 2026-01-01.", "2026-01-11"),
+    _structured("T-XD3", "test", "datetime",
+                "Date: Weekday of 2026-01-01.", "Thursday"),
+    _structured("T-XD4", "test", "datetime",
+                "Date: Days between 2024-02-28 and 2024-03-01.", "2"),
+    _structured("T-XD5", "test", "datetime",
+                "Date: Add 1 day to 2024-02-28.", "2024-02-29"),
+    _structured("T-XD6", "test", "datetime",
+                "Date: Weekday of 2026-07-04.", "Saturday"),
+    # -------------------------------------------------- 6 percent test tasks
+    _structured("T-XP1", "test", "percent", "Percent: 15% of 200.", "30"),
+    _structured("T-XP2", "test", "percent", "Percent: 12.5% of 80.", "10"),
+    _structured("T-XP3", "test", "percent", "Percent: 75% of 240.", "180"),
+    _structured("T-XP4", "test", "percent",
+                "Discount: price 120 with discount 25%.", "90"),
+    _structured("T-XP5", "test", "percent",
+                "Interest: principal 1000 at 5% for 3 years (simple).", "150"),
+    _structured("T-XP6", "test", "percent",
+                "Discount: price 80 with discount 10%.", "72"),
+    # ------------------------------------------- 12 existing-kind test tasks
+    _single("T-XS1", "test", "What is (5 + 7) * 3?", "36"),
+    _single("T-XS2", "test", "What is 144 / 12 + 8?", "20"),
+    _single("T-XS3", "test", "What is 2 ** 7 - 30?", "98"),
+    _single("T-XS4", "test", "What is 19 % 5 + 6 * 4?", "28"),
+    _single("T-XS5", "test", 'Analyze the text: "Agents learn fast."',
+            "word_count=3; sentence_count=1; longest_word=Agents"),
+    _single("T-XS6", "test", 'Analyze the text: "Plan. Check. Ship."',
+            "word_count=3; sentence_count=3; longest_word=Check"),
+    _single("T-XS7", "test",
+            'Transform the text: "One Two Three" Operation: lower.', "one two three"),
+    _single("T-XS8", "test",
+            'Transform the text: "c b a" Operation: sort_words.', "a b c"),
+    _single("T-XS9", "test", "Data: 2, 4, 6, 8. Compute: mean, range.",
+            "mean=5; range=6"),
+    _single("T-XS10", "test", "Data: 10, 20, 30. Compute: total, max.",
+            "total=60; max=30"),
+    _single("T-XS11", "test", "Next number in the sequence: 2, 5, 8, 11.", "14"),
+    _single("T-XS12", "test",
+            "Evaluate the boolean expression: NOT A OR B with A=false, B=false.", "true"),
+    # ---------------------------------------------------- 12 code test tasks
+    _code("T-XC1", "test", """
+Write a Python function `def slugify(text):` that converts text to a lowercase ASCII slug: keep letters and digits, replace each run of other characters with one hyphen, and remove leading or trailing hyphens.
+Checks:
+- slugify("Agent Lab") == "agent-lab"
+- slugify("Hello, World!") == "hello-world"
+- slugify("A  B") == "a-b"
+""", ['slugify("Agent Lab") == "agent-lab"',
+      'slugify("Hello, World!") == "hello-world"', 'slugify("A  B") == "a-b"']),
+    _code("T-XC2", "test", """
+Write a Python function `def slugify(text):` that converts text to a lowercase ASCII slug: keep letters and digits, replace each run of other characters with one hyphen, and remove leading or trailing hyphens.
+Checks:
+- slugify("X") == "x"
+- slugify("  Trim Me  ") == "trim-me"
+- slugify("a--b") == "a-b"
+""", ['slugify("X") == "x"', 'slugify("  Trim Me  ") == "trim-me"',
+      'slugify("a--b") == "a-b"']),
+    _code("T-XC3", "test", """
+Write a Python function `def slugify(text):` that converts text to a lowercase ASCII slug: keep letters and digits, replace each run of other characters with one hyphen, and remove leading or trailing hyphens.
+Checks:
+- slugify("C++ Guide") == "c-guide"
+- slugify("2026!") == "2026"
+- slugify("Ä") == ""
+""", ['slugify("C++ Guide") == "c-guide"', 'slugify("2026!") == "2026"',
+      'slugify("Ä") == ""']),
+    _code("T-XC4", "test", """
+Write a Python function `def fibonacci(n):` that returns the n-th Fibonacci number with fibonacci(0) == 0 and fibonacci(1) == 1.
+Checks:
+- fibonacci(4) == 3
+- fibonacci(7) == 13
+- fibonacci(12) == 144
+""", ["fibonacci(4) == 3", "fibonacci(7) == 13", "fibonacci(12) == 144"]),
+    _code("T-XC5", "test", """
+Write a Python function `def fibonacci(n):` that returns the n-th Fibonacci number with fibonacci(0) == 0 and fibonacci(1) == 1.
+Checks:
+- fibonacci(5) == 5
+- fibonacci(8) == 21
+- fibonacci(11) == 89
+""", ["fibonacci(5) == 5", "fibonacci(8) == 21", "fibonacci(11) == 89"]),
+    _code("T-XC6", "test", """
+Write a Python function `def fibonacci(n):` that returns the n-th Fibonacci number with fibonacci(0) == 0 and fibonacci(1) == 1.
+Checks:
+- fibonacci(6) == 8
+- fibonacci(9) == 34
+- fibonacci(13) == 233
+""", ["fibonacci(6) == 8", "fibonacci(9) == 34", "fibonacci(13) == 233"]),
+    _code("T-XC7", "test", """
+Write a Python function `def is_palindrome(text):` that returns True when text is a palindrome after ignoring case and non-alphanumeric characters; otherwise False.
+Checks:
+- is_palindrome("Racecar") == True
+- is_palindrome("hello") == False
+- is_palindrome("Was it a car or a cat I saw?") == True
+""", ['is_palindrome("Racecar") == True', 'is_palindrome("hello") == False',
+      'is_palindrome("Was it a car or a cat I saw?") == True']),
+    _code("T-XC8", "test", """
+Write a Python function `def is_palindrome(text):` that returns True when text is a palindrome after ignoring case and non-alphanumeric characters; otherwise False.
+Checks:
+- is_palindrome("12321") == True
+- is_palindrome("ab") == False
+- is_palindrome("A") == True
+""", ['is_palindrome("12321") == True', 'is_palindrome("ab") == False',
+      'is_palindrome("A") == True']),
+    _code("T-XC9", "test", """
+Write a Python function `def is_palindrome(text):` that returns True when text is a palindrome after ignoring case and non-alphanumeric characters; otherwise False.
+Checks:
+- is_palindrome("No lemon, no melon") == True
+- is_palindrome("abc") == False
+- is_palindrome("!!") == True
+""", ['is_palindrome("No lemon, no melon") == True', 'is_palindrome("abc") == False',
+      'is_palindrome("!!") == True']),
+    _code("T-XC10", "test", """
+Write a Python function `def count_words(text):` that returns a dictionary mapping each lowercase word to its count. A word is a maximal run of letters and digits; ignore punctuation and case.
+Checks:
+- count_words("red blue red") == {"red": 2, "blue": 1}
+- count_words("Test test TEST") == {"test": 3}
+- count_words("A1 b2 a1") == {"a1": 2, "b2": 1}
+""", ['count_words("red blue red") == {"red": 2, "blue": 1}',
+      'count_words("Test test TEST") == {"test": 3}',
+      'count_words("A1 b2 a1") == {"a1": 2, "b2": 1}']),
+    _code("T-XC11", "test", """
+Write a Python function `def count_words(text):` that returns a dictionary mapping each lowercase word to its count. A word is a maximal run of letters and digits; ignore punctuation and case.
+Checks:
+- count_words("one") == {"one": 1}
+- count_words("Two, two!") == {"two": 2}
+- count_words(" ") == {}
+""", ['count_words("one") == {"one": 1}', 'count_words("Two, two!") == {"two": 2}',
+      'count_words(" ") == {}']),
+    _code("T-XC12", "test", """
+Write a Python function `def count_words(text):` that returns a dictionary mapping each lowercase word to its count. A word is a maximal run of letters and digits; ignore punctuation and case.
+Checks:
+- count_words("Agent agent AGENT") == {"agent": 3}
+- count_words("x y x") == {"x": 2, "y": 1}
+- count_words("go, go, stop") == {"go": 2, "stop": 1}
+""", ['count_words("Agent agent AGENT") == {"agent": 3}',
+      'count_words("x y x") == {"x": 2, "y": 1}',
+      'count_words("go, go, stop") == {"go": 2, "stop": 1}']),
+]
+
+EXTRA_CORPUS: list[BenchmarkTask] = DEV_EXTRA + TEST_EXTRA
+```
+
 ### `agentlab/engine.py`
 
-Zeilen: 408 · SHA-256: `906ac9ac6c4a69cbadc0a1aaae449e9bbccc00f4cb2ea6203e98b86df1c49a15`
+Zeilen: 422 · SHA-256: `30af7d1b093bc2195ef7a79f70670b5c708059c502d7f0ea91c0935f14119d00`
 
 ```python
 """Durable DAG orchestrator: parallel execution, pause/resume and final integration."""
@@ -1940,7 +3000,7 @@ import random
 import secrets
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import Any
+from typing import Any, Callable
 
 from .agents import AgentFactory, Worker, seed_for
 from .budget import RunGuard
@@ -1975,10 +3035,12 @@ class Engine:
         self.planner = planner
         self.max_plan_subtasks = max_plan_subtasks
         self.factory = AgentFactory()
+        self._cancel_check: Callable[[], bool] | None = None
 
     # ------------------------------------------------------------------ API
     def run(self, goal: str, budget: Budget | None = None,
-            policy: Policy | None = None, task_id: str | None = None) -> dict[str, Any]:
+            policy: Policy | None = None, task_id: str | None = None,
+            cancel_check: Callable[[], bool] | None = None) -> dict[str, Any]:
         goal = (goal or "").strip()
         if not goal:
             raise ValueError("goal must not be empty")
@@ -2010,9 +3072,14 @@ class Engine:
                 "reason": planner_pause, "usage": plan_usage.to_dict(),
             })
             return self.store.get_task(task_id) or {}
-        return self._drive(task_id)
+        self._cancel_check = cancel_check
+        try:
+            return self._drive(task_id)
+        finally:
+            self._cancel_check = None
 
-    def resume(self, task_id: str, **overrides: Any) -> dict[str, Any]:
+    def resume(self, task_id: str, cancel_check: Callable[[], bool] | None = None,
+               **overrides: Any) -> dict[str, Any]:
         task = self.store.get_task(task_id)
         if task is None:
             raise ValueError(f"unknown task: {task_id}")
@@ -2020,8 +3087,8 @@ class Engine:
             return task
         config = task["config"]
         budget = Budget.from_dict(config.get("budget"))
-        for key in ("max_tokens", "max_cost_usd", "max_seconds", "max_agents",
-                    "max_parallel", "max_attempts", "max_steps", "max_replans"):
+        for key in ("max_tokens", "max_cost_usd", "max_daily_cost_usd", "max_seconds",
+                    "max_agents", "max_parallel", "max_attempts", "max_steps", "max_replans"):
             if overrides.get(key) is not None:
                 setattr(budget, key, overrides[key])
         budget = Budget(**budget.to_dict())
@@ -2048,7 +3115,11 @@ class Engine:
         self.store.add_event(task_id, "task_resumed", {
             "budget": budget.to_dict(), "previous_status": task["status"],
         })
-        return self._drive(task_id)
+        self._cancel_check = cancel_check
+        try:
+            return self._drive(task_id)
+        finally:
+            self._cancel_check = None
 
     @staticmethod
     def _new_task_id() -> str:
@@ -2084,7 +3155,7 @@ class Engine:
         # Reserve estimated prompt tokens, maximum completion and worst-case cost before the
         # planner call, exactly like worker calls. A budget that cannot cover the planner
         # pauses the task before any model call instead of overshooting.
-        planner_guard = RunGuard(Usage(), budget)
+        planner_guard = RunGuard(Usage(), budget, daily_cost_usd=self.store.daily_cost_usd())
         prompt_estimate = estimate_tokens(system + "\n" + user)
         try:
             reserve_cost = self.router.cost_upper_bound(
@@ -2158,7 +3229,8 @@ class Engine:
         old_usage = Usage.from_dict(task.get("usage"))
         usage = self.store.merge_attempt_usage(task_id, old_usage)
         deadline = time.monotonic() + budget.max_seconds if budget.max_seconds > 0 else None
-        guard = RunGuard(usage, budget, deadline=deadline)
+        guard = RunGuard(usage, budget, deadline=deadline,
+                         daily_cost_usd=self.store.daily_cost_usd())
         self.store.update_task(task_id, status=TaskStatus.RUNNING.value, error=None)
         self.store.save_task_usage(task_id, guard.snapshot())
         self.store.add_event(task_id, "run_started", {"usage": guard.snapshot().to_dict()})
@@ -2171,6 +3243,8 @@ class Engine:
             states = {row["subtask_id"]: row for row in rows}
             if states[plan.root_id]["status"] == "done":
                 return self._finalize(task_id, plan, states, guard)
+            if self._cancel_check is not None and self._cancel_check():
+                return self._pause(task_id, "cancelled by user", guard)
             failed = [row for row in rows if row["status"] == "failed"]
             if failed:
                 first = failed[0]
@@ -2578,7 +3652,7 @@ def run_evolution(home: str | Path, *, seed: int = 0, split: str = "dev",
 
 ### `agentlab/freetext.py`
 
-Zeilen: 97 · SHA-256: `254bccd471ebbb9b257102fa7dd88be584af61af687918b14da280394cb81156`
+Zeilen: 159 · SHA-256: `1b8e9f773574d74dadab7ce353b48e77cee1ca1e13dfa788079c331989b75764`
 
 ```python
 """New free-text evaluation tasks with deterministic rubric grading (R-01)."""
@@ -2654,6 +3728,68 @@ FREETEXT_TASKS: list[BenchmarkTask] = [
         _exact(r"guten\s+morgen[.!]?"),
     ),
     _rubric_task(
+        "FT-11",
+        "What is the capital of Japan? Answer with exactly one word.",
+        _exact(r"tokyo[.!]?"),
+    ),
+    _rubric_task(
+        "FT-12",
+        "What is 7 multiplied by 8? Answer with only the number.",
+        _exact(r"56[.!]?"),
+    ),
+    _rubric_task(
+        "FT-13",
+        "Write the sentence 'Small steps win.' in uppercase letters. "
+        "Return only the uppercase sentence.",
+        _exact(r"SMALL STEPS WIN\.?", ignore_case=False),
+    ),
+    _rubric_task(
+        "FT-14",
+        "How many times does the letter 's' appear in the word 'mississippi'? "
+        "Answer with only the number.",
+        _exact(r"4[.!]?"),
+    ),
+    _rubric_task(
+        "FT-15",
+        "Which number is the largest: 4, 9 or 7? Answer with only the number.",
+        _exact(r"9[.!]?"),
+    ),
+    _rubric_task(
+        "FT-16",
+        "What is the opposite of 'hot'? Answer with exactly one word.",
+        _exact(r"cold[.!]?"),
+    ),
+    _rubric_task(
+        "FT-17",
+        "A car travels at 45 kilometers per hour for 3 hours. How far does it travel? "
+        "Answer with only the number.",
+        _exact(r"135[.!]?"),
+    ),
+    _rubric_task(
+        "FT-18",
+        "Translate 'Thank you' into German. Answer with only the translation.",
+        _exact(r"danke(?:\s+(?:sch(?:ö|oe)n))?[.!]?"),
+    ),
+    _rubric_task(
+        "FT-19",
+        "How many words are in the sentence 'One two three four five.'? "
+        "Answer with only the number.",
+        _exact(r"5[.!]?"),
+    ),
+    _rubric_task(
+        "FT-20",
+        "Summarize this text in at most 10 words: 'Agents verify answers and turn errors "
+        "into reusable lessons.' Return only the summary without quotation marks.",
+        [
+            {"name": "length_1_to_10_words", "type": "word_count", "min": 1, "max": 10},
+            {"name": "mentions_agents", "type": "contains", "pattern": r"\bagents?\b"},
+            {"name": "mentions_verification", "type": "contains",
+             "pattern": r"\bverify\b|\bchecks?\b"},
+            {"name": "mentions_lessons", "type": "contains",
+             "pattern": r"\blessons?\b|\berrors?\b"},
+        ],
+    ),
+    _rubric_task(
         "FT-10",
         "Summarize this text in at most 8 words: 'A small team of agents plans each task, "
         "checks every answer, and learns from mistakes.' Return only the summary without "
@@ -2682,7 +3818,7 @@ def online_tasks(include_freetext: bool = True) -> list[BenchmarkTask]:
 
 ### `agentlab/memory.py`
 
-Zeilen: 75 · SHA-256: `62c52fc2347538e0cfa99ecf56135d745ea823a69d3d47ff442750d4c87e23e2`
+Zeilen: 77 · SHA-256: `42476f6e793adc5bff7d023396e4cd3bd67c44081fbc9c07c541800ae626d750`
 
 ```python
 """Durable memory helpers: error patterns, reflections and epistemics."""
@@ -2758,13 +3894,15 @@ class Memory:
     def search(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
         return self.store.search_knowledge(query, limit=limit)
 
-    def list(self, kind: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
-        return self.store.list_knowledge(kind=kind, limit=limit)
+    def list(self, kind: str | None = None, limit: int = 50,
+             min_confidence: float = 0.0) -> list[dict[str, Any]]:
+        return self.store.list_knowledge(kind=kind, limit=limit,
+                                         min_confidence=min_confidence)
 ```
 
 ### `agentlab/models.py`
 
-Zeilen: 222 · SHA-256: `6084c9d05cdb20d8b0df54e941c223113ac15d52ff9b6a1b567daee2885382a3`
+Zeilen: 230 · SHA-256: `13b9b254bf8db6fdb25a59e440919860f31353a8a91f33226cd19d0acd0cd80f`
 
 ```python
 """Model backends: offline reference model and optional OpenAI-compatible HTTP model."""
@@ -2777,7 +3915,8 @@ from typing import Any, Protocol
 
 from .planner import plan_structured
 from .tools import (
-    dataset_metrics, logic_solve, offline_synthesize_code, safe_calc, text_stats, transform_text,
+    convert_units, dataset_metrics, date_solve, logic_solve, offline_synthesize_code,
+    percent_solve, safe_calc, text_stats, transform_text,
 )
 from .types import ModelError, ModelRequest, ModelResponse, ToolError, UnsupportedError
 
@@ -2803,6 +3942,13 @@ def _solve_structured(kind: str, inputs: dict[str, Any], goal: str) -> str:
         return dataset_metrics(str(inputs["values"]), str(inputs["metrics"]))
     if kind == "logic":
         return logic_solve(str(inputs["mode"]), str(inputs["spec"]), str(inputs.get("assignments", "")))
+    if kind == "units":
+        return convert_units(inputs.get("value"), str(inputs["from_unit"]),
+                             str(inputs["to_unit"]))
+    if kind == "datetime":
+        return date_solve(str(inputs["mode"]), inputs)
+    if kind == "percent":
+        return percent_solve(str(inputs["mode"]), inputs)
     if kind == "code":
         return offline_synthesize_code(goal)
     raise UnsupportedError(f"offline backend cannot solve kind={kind!r}")
@@ -2845,7 +3991,7 @@ class OfflineBackend:
             if request.kind == "single":
                 text = solve_direct_offline(request.goal)
             elif request.kind in ("calculate", "text_stats", "text_transform", "dataset",
-                                  "logic", "code"):
+                                  "logic", "units", "datetime", "percent", "code"):
                 text = _solve_structured(request.kind, request.inputs, request.goal)
             elif request.kind == "synthesize":
                 raise UnsupportedError("synthesize is handled by the deterministic integrator")
@@ -2993,7 +4139,7 @@ class OpenAICompatibleBackend:
 
 ### `agentlab/online_eval.py`
 
-Zeilen: 208 · SHA-256: `35d883e99d25a721a923384ba3142e881214de1b46b772a0deed440e43757eb5`
+Zeilen: 208 · SHA-256: `094b974f8594a3014508168e74aaa87bb04523f30db695dbe34aae0492bb8050`
 
 ```python
 """Evaluation with a real OpenAI-compatible LLM: corpus plus new free-text tasks (R-01)."""
@@ -3015,7 +4161,7 @@ from .types import Policy
 
 
 ONLINE_LIMITATIONS = [
-    "Kleine Stichprobe: 30 Aufgaben (20 Korpus + 10 Freitext) und standardmäßig eine greedy Wiederholung.",
+    "Kleine Stichprobe: 80 Korpus-Testaufgaben und standardmäßig bis zu 20 Freitextaufgaben sowie eine greedy Wiederholung.",
     "Die Ergebnisse gelten für dieses kompakte quantisierte lokale Modell und den CPU-Host, nicht für Frontier-LLMs.",
     "Die Freitextbewertung nutzt feste deterministische Rubrics; andere gültige Formulierungen können an strengen Prüfungen scheitern.",
     "Der lokale Modellserver hat einen Inferenz-Slot; clientseitige Parallelität beschleunigt die Generierung nicht.",
@@ -3208,7 +4354,7 @@ def run_online_benchmark(
 
 ### `agentlab/planner.py`
 
-Zeilen: 444 · SHA-256: `7b8d26104bde7f8dd31de2220a9c168e5b6aa6af73cb52f9e8d3c387ce4256b6`
+Zeilen: 495 · SHA-256: `153d65d040552bc1fe5f524efca89513473c93fe641b6fd73cb236ccd101dcd2`
 
 ```python
 """Task analysis, structured decomposition and untrusted LLM-plan validation."""
@@ -3307,6 +4453,57 @@ def parse_instruction(text: str, step_id: str, ordinal: int = 0,
     if match:
         return make("dataset", "Compute dataset metrics", {
             "values": match.group(1), "metrics": _clean(match.group(2)),
+        })
+    match = re.match(
+        r"^Convert:\s*([-+]?\d+(?:\.\d+)?)\s+([A-Za-z]+)\s+to\s+([A-Za-z]+)\.?\s*$",
+        flat, flags=re.I)
+    if match:
+        return make("units", "Convert units", {
+            "value": match.group(1), "from_unit": match.group(2).lower(),
+            "to_unit": match.group(3).lower(),
+        })
+    match = re.match(
+        r"^Percent:\s*([-+]?\d+(?:\.\d+)?)\s*%\s*of\s*([-+]?\d+(?:\.\d+)?)\.?\s*$",
+        flat, flags=re.I)
+    if match:
+        return make("percent", "Compute percentage", {
+            "mode": "of", "percent": match.group(1), "value": match.group(2),
+        })
+    match = re.match(
+        r"^Discount:\s*price\s+([-+]?\d+(?:\.\d+)?)\s+with\s+discount\s+"
+        r"([-+]?\d+(?:\.\d+)?)\s*%\.?\s*$", flat, flags=re.I)
+    if match:
+        return make("percent", "Compute discounted price", {
+            "mode": "discount", "price": match.group(1), "percent": match.group(2),
+        })
+    match = re.match(
+        r"^Interest:\s*principal\s+([-+]?\d+(?:\.\d+)?)\s+at\s+"
+        r"([-+]?\d+(?:\.\d+)?)\s*%\s+for\s+([-+]?\d+(?:\.\d+)?)\s+years?\s+\(simple\)\.?\s*$",
+        flat, flags=re.I)
+    if match:
+        return make("percent", "Compute simple interest", {
+            "mode": "simple_interest", "principal": match.group(1),
+            "rate": match.group(2), "years": match.group(3),
+        })
+    match = re.match(
+        r"^Date:\s*Days between\s+(\d{4}-\d{2}-\d{2})\s+and\s+(\d{4}-\d{2}-\d{2})\.?\s*$",
+        flat, flags=re.I)
+    if match:
+        return make("datetime", "Compute date difference", {
+            "mode": "difference", "start": match.group(1), "end": match.group(2),
+        })
+    match = re.match(
+        r"^Date:\s*Add\s+(\d+)\s+days?\s+to\s+(\d{4}-\d{2}-\d{2})\.?\s*$",
+        flat, flags=re.I)
+    if match:
+        return make("datetime", "Add days to date", {
+            "mode": "add_days", "days": match.group(1), "start": match.group(2),
+        })
+    match = re.match(
+        r"^Date:\s*Weekday of\s+(\d{4}-\d{2}-\d{2})\.?\s*$", flat, flags=re.I)
+    if match:
+        return make("datetime", "Find weekday", {
+            "mode": "weekday", "date": match.group(1),
         })
     match = re.match(
         r"^(?:Logic:\s*)?Next number in the sequence:\s*(.+?)\s*$", flat, flags=re.I)
@@ -3653,7 +4850,7 @@ def compose_answer(plan: Plan, dep_results: dict[str, dict[str, Any]]) -> str:
     for dep in synth.depends_on:
         label = plan.subtask(dep).part_label or dep
         answer = str(dep_results.get(dep, {}).get("answer", "")).strip()
-        pieces.append(f"{label}={answer}")
+        pieces.append(f"{label}={answer}" if answer else f"{label}=UNVERIFIED")
     return " | ".join(pieces)
 ```
 
@@ -3810,7 +5007,7 @@ def build_user_prompt(*, goal: str, subtask: Subtask, context: list[dict],
 
 ### `agentlab/reporting.py`
 
-Zeilen: 528 · SHA-256: `ec61c87f72419540b07707ec64367ed8f8d69ce846b51e2010e22e0cb5fa16ca`
+Zeilen: 540 · SHA-256: `20d4b8dab592453ba537b7ce9446686763849fc20b5e7b3f30ec62ce82c25679`
 
 ```python
 """Markdown rendering for reproducible benchmark artifacts (no hand-entered numbers)."""
@@ -4187,6 +5384,18 @@ def render_online_benchmark_markdown(result: dict[str, Any]) -> str:
         lines.append("95-%-Bootstrap-Konfidenzintervalle (Cluster = Aufgabe, 1000 Resamples): "
                      + "; ".join(ci_parts) + ".")
         lines.append("")
+    latency_parts = []
+    for system in systems:
+        name = system["name"]
+        row = summaries.get(name, {})
+        if "p95_wall_ms" not in row:
+            continue
+        latency_parts.append(
+            f"`{name}`: p50 {row.get('p50_wall_ms', 0):.1f} ms, "
+            f"p90 {row.get('p90_wall_ms', 0):.1f} ms, p95 {row.get('p95_wall_ms', 0):.1f} ms")
+    if latency_parts:
+        lines.append("Latenz-Perzentile (Wanduhr): " + "; ".join(latency_parts) + ".")
+        lines.append("")
     single = summaries.get("single", {})
     if single:
         lines.append("### Vergleich zum Einzelagenten")
@@ -4562,7 +5771,7 @@ if __name__ == "__main__":
 
 ### `agentlab/store.py`
 
-Zeilen: 699 · SHA-256: `ecc9b52f017a8394591541ac5fc1930bc02086e9b989183f5fc8032b712ba278`
+Zeilen: 1128 · SHA-256: `1b4f791f15bd641c86e53c24b60c85a9cd669b5cc5129903808f7920b3acde3a`
 
 ```python
 """SQLite persistence for tasks, checkpoints, attempts, memory and experiments."""
@@ -4571,7 +5780,8 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
-from datetime import datetime, timezone
+import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -4706,10 +5916,17 @@ CREATE TABLE IF NOT EXISTS jobs (
     status TEXT NOT NULL DEFAULT 'queued',
     result_task_id TEXT,
     error TEXT,
+    label TEXT,
     created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    lease_owner TEXT,
+    lease_expires_at REAL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    cancel_requested INTEGER NOT NULL DEFAULT 0
 );
 """
+DEFAULT_JOB_LEASE_SECONDS = 120.0
+SCHEMA_VERSION = 2
 
 
 def utcnow() -> str:
@@ -4730,7 +5947,46 @@ class Store:
             self._conn.execute("PRAGMA synchronous=NORMAL")
             self._conn.execute("PRAGMA busy_timeout=30000")
             self._conn.executescript(SCHEMA)
+            self._migrate_jobs_locked()
+            self._ensure_schema_version_locked()
             self._conn.commit()
+
+    def _migrate_jobs_locked(self) -> None:
+        """Add lease columns to jobs databases created by earlier versions."""
+        columns = {row["name"] for row in self._conn.execute("PRAGMA table_info(jobs)")}
+        additions = (
+            ("lease_owner", "TEXT"),
+            ("lease_expires_at", "REAL"),
+            ("attempts", "INTEGER NOT NULL DEFAULT 0"),
+            ("cancel_requested", "INTEGER NOT NULL DEFAULT 0"),
+            ("label", "TEXT"),
+        )
+        for name, ddl in additions:
+            if name not in columns:
+                self._conn.execute(f"ALTER TABLE jobs ADD COLUMN {name} {ddl}")
+
+    def _ensure_schema_version_locked(self) -> None:
+        row = self._conn.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()
+        if row is not None:
+            try:
+                existing = int(json.loads(row["value"]))
+            except (TypeError, ValueError, json.JSONDecodeError):
+                existing = 0
+            if existing > SCHEMA_VERSION:
+                raise RuntimeError(
+                    f"database schema version {existing} is newer than supported {SCHEMA_VERSION}")
+        self._conn.execute(
+            "INSERT INTO meta(key,value) VALUES('schema_version',?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            (json.dumps(SCHEMA_VERSION),),
+        )
+
+    def schema_version(self) -> int:
+        value = self.get_meta("schema_version", SCHEMA_VERSION)
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return 0
 
     def close(self) -> None:
         with self._lock:
@@ -4796,11 +6052,25 @@ class Store:
             row = self._conn.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
         return self._task_row(row) if row else None
 
-    def list_tasks(self, limit: int = 20) -> list[dict[str, Any]]:
+    def list_tasks(self, limit: int = 20, *, status: str | None = None,
+                   search: str | None = None) -> list[dict[str, Any]]:
+        clauses: list[str] = []
+        params: list[Any] = []
+        if status:
+            clauses.append("status=?")
+            params.append(status)
+        if search:
+            escaped = (str(search).replace("\\", "\\\\").replace("%", "\\%")
+                       .replace("_", "\\_"))
+            clauses.append("LOWER(goal) LIKE ? ESCAPE '\\'")
+            params.append(f"%{escaped.lower()}%")
+        sql = "SELECT * FROM tasks"
+        if clauses:
+            sql += " WHERE " + " AND ".join(clauses)
+        sql += " ORDER BY created_at DESC, rowid DESC LIMIT ?"
+        params.append(int(limit))
         with self._lock:
-            rows = self._conn.execute(
-                "SELECT * FROM tasks ORDER BY created_at DESC, rowid DESC LIMIT ?", (limit,)
-            ).fetchall()
+            rows = self._conn.execute(sql, params).fetchall()
         out = []
         for row in rows:
             item = self._task_row(row)
@@ -4890,6 +6160,73 @@ class Store:
                     "WHERE task_id=? AND subtask_id=?", (task_id, sid))
 
     # -------------------------------------------------------------- attempts
+    def usage_summary(self, days: int | None = None) -> dict[str, Any]:
+        """Aggregate recorded model attempts overall, per UTC day and per model."""
+        if days is not None and int(days) < 1:
+            raise ValueError("days must be >= 1")
+        where = ""
+        params: list[Any] = []
+        if days is not None:
+            cutoff = (datetime.now(timezone.utc) - timedelta(days=int(days) - 1)).strftime("%Y-%m-%d")
+            where = " WHERE substr(created_at,1,10)>=?"
+            params.append(cutoff)
+        with self._lock:
+            totals = self._conn.execute(
+                "SELECT COUNT(*) AS attempts, COALESCE(SUM(prompt_tokens),0) AS prompt_tokens, "
+                "COALESCE(SUM(completion_tokens),0) AS completion_tokens, "
+                "COALESCE(SUM(cost_usd),0) AS cost_usd, "
+                "COALESCE(SUM(latency_ms),0) AS latency_ms, "
+                "COALESCE(SUM(verified),0) AS verified FROM attempts" + where, params).fetchone()
+            by_day = self._conn.execute(
+                "SELECT substr(created_at,1,10) AS day, COUNT(*) AS attempts, "
+                "COALESCE(SUM(prompt_tokens),0) AS prompt_tokens, "
+                "COALESCE(SUM(completion_tokens),0) AS completion_tokens, "
+                "COALESCE(SUM(cost_usd),0) AS cost_usd FROM attempts" + where +
+                " GROUP BY day ORDER BY day", params).fetchall()
+            by_model = self._conn.execute(
+                "SELECT model, COUNT(*) AS attempts, "
+                "COALESCE(SUM(prompt_tokens),0) AS prompt_tokens, "
+                "COALESCE(SUM(completion_tokens),0) AS completion_tokens, "
+                "COALESCE(SUM(cost_usd),0) AS cost_usd FROM attempts" + where +
+                " GROUP BY model ORDER BY attempts DESC, model", params).fetchall()
+        prompt = int(totals["prompt_tokens"])
+        completion = int(totals["completion_tokens"])
+        return {
+            "days": int(days) if days is not None else None,
+            "attempts": int(totals["attempts"]),
+            "verified_attempts": int(totals["verified"]),
+            "prompt_tokens": prompt,
+            "completion_tokens": completion,
+            "total_tokens": prompt + completion,
+            "cost_usd": round(float(totals["cost_usd"]), 8),
+            "latency_ms": round(float(totals["latency_ms"]), 3),
+            "by_day": [
+                {"day": row["day"], "attempts": int(row["attempts"]),
+                 "prompt_tokens": int(row["prompt_tokens"]),
+                 "completion_tokens": int(row["completion_tokens"]),
+                 "total_tokens": int(row["prompt_tokens"]) + int(row["completion_tokens"]),
+                 "cost_usd": round(float(row["cost_usd"]), 8)}
+                for row in by_day
+            ],
+            "by_model": [
+                {"model": row["model"], "attempts": int(row["attempts"]),
+                 "prompt_tokens": int(row["prompt_tokens"]),
+                 "completion_tokens": int(row["completion_tokens"]),
+                 "total_tokens": int(row["prompt_tokens"]) + int(row["completion_tokens"]),
+                 "cost_usd": round(float(row["cost_usd"]), 8)}
+                for row in by_model
+            ],
+        }
+
+    def daily_cost_usd(self, day: str | None = None) -> float:
+        """Sum recorded attempt cost for one UTC day (YYYY-MM-DD, default today)."""
+        target = day or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT COALESCE(SUM(cost_usd),0) AS cost FROM attempts "
+                "WHERE substr(created_at,1,10)=?", (target,)).fetchone()
+        return float(row["cost"])
+
     def add_attempt(self, *, task_id: str, subtask_id: str, role: str, model: str,
                     prompt_variant: str, attempt_no: int, prompt_tokens: int,
                     completion_tokens: int, cost_usd: float, latency_ms: float,
@@ -5077,17 +6414,21 @@ class Store:
                     "SELECT * FROM lesson_stats ORDER BY kind, lesson_key").fetchall()
         return [dict(row) for row in rows]
 
-    def lessons_with_keys(self, kind: str, limit: int = 3) -> list[tuple[str, str]]:
-        """Return (key, text) lessons ranked by measured usefulness, then recency.
+    def lessons_with_keys(self, kind: str, limit: int = 3, *, half_life_days: float = 7.0,
+                          now: datetime | None = None) -> list[tuple[str, str]]:
+        """Return (key, text) lessons ranked by decayed usefulness, then recency.
 
         Resolved lessons are scored with Laplace smoothing on verified outcomes after
-        injection. Lessons injected at least three times with a success rate below 20% are
-        retired so stale or misleading advice stops consuming prompt tokens.
+        injection, multiplied by an exponential recency factor (half-life ``half_life_days``).
+        Old lessons therefore lose against fresh successful lessons. Lessons injected at
+        least three times with a success rate below 20% are retired.
         """
         fetch_limit = max(12, limit * 4)
+        reference = now or datetime.now(timezone.utc)
         with self._lock:
             resolved = self._conn.execute(
-                "SELECT r.id, r.error_signature, r.lesson, r.resolution, "
+                "SELECT r.id, r.error_signature, r.lesson, r.resolution, r.created_at, "
+                "s.last_used AS last_used, "
                 "COALESCE(s.injections, 0) AS injections, COALESCE(s.successes, 0) AS successes "
                 "FROM reflections r LEFT JOIN lesson_stats s "
                 "ON s.lesson_key = 'r:' || r.id "
@@ -5113,6 +6454,18 @@ class Store:
                 retired_signatures.add(signature)
                 continue
             usefulness = (successes + 1.0) / (injections + 2.0)
+            stamp = row["last_used"] if injections > 0 and row["last_used"] else row["created_at"]
+            age_days = 0.0
+            if stamp:
+                try:
+                    seen = datetime.fromisoformat(str(stamp))
+                    if seen.tzinfo is None:
+                        seen = seen.replace(tzinfo=timezone.utc)
+                    age_days = max(0.0, (reference - seen).total_seconds() / 86400.0)
+                except ValueError:
+                    age_days = 0.0
+            if half_life_days and half_life_days > 0:
+                usefulness *= 0.5 ** (age_days / float(half_life_days))
             ranked.append((usefulness, int(row["id"]), row))
         ranked.sort(key=lambda item: (item[0], item[1]), reverse=True)
         lessons: list[tuple[str, str]] = []
@@ -5139,9 +6492,11 @@ class Store:
             lessons.append((key, text[:400]))
         return lessons[:limit]
 
-    def lessons_for(self, kind: str, limit: int = 3) -> list[str]:
-        """Return compact, bounded lessons for prompts ranked by usefulness and recency."""
-        return [text for _, text in self.lessons_with_keys(kind, limit=limit)]
+    def lessons_for(self, kind: str, limit: int = 3, *, half_life_days: float = 7.0,
+                    now: datetime | None = None) -> list[str]:
+        """Return compact, bounded lessons for prompts ranked by decayed usefulness."""
+        return [text for _, text in self.lessons_with_keys(
+            kind, limit=limit, half_life_days=half_life_days, now=now)]
 
     # ------------------------------------------------------------- knowledge
     def remember_knowledge(self, kind: str, key: str, content: str, source: str = "agentlab",
@@ -5156,16 +6511,26 @@ class Store:
                 (kind, key[:200], content[:6000], source[:200], float(confidence), now, now),
             )
 
-    def list_knowledge(self, kind: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+    def list_knowledge(self, kind: str | None = None, limit: int = 50,
+                       min_confidence: float = 0.0) -> list[dict[str, Any]]:
+        threshold = float(min_confidence)
+        if not 0.0 <= threshold <= 1.0:
+            raise ValueError("min_confidence must be between 0 and 1")
+        clauses: list[str] = []
+        params: list[Any] = []
+        if kind:
+            clauses.append("kind=?")
+            params.append(kind)
+        if threshold > 0.0:
+            clauses.append("confidence>=?")
+            params.append(threshold)
+        sql = "SELECT * FROM knowledge"
+        if clauses:
+            sql += " WHERE " + " AND ".join(clauses)
+        sql += " ORDER BY updated_at DESC, id DESC LIMIT ?"
+        params.append(int(limit))
         with self._lock:
-            if kind:
-                rows = self._conn.execute(
-                    "SELECT * FROM knowledge WHERE kind=? ORDER BY updated_at DESC, id DESC "
-                    "LIMIT ?", (kind, limit)).fetchall()
-            else:
-                rows = self._conn.execute(
-                    "SELECT * FROM knowledge ORDER BY updated_at DESC, id DESC LIMIT ?",
-                    (limit,)).fetchall()
+            rows = self._conn.execute(sql, params).fetchall()
         return [dict(row) for row in rows]
 
     def search_knowledge(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
@@ -5203,15 +6568,37 @@ class Store:
             return int(cur.lastrowid)
 
     # ------------------------------------------------------------ job queue
-    def enqueue_job(self, kind: str, payload: dict[str, Any]) -> int:
+    def enqueue_job(self, kind: str, payload: dict[str, Any], *, dedupe: bool = False,
+                    label: str | None = None) -> int:
         if kind not in ("run", "resume"):
             raise ValueError("job kind must be 'run' or 'resume'")
         now = utcnow()
-        with self._lock, self._conn:
-            cur = self._conn.execute(
-                "INSERT INTO jobs(kind,payload_json,status,created_at,updated_at) "
-                "VALUES(?,?,'queued',?,?)", (kind, json.dumps(payload), now, now))
-            return int(cur.lastrowid)
+        payload_json = json.dumps(payload, sort_keys=True)
+        clean_label = (str(label).strip()[:100] or None) if label is not None else None
+        with self._lock:
+            if not dedupe:
+                with self._conn:
+                    cur = self._conn.execute(
+                        "INSERT INTO jobs(kind,payload_json,status,label,created_at,updated_at) "
+                        "VALUES(?,?,'queued',?,?,?)", (kind, payload_json, clean_label, now, now))
+                    return int(cur.lastrowid)
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                row = self._conn.execute(
+                    "SELECT id FROM jobs WHERE kind=? AND payload_json=? "
+                    "AND status IN ('queued','running') ORDER BY id LIMIT 1",
+                    (kind, payload_json)).fetchone()
+                if row is not None:
+                    self._conn.commit()
+                    return int(row["id"])
+                cur = self._conn.execute(
+                    "INSERT INTO jobs(kind,payload_json,status,label,created_at,updated_at) "
+                    "VALUES(?,?,'queued',?,?,?)", (kind, payload_json, clean_label, now, now))
+                self._conn.commit()
+                return int(cur.lastrowid)
+            except BaseException:
+                self._conn.rollback()
+                raise
 
     def _job_row(self, row: sqlite3.Row) -> dict[str, Any]:
         item = dict(row)
@@ -5224,24 +6611,275 @@ class Store:
                 "SELECT * FROM jobs WHERE status='queued' ORDER BY id LIMIT 1").fetchone()
         return self._job_row(row) if row else None
 
+    def claim_next_job(self, owner: str, lease_seconds: float = DEFAULT_JOB_LEASE_SECONDS,
+                       now: float | None = None) -> dict[str, Any] | None:
+        """Atomically reclaim expired leases and claim the next queued job.
+
+        The lease is a time-based ownership token: only the worker holding the current
+        ``lease_owner`` may heartbeat or finish the job. A worker that dies without
+        releasing the job loses it after ``lease_seconds`` and another worker can claim
+        it again (attempt count is incremented for auditing).
+        """
+        if not owner or not str(owner).strip():
+            raise ValueError("lease owner must not be empty")
+        if float(lease_seconds) <= 0:
+            raise ValueError("lease_seconds must be positive")
+        now_epoch = time.time() if now is None else float(now)
+        stamp = utcnow()
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                self._conn.execute(
+                    "UPDATE jobs SET status='cancelled', error='cancelled by user', "
+                    "lease_owner=NULL, lease_expires_at=NULL, cancel_requested=0, updated_at=? "
+                    "WHERE status='running' AND cancel_requested=1 AND "
+                    "(lease_expires_at IS NULL OR lease_expires_at < ?)", (stamp, now_epoch))
+                self._conn.execute(
+                    "UPDATE jobs SET status='queued', lease_owner=NULL, lease_expires_at=NULL, "
+                    "updated_at=? WHERE status='running' AND (lease_expires_at IS NULL "
+                    "OR lease_expires_at < ?)", (stamp, now_epoch))
+                row = self._conn.execute(
+                    "SELECT * FROM jobs WHERE status='queued' ORDER BY id LIMIT 1").fetchone()
+                if row is None:
+                    self._conn.commit()
+                    return None
+                expires = now_epoch + float(lease_seconds)
+                cur = self._conn.execute(
+                    "UPDATE jobs SET status='running', lease_owner=?, lease_expires_at=?, "
+                    "attempts=attempts+1, cancel_requested=0, updated_at=? "
+                    "WHERE id=? AND status='queued'",
+                    (owner, expires, stamp, row["id"]))
+                if cur.rowcount != 1:
+                    self._conn.rollback()
+                    return None
+                claimed = self._conn.execute(
+                    "SELECT * FROM jobs WHERE id=?", (row["id"],)).fetchone()
+                self._conn.commit()
+            except BaseException:
+                self._conn.rollback()
+                raise
+        return self._job_row(claimed)
+
+    def heartbeat_job(self, job_id: int, owner: str,
+                      lease_seconds: float = DEFAULT_JOB_LEASE_SECONDS,
+                      now: float | None = None) -> bool:
+        """Renew the lease of a running job; returns False if the owner is stale."""
+        if float(lease_seconds) <= 0:
+            raise ValueError("lease_seconds must be positive")
+        now_epoch = time.time() if now is None else float(now)
+        with self._lock, self._conn:
+            cur = self._conn.execute(
+                "UPDATE jobs SET lease_expires_at=?, updated_at=? WHERE id=? AND "
+                "status='running' AND lease_owner=?",
+                (now_epoch + float(lease_seconds), utcnow(), int(job_id), owner))
+            return cur.rowcount == 1
+
+    def recover_expired_jobs(self, now: float | None = None) -> int:
+        """Requeue running jobs whose lease expired (for example after a crash)."""
+        now_epoch = time.time() if now is None else float(now)
+        stamp = utcnow()
+        with self._lock, self._conn:
+            self._conn.execute(
+                "UPDATE jobs SET status='cancelled', error='cancelled by user', "
+                "lease_owner=NULL, lease_expires_at=NULL, cancel_requested=0, updated_at=? "
+                "WHERE status='running' AND cancel_requested=1 AND "
+                "(lease_expires_at IS NULL OR lease_expires_at < ?)", (stamp, now_epoch))
+            cur = self._conn.execute(
+                "UPDATE jobs SET status='queued', lease_owner=NULL, lease_expires_at=NULL, "
+                "updated_at=? WHERE status='running' AND (lease_expires_at IS NULL "
+                "OR lease_expires_at < ?)", (stamp, now_epoch))
+            return int(cur.rowcount)
+
     def get_job(self, job_id: int) -> dict[str, Any] | None:
         with self._lock:
             row = self._conn.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
         return self._job_row(row) if row else None
 
     def update_job(self, job_id: int, status: str, *, result_task_id: str | None = None,
-                   error: str | None = None) -> None:
+                   error: str | None = None, owner: str | None = None) -> bool:
+        """Update a job; when ``owner`` is given only the current lease holder may write."""
+        sql = ("UPDATE jobs SET status=?, result_task_id=COALESCE(?, result_task_id), "
+               "error=?, updated_at=?")
+        params: list[Any] = [status, result_task_id, (error or "")[:1000] or None, utcnow()]
+        if status != "running":
+            sql += ", lease_owner=NULL, lease_expires_at=NULL, cancel_requested=0"
+        sql += " WHERE id=?"
+        params.append(job_id)
+        if owner is not None:
+            sql += " AND status='running' AND lease_owner=?"
+            params.append(owner)
         with self._lock, self._conn:
-            self._conn.execute(
-                "UPDATE jobs SET status=?, result_task_id=COALESCE(?, result_task_id), "
-                "error=?, updated_at=? WHERE id=?",
-                (status, result_task_id, (error or "")[:1000] or None, utcnow(), job_id),
-            )
+            cur = self._conn.execute(sql, params)
+            return cur.rowcount == 1
 
-    def list_jobs(self, limit: int = 50) -> list[dict[str, Any]]:
+    def retry_job(self, job_id: int) -> dict[str, Any]:
+        """Requeue a failed, paused or cancelled job; returns the updated job."""
+        job = self.get_job(job_id)
+        if job is None:
+            raise ValueError(f"unknown job: {job_id}")
+        if job["status"] not in ("failed", "paused", "cancelled"):
+            raise ValueError(
+                f"job {job_id} has status {job['status']!r}; only failed, paused or cancelled jobs can be retried")
+        self.update_job(job_id, "queued", error=None)
+        return self.get_job(job_id) or job
+
+    def retry_failed_jobs(self, *, dry_run: bool = False) -> int:
+        """Requeue all failed jobs; with dry_run only return how many would be requeued."""
+        with self._lock:
+            if dry_run:
+                row = self._conn.execute(
+                    "SELECT COUNT(*) AS count FROM jobs WHERE status='failed'").fetchone()
+                return int(row["count"])
+            with self._conn:
+                cur = self._conn.execute(
+                    "UPDATE jobs SET status='queued', error=NULL, lease_owner=NULL, "
+                    "lease_expires_at=NULL, cancel_requested=0, updated_at=? "
+                    "WHERE status='failed'", (utcnow(),))
+                return int(cur.rowcount)
+
+    def cancel_queued_jobs(self) -> int:
+        """Cancel every queued job; running, paused and finished jobs stay untouched."""
+        with self._lock, self._conn:
+            cur = self._conn.execute(
+                "UPDATE jobs SET status='cancelled', error='cancelled by user', updated_at=? "
+                "WHERE status='queued'", (utcnow(),))
+            return int(cur.rowcount)
+
+    def cancel_job(self, job_id: int) -> dict[str, Any]:
+        """Cancel a job: queued/paused immediately, running cooperatively via a flag."""
+        job = self.get_job(job_id)
+        if job is None:
+            raise ValueError(f"unknown job: {job_id}")
+        if job["status"] in ("queued", "paused"):
+            self.update_job(job_id, "cancelled", error="cancelled by user")
+        elif job["status"] == "running":
+            with self._lock, self._conn:
+                self._conn.execute(
+                    "UPDATE jobs SET cancel_requested=1, updated_at=? WHERE id=? AND status='running'",
+                    (utcnow(), int(job_id)))
+        else:
+            raise ValueError(
+                f"job {job_id} has status {job['status']!r}; only queued, paused or running jobs can be cancelled")
+        return self.get_job(job_id) or job
+
+    def is_cancel_requested(self, job_id: int) -> bool:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT cancel_requested FROM jobs WHERE id=?", (int(job_id),)).fetchone()
+        return bool(row and row["cancel_requested"])
+
+    def purge_jobs(self, *, status: str = "done", older_than_days: float = 7.0,
+                   dry_run: bool = False, now: datetime | None = None) -> int:
+        """Delete finished jobs older than the cutoff; never touches tasks or audits."""
+        if status not in ("done", "failed", "cancelled", "paused"):
+            raise ValueError("purge status must be done, failed, cancelled or paused")
+        days = float(older_than_days)
+        if days < 0:
+            raise ValueError("older_than_days must not be negative")
+        reference = now or datetime.now(timezone.utc)
+        cutoff = (reference - timedelta(days=days)).isoformat(timespec="seconds")
+        with self._lock:
+            if dry_run:
+                row = self._conn.execute(
+                    "SELECT COUNT(*) AS count FROM jobs WHERE status=? AND created_at<=?",
+                    (status, cutoff)).fetchone()
+                return int(row["count"])
+            with self._conn:
+                cur = self._conn.execute(
+                    "DELETE FROM jobs WHERE status=? AND created_at<=?", (status, cutoff))
+                return int(cur.rowcount)
+
+    def job_stats(self, now: float | None = None) -> dict[str, Any]:
+        """Aggregate queue counts by status/kind/label/day, attempts and expired leases."""
+        now_epoch = time.time() if now is None else float(now)
         with self._lock:
             rows = self._conn.execute(
-                "SELECT * FROM jobs ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+                "SELECT status, COUNT(*) AS count, COALESCE(SUM(attempts), 0) AS attempts, "
+                "COALESCE(MAX(attempts), 0) AS max_attempts FROM jobs GROUP BY status"
+            ).fetchall()
+            kinds = self._conn.execute(
+                "SELECT kind, COUNT(*) AS count FROM jobs GROUP BY kind ORDER BY kind"
+            ).fetchall()
+            by_day_rows = self._conn.execute(
+                "SELECT substr(created_at,1,10) AS day, COUNT(*) AS count FROM jobs "
+                "GROUP BY day ORDER BY day"
+            ).fetchall()
+            by_label_rows = self._conn.execute(
+                "SELECT label, COUNT(*) AS count FROM jobs WHERE label IS NOT NULL "
+                "GROUP BY label ORDER BY label"
+            ).fetchall()
+            expired = self._conn.execute(
+                "SELECT COUNT(*) AS count FROM jobs WHERE status='running' "
+                "AND (lease_expires_at IS NULL OR lease_expires_at < ?)", (now_epoch,)
+            ).fetchone()["count"]
+        by_status = {"queued": 0, "running": 0, "paused": 0, "done": 0,
+                     "failed": 0, "cancelled": 0}
+        total_attempts = 0
+        max_attempts = 0
+        for row in rows:
+            by_status[row["status"]] = int(row["count"])
+            total_attempts += int(row["attempts"])
+            max_attempts = max(max_attempts, int(row["max_attempts"]))
+        return {
+            "total": sum(by_status.values()),
+            "by_status": by_status,
+            "by_kind": {row["kind"]: int(row["count"]) for row in kinds},
+            "by_day": [{"day": row["day"], "count": int(row["count"])}
+                       for row in by_day_rows],
+            "by_label": {row["label"]: int(row["count"]) for row in by_label_rows},
+            "total_attempts": int(total_attempts),
+            "max_attempts": int(max_attempts),
+            "expired_leases": int(expired),
+        }
+
+    def integrity_check(self) -> str:
+        """Run SQLite PRAGMA quick_check and return the result text."""
+        with self._lock:
+            row = self._conn.execute("PRAGMA quick_check").fetchone()
+        return str(row[0]) if row else "unknown"
+
+    def backup(self, destination: str | Path) -> Path:
+        """Write a consistent online backup of the SQLite database."""
+        dest = Path(destination).expanduser()
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with self._lock:
+            target = sqlite3.connect(str(dest))
+            try:
+                self._conn.backup(target)
+            finally:
+                target.close()
+        return dest
+
+    def list_jobs(self, limit: int = 50, *, status: str | None = None,
+                  kind: str | None = None, sort: str = "id", has_error: bool = False,
+                  label: str | None = None) -> list[dict[str, Any]]:
+        order = {
+            "id": "id DESC",
+            "updated": "updated_at DESC, id DESC",
+            "attempts": "attempts DESC, id DESC",
+        }.get(sort)
+        if order is None:
+            raise ValueError("sort must be id, updated or attempts")
+        sql = "SELECT * FROM jobs"
+        clauses: list[str] = []
+        params: list[Any] = []
+        if status:
+            clauses.append("status=?")
+            params.append(status)
+        if kind:
+            clauses.append("kind=?")
+            params.append(kind)
+        if has_error:
+            clauses.append("error IS NOT NULL AND TRIM(error) != ''")
+        if label is not None:
+            clauses.append("label=?")
+            params.append(label)
+        if clauses:
+            sql += " WHERE " + " AND ".join(clauses)
+        sql += f" ORDER BY {order} LIMIT ?"
+        params.append(int(limit))
+        with self._lock:
+            rows = self._conn.execute(sql, params).fetchall()
         return [self._job_row(row) for row in rows]
 
     def has_queued_resume(self, task_id: str) -> bool:
@@ -5268,7 +6906,7 @@ class Store:
 
 ### `agentlab/tools.py`
 
-Zeilen: 896 · SHA-256: `18cb25601a276def776c915efc5ab0f8a46e5c11957ddc35a9597c4889311ae9`
+Zeilen: 989 · SHA-256: `7b92e3b3a68023bd811673667bcd4d2d1a6b86195375664036d0358d1e644cdf`
 
 ```python
 """Bounded deterministic tools used by agents, verifiers and code checks."""
@@ -5627,6 +7265,99 @@ def logic_solve(mode: str, spec: str, assignments: str = "") -> str:
     if second and all(close(d, second[0]) for d in second):
         return format_number(values[-1] + diffs[-1] + second[-1])
     raise ToolError("sequence pattern not supported (arithmetic, geometric or quadratic only)")
+
+
+# ------------------------------------------------------- units, dates, percent
+_UNIT_TABLE: dict[str, tuple[str, float]] = {
+    "mm": ("length", 0.001), "cm": ("length", 0.01), "m": ("length", 1.0),
+    "km": ("length", 1000.0),
+    "mg": ("mass", 1e-6), "g": ("mass", 1e-3), "kg": ("mass", 1.0),
+    "s": ("time", 1.0), "min": ("time", 60.0), "h": ("time", 3600.0),
+    "ml": ("volume", 0.001), "l": ("volume", 1.0),
+}
+
+
+def convert_units(value: Any, from_unit: str, to_unit: str) -> str:
+    """Convert a value between linear units of the same physical dimension."""
+    source = str(from_unit).strip().lower()
+    target = str(to_unit).strip().lower()
+    if source not in _UNIT_TABLE:
+        raise ToolError(f"unknown source unit: {from_unit}")
+    if target not in _UNIT_TABLE:
+        raise ToolError(f"unknown target unit: {to_unit}")
+    src_dim, src_factor = _UNIT_TABLE[source]
+    dst_dim, dst_factor = _UNIT_TABLE[target]
+    if src_dim != dst_dim:
+        raise ToolError(
+            f"dimension mismatch: cannot convert {source} ({src_dim}) to {target} ({dst_dim})")
+    try:
+        number = float(str(value).strip())
+    except ValueError as exc:
+        raise ToolError("unit conversion value must be a number") from exc
+    if not math.isfinite(number) or abs(number) > 1e12:
+        raise ToolError("unit conversion value is out of range")
+    result = number * src_factor / dst_factor
+    return f"{format_number(result)} {target}"
+
+
+def percent_solve(mode: str, values: dict[str, Any]) -> str:
+    """Structured percent, discount and simple-interest arithmetic."""
+    def num(key: str) -> float:
+        try:
+            value = float(str(values[key]).strip())
+        except (KeyError, ValueError) as exc:
+            raise ToolError(f"missing or invalid percent input: {key}") from exc
+        if not math.isfinite(value) or abs(value) > 1e12:
+            raise ToolError(f"percent input out of range: {key}")
+        return value
+
+    if mode == "of":
+        result = num("percent") * num("value") / 100.0
+    elif mode == "discount":
+        percent = num("percent")
+        if not 0.0 <= percent <= 100.0:
+            raise ToolError("discount percent must be between 0 and 100")
+        result = num("price") * (1.0 - percent / 100.0)
+    elif mode == "simple_interest":
+        years = num("years")
+        if years < 0:
+            raise ToolError("years must not be negative")
+        result = num("principal") * num("rate") * years / 100.0
+    else:
+        raise ToolError(f"unsupported percent mode: {mode}")
+    return format_number(result)
+
+
+def date_solve(mode: str, values: dict[str, Any]) -> str:
+    """ISO date difference, day shift and weekday calculation (1900..2100)."""
+    from datetime import date, timedelta
+
+    def parse(key: str) -> date:
+        raw = str(values.get(key, "")).strip()
+        try:
+            parsed = date.fromisoformat(raw)
+        except ValueError as exc:
+            raise ToolError(f"invalid ISO date for {key}: {raw!r}") from exc
+        if not 1900 <= parsed.year <= 2100:
+            raise ToolError("date year must be between 1900 and 2100")
+        return parsed
+
+    if mode == "difference":
+        return format_number((parse("end") - parse("start")).days)
+    if mode == "add_days":
+        try:
+            days = int(str(values.get("days", "")).strip())
+        except ValueError as exc:
+            raise ToolError("add_days needs an integer day count") from exc
+        if abs(days) > 100000:
+            raise ToolError("day offset is out of range")
+        result = parse("start") + timedelta(days=days)
+        if not 1900 <= result.year <= 2100:
+            raise ToolError("resulting date is out of range")
+        return result.isoformat()
+    if mode == "weekday":
+        return parse("date").strftime("%A")
+    raise ToolError(f"unsupported date mode: {mode}")
 
 
 # --------------------------------------------------------- sandboxed Python
@@ -6171,7 +7902,7 @@ def offline_synthesize_code(goal: str) -> str:
 
 ### `agentlab/types.py`
 
-Zeilen: 329 · SHA-256: `41a6d419caae9ada1d9d9a9bd5e04b5dc0752c0c5997222503a1817bb3a41346`
+Zeilen: 334 · SHA-256: `6028e9e393b43629f5c2e13a774a76f2ce53ce016f7a3eecfa7a4f816f570987`
 
 ```python
 """Shared data types, error classes and validation helpers for AgentLab."""
@@ -6182,11 +7913,12 @@ from enum import Enum
 from typing import Any
 
 KINDS = (
-    "calculate", "text_stats", "text_transform", "dataset",
-    "logic", "code", "general", "synthesize",
+    "calculate", "text_stats", "text_transform", "dataset", "logic", "units",
+    "datetime", "percent", "code", "general", "synthesize",
 )
 EXPLORE_KINDS = (
-    "calculate", "text_stats", "text_transform", "dataset", "logic", "code", "general",
+    "calculate", "text_stats", "text_transform", "dataset", "logic", "units",
+    "datetime", "percent", "code", "general",
 )
 PROMPT_STRATEGIES = ("ucb", "fixed_base")
 
@@ -6319,6 +8051,7 @@ class Policy:
 class Budget:
     max_tokens: int = 20000
     max_cost_usd: float = 0.0
+    max_daily_cost_usd: float = 0.0
     max_seconds: float = 120.0
     max_agents: int = 64
     max_parallel: int = 4
@@ -6331,6 +8064,8 @@ class Budget:
             raise ValueError("max_tokens must be >= 1")
         if self.max_cost_usd < 0:
             raise ValueError("max_cost_usd must be >= 0")
+        if self.max_daily_cost_usd < 0:
+            raise ValueError("max_daily_cost_usd must be >= 0")
         if self.max_seconds <= 0:
             raise ValueError("max_seconds must be > 0")
         if self.max_agents < 1:
@@ -6348,6 +8083,7 @@ class Budget:
         return {
             "max_tokens": self.max_tokens,
             "max_cost_usd": self.max_cost_usd,
+            "max_daily_cost_usd": self.max_daily_cost_usd,
             "max_seconds": self.max_seconds,
             "max_agents": self.max_agents,
             "max_parallel": self.max_parallel,
@@ -6507,7 +8243,7 @@ class AgentSpec:
 
 ### `agentlab/verification.py`
 
-Zeilen: 148 · SHA-256: `0ba133511685d01d00f313bcd29d4fa3dd8edab4bce4884eb510b192a8387860`
+Zeilen: 181 · SHA-256: `b5ddaa071b43c1b84e59402ce83a18c1b5bfac480c4192ab63074ed052b550e7`
 
 ```python
 """Independent, deterministic verifiers for every subtask kind."""
@@ -6518,8 +8254,8 @@ import re
 from typing import Any
 
 from .tools import (
-    dataset_metrics, extract_python_code, logic_solve, run_code_tests, safe_calc, text_stats,
-    transform_text,
+    convert_units, dataset_metrics, date_solve, extract_python_code, logic_solve,
+    percent_solve, run_code_tests, safe_calc, text_stats, transform_text,
 )
 from .types import Plan, Subtask, ToolError, VerificationResult
 
@@ -6616,6 +8352,39 @@ def verify_subtask(subtask: Subtask, answer: str, plan: Plan | None = None,
             ok = values_equal(got, expected.lower() if mode == "boolean" else expected)
             return VerificationResult(ok, 1.0 if ok else 0.0,
                                       "logic check matched" if ok else f"expected {expected}, got {text}")
+        if kind == "units":
+            expected = convert_units(subtask.inputs.get("value"),
+                                     str(subtask.inputs.get("from_unit", "")),
+                                     str(subtask.inputs.get("to_unit", "")))
+            match = re.fullmatch(r"([-+]?\d+(?:\.\d+)?)\s+([A-Za-z]+)", text)
+            if not match:
+                return VerificationResult(False, 0.0,
+                                          f"expected '<number> <unit>' like {expected!r}, got prose")
+            exp_parts = expected.split()
+            if match.group(2).lower() != exp_parts[1].lower():
+                return VerificationResult(
+                    False, 0.0,
+                    f"incorrect unit: expected {exp_parts[1]}, got {match.group(2)}")
+            if values_equal(match.group(1), exp_parts[0]):
+                return VerificationResult(True, 1.0, "unit conversion matched")
+            return VerificationResult(False, 0.0, f"expected {expected}, got {text}")
+        if kind == "percent":
+            expected = percent_solve(str(subtask.inputs.get("mode", "")), subtask.inputs)
+            try:
+                float(text)
+            except ValueError:
+                return VerificationResult(False, 0.0, f"expected a single number {expected}, got prose")
+            if values_equal(text, expected):
+                return VerificationResult(True, 1.0, "percent calculation matched")
+            return VerificationResult(False, 0.0, f"expected {expected}, got {text}")
+        if kind == "datetime":
+            expected = date_solve(str(subtask.inputs.get("mode", "")), subtask.inputs)
+            mode = str(subtask.inputs.get("mode", ""))
+            got = text.lower() if mode == "weekday" else text
+            exp_cmp = expected.lower() if mode == "weekday" else expected
+            ok = values_equal(got, exp_cmp) if mode == "difference" else got == exp_cmp
+            return VerificationResult(ok, 1.0 if ok else 0.0,
+                                      "date check matched" if ok else f"expected {expected}, got {text}")
         if kind == "code":
             tests = subtask.inputs.get("tests", [])
             if not isinstance(tests, list):
@@ -6662,7 +8431,7 @@ def verify_subtask(subtask: Subtask, answer: str, plan: Plan | None = None,
 
 ### `tests/test_benchmarks.py`
 
-Zeilen: 171 · SHA-256: `aa9f722480859f642c80f66575b50f1983f72d0c42bffedb19fdc4fbb2fdd1f8`
+Zeilen: 252 · SHA-256: `439c9b3bcbbcb9c7b6598dde583ebc32d916c9f731c1b00a2903d290067c3cac`
 
 ```python
 import tempfile
@@ -6670,8 +8439,9 @@ import unittest
 from pathlib import Path
 
 from agentlab.benchmarks import (
-    SingleAgentRunner, SystemSpec, canonical_compare, evaluate_system, grade_task,
-    run_scalability, summarize_records,
+    SingleAgentRunner, SystemSpec, aggregate_seed_summaries, canonical_compare,
+    compare_summaries, evaluate_system, grade_task, percentile, run_scalability,
+    summarize_records,
 )
 from agentlab.corpus import CORPUS, BenchmarkTask, tasks_for_split
 from agentlab.types import Policy
@@ -6742,12 +8512,13 @@ class CorpusTests(unittest.TestCase):
         ids = [t.id for t in CORPUS]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(len(set(t.goal for t in CORPUS)), len(CORPUS))
-        self.assertEqual(len(CORPUS), 28)
-        self.assertEqual(len(tasks_for_split("dev")), 8)
-        self.assertEqual(len(tasks_for_split("test")), 20)
-        self.assertEqual(len(tasks_for_split("all")), 28)
+        self.assertEqual(len(CORPUS), 100)
+        self.assertEqual(len(tasks_for_split("dev")), 20)
+        self.assertEqual(len(tasks_for_split("test")), 80)
+        self.assertEqual(len(tasks_for_split("all")), 100)
         for task in CORPUS:
-            self.assertIn(task.category, ("multi_part", "single_part", "code"))
+            self.assertIn(task.category, ("multi_part", "single_part", "code",
+                                          "units", "datetime", "percent"))
             self.assertTrue(task.goal.strip())
             if task.grading == "parts":
                 self.assertIsInstance(task.expected, dict)
@@ -6760,7 +8531,15 @@ class CorpusTests(unittest.TestCase):
             else:
                 self.assertIsInstance(task.expected, str)
         categories = {t.category for t in tasks_for_split("test")}
-        self.assertEqual(categories, {"multi_part", "single_part", "code"})
+        self.assertEqual(categories, {"multi_part", "single_part", "code",
+                                      "units", "datetime", "percent"})
+
+    def test_corpus_ground_truth_is_solved_by_offline_agent(self):
+        records = evaluate_system(SystemSpec("agentlab", "agentlab", Policy(explore={})),
+                                  CORPUS, seed=7, repeats=1)
+        failures = [(r["task_id"], r["status"], r["detail"]) for r in records if not r["success"]]
+        self.assertEqual(failures, [])
+        self.assertTrue(all(r["score"] == 1.0 for r in records))
 
 
 class RunnerTests(unittest.TestCase):
@@ -6814,6 +8593,77 @@ class RunnerTests(unittest.TestCase):
         self.assertGreaterEqual(ci["success_rate"][1], 0.5)
         self.assertLessEqual(ci["mean_tokens_per_task"][0], 100.0)
         self.assertGreaterEqual(ci["mean_tokens_per_task"][1], 100.0)
+        self.assertEqual(summary["p50_wall_ms"], 10.0)
+        self.assertEqual(summary["p90_wall_ms"], 10.0)
+        self.assertEqual(summary["p95_wall_ms"], 10.0)
+
+    def test_compare_summaries_flags_regressions_and_ignores_improvements(self):
+        previous = {
+            "agentlab": {"success_rate": 1.0, "mean_quality": 1.0, "mean_tokens_per_task": 300.0},
+            "single": {"success_rate": 0.5, "mean_quality": 0.5, "mean_tokens_per_task": 100.0},
+        }
+        current = {
+            "agentlab": {"success_rate": 1.0, "mean_quality": 1.0, "mean_tokens_per_task": 301.0},
+            "single": {"success_rate": 0.4, "mean_quality": 0.5, "mean_tokens_per_task": 110.0},
+        }
+        result = compare_summaries(current, previous)
+        self.assertFalse(result["ok"])
+        by_name = {row["system"]: row for row in result["rows"]}
+        self.assertTrue(by_name["agentlab"]["ok"])
+        self.assertFalse(by_name["single"]["ok"])
+        self.assertEqual(by_name["single"]["success_delta"], -0.1)
+        self.assertEqual(by_name["single"]["tokens_delta_pct"], 10.0)
+        self.assertEqual(len(result["regressions"]), 1)
+        shorter = compare_summaries(
+            {"agentlab": {"success_rate": 1.0, "mean_quality": 1.0, "mean_tokens_per_task": 100.0}},
+            {"agentlab": {"success_rate": 1.0, "mean_quality": 1.0, "mean_tokens_per_task": 300.0}})
+        self.assertTrue(shorter["ok"])
+        self.assertEqual(shorter["rows"][0]["tokens_delta_pct"], -66.67)
+        quality_drop = compare_summaries(
+            {"agentlab": {"success_rate": 1.0, "mean_quality": 0.9, "mean_tokens_per_task": 300.0}},
+            previous)
+        self.assertFalse(quality_drop["ok"])
+        self.assertIn("quality dropped", quality_drop["regressions"][0])
+
+    def test_aggregate_seed_summaries_reports_variance_and_ci(self):
+        per_seed = [
+            {"seed": 1, "summaries": {"agentlab": {"success_rate": 1.0,
+                                                "mean_quality": 1.0,
+                                                "mean_tokens_per_task": 300.0}}},
+            {"seed": 2, "summaries": {"agentlab": {"success_rate": 0.9,
+                                                "mean_quality": 0.95,
+                                                "mean_tokens_per_task": 320.0}}},
+        ]
+        agg = aggregate_seed_summaries(per_seed)
+        self.assertEqual(agg["seeds"], 2)
+        cell = agg["systems"]["agentlab"]["metrics"]["mean_tokens_per_task"]
+        self.assertEqual(cell["mean"], 310.0)
+        self.assertGreater(cell["std"], 0.0)
+        self.assertEqual(cell["min"], 300.0)
+        self.assertEqual(cell["max"], 320.0)
+        lo, hi = cell["ci95"]
+        self.assertLess(lo, 310.0)
+        self.assertGreater(hi, 310.0)
+
+    def test_percentile_interpolation_and_bounds(self):
+        self.assertEqual(percentile([], 0.5), 0.0)
+        self.assertEqual(percentile([7.0], 0.95), 7.0)
+        values = [10.0, 20.0, 30.0, 40.0]
+        self.assertEqual(percentile(values, 0.0), 10.0)
+        self.assertEqual(percentile(values, 1.0), 40.0)
+        self.assertEqual(percentile(values, 0.5), 25.0)
+        self.assertAlmostEqual(percentile(values, 0.9), 37.0)
+        summary = summarize_records([
+            {"system": "s", "task_id": f"t{i}", "category": "single_part", "repeat": 0,
+             "status": "completed", "success": True, "score": 1.0, "tokens": 10,
+             "prompt_tokens": 10, "completion_tokens": 0, "model_calls": 1, "tool_calls": 0,
+             "agents": 1, "cost_usd": 0.0, "backend_latency_ms": 0.0, "wall_ms": wall,
+             "cpu_ms": 1.0, "detail": "", "answer_preview": "", "error": ""}
+            for i, wall in enumerate([10.0, 20.0, 30.0, 40.0])
+        ])
+        self.assertEqual(summary["p50_wall_ms"], 25.0)
+        self.assertEqual(summary["p90_wall_ms"], 37.0)
+        self.assertEqual(summary["p95_wall_ms"], 38.5)
 
     def test_bootstrap_ci_is_deterministic_and_brackets_mean(self):
         from agentlab.benchmarks import bootstrap_ci
@@ -6838,9 +8688,64 @@ if __name__ == "__main__":
     unittest.main()
 ```
 
+### `tests/test_calibration.py`
+
+Zeilen: 48 · SHA-256: `8a05aa2f08c47bdba3d5047a4a3c07838be0a77e1d83565c8f2831316e30e66b`
+
+```python
+import unittest
+
+from agentlab.calibration import (
+    DEFAULT_CHARS_PER_TOKEN, estimate_with_factor, fit_chars_per_token,
+    samples_from_online_data,
+)
+from scripts.calibrate_tokens import calibrate
+
+
+class CalibrationTests(unittest.TestCase):
+    def test_fit_reduces_error_on_consistent_samples(self):
+        samples = [(500, 100), (1000, 200), (250, 50), (400, 80)]
+        result = fit_chars_per_token(samples)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["samples"], 4)
+        self.assertAlmostEqual(result["chars_per_token"], 5.0, places=3)
+        self.assertLess(result["mean_abs_error_calibrated"],
+                        result["mean_abs_error_default"])
+        self.assertEqual(estimate_with_factor("1234567890", 5.0), 2)
+        self.assertEqual(DEFAULT_CHARS_PER_TOKEN, 4.0)
+
+    def test_empty_or_invalid_samples_do_not_invent_factor(self):
+        result = fit_chars_per_token([(0, 10), (100, 0)])
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["samples"], 0)
+
+    def test_samples_from_records_and_insufficient_historical_file(self):
+        data = {"records": [
+            {"prompt_chars": 200, "prompt_tokens": 50,
+             "completion_chars": 20, "completion_tokens": 5},
+            {"prompt_tokens": 30, "completion_tokens": 2},
+        ]}
+        samples = samples_from_online_data(data)
+        self.assertEqual(samples, [(200.0, 50.0), (20.0, 5.0)])
+        missing = calibrate("does-not-exist.json")
+        self.assertEqual(missing["status"], "missing_input")
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "online.json"
+            path.write_text('{"records": [{"prompt_tokens": 10}]}', encoding="utf-8")
+            result = calibrate(path)
+            self.assertEqual(result["status"], "insufficient_data")
+            self.assertEqual(result["default_chars_per_token"], 4.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
+```
+
 ### `tests/test_cli.py`
 
-Zeilen: 126 · SHA-256: `191f1dfe55cc240fd1cd5a26186181d5bd99826d4135304ba30682e11516709f`
+Zeilen: 474 · SHA-256: `8922589bf4399a4d41b63ae332ca5851eb6dcb03d89d7f583e784cd4f015e144`
 
 ```python
 import io
@@ -6848,8 +8753,10 @@ import json
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
 
-from agentlab.cli import main
+from agentlab.cli import _lease_interval, main
 
 GOAL = (
     "Complete all parts. Report as part1=<answer> | part2=<answer> | part3=<answer> .\n"
@@ -6959,6 +8866,352 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("offline-v1", out)
 
+    def test_queue_stats_retry_cancel_and_backup(self):
+        code, out, _ = invoke(["--home", self.home, "queue", "add", "--goal", "What is 6 * 7?"])
+        self.assertEqual(code, 0)
+        self.assertIn("Queued job 1", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "add", "--goal", "What is 8 + 1?"])
+        self.assertEqual(code, 0)
+        self.assertIn("Queued job 2", out)
+        code, out, err = invoke(["--home", self.home, "queue", "cancel", "2"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Cancelled job 2", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "stats", "--json"])
+        stats = json.loads(out)
+        self.assertEqual(stats["total"], 2)
+        self.assertEqual(stats["by_status"]["queued"], 1)
+        self.assertEqual(stats["by_status"]["cancelled"], 1)
+        self.assertEqual(stats["expired_leases"], 0)
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--status", "cancelled",
+                               "--json"])
+        filtered = json.loads(out)
+        self.assertEqual([job["id"] for job in filtered], [2])
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--kind", "run",
+                               "--status", "queued", "--json"])
+        self.assertEqual([job["id"] for job in json.loads(out)], [1])
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--kind", "resume",
+                               "--json"])
+        self.assertEqual(json.loads(out), [])
+        code, out, err = invoke(["--home", self.home, "queue", "work", "--limit", "5"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("job 1 done", out)
+        # A done job cannot be retried or cancelled.
+        self.assertEqual(invoke(["--home", self.home, "queue", "retry", "1"])[0], 1)
+        self.assertEqual(invoke(["--home", self.home, "queue", "cancel", "1"])[0], 1)
+        # A cancelled job can be retried and then completed.
+        code, out, err = invoke(["--home", self.home, "queue", "retry", "2"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Requeued job 2", out)
+        code, out, err = invoke(["--home", self.home, "queue", "work", "--limit", "5"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("job 2 done", out)
+        # Backup via SQLite online backup API and reopen it.
+        backup_path = self.tmp.name + "/backup/agentlab.db"
+        code, out, err = invoke(["--home", self.home, "backup", backup_path])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Backup written", out)
+        from agentlab.store import Store
+        copied = Store(backup_path)
+        try:
+            self.assertEqual(copied.integrity_check(), "ok")
+            self.assertEqual(len(copied.list_jobs()), 2)
+        finally:
+            copied.close()
+
+    def test_knowledge_export_and_import_roundtrip(self):
+        invoke(["--home", self.home, "knowledge", "add", "design", "verify",
+                "Use independent verifiers.", "--source", "test", "--confidence", "0.9"])
+        invoke(["--home", self.home, "knowledge", "add", "rule", "short",
+                "Keep prompts compact.", "--confidence", "0.6"])
+        export_path = self.tmp.name + "/knowledge.json"
+        code, out, err = invoke(["--home", self.home, "knowledge", "export", export_path])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Exported 2 knowledge items", out)
+        other_home = self.tmp.name + "/home2"
+        code, out, err = invoke(["--home", other_home, "knowledge", "import", export_path])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Imported 2 knowledge items", out)
+        code, out, _ = invoke(["--home", other_home, "knowledge", "list", "--json"])
+        rows = json.loads(out)
+        self.assertEqual(len(rows), 2)
+        by_key = {row["key"]: row for row in rows}
+        self.assertEqual(by_key["verify"]["content"], "Use independent verifiers.")
+        self.assertAlmostEqual(by_key["verify"]["confidence"], 0.9)
+        self.assertEqual(by_key["verify"]["source"], "test")
+        # Invalid entries are rejected instead of silently corrupting knowledge.
+        bad = Path(self.tmp.name) / "bad.json"
+        bad.write_text(json.dumps([{"kind": "x"}]), encoding="utf-8")
+        self.assertEqual(invoke(["--home", other_home, "knowledge", "import", str(bad)])[0], 0)
+        bad.write_text(json.dumps({"nope": 1}), encoding="utf-8")
+        self.assertEqual(invoke(["--home", other_home, "knowledge", "import", str(bad)])[0], 1)
+
+    def test_doctor_reports_checks(self):
+        code, out, err = invoke(["--home", self.home, "doctor", "--json"])
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        self.assertTrue(data["ok"])
+        names = [check["name"] for check in data["checks"]]
+        for expected in ("python", "home", "database", "offline_backend", "queue", "policy", "sandbox"):
+            self.assertIn(expected, names)
+        self.assertTrue(all(check["ok"] for check in data["checks"]))
+        code, out, _ = invoke(["--home", self.home, "doctor"])
+        self.assertEqual(code, 0)
+        self.assertIn("Doctor: ok", out)
+
+    def test_version_command_and_lease_jitter_bounds(self):
+        code, out, err = invoke(["--home", self.home, "version", "--json"])
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        self.assertEqual(data["agentlab"], "0.1.0")
+        self.assertIn("python", data)
+        self.assertIn("sqlite", data)
+        code, out, _ = invoke(["--home", self.home, "version"])
+        self.assertEqual(code, 0)
+        self.assertIn("agentlab 0.1.0", out)
+        out = io.StringIO()
+        with redirect_stdout(out), self.assertRaises(SystemExit) as ctx:
+            main(["--version"])
+        self.assertEqual(ctx.exception.code, 0)
+        self.assertIn("agentlab 0.1.0", out.getvalue())
+        import random
+        values = [_lease_interval(120.0, random.Random(seed)) for seed in range(50)]
+        self.assertTrue(all(32.0 <= value <= 48.0 for value in values))
+        self.assertGreater(len(set(values)), 40)
+
+    def test_queue_purge_dry_run_and_delete(self):
+        code, _, _ = invoke(["--home", self.home, "queue", "add", "--goal", "What is 2 + 2?"])
+        self.assertEqual(code, 0)
+        code, _, err = invoke(["--home", self.home, "queue", "cancel", "1"])
+        self.assertEqual(code, 0, err)
+        code, out, err = invoke(["--home", self.home, "queue", "purge", "--status", "cancelled",
+                                 "--older-than-days", "0", "--dry-run"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Would purge 1 cancelled job", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--json"])
+        self.assertEqual(len(json.loads(out)), 1)
+        code, out, _ = invoke(["--home", self.home, "queue", "purge", "--status", "cancelled",
+                               "--older-than-days", "0"])
+        self.assertEqual(code, 0)
+        self.assertIn("Purged 1 cancelled job", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--json"])
+        self.assertEqual(json.loads(out), [])
+
+    def test_benchmark_compare_reports_regression_and_missing_file(self):
+        previous = Path(self.tmp.name) / "previous.json"
+        previous.write_text(json.dumps({"summaries": {
+            "agentlab": {"success_rate": 1.0, "mean_quality": 1.0,
+                         "mean_tokens_per_task": 300.0}}}), encoding="utf-8")
+        fake = {
+            "summaries": {"agentlab": {"success_rate": 1.0, "mean_quality": 1.0,
+                                        "mean_tokens_per_task": 350.0}},
+            "evolution": {"active_policy": {}},
+            "meta": {"task_count": 20},
+        }
+        out_path = Path(self.tmp.name) / "out.json"
+        with patch("agentlab.cli.run_full_benchmark", return_value=fake):
+            code, out, err = invoke(["--home", self.home, "benchmark", "--compare",
+                                     str(previous), "--out", str(out_path), "--json"])
+        self.assertEqual(code, 1)
+        data = json.loads(out)
+        self.assertFalse(data["comparison"]["ok"])
+        self.assertIn("tokens/task rose", data["comparison"]["regressions"][0])
+        with patch("agentlab.cli.run_full_benchmark", return_value=fake):
+            code, out, err = invoke(["--home", self.home, "benchmark", "--compare",
+                                     str(Path(self.tmp.name) / "missing.json"),
+                                     "--out", str(out_path)])
+        self.assertEqual(code, 1)
+        self.assertIn("comparison file not found", err)
+
+    def test_benchmark_seeds_calls_multi_seed_run(self):
+        fake = {
+            "meta": {"seeds": [1, 2], "split": "test", "repeats": 1, "systems": []},
+            "per_seed": [],
+            "variance": {"seeds": 2, "systems": {"agentlab": {"seed_count": 2, "metrics": {
+                "success_rate": {"mean": 1.0, "std": 0.0, "min": 1.0, "max": 1.0,
+                                  "ci95": [1.0, 1.0]}}}}},
+        }
+        out_path = Path(self.tmp.name) / "multi.json"
+        with patch("agentlab.cli.run_multi_seed_benchmark", return_value=fake) as mocked:
+            code, out, err = invoke(["--home", self.home, "benchmark", "--seeds", "1,2",
+                                     "--out", str(out_path), "--json"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(mocked.call_args.kwargs["seeds"], [1, 2])
+        data = json.loads(out)
+        self.assertEqual(data["meta"]["seeds"], [1, 2])
+        with patch("agentlab.cli.run_multi_seed_benchmark", return_value=fake):
+            code, _, err = invoke(["--home", self.home, "benchmark", "--seeds", "1,2",
+                                   "--compare", "x.json", "--out", str(out_path)])
+        self.assertEqual(code, 1)
+        self.assertIn("cannot be combined", err)
+
+    def test_new_cli_filters_trace_usage_goal_file_and_sort(self):
+        code, _, err = invoke(["--home", self.home, "run", "What is 2 + 2?"])
+        self.assertEqual(code, 0, err)
+        code, _, _ = invoke(["--home", self.home, "run", "--max-steps", "1",
+                             "--max-parallel", "1", GOAL])
+        self.assertEqual(code, 2)
+        code, out, _ = invoke(["--home", self.home, "status", "--status", "completed", "--json"])
+        self.assertEqual(code, 0)
+        tasks = json.loads(out)
+        self.assertEqual(len(tasks), 1)
+        self.assertEqual(tasks[0]["goal"], "What is 2 + 2?")
+        code, out, _ = invoke(["--home", self.home, "status", "--search", "complete all",
+                               "--json"])
+        self.assertEqual(len(json.loads(out)), 1)
+        code, out, _ = invoke(["--home", self.home, "status", "--search", "%", "--json"])
+        self.assertEqual(json.loads(out), [])
+        task_id = tasks[0]["id"]
+        code, out, _ = invoke(["--home", self.home, "trace", task_id, "--event-type",
+                               "subtask_completed", "--json"])
+        self.assertEqual(code, 0)
+        trace = json.loads(out)
+        self.assertEqual([e["type"] for e in trace["events"]], ["subtask_completed"])
+        self.assertEqual(len(trace["attempts"]), 1)
+        code, out, _ = invoke(["--home", self.home, "trace", task_id, "--subtask", "step_1",
+                               "--json"])
+        trace = json.loads(out)
+        self.assertTrue(all(e["data"].get("subtask_id") == "step_1" for e in trace["events"]))
+        self.assertEqual([a["subtask_id"] for a in trace["attempts"]], ["step_1"])
+
+        code, out, err = invoke(["--home", self.home, "usage", "--json"])
+        self.assertEqual(code, 0, err)
+        usage = json.loads(out)
+        self.assertEqual(usage["attempts"], 2)
+        self.assertEqual(len(usage["by_day"]), 1)
+        self.assertEqual(usage["by_model"][0]["model"], "offline-v1")
+        code, out, _ = invoke(["--home", self.home, "usage"])
+        self.assertEqual(code, 0)
+        self.assertIn("Usage (all time)", out)
+        code, _, err = invoke(["--home", self.home, "usage", "--days", "0"])
+        self.assertEqual(code, 1)
+        self.assertIn("days must be >= 1", err)
+
+        goal_file = Path(self.tmp.name) / "goal.txt"
+        goal_file.write_text("  What is 6 * 7?\n", encoding="utf-8")
+        code, out, err = invoke(["--home", self.home, "queue", "add", "--goal-file",
+                                 str(goal_file)])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Queued job 1", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "add", "--goal", "What is 6 * 7?"])
+        self.assertIn("Queued job 1", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--sort", "attempts",
+                               "--json"])
+        self.assertEqual(code, 0)
+        jobs = json.loads(out)
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0]["payload"]["goal"], "What is 6 * 7?")
+        empty = Path(self.tmp.name) / "empty.txt"
+        empty.write_text("  \n", encoding="utf-8")
+        code, _, err = invoke(["--home", self.home, "queue", "add", "--goal-file", str(empty)])
+        self.assertEqual(code, 1)
+        self.assertIn("goal file is empty", err)
+
+        invoke(["--home", self.home, "knowledge", "add", "rule", "high", "trusted",
+                "--confidence", "0.9"])
+        invoke(["--home", self.home, "knowledge", "add", "rule", "low", "weak",
+                "--confidence", "0.4"])
+        code, out, _ = invoke(["--home", self.home, "knowledge", "list", "--kind", "rule",
+                               "--min-confidence", "0.5", "--json"])
+        self.assertEqual([row["key"] for row in json.loads(out)], ["high"])
+        code, _, err = invoke(["--home", self.home, "knowledge", "list", "--min-confidence", "2"])
+        self.assertEqual(code, 1)
+        self.assertIn("min_confidence", err)
+
+    def test_memory_models_role_and_queue_label_error_batch_verbose(self):
+        code, _, err = invoke(["--home", self.home, "run", "What is 6 * 7?"])
+        self.assertEqual(code, 0, err)
+        code, out, _ = invoke(["--home", self.home, "memory", "models", "--json"])
+        rows = json.loads(out)
+        self.assertTrue(rows)
+        role = rows[0]["role"]
+        code, out, _ = invoke(["--home", self.home, "memory", "models", "--role", role,
+                               "--json"])
+        filtered = json.loads(out)
+        self.assertTrue(filtered)
+        self.assertTrue(all(row["role"] == role for row in filtered))
+        code, out, _ = invoke(["--home", self.home, "memory", "models", "--role", "NoSuchRole",
+                               "--json"])
+        self.assertEqual(json.loads(out), [])
+
+        code, _, err = invoke(["--home", self.home, "queue", "add", "--goal", "What is 2 + 2?",
+                               "--label", "batchA"])
+        self.assertEqual(code, 0, err)
+        code, _, err = invoke(["--home", self.home, "queue", "add", "--goal", "What is 3 + 3?",
+                               "--label", "batchB"])
+        self.assertEqual(code, 0, err)
+        code, _, err = invoke(["--home", self.home, "queue", "add", "--goal", "What is 4 + 4?"])
+        self.assertEqual(code, 0, err)
+        from agentlab.store import Store
+        db = Store(Path(self.home) / "agentlab.db")
+        try:
+            db.update_job(2, "failed", error="boom")
+            db.update_job(3, "failed")
+        finally:
+            db.close()
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--label", "batchA",
+                               "--json"])
+        self.assertEqual([job["id"] for job in json.loads(out)], [1])
+        self.assertEqual(json.loads(out)[0]["label"], "batchA")
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--has-error", "--json"])
+        self.assertEqual([job["id"] for job in json.loads(out)], [2])
+        code, out, _ = invoke(["--home", self.home, "queue", "retry", "--all-failed",
+                               "--dry-run"])
+        self.assertEqual(code, 0)
+        self.assertIn("Would requeue 2 failed job(s)", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--status", "failed",
+                               "--json"])
+        self.assertEqual(len(json.loads(out)), 2)
+        code, out, _ = invoke(["--home", self.home, "queue", "retry", "--all-failed"])
+        self.assertEqual(code, 0)
+        self.assertIn("Requeued 2 failed job(s)", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "stats", "--by-day"])
+        self.assertEqual(code, 0)
+        self.assertIn("By label: batchA=1, batchB=1", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "stats", "--json"])
+        stats = json.loads(out)
+        self.assertEqual(sum(row["count"] for row in stats["by_day"]), 3)
+        code, out, _ = invoke(["--home", self.home, "queue", "cancel", "--all-queued"])
+        self.assertEqual(code, 0)
+        self.assertIn("Cancelled 3 queued job(s)", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--status", "queued",
+                               "--json"])
+        self.assertEqual(json.loads(out), [])
+        code, _, err = invoke(["--home", self.home, "queue", "cancel"])
+        self.assertEqual(code, 1)
+        self.assertIn("cancel needs", err)
+
+        code, out, _ = invoke(["--home", self.home, "queue", "add", "--goal", "What is 5 + 5?"])
+        self.assertEqual(code, 0)
+        db = Store(Path(self.home) / "agentlab.db")
+        try:
+            claimed = db.claim_next_job("w1", lease_seconds=1.0, now=1000.0)
+            self.assertEqual(claimed["status"], "running")
+        finally:
+            db.close()
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--verbose"])
+        self.assertEqual(code, 0)
+        self.assertIn("lease_owner=w1", out)
+        self.assertIn("lease_state=expired", out)
+
+    def test_queue_work_idle_sleep_waits_without_busy_loop(self):
+        clock = {"now": 0.0}
+        sleeps = []
+
+        def fake_sleep(seconds):
+            sleeps.append(seconds)
+            clock["now"] += seconds
+
+        def fake_monotonic():
+            return clock["now"]
+
+        with patch("agentlab.cli.time.monotonic", side_effect=fake_monotonic), \
+                patch("agentlab.cli.time.sleep", side_effect=fake_sleep):
+            code, out, err = invoke(["--home", self.home, "queue", "work", "--idle-sleep", "1",
+                                     "--idle-timeout", "2.5"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(out.strip(), "")
+        self.assertEqual(sleeps, [1.0, 1.0, 0.5])
+
     def test_unknown_task_and_bad_arguments(self):
         code, _, err = invoke(["--home", self.home, "resume", "missing"])
         self.assertEqual(code, 1)
@@ -6973,7 +9226,7 @@ if __name__ == "__main__":
 
 ### `tests/test_engine.py`
 
-Zeilen: 582 · SHA-256: `8d4c336ad684f15f11ec593a511abca914d17ef3e132ff11feb3279b89897c92`
+Zeilen: 602 · SHA-256: `7682ca845d6c4d95437cf2be0818363baa92f99bfc7a36adcbfa10a5817ed3dc`
 
 ```python
 import json
@@ -7037,6 +9290,26 @@ class OfflineEngineTests(unittest.TestCase):
 
     def tearDown(self):
         self.h.close()
+
+    def test_daily_cost_limit_pauses_before_model_call(self):
+        self.h.store.add_attempt(task_id="previous", subtask_id="s1", role="Quantitative Analyst",
+                                 model="m", prompt_variant="base", attempt_no=1,
+                                 prompt_tokens=10, completion_tokens=5, cost_usd=0.06,
+                                 latency_ms=1.0, verified=True, reward=1.0)
+        task = self.h.engine.run("What is 6 * 7?",
+                                 budget=Budget(max_cost_usd=1.0, max_daily_cost_usd=0.05))
+        self.assertEqual(task["status"], "paused")
+        self.assertIn("daily cost limit", task["error"])
+        self.assertEqual(task["usage"]["model_calls"], 0)
+
+    def test_cancel_check_pauses_before_work_and_can_resume(self):
+        cancelled = self.h.engine.run(THREE_PART_GOAL, cancel_check=lambda: True)
+        self.assertEqual(cancelled["status"], "paused")
+        self.assertIn("cancelled by user", cancelled["error"])
+        self.assertEqual(cancelled["usage"]["model_calls"], 0)
+        resumed = self.h.engine.resume(cancelled["id"], cancel_check=lambda: False)
+        self.assertEqual(resumed["status"], "completed", resumed.get("error"))
+        self.assertEqual(resumed["answer"], THREE_PART_ANSWER)
 
     def test_multi_part_end_to_end(self):
         task = self.h.engine.run(THREE_PART_GOAL, budget=Budget(max_parallel=3))
@@ -7562,7 +9835,7 @@ if __name__ == "__main__":
 
 ### `tests/test_evolve.py`
 
-Zeilen: 174 · SHA-256: `3e5b16607fe282f35d3d12254df11bf3c2c919ec15816d19155cde6c8ba2280e`
+Zeilen: 174 · SHA-256: `9025a265e06732ebd67aabacd22b20df36691dd88846d6c1221386fc43931e35`
 
 ```python
 import tempfile
@@ -7680,7 +9953,7 @@ class IsolatedEvolutionTests(unittest.TestCase):
         result = run_isolated_eval(Policy(explore={}), split="dev", seed=0, repeats=1, timeout_s=60)
         self.assertTrue(result.get("ok"), result.get("error"))
         summary = result["summary"]
-        self.assertEqual(summary["tasks"], 8)
+        self.assertEqual(summary["tasks"], 20)
         self.assertEqual(summary["success_rate"], 1.0)
         self.assertEqual(result["policy"], {"explore": {}, "prompt_strategy": "ucb"})
 
@@ -7692,10 +9965,10 @@ class IsolatedEvolutionTests(unittest.TestCase):
         self.assertTrue(result.get("ok"), result.get("error"))
         self.assertEqual(result["policy"], candidate.to_dict())
         self.assertEqual(result["baseline_policy"], base.to_dict())
-        self.assertEqual(result["summary"]["tasks"], 8)
-        self.assertEqual(result["baseline_summary"]["tasks"], 8)
-        self.assertEqual(result["summary"]["runs"], 8)
-        self.assertEqual(result["baseline_summary"]["runs"], 8)
+        self.assertEqual(result["summary"]["tasks"], 20)
+        self.assertEqual(result["baseline_summary"]["tasks"], 20)
+        self.assertEqual(result["summary"]["runs"], 20)
+        self.assertEqual(result["baseline_summary"]["runs"], 20)
         self.assertLess(result["summary"]["mean_tokens_per_task"],
                         result["baseline_summary"]["mean_tokens_per_task"])
 
@@ -7715,11 +9988,11 @@ class IsolatedEvolutionTests(unittest.TestCase):
             self.assertTrue(exp["paired"])
             self.assertEqual(exp["metrics"]["mean_quality"], 1.0)
             self.assertIn("paired_baseline_metrics", exp)
-            self.assertEqual(exp["paired_baseline_metrics"]["runs"], 24)
+            self.assertEqual(exp["paired_baseline_metrics"]["runs"], 60)
             self.assertLess(result["final_metrics"]["tokens_per_task"],
                             result["initial_metrics"]["tokens_per_task"])
             self.assertIn("median_wall_ms", result["final_metrics"])
-            self.assertEqual(result["initial_metrics"]["runs"], 24)
+            self.assertEqual(result["initial_metrics"]["runs"], 60)
             self.assertIn("subprocess", result["isolation"])
             from agentlab.types import Policy as P
             from agentlab.store import Store
@@ -7735,6 +10008,265 @@ class IsolatedEvolutionTests(unittest.TestCase):
         for item in CANDIDATE_LIBRARY:
             Policy.from_dict(item["policy"]).validate()
             self.assertTrue(item["name"])
+
+
+if __name__ == "__main__":
+    unittest.main()
+```
+
+### `tests/test_fuzz_robustness.py`
+
+Zeilen: 252 · SHA-256: `bca26cadd2b4a69972cff7142f2a240f28b473b391a077c85e34c9a00ec995a9`
+
+```python
+"""Fuzz and robustness tests: malformed input must fail safely, never crash or hang."""
+import ast
+import random
+import re
+import unittest
+from fractions import Fraction
+
+from agentlab.planner import parse_instruction, plan_structured, split_numbered_parts, validate_plan
+from agentlab.tools import dataset_metrics, safe_calc, text_stats, transform_text
+from agentlab.types import Plan, PlanValidationError, Subtask, ToolError, validate_policy_dict
+from agentlab.verification import metrics_equal, parse_key_values, verify_subtask
+
+_NOISE_ALPHABET = "abcxyz0123456789_+-*/%()[]{}.,'\"\\;: ="
+
+
+def _random_text(rng, max_len=30):
+    return "".join(rng.choice(_NOISE_ALPHABET) for _ in range(rng.randint(0, max_len)))
+
+
+def _fraction_eval(node):
+    if isinstance(node, ast.Expression):
+        return _fraction_eval(node.body)
+    if isinstance(node, ast.Constant):
+        return Fraction(node.value)
+    if isinstance(node, ast.UnaryOp):
+        value = _fraction_eval(node.operand)
+        return -value if isinstance(node.op, ast.USub) else value
+    if isinstance(node, ast.BinOp):
+        left, right = _fraction_eval(node.left), _fraction_eval(node.right)
+        if isinstance(node.op, ast.Add):
+            return left + right
+        if isinstance(node.op, ast.Sub):
+            return left - right
+        if isinstance(node.op, ast.Mult):
+            return left * right
+        if isinstance(node.op, ast.Div):
+            return left / right
+    raise ValueError("unexpected node")
+
+
+def _gen_expression(rng, depth=0):
+    if depth >= 2 or rng.random() < 0.4:
+        return str(rng.randint(1, 15))
+    op = rng.choice(["+", "-", "*", "/"])
+    return f"({_gen_expression(rng, depth + 1)} {op} {_gen_expression(rng, depth + 1)})"
+
+
+class CalculatorFuzzTests(unittest.TestCase):
+    def test_random_expressions_match_exact_fraction_reference(self):
+        rng = random.Random(20261221)
+        checked = 0
+        for _ in range(400):
+            expr = _gen_expression(rng)
+            try:
+                expected = _fraction_eval(ast.parse(expr, mode="eval"))
+            except ZeroDivisionError:
+                continue
+            got = safe_calc(expr)
+            self.assertRegex(got, r"^-?\d+(?:\.\d+)?$")
+            self.assertLessEqual(abs(float(got) - float(expected)), 1e-6, f"{expr} -> {got} != {expected}")
+            checked += 1
+        self.assertGreater(checked, 350)
+
+    def test_dangerous_expressions_are_rejected(self):
+        for expr in [
+            "__import__('os').system('echo pwned')",  # slop-ignore: test input
+            "().__class__.__base__.__subclasses__()",
+            "open('/etc/passwd').read()",
+            "lambda: 1",
+            "(1).__class__",
+            "exec('1')",  # slop-ignore: test input
+            "eval('1')",  # slop-ignore: test input
+            "globals()['__builtins__']",
+            "1 if True else 2",
+            "2 ** 999",
+            "1 / 0",
+            "1 << 1000000",
+            "a + b",
+            "'x' * 10",
+            "[x for x in range(3)]",
+            "{1: 2}",
+            "f'{1}'",
+            "1 .__class__",
+            "9**9**9",
+            "round(1, 99)",
+            "sqrt(-1)",
+        ]:
+            with self.subTest(expr=expr):
+                with self.assertRaises(ToolError):
+                    safe_calc(expr)
+
+    def test_random_noise_never_raises_unexpected_exceptions(self):
+        rng = random.Random(7)
+        for _ in range(300):
+            text = _random_text(rng)
+            try:
+                result = safe_calc(text)
+            except ToolError:
+                continue
+            self.assertRegex(result, r"^-?\d+(?:\.\d+)?$")
+            self.assertLessEqual(len(result), 60)
+
+    def test_long_and_deeply_nested_input_is_rejected(self):
+        with self.assertRaises(ToolError):
+            safe_calc("(" * 200 + "1" + ")" * 200)
+        with self.assertRaises(ToolError):
+            safe_calc("1+" * 200 + "1")
+        with self.assertRaises(ToolError):
+            safe_calc("abs(" * 40 + "1" + ")" * 40)
+
+
+class ToolFuzzTests(unittest.TestCase):
+    def test_text_stats_matches_independent_count_on_unicode_noise(self):
+        samples = [
+            "ÄÖÜ agents, plan & verify! 123 45.6",
+            "   ...   ",
+            "word " * 200,
+            "a-b c'd e2f",
+            "Emoji 😀 test? Yes!",
+        ]
+        rng = random.Random(11)
+        for _ in range(40):
+            samples.append("".join(rng.choice("abcÄÖ 123.,!?-_'😀") for _ in range(rng.randint(0, 80))))
+        for text in samples:
+            result = text_stats(text)
+            words = len(re.findall(r"[A-Za-z0-9]+(?:['-][A-Za-z0-9]+)*", text))
+            self.assertIn(f"word_count={words};", result, text)
+            self.assertRegex(result, r"^word_count=\d+; sentence_count=\d+; longest_word=[^;]*$")
+
+    def test_dataset_metrics_round_numbers_and_rejects_garbage(self):
+        for values in [[1, 2, 3], [4, 9, 7, 10], [-5, 0, 5], [2.5, 7.5]]:
+            text = ", ".join(str(v) for v in values)
+            parsed = parse_key_values(dataset_metrics(text, "total, mean, range"))
+            self.assertAlmostEqual(float(parsed["total"]), sum(values), places=6)
+            self.assertAlmostEqual(float(parsed["mean"]), sum(values) / len(values), places=6)
+            self.assertAlmostEqual(float(parsed["range"]), max(values) - min(values), places=6)
+        parsed_mixed = parse_key_values(dataset_metrics("1, x, 3", "total, count"))
+        self.assertEqual(parsed_mixed, {"total": "4", "count": "2"})
+        for bad in ["", "not numbers", "x, y"]:
+            with self.subTest(bad=bad):
+                with self.assertRaises(ToolError):
+                    dataset_metrics(bad, "mean")
+
+    def test_transform_text_rejects_unknown_operations_among_noise(self):
+        rng = random.Random(3)
+        for _ in range(60):
+            ops = " then ".join(rng.choice(["lower", "upper", "slug", "explode", "reverse_words"]) for _ in range(rng.randint(1, 4)))
+            try:
+                result = transform_text("Agent Lab 2026", ops)
+            except ToolError:
+                self.assertIn("explode", ops)
+                continue
+            self.assertIsInstance(result, str)
+
+
+class PlannerFuzzTests(unittest.TestCase):
+    def test_random_goal_text_never_crashes_planner(self):
+        rng = random.Random(99)
+        for _ in range(200):
+            text = _random_text(rng, 80).strip()
+            subtask = parse_instruction(text, "step_1")
+            self.assertIsInstance(subtask, Subtask)
+            self.assertTrue(subtask.kind)
+            if not text:
+                with self.assertRaises(ValueError):
+                    plan_structured(text)
+            else:
+                plan = plan_structured(text)
+                validate_plan(plan)
+                self.assertGreaterEqual(len(plan.subtasks), 1)
+
+    def test_generated_numbered_lists_round_trip(self):
+        rng = random.Random(5)
+        for count in (2, 3, 5, 9):
+            parts = [f"Calculate: {rng.randint(1, 20)} + {rng.randint(1, 20)}." for _ in range(count)]
+            goal = "Complete all parts.\n" + "\n".join(f"({i}) {p}" for i, p in enumerate(parts, 1))
+            parsed = split_numbered_parts(goal)
+            self.assertEqual(len(parsed or []), count)
+            plan = plan_structured(goal)
+            self.assertEqual(len(plan.subtasks), count + 1)
+            self.assertEqual([s.kind for s in plan.subtasks[:-1]], ["calculate"] * count)
+            validate_plan(plan)
+        self.assertIsNone(split_numbered_parts("(1) A\n(2) B\n(4) D"))
+        self.assertIsNone(split_numbered_parts("(2) A\n(1) B"))
+
+    def test_validate_plan_rejects_bad_graphs(self):
+        def make(subtasks, root="s1"):
+            return Plan(goal="test", subtasks=subtasks, root_id=root, planner="structured")
+
+        def sub(sid, deps=(), kind="general"):
+            return Subtask(id=sid, title="t", kind=kind, instruction="do it", inputs={},
+                           depends_on=list(deps), verifier={}, part_label=None, ordinal=0)
+
+        bad_graphs = [
+            make([sub("s1", ["s2"]), sub("s2", ["s1"])], root="s2"),      # cycle
+            make([sub("s1"), sub("s1")]),                                   # duplicate id
+            make([sub("s1", ["missing"])]),                                 # unknown dependency
+            make([sub("s1", ["s1"])]),                                      # self dependency
+            make([sub("s1")], root="other"),                                # missing root
+            make([]),                                                       # empty
+            make([Subtask(id="bad id", title="t", kind="general", instruction="x", inputs={},
+                          depends_on=[], verifier={}, part_label=None, ordinal=0)]),
+            make([Subtask(id="s1", title="t", kind="nope", instruction="x", inputs={},
+                          depends_on=[], verifier={}, part_label=None, ordinal=0)]),
+        ]
+        for plan in bad_graphs:
+            with self.subTest(plan=plan):
+                with self.assertRaises(PlanValidationError):
+                    validate_plan(plan)
+
+    def test_policy_validation_rejects_random_bad_shapes(self):
+        for bad in [None, [], "x", 5, {"unknown": 1}, {"explore": []},
+                    {"explore": {"code": 0}}, {"explore": {"code": 6}},
+                    {"explore": {"code": True}}, {"explore": {"nope": 2}},
+                    {"prompt_strategy": "greedy"}]:
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    validate_policy_dict(bad)
+        self.assertEqual(validate_policy_dict({"explore": {"code": 1}, "prompt_strategy": "ucb"})["explore"], {})
+        self.assertEqual(validate_policy_dict({})["prompt_strategy"], "ucb")
+
+
+class VerifierRobustnessTests(unittest.TestCase):
+    def test_parse_key_values_rejects_malformed_strings(self):
+        for text in ["", ";", "a=", "=1", "a=1; a=2", "a=1; b", "1a=2"]:
+            with self.subTest(text=text):
+                self.assertIsNone(parse_key_values(text))
+        self.assertEqual(parse_key_values("A = 1 ; b=two"), {"a": "1", "b": "two"})
+
+    def test_metrics_equal_reports_missing_and_wrong_values(self):
+        ok, _ = metrics_equal("total=3; mean=1.5", "mean=1.5; total=3")
+        self.assertTrue(ok)
+        ok, message = metrics_equal("total=3", "total=3; mean=1.5")
+        self.assertFalse(ok)
+        self.assertIn("mean", message)
+        ok, message = metrics_equal("total=4; mean=1.5", "total=3; mean=1.5")
+        self.assertFalse(ok)
+        self.assertIn("total", message)
+
+    def test_unknown_kind_and_blank_answer_fail_closed(self):
+        sub = Subtask(id="s", title="t", kind="unknown_kind", instruction="x", inputs={},
+                      depends_on=[], verifier={}, part_label=None, ordinal=0)
+        result = verify_subtask(sub, "something")
+        self.assertFalse(result.passed)
+        self.assertIn("no verifier", result.message)
+        general = Subtask(id="s", title="t", kind="general", instruction="x", inputs={},
+                          depends_on=[], verifier={}, part_label=None, ordinal=0)
+        self.assertFalse(verify_subtask(general, "   ").passed)
 
 
 if __name__ == "__main__":
@@ -7820,9 +10352,221 @@ if __name__ == "__main__":
     unittest.main()
 ```
 
+### `tests/test_multiprocess.py`
+
+Zeilen: 205 · SHA-256: `1d8b099240ffc6e92da39ef1ef08f38639920b50e92766c2833559e63d359536`
+
+```python
+"""R-08: multi-process job claims, crash recovery and idempotent queue execution."""
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+from agentlab.store import Store
+
+ROOT = Path(__file__).resolve().parents[1]
+
+CLAIM_WORKER = """
+import json, sys
+from agentlab.store import Store
+path, owner, out = sys.argv[1:4]
+store = Store(path)
+claimed = []
+while True:
+    job = store.claim_next_job(owner, lease_seconds=30.0)
+    if job is None:
+        break
+    claimed.append(job["id"])
+    if not store.update_job(job["id"], "done", owner=owner):
+        raise SystemExit(f"lost lease for job {job['id']}")
+store.close()
+open(out, "w", encoding="utf-8").write(json.dumps(claimed))
+"""
+
+CRASH_WORKER = """
+import json, sys, time
+from agentlab.store import Store
+path, owner, out = sys.argv[1:4]
+store = Store(path)
+job = store.claim_next_job(owner, lease_seconds=1.0)
+open(out, "w", encoding="utf-8").write(json.dumps(job["id"] if job else None))
+time.sleep(60)
+"""
+
+
+def _wait_for_file(path: Path, timeout: float = 10.0) -> None:
+    deadline = time.monotonic() + timeout
+    while not path.exists():
+        if time.monotonic() > deadline:
+            raise AssertionError(f"worker did not write {path}")
+        time.sleep(0.05)
+
+
+class MultiprocessQueueTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self.tmp.name)
+        self.db = self.home / "agentlab.db"
+        self.env = os.environ.copy()
+        self.env["PYTHONPATH"] = str(ROOT) + os.pathsep + self.env.get("PYTHONPATH", "")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _run_worker(self, code: str, *args: str) -> subprocess.Popen:
+        return subprocess.Popen(
+            [sys.executable, "-c", code, *args], cwd=str(ROOT), env=self.env,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+
+    def test_concurrent_processes_claim_each_job_exactly_once(self):
+        store = Store(self.db)
+        try:
+            job_ids = [store.enqueue_job("run", {"goal": f"g{i}"}) for i in range(40)]
+        finally:
+            store.close()
+        out_files = [self.home / f"claims_{i}.json" for i in range(4)]
+        procs = [
+            self._run_worker(CLAIM_WORKER, str(self.db), f"w{i}", str(out_files[i]))
+            for i in range(4)
+        ]
+        for proc in procs:
+            stdout, stderr = proc.communicate(timeout=60)
+            self.assertEqual(proc.returncode, 0, f"worker failed: {stderr}\n{stdout}")
+        claimed: list[int] = []
+        for path in out_files:
+            claimed.extend(json.loads(path.read_text(encoding="utf-8")))
+        self.assertEqual(sorted(claimed), job_ids)
+        self.assertEqual(len(claimed), len(set(claimed)))
+        store = Store(self.db)
+        try:
+            jobs = store.list_jobs(limit=100)
+            self.assertEqual(len(jobs), 40)
+            self.assertTrue(all(job["status"] == "done" for job in jobs))
+            self.assertTrue(all(job["attempts"] == 1 for job in jobs))
+            self.assertTrue(all(job["lease_owner"] is None for job in jobs))
+        finally:
+            store.close()
+
+    def test_sigkill_worker_lease_is_reclaimed_and_stale_writer_rejected(self):
+        store = Store(self.db)
+        try:
+            job_id = store.enqueue_job("run", {"goal": "fragile"})
+        finally:
+            store.close()
+        out_file = self.home / "claimed.json"
+        proc = self._run_worker(CRASH_WORKER, str(self.db), "victim", str(out_file))
+        try:
+            _wait_for_file(out_file)
+            self.assertEqual(json.loads(out_file.read_text(encoding="utf-8")), job_id)
+            proc.kill()
+            proc.wait(timeout=10)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=10)
+            for stream in (proc.stdout, proc.stderr):
+                if stream is not None:
+                    stream.close()
+        store = Store(self.db)
+        try:
+            running = store.get_job(job_id)
+            self.assertEqual(running["status"], "running")
+            self.assertEqual(running["lease_owner"], "victim")
+            self.assertEqual(store.recover_expired_jobs(now=time.time() + 2.0), 1)
+            reclaimed = store.claim_next_job("rescuer", lease_seconds=30.0)
+            self.assertEqual(reclaimed["id"], job_id)
+            self.assertEqual(reclaimed["attempts"], 2)
+            self.assertFalse(store.update_job(job_id, "done", owner="victim"))
+            self.assertTrue(store.update_job(job_id, "done", owner="rescuer"))
+            self.assertEqual(store.get_job(job_id)["status"], "done")
+        finally:
+            store.close()
+
+    def test_queue_work_replay_after_crash_does_not_duplicate_task(self):
+        code, out, err = self._cli("queue", "add", "--goal", "What is 6 * 7?")
+        self.assertEqual(code, 0, err)
+        self.assertIn("Queued job 1", out)
+        code, out, err = self._cli("queue", "work", "--limit", "1", "--offline-only")
+        self.assertEqual(code, 0, err)
+        self.assertIn("job 1 done", out)
+        # Simulate a crash after the task was created but before the job status was written.
+        conn = sqlite3.connect(str(self.db))
+        try:
+            conn.execute(
+                "UPDATE jobs SET status='queued', result_task_id=NULL, lease_owner=NULL, "
+                "lease_expires_at=NULL WHERE id=1")
+            conn.commit()
+        finally:
+            conn.close()
+        # A duplicate 'queue add' while the job is active must return the same job.
+        code, out, err = self._cli("queue", "add", "--goal", "What is 6 * 7?")
+        self.assertEqual(code, 0, err)
+        self.assertIn("Queued job 1", out)
+        code, out, err = self._cli("queue", "work", "--limit", "5", "--offline-only")
+        self.assertEqual(code, 0, err)
+        self.assertIn("job 1: task job_1 already completed", out)
+        conn = sqlite3.connect(str(self.db))
+        try:
+            tasks = conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
+            job = conn.execute("SELECT status, result_task_id FROM jobs WHERE id=1").fetchone()
+        finally:
+            conn.close()
+        self.assertEqual(tasks, 1)
+        self.assertEqual(tuple(job), ("done", "job_1"))
+
+    def test_two_queue_workers_execute_all_jobs_without_duplicate_tasks(self):
+        n_jobs = 12
+        for i in range(n_jobs):
+            code, out, err = self._cli("queue", "add", "--goal", f"What is {i} + 1?")
+            self.assertEqual(code, 0, err)
+        procs = [
+            subprocess.Popen(
+                [sys.executable, "-m", "agentlab", "--home", str(self.home), "queue",
+                 "work", "--limit", "20", "--offline-only"],
+                cwd=str(ROOT), env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                text=True,
+            )
+            for _ in range(2)
+        ]
+        for proc in procs:
+            stdout, stderr = proc.communicate(timeout=90)
+            self.assertEqual(proc.returncode, 0, f"{stderr}\n{stdout}")
+        conn = sqlite3.connect(str(self.db))
+        try:
+            task_count = conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
+            done_count = conn.execute(
+                "SELECT COUNT(*) FROM jobs WHERE status='done'").fetchone()[0]
+            attempts = [row[0] for row in conn.execute("SELECT attempts FROM jobs").fetchall()]
+        finally:
+            conn.close()
+        self.assertEqual(task_count, n_jobs)
+        self.assertEqual(done_count, n_jobs)
+        self.assertTrue(all(a >= 1 for a in attempts))
+
+    def _cli(self, *args: str) -> tuple[int, str, str]:
+        proc = subprocess.run(
+            [sys.executable, "-m", "agentlab", "--home", str(self.home), *args],
+            cwd=str(ROOT), env=self.env, capture_output=True, text=True, timeout=120,
+        )
+        return proc.returncode, proc.stdout, proc.stderr
+
+
+if __name__ == "__main__":
+    unittest.main()
+```
+
 ### `tests/test_online_eval.py`
 
-Zeilen: 224 · SHA-256: `7cdb6dbe75872ec531e93174c3aed9872362b6f913e2771741390f86a794dcf2`
+Zeilen: 235 · SHA-256: `5cef17550f6ec4c9b4f1375aec6025d81db4c6460f1b432c9bf2640703fb6a36`
 
 ```python
 import json
@@ -7890,7 +10634,7 @@ class _OnlineHandler(BaseHTTPRequestHandler):
 
 class RubricAndFreetextTests(unittest.TestCase):
     def test_freetext_tasks_integrity(self):
-        self.assertEqual(len(FREETEXT_TASKS), 10)
+        self.assertEqual(len(FREETEXT_TASKS), 20)
         ids = [task.id for task in FREETEXT_TASKS]
         self.assertEqual(len(ids), len(set(ids)))
         for task in FREETEXT_TASKS:
@@ -7898,8 +10642,8 @@ class RubricAndFreetextTests(unittest.TestCase):
             self.assertEqual(task.grading, "rubric")
             self.assertTrue(task.rubric)
             self.assertTrue(task.goal.strip())
-        self.assertEqual(len(online_tasks()), 30)
-        self.assertEqual(len(online_tasks(include_freetext=False)), 20)
+        self.assertEqual(len(online_tasks()), 100)
+        self.assertEqual(len(online_tasks(include_freetext=False)), 80)
 
     def test_grade_rubric_full_partial_and_fail(self):
         by_id = {task.id: task for task in FREETEXT_TASKS}
@@ -7917,6 +10661,17 @@ class RubricAndFreetextTests(unittest.TestCase):
         self.assertAlmostEqual(too_long["score"], 0.8)
         self.assertIn("length_1_to_8_words", too_long["detail"])
         self.assertFalse(grade_task(by_id["FT-1"], "", "completed")["success"])
+        self.assertTrue(grade_task(by_id["FT-13"], "SMALL STEPS WIN.", "completed")["success"])
+        self.assertFalse(grade_task(by_id["FT-13"], "Small steps win.", "completed")["success"])
+        self.assertTrue(grade_task(by_id["FT-14"], "4", "completed")["success"])
+        self.assertTrue(grade_task(by_id["FT-18"], "Danke schön", "completed")["success"])
+        summary_ok = grade_task(by_id["FT-20"], "Agents verify answers and keep lessons.", "completed")
+        self.assertTrue(summary_ok["success"], summary_ok)
+        summary_long = grade_task(
+            by_id["FT-20"], "Agents verify answers and keep reusable lessons for many later tasks.",
+            "completed")
+        self.assertFalse(summary_long["success"])
+        self.assertIn("length_1_to_10_words", summary_long["detail"])
 
     def test_code_fence_extraction_and_grading(self):
         fenced = "```python\ndef f(x):\n    return x + 1\n```"
@@ -8053,7 +10808,7 @@ if __name__ == "__main__":
 
 ### `tests/test_planner.py`
 
-Zeilen: 168 · SHA-256: `b49a877efee55a03db8dd5f35cf86e2a0e2af7613da80307c6d20aec6d933bdc`
+Zeilen: 178 · SHA-256: `ad6005cc28a037f3b5a28691c8bdafb85d1a28e3f825bdf4a25734093b378f3c`
 
 ```python
 import json
@@ -8099,6 +10854,16 @@ class StructuredPlannerTests(unittest.TestCase):
         self.assertEqual(logic.inputs["mode"], "boolean")
         seq = parse_instruction("Next number in the sequence: 1, 2, 3, 4.", "s1")
         self.assertEqual(seq.inputs["mode"], "sequence")
+        units = parse_instruction("Convert: 2.5 km to m.", "s1")
+        self.assertEqual((units.kind, units.inputs["from_unit"], units.inputs["to_unit"]),
+                         ("units", "km", "m"))
+        date = parse_instruction("Date: Add 10 days to 2026-01-01.", "s1")
+        self.assertEqual((date.kind, date.inputs["mode"]), ("datetime", "add_days"))
+        percent = parse_instruction("Discount: price 120 with discount 25%.", "s1")
+        self.assertEqual((percent.kind, percent.inputs["mode"]), ("percent", "discount"))
+        interest = parse_instruction(
+            "Interest: principal 1000 at 5% for 3 years (simple).", "s1")
+        self.assertEqual((interest.kind, interest.inputs["mode"]), ("percent", "simple_interest"))
         general = plan_structured("Tell me a story about a careful robot.")
         self.assertEqual(general.planner, "single")
         self.assertEqual(general.subtasks[0].kind, "general")
@@ -9038,9 +11803,242 @@ if __name__ == "__main__":
     unittest.main()
 ```
 
+### `tests/test_slop_guard.py`
+
+Zeilen: 226 · SHA-256: `f64ffa7fcd9334b1078aa3a68bd96ebc7e981d5a36a52580b30ebfd1070f2bda`
+
+```python
+import importlib.util
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+GUARD_PATH = ROOT / ".github" / "scripts" / "slop_guard.py"
+SPEC = importlib.util.spec_from_file_location("slop_guard", GUARD_PATH)
+slop_guard = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(slop_guard)
+
+
+def rules(findings, severity=None):
+    return {rule for sev, rule, _ in findings if severity is None or sev == severity}
+
+
+class LineRuleTests(unittest.TestCase):
+    def test_flags_hardcoded_secrets(self):
+        for secret in [
+            "token = '" + "ghp_" + "A" * 30 + "'",
+            "key = '" + "AKIA" + "ABCDEFGHIJKLMNOP" + "'",
+            "api = '" + "sk-" + "ant-" + "A" * 30 + "'",
+            "-----BEGIN " + "PRIVATE KEY-----",
+        ]:
+            with self.subTest(secret=secret[:20]):
+                self.assertIn("hardcoded-secret", rules(slop_guard.check_line("app.py", secret)))
+
+    def test_flags_debug_leftovers(self):
+        for line in [
+            "    " + "breakpoint" + "()",
+            "    pdb." + "set_trace" + "()",
+            "  " + "debugger" + ";",
+            "print(" + "'DEBUG value', x)",
+        ]:
+            with self.subTest(line=line):
+                self.assertIn("debug-leftover", rules(slop_guard.check_line("app.py", line), "error"))
+
+    def test_flags_bad_python_error_handling(self):
+        self.assertIn("bare-except", rules(slop_guard.check_line("app.py", "    except:")))
+        self.assertIn("silent-except", rules(slop_guard.check_line(
+            "app.py", "    except Exception: pass")))
+        self.assertIn("dynamic-exec", rules(slop_guard.check_line(
+            "app.py", "result = " + "eval" + "(text)")))
+        self.assertIn("dynamic-exec", rules(slop_guard.check_line(
+            "app.py", "mod = " + "__import__" + "(name)")))
+
+    def test_allows_specific_exception_and_normal_calls(self):
+        for line in [
+            "    except ValueError as exc:",
+            "    except OSError:",
+            "    raise ValueError(exc)",
+            "value = self.evaluate(expr)",
+            "def eval_expression(text):",
+        ]:
+            with self.subTest(line=line):
+                self.assertEqual(
+                    [f for f in slop_guard.check_line("app.py", line) if f[0] == "error"], []
+                )
+
+    def test_flags_conflict_marker_in_any_file(self):
+        marker = "<" * 7 + " HEAD"
+        self.assertIn("conflict-marker", rules(slop_guard.check_line("README.md", marker)))
+
+    def test_ignore_mark_suppresses_all_findings(self):
+        line = "result = " + "eval" + "(text)  # slop-ignore: sandbox harness"
+        self.assertEqual(slop_guard.check_line("app.py", line), [])
+
+    def test_console_log_and_todo_are_warnings_only(self):
+        findings = slop_guard.check_line("web.ts", "  console." + "log('x')")
+        self.assertEqual([f for f in findings if f[0] == "error"], [])
+        self.assertIn("cleanup", rules(findings, "warning"))
+        todo = slop_guard.check_line("app.py", "# TODO: finish this")
+        self.assertEqual([f for f in todo if f[0] == "error"], [])
+
+    def test_skips_lockfiles_and_binaries(self):
+        self.assertTrue(slop_guard.should_skip("package-lock.json"))
+        self.assertTrue(slop_guard.should_skip("node_modules/pkg/index.js"))
+        self.assertTrue(slop_guard.should_skip("native/libfast_factor.so"))
+        self.assertFalse(slop_guard.should_skip("agentlab/engine.py"))
+
+
+class DiffParsingTests(unittest.TestCase):
+    def test_parses_added_lines_with_numbers(self):
+        diff = (
+            "--- a/app.py\n"
+            "+++ b/app.py\n"
+            "@@ -1,2 +1,3 @@\n"
+            " keep\n"
+            "-old\n"
+            "+new line\n"
+            "+second line\n"
+        )
+        self.assertEqual(
+            list(slop_guard.parse_added_lines(diff)),
+            [("app.py", 2, "new line"), ("app.py", 3, "second line")],
+        )
+
+    def test_deleted_file_is_ignored(self):
+        diff = "--- a/gone.py\n+++ /dev/null\n@@ -1 +0,0 @@\n-x = 1\n"
+        self.assertEqual(list(slop_guard.parse_added_lines(diff)), [])
+
+
+class WorkflowRuleTests(unittest.TestCase):
+    def test_flags_unsafe_triggers_and_permissions(self):
+        text = (
+            "on:\n"
+            "  pull_request_target:\n"
+            "    types: [opened]\n"
+            "permissions: write-all\n"
+        )
+        found = {rule for _, _, rule, _ in slop_guard.check_workflow_text("bad.yml", text)}
+        self.assertIn("unsafe-trigger", found)
+        self.assertIn("broad-permissions", found)
+
+    def test_flags_unpinned_actions(self):
+        for ref in ["actions/checkout@main", "actions/checkout@latest", "actions/checkout"]:
+            with self.subTest(ref=ref):
+                text = f"steps:\n  - uses: {ref}\n"
+                found = {rule for _, _, rule, _ in slop_guard.check_workflow_text("bad.yml", text)}
+                self.assertIn("unpinned-action", found)
+
+    def test_accepts_tag_or_sha_and_local_actions(self):
+        for ref in ["actions/checkout@v4", "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683", "./.github/actions/local"]:
+            with self.subTest(ref=ref):
+                text = f"steps:\n  - uses: {ref}\n"
+                self.assertEqual(slop_guard.check_workflow_text("ok.yml", text), [])
+
+    def test_comments_are_ignored(self):
+        text = "# pull_request_target is explained here\nsteps:\n  - uses: actions/checkout@v4\n"
+        self.assertEqual(slop_guard.check_workflow_text("ok.yml", text), [])
+
+    def test_warns_about_costly_and_self_hosted_runners(self):
+        for runner, rule in [
+            ("macos-latest", "costly-runner"),
+            ("windows-latest", "costly-runner"),
+            ("[self-hosted, linux]", "self-hosted-runner"),
+        ]:
+            with self.subTest(runner=runner):
+                text = f"jobs:\n  x:\n    runs-on: {runner}\n"
+                found = slop_guard.check_workflow_text("cost.yml", text)
+                self.assertEqual([(sev, r) for sev, _, r, _ in found], [("warning", rule)])
+        ok = "jobs:\n  x:\n    runs-on: ubuntu-latest\n"
+        self.assertEqual(slop_guard.check_workflow_text("ok.yml", ok), [])
+
+    def test_warns_about_schedules_more_often_than_hourly(self):
+        for cron in ['"*/5 * * * *"', '"* * * * *"', '"* 3 * * *"']:
+            with self.subTest(cron=cron):
+                text = f"on:\n  schedule:\n    - cron: {cron}\n"
+                found = slop_guard.check_workflow_text("freq.yml", text)
+                self.assertEqual([(sev, r) for sev, _, r, _ in found], [("warning", "frequent-schedule")])
+        for cron in ['"17 * * * *"', '"43 3 * * 1"']:
+            with self.subTest(cron=cron):
+                text = f"on:\n  schedule:\n    - cron: {cron}\n"
+                self.assertEqual(slop_guard.check_workflow_text("ok.yml", text), [])
+
+
+class GitDiffIntegrationTests(unittest.TestCase):
+    def _git(self, repo, *args):
+        subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True)
+
+    def test_scan_diff_only_reports_new_lines(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            self._git(repo, "init", "-q")
+            self._git(repo, "config", "user.email", "test@example.com")
+            self._git(repo, "config", "user.name", "Test")
+            source = repo / "app.py"
+            source.write_text("def ok():\n    return 1\n", encoding="utf-8")
+            self._git(repo, "add", "app.py")
+            self._git(repo, "commit", "-q", "-m", "base")
+            self.assertEqual(slop_guard.scan_diff(repo, "HEAD"), [])
+
+            source.write_text(
+                "def ok():\n    return 1\n\n"
+                "def bad():\n"
+                "    x = " + "eval" + "(input())\n"
+                "    return x  # TODO\n",
+                encoding="utf-8",
+            )
+            problems = slop_guard.scan_diff(repo, "HEAD")
+            rules_found = {(p["rule"], p["line"], p["severity"]) for p in problems}
+            self.assertIn(("dynamic-exec", 5, "error"), rules_found)
+            self.assertIn(("cleanup", 6, "warning"), rules_found)
+
+    def test_scan_paths_reports_whole_file_and_skips_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "bad.ts"
+            target.write_text("const x = 1;\nconsole." + "log(x);\n", encoding="utf-8")
+            problems = slop_guard.scan_paths(root, ["bad.ts", "missing.ts"])
+            self.assertEqual(len(problems), 1)
+            self.assertEqual(problems[0]["severity"], "warning")
+
+    def test_check_workflows_reads_workflow_dir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            wf = root / ".github" / "workflows"
+            wf.mkdir(parents=True)
+            (wf / "ci.yml").write_text("on: [pull_request]\njobs:\n  x:\n    steps:\n      - uses: actions/checkout@v4\n", encoding="utf-8")
+            (wf / "bad.yml").write_text("on: [pull_request_target]\n", encoding="utf-8")
+            found = slop_guard.check_workflows(root)
+            self.assertEqual([(p["file"], p["rule"]) for p in found], [(".github/workflows/bad.yml", "unsafe-trigger")])
+
+
+class CommandLineTests(unittest.TestCase):
+    def test_returns_one_on_error_and_zero_with_ignore(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "app.py"
+            target.write_text("x = " + "eval" + "(y)\n", encoding="utf-8")
+            self.assertEqual(slop_guard.main(["--root", str(root), "--files", "app.py", "--no-workflows"]), 1)
+            target.write_text("x = " + "eval" + "(y)  # slop-ignore: harness\n", encoding="utf-8")
+            self.assertEqual(slop_guard.main(["--root", str(root), "--files", "app.py", "--no-workflows"]), 0)
+
+    def test_real_repository_passes_workflow_check(self):
+        problems = slop_guard.check_workflows(ROOT)
+        self.assertEqual(problems, [])
+
+    def test_guard_script_itself_has_no_findings(self):
+        problems = slop_guard.scan_paths(ROOT, [".github/scripts/slop_guard.py"])
+        self.assertEqual(problems, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
+```
+
 ### `tests/test_store.py`
 
-Zeilen: 206 · SHA-256: `788a5e82b30099a050cb7418cdda4e9dc344f2c1c3efde33883df8afa63158b8`
+Zeilen: 455 · SHA-256: `a708195f2eaeb55287667f8852d6e778cb101dd9d66520ebb15bd635a6e0836d`
 
 ```python
 import tempfile
@@ -9237,6 +12235,255 @@ class StoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.store.enqueue_job("shell", {})
 
+    def test_job_leases_are_exclusive_reclaimed_and_fence_stale_writes(self):
+        j1 = self.store.enqueue_job("run", {"goal": "a"})
+        j2 = self.store.enqueue_job("run", {"goal": "b"})
+        first = self.store.claim_next_job("w1", lease_seconds=10.0, now=1000.0)
+        self.assertEqual(first["id"], j1)
+        self.assertEqual(first["status"], "running")
+        self.assertEqual(first["lease_owner"], "w1")
+        self.assertEqual(first["attempts"], 1)
+        second = self.store.claim_next_job("w2", lease_seconds=10.0, now=1000.5)
+        self.assertEqual(second["id"], j2)
+        self.assertIsNone(self.store.claim_next_job("w3", lease_seconds=10.0, now=1001.0))
+        # Only the lease holder can renew or finish a running job.
+        self.assertTrue(self.store.heartbeat_job(j1, "w1", lease_seconds=10.0, now=1005.0))
+        self.assertFalse(self.store.heartbeat_job(j1, "w2", lease_seconds=10.0, now=1005.0))
+        self.assertFalse(self.store.update_job(j1, "done", owner="w2"))
+        # j2 expired at 1010.5; j1 was renewed to 1015.0.
+        self.assertEqual(self.store.recover_expired_jobs(now=1014.0), 1)
+        self.assertEqual(self.store.get_job(j2)["status"], "queued")
+        self.assertIsNone(self.store.get_job(j2)["lease_owner"])
+        reclaimed = self.store.claim_next_job("w3", lease_seconds=10.0, now=1014.0)
+        self.assertEqual(reclaimed["id"], j2)
+        self.assertEqual(reclaimed["attempts"], 2)
+        self.assertFalse(self.store.update_job(j2, "done", owner="w2"))
+        self.assertTrue(self.store.update_job(j2, "done", owner="w3"))
+        self.assertEqual(self.store.get_job(j2)["status"], "done")
+        self.assertIsNone(self.store.get_job(j2)["lease_owner"])
+        # Later the first worker's job also expires and is claimed again.
+        self.assertEqual(self.store.recover_expired_jobs(now=1016.0), 1)
+        again = self.store.claim_next_job("w2", lease_seconds=10.0, now=1016.0)
+        self.assertEqual(again["id"], j1)
+        self.assertEqual(again["attempts"], 2)
+        self.assertFalse(self.store.update_job(j1, "failed", owner="w1"))
+        self.assertTrue(self.store.update_job(j1, "failed", error="boom", owner="w2"))
+
+    def test_enqueue_dedupe_is_atomic_and_scoped_to_active_jobs(self):
+        first = self.store.enqueue_job("run", {"goal": "same"}, dedupe=True)
+        second = self.store.enqueue_job("run", {"goal": "same"}, dedupe=True)
+        other = self.store.enqueue_job("run", {"goal": "other"}, dedupe=True)
+        self.assertEqual(first, second)
+        self.assertNotEqual(first, other)
+        job = self.store.claim_next_job("w1", lease_seconds=30.0)
+        self.assertEqual(job["id"], first)
+        # A running job still deduplicates queued duplicates.
+        self.assertEqual(self.store.enqueue_job("run", {"goal": "same"}, dedupe=True), first)
+        self.assertTrue(self.store.update_job(first, "done", owner="w1"))
+        fresh = self.store.enqueue_job("run", {"goal": "same"}, dedupe=True)
+        self.assertNotEqual(fresh, first)
+        # Without dedupe every call creates a new job.
+        a = self.store.enqueue_job("run", {"goal": "repeat"})
+        b = self.store.enqueue_job("run", {"goal": "repeat"})
+        self.assertNotEqual(a, b)
+        with self.assertRaises(ValueError):
+            self.store.claim_next_job("")
+        with self.assertRaises(ValueError):
+            self.store.claim_next_job("w1", lease_seconds=0)
+
+    def test_schema_version_and_old_jobs_migration(self):
+        self.assertEqual(self.store.schema_version(), 2)
+        import sqlite3
+        old_path = Path(self.tmp.name) / "old.db"
+        conn = sqlite3.connect(str(old_path))
+        try:
+            conn.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            conn.execute(
+                "CREATE TABLE jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, "
+                "payload_json TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'queued', "
+                "result_task_id TEXT, error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)")
+            conn.commit()
+        finally:
+            conn.close()
+        migrated = Store(old_path)
+        try:
+            self.assertEqual(migrated.schema_version(), 2)
+            job_id = migrated.enqueue_job("run", {"goal": "after migration"}, label="migrated")
+            claimed = migrated.claim_next_job("w1", lease_seconds=10.0)
+            self.assertEqual(claimed["id"], job_id)
+            self.assertEqual(claimed["attempts"], 1)
+            self.assertEqual(claimed["label"], "migrated")
+            self.assertFalse(migrated.is_cancel_requested(job_id))
+        finally:
+            migrated.close()
+
+    def test_cancel_running_job_is_cooperative_and_expired_cancel_is_terminal(self):
+        job_id = self.store.enqueue_job("run", {"goal": "long task"})
+        claimed = self.store.claim_next_job("w1", lease_seconds=10.0, now=1000.0)
+        self.assertEqual(claimed["id"], job_id)
+        requested = self.store.cancel_job(job_id)
+        self.assertEqual(requested["status"], "running")
+        self.assertEqual(requested["cancel_requested"], 1)
+        self.assertTrue(self.store.is_cancel_requested(job_id))
+        # A crashed worker loses the job; the cancel flag becomes terminal instead of requeue.
+        self.assertEqual(self.store.recover_expired_jobs(now=1011.0), 0)
+        final_job = self.store.get_job(job_id)
+        self.assertEqual(final_job["status"], "cancelled")
+        self.assertEqual(final_job["error"], "cancelled by user")
+        self.assertFalse(self.store.is_cancel_requested(job_id))
+        with self.assertRaises(ValueError):
+            self.store.cancel_job(job_id)
+
+    def test_purge_jobs_only_deletes_matching_old_status(self):
+        from datetime import datetime, timezone
+        done_id = self.store.enqueue_job("run", {"goal": "done"})
+        self.store.claim_next_job("w1", lease_seconds=30.0)
+        self.assertTrue(self.store.update_job(done_id, "done", owner="w1"))
+        cancelled_id = self.store.enqueue_job("run", {"goal": "cancel"})
+        self.store.cancel_job(cancelled_id)
+        future = datetime(2030, 1, 1, tzinfo=timezone.utc)
+        self.assertEqual(self.store.purge_jobs(status="cancelled", older_than_days=7,
+                                               dry_run=True, now=future), 1)
+        self.assertEqual(len(self.store.list_jobs()), 2)
+        self.assertEqual(self.store.purge_jobs(status="cancelled", older_than_days=7,
+                                               now=future), 1)
+        self.assertEqual([job["id"] for job in self.store.list_jobs()], [done_id])
+        with self.assertRaises(ValueError):
+            self.store.purge_jobs(status="running")
+        with self.assertRaises(ValueError):
+            self.store.purge_jobs(status="done", older_than_days=-1)
+
+    def test_daily_cost_sums_only_matching_utc_day(self):
+        self.store.add_attempt(task_id="t1", subtask_id="s1", role="r", model="m",
+                               prompt_variant="base", attempt_no=1, prompt_tokens=1,
+                               completion_tokens=1, cost_usd=0.02, latency_ms=1.0,
+                               verified=True, reward=1.0)
+        self.store.add_attempt(task_id="t2", subtask_id="s1", role="r", model="m",
+                               prompt_variant="base", attempt_no=1, prompt_tokens=1,
+                               completion_tokens=1, cost_usd=0.03, latency_ms=1.0,
+                               verified=True, reward=1.0)
+        self.assertAlmostEqual(self.store.daily_cost_usd(), 0.05)
+        self.assertEqual(self.store.daily_cost_usd("1999-01-01"), 0.0)
+
+    def test_lessons_temporal_decay_prefers_fresh_moderate_lesson(self):
+        from datetime import datetime, timezone
+        sig_old = error_signature("calculate", "verification", "old error")
+        self.memory.record_failure("t-old", "calculate", "verification", "old error")
+        self.memory.record_recovery("t-old", "calculate", sig_old, "Old proven fix")
+        sig_fresh = error_signature("calculate", "verification", "fresh error")
+        self.memory.record_failure("t-fresh", "calculate", "verification", "fresh error")
+        self.memory.record_recovery("t-fresh", "calculate", sig_fresh, "Fresh moderate fix")
+        now = datetime(2026, 12, 20, tzinfo=timezone.utc)
+        old_key = next(k for k, text in self.store.lessons_with_keys(
+            "calculate", limit=5, half_life_days=0, now=now) if "Old proven fix" in text)
+        fresh_key = next(k for k, text in self.store.lessons_with_keys(
+            "calculate", limit=5, half_life_days=0, now=now) if "Fresh moderate fix" in text)
+        for _ in range(10):
+            self.store.record_lesson_outcomes([old_key], "calculate", True)
+        for _ in range(3):
+            self.store.record_lesson_outcomes([fresh_key], "calculate", True)
+            self.store.record_lesson_outcomes([fresh_key], "calculate", False)
+        old_id = int(old_key.split(":", 1)[1])
+        fresh_id = int(fresh_key.split(":", 1)[1])
+        self.store._conn.execute(
+            "UPDATE lesson_stats SET last_used=? WHERE lesson_key=?",
+            ("2026-10-21T00:00:00+00:00", old_key))
+        self.store._conn.execute(
+            "UPDATE reflections SET created_at=? WHERE id=?",
+            ("2026-10-21T00:00:00+00:00", old_id))
+        self.store._conn.execute(
+            "UPDATE lesson_stats SET last_used=? WHERE lesson_key=?",
+            ("2026-12-19T00:00:00+00:00", fresh_key))
+        self.store._conn.execute(
+            "UPDATE reflections SET created_at=? WHERE id=?",
+            ("2026-12-19T00:00:00+00:00", fresh_id))
+        self.store._conn.commit()
+        no_decay = [k for k, _ in self.store.lessons_with_keys(
+            "calculate", limit=2, half_life_days=0, now=now)]
+        decayed = [k for k, _ in self.store.lessons_with_keys(
+            "calculate", limit=2, half_life_days=7, now=now)]
+        self.assertEqual(no_decay[0], old_key)
+        self.assertEqual(decayed[0], fresh_key)
+
+    def test_task_filters_job_sort_usage_summary_and_knowledge_threshold(self):
+        plan = plan_structured("What is 2 + 2?")
+        self.store.create_task("t1", "alpha%done", plan, {}, Usage())
+        self.store.update_task("t1", status="completed")
+        self.store.create_task("t2", "alphaXXdone", plan, {}, Usage())
+        self.store.update_task("t2", status="failed")
+        self.store.create_task("t3", "beta_under", plan, {}, Usage())
+        self.assertEqual([t["id"] for t in self.store.list_tasks(status="failed")], ["t2"])
+        self.assertEqual([t["id"] for t in self.store.list_tasks(search="ALPHA%done")], ["t1"])
+        self.assertEqual([t["id"] for t in self.store.list_tasks(search="beta_under")], ["t3"])
+        self.assertEqual(self.store.list_tasks(search="%_"), [])
+
+        self.store.add_attempt(task_id="t1", subtask_id="s1", role="r", model="m1",
+                               prompt_variant="base", attempt_no=1, prompt_tokens=10,
+                               completion_tokens=5, cost_usd=0.02, latency_ms=2.0,
+                               verified=True, reward=1.0)
+        self.store.add_attempt(task_id="t1", subtask_id="s1", role="r", model="m2",
+                               prompt_variant="base", attempt_no=2, prompt_tokens=4,
+                               completion_tokens=1, cost_usd=0.03, latency_ms=3.0,
+                               verified=False, reward=0.0)
+        usage = self.store.usage_summary()
+        self.assertEqual(usage["attempts"], 2)
+        self.assertEqual(usage["verified_attempts"], 1)
+        self.assertEqual(usage["total_tokens"], 20)
+        self.assertAlmostEqual(usage["cost_usd"], 0.05)
+        self.assertEqual(sum(row["attempts"] for row in usage["by_day"]), 2)
+        self.assertEqual({row["model"] for row in usage["by_model"]}, {"m1", "m2"})
+        self.assertEqual(len(self.store.usage_summary(days=1)["by_day"]), 1)
+        with self.assertRaises(ValueError):
+            self.store.usage_summary(days=0)
+
+        j1 = self.store.enqueue_job("run", {"goal": "one"})
+        j2 = self.store.enqueue_job("run", {"goal": "two"})
+        j3 = self.store.enqueue_job("run", {"goal": "three"})
+        self.store.claim_next_job("w1", lease_seconds=1.0, now=1000.0)
+        self.store.claim_next_job("w2", lease_seconds=1.0, now=1000.0)
+        self.store.recover_expired_jobs(now=1010.0)
+        self.store.claim_next_job("w3", lease_seconds=30.0, now=1010.0)
+        self.assertEqual([j["id"] for j in self.store.list_jobs(sort="attempts")][0], j1)
+        self.assertEqual(self.store.list_jobs(sort="id")[0]["id"], j3)
+        self.assertEqual({j["id"] for j in self.store.list_jobs(sort="updated")}, {j1, j2, j3})
+        with self.assertRaises(ValueError):
+            self.store.list_jobs(sort="bad")
+
+        self.store.remember_knowledge("rule", "high", "trusted", confidence=0.9)
+        self.store.remember_knowledge("rule", "low", "weak", confidence=0.4)
+        rows = self.store.list_knowledge(kind="rule", min_confidence=0.5)
+        self.assertEqual([row["key"] for row in rows], ["high"])
+        with self.assertRaises(ValueError):
+            self.store.list_knowledge(min_confidence=1.1)
+
+    def test_job_label_filter_daily_stats_batch_retry_and_cancel(self):
+        j1 = self.store.enqueue_job("run", {"goal": "one"}, label="alpha")
+        j2 = self.store.enqueue_job("run", {"goal": "two"}, label="beta")
+        j3 = self.store.enqueue_job("run", {"goal": "three"})
+        j4 = self.store.enqueue_job("run", {"goal": "four"}, label="alpha")
+        self.assertTrue(self.store.update_job(j2, "failed", error="boom"))
+        self.assertTrue(self.store.update_job(j3, "failed"))
+        self.assertEqual([j["id"] for j in self.store.list_jobs(label="alpha")], [j4, j1])
+        self.assertEqual([j["id"] for j in self.store.list_jobs(label="beta")], [j2])
+        self.assertEqual([j["id"] for j in self.store.list_jobs(has_error=True)], [j2])
+        claimed = self.store.claim_next_job("w1", lease_seconds=30.0, now=1000.0)
+        self.assertEqual(claimed["id"], j1)
+        stats = self.store.job_stats(now=1000.0)
+        self.assertEqual(sum(row["count"] for row in stats["by_day"]), 4)
+        self.assertEqual(stats["by_label"], {"alpha": 2, "beta": 1})
+        self.assertEqual([j["id"] for j in self.store.list_jobs(has_error=True)], [j2])
+        self.assertEqual(self.store.retry_failed_jobs(dry_run=True), 2)
+        self.assertEqual(self.store.get_job(j2)["status"], "failed")
+        self.assertEqual(self.store.retry_failed_jobs(), 2)
+        self.assertEqual(self.store.get_job(j2)["status"], "queued")
+        self.assertIsNone(self.store.get_job(j2)["error"])
+        self.assertEqual(self.store.cancel_queued_jobs(), 3)
+        self.assertEqual(self.store.get_job(j1)["status"], "running")
+        for job_id in (j2, j3, j4):
+            self.assertEqual(self.store.get_job(job_id)["status"], "cancelled")
+        with self.assertRaises(ValueError):
+            self.store.claim_next_job("w2", lease_seconds=0)
+
     def test_sql_injection_in_values_is_inert(self):
         evil = "x'); DROP TABLE tasks; --"
         self.store.remember_knowledge("test", evil, evil, source=evil)
@@ -9426,6 +12673,85 @@ if __name__ == "__main__":
     unittest.main()
 ```
 
+### `tests/test_verifiers.py`
+
+Zeilen: 72 · SHA-256: `618c00ea20dd3079a2968e437c49e87dfd38c0c06a450e22b27f8778e0d249bf`
+
+```python
+import unittest
+
+from agentlab.planner import plan_structured
+from agentlab.tools import convert_units, date_solve, percent_solve
+from agentlab.types import Budget, BudgetPaused, ToolError, Usage
+from agentlab.budget import RunGuard
+from agentlab.verification import verify_subtask
+
+
+class NewVerifierTests(unittest.TestCase):
+    def test_units_conversion_and_dimension_mismatch(self):
+        self.assertEqual(convert_units("2.5", "km", "m"), "2500 m")
+        self.assertEqual(convert_units("90", "min", "h"), "1.5 h")
+        with self.assertRaises(ToolError) as ctx:
+            convert_units("1", "km", "kg")
+        self.assertIn("dimension mismatch", str(ctx.exception))
+        with self.assertRaises(ToolError):
+            convert_units("1", "parsec", "m")
+
+    def test_units_verifier_rejects_wrong_dimension_and_accepts_correct(self):
+        subtask = plan_structured("Convert: 2.5 km to m.").subtasks[0]
+        self.assertTrue(verify_subtask(subtask, "2500 m").passed)
+        wrong = verify_subtask(subtask, "2500 kg")
+        self.assertFalse(wrong.passed)
+        self.assertIn("incorrect unit", wrong.message)
+        self.assertFalse(verify_subtask(subtask, "2500").passed)
+        self.assertFalse(verify_subtask(subtask, "2.5 km").passed)
+
+    def test_date_difference_shift_and_weekday(self):
+        self.assertEqual(date_solve("difference", {"start": "2026-01-01", "end": "2026-02-01"}), "31")
+        self.assertEqual(date_solve("difference", {"start": "2024-02-28", "end": "2024-03-01"}), "2")
+        self.assertEqual(date_solve("add_days", {"start": "2024-02-28", "days": "1"}), "2024-02-29")
+        self.assertEqual(date_solve("weekday", {"date": "2026-01-01"}), "Thursday")
+        with self.assertRaises(ToolError):
+            date_solve("weekday", {"date": "2026-13-40"})
+        subtask = plan_structured("Date: Weekday of 2026-07-04.").subtasks[0]
+        self.assertTrue(verify_subtask(subtask, "Saturday").passed)
+        self.assertFalse(verify_subtask(subtask, "Friday").passed)
+        diff = plan_structured(
+            "Date: Days between 2026-01-01 and 2026-02-01.").subtasks[0]
+        self.assertTrue(verify_subtask(diff, "31").passed)
+        self.assertFalse(verify_subtask(diff, "30").passed)
+
+    def test_percent_discount_and_interest(self):
+        self.assertEqual(percent_solve("of", {"percent": "15", "value": "200"}), "30")
+        self.assertEqual(percent_solve("discount", {"price": "120", "percent": "25"}), "90")
+        self.assertEqual(percent_solve(
+            "simple_interest", {"principal": "1000", "rate": "5", "years": "3"}), "150")
+        with self.assertRaises(ToolError):
+            percent_solve("discount", {"price": "120", "percent": "150"})
+        with self.assertRaises(ToolError):
+            percent_solve("unknown", {})
+        subtask = plan_structured("Discount: price 80 with discount 10%.").subtasks[0]
+        self.assertTrue(verify_subtask(subtask, "72").passed)
+        self.assertFalse(verify_subtask(subtask, "8").passed)
+
+    def test_daily_cost_reservation_blocks_parallel_overshoot(self):
+        guard = RunGuard(Usage(), Budget(max_cost_usd=1.0, max_daily_cost_usd=0.10),
+                         daily_cost_usd=0.06)
+        reservation = guard.reserve_model_call(10, 0, cost_usd=0.04)
+        with self.assertRaises(BudgetPaused) as ctx:
+            guard.reserve_model_call(10, 0, cost_usd=0.02)
+        self.assertIn("daily cost limit", str(ctx.exception))
+        guard.settle_model_call(reservation, prompt_tokens=10, completion_tokens=0,
+                                cost_usd=0.04, latency_ms=1.0)
+        with self.assertRaises(BudgetPaused):
+            guard.ensure_model_call()
+        self.assertAlmostEqual(guard.snapshot().cost_usd, 0.04)
+
+
+if __name__ == "__main__":
+    unittest.main()
+```
+
 ### `scripts/build_report.py`
 
 Zeilen: 88 · SHA-256: `686551b4ef3cd382a138fd8745af0d49b6148912258f1c9f17eccb811bfdd41e`
@@ -9519,6 +12845,276 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+```
+
+### `scripts/calibrate_tokens.py`
+
+Zeilen: 53 · SHA-256: `7790c0a0fb420c29d2e7063e99d430a35195bb25503f3b5858ae35f712e0af58`
+
+```python
+"""Fit a token-estimation factor from real usage samples in a benchmark JSON file.
+
+Reads explicit ``samples`` entries or enriched online records that contain
+``prompt_chars``/``completion_chars`` next to real ``prompt_tokens``/``completion_tokens``.
+If the input has no character counts, it reports ``insufficient_data`` instead of inventing
+a factor. Writes ``benchmarks/results/token_calibration.json`` by default.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from agentlab.calibration import (  # noqa: E402
+    DEFAULT_CHARS_PER_TOKEN, fit_chars_per_token, samples_from_online_data,
+)
+
+
+def calibrate(path: str | Path) -> dict:
+    source = Path(path)
+    if not source.exists():
+        return {"status": "missing_input", "input": str(source), "samples": 0,
+                "default_chars_per_token": DEFAULT_CHARS_PER_TOKEN}
+    data = json.loads(source.read_text(encoding="utf-8"))
+    samples = samples_from_online_data(data if isinstance(data, dict) else {})
+    fitted = fit_chars_per_token(samples)
+    if not fitted.get("ok"):
+        return {
+            "status": "insufficient_data",
+            "input": str(source),
+            "reason": "input has no records with character counts paired to real tokens",
+            "samples": 0,
+            "default_chars_per_token": DEFAULT_CHARS_PER_TOKEN,
+        }
+    return {"status": "ok", "input": str(source), **fitted}
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    path = Path(args[0]) if args else Path("benchmarks/results/benchmark_online.json")
+    out = Path(args[1]) if len(args) > 1 else Path("benchmarks/results/token_calibration.json")
+    result = calibrate(path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    print(f"written: {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+### `scripts/experiment_iteration11.py`
+
+Zeilen: 203 · SHA-256: `eaa5f68917715ef5a818ea5005549b6ad4eb632cca10cb5443f485598ac8ceb0`
+
+```python
+"""Controlled experiments for Iteration 11 (multi-process queue, leases, idempotency).
+
+Writes measured results to benchmarks/results/iteration11_multiprocess.json.
+No hand-entered numbers: every value is computed from an actual run.
+"""
+from __future__ import annotations
+
+import json
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from agentlab.store import Store
+
+N_JOBS = 16
+WORKERS = (1, 2, 4)
+
+
+def _run_workers(home: Path, count: int) -> tuple[float, list[tuple[int, str, str]]]:
+    procs = [
+        subprocess.Popen(
+            [sys.executable, "-m", "agentlab", "--home", str(home), "queue", "work",
+             "--limit", str(N_JOBS + 4), "--offline-only"],
+            cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        for _ in range(count)
+    ]
+    started = time.perf_counter()
+    outputs = []
+    for proc in procs:
+        out, err = proc.communicate(timeout=120)
+        outputs.append((proc.returncode, out, err))
+    wall_ms = (time.perf_counter() - started) * 1000.0
+    return wall_ms, outputs
+
+
+def run_throughput() -> dict:
+    rows = []
+    for workers in WORKERS:
+        with tempfile.TemporaryDirectory(prefix="agentlab-mp-") as tmp:
+            home = Path(tmp)
+            store = Store(home / "agentlab.db")
+            try:
+                for i in range(N_JOBS):
+                    store.enqueue_job("run", {"goal": f"What is {i} + 1?"})
+            finally:
+                store.close()
+            wall_ms, outputs = _run_workers(home, workers)
+            conn = sqlite3.connect(str(home / "agentlab.db"))
+            try:
+                task_count = conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
+                done = conn.execute(
+                    "SELECT COUNT(*) FROM jobs WHERE status='done'").fetchone()[0]
+                failed = conn.execute(
+                    "SELECT COUNT(*) FROM jobs WHERE status='failed'").fetchone()[0]
+                attempts = [r[0] for r in conn.execute("SELECT attempts FROM jobs")]
+            finally:
+                conn.close()
+            rows.append({
+                "workers": workers,
+                "jobs": N_JOBS,
+                "wall_ms": round(wall_ms, 2),
+                "task_count": int(task_count),
+                "done_jobs": int(done),
+                "failed_jobs": int(failed),
+                "duplicate_tasks": int(task_count - N_JOBS),
+                "max_attempts": int(max(attempts)) if attempts else 0,
+                "worker_exit_codes": [code for code, _, _ in outputs],
+                "worker_stderr": [err[:300] for _, _, err in outputs if err.strip()],
+            })
+    by_workers = {row["workers"]: row for row in rows}
+    speedup_2 = round(by_workers[1]["wall_ms"] / by_workers[2]["wall_ms"], 3)
+    speedup_4 = round(by_workers[1]["wall_ms"] / by_workers[4]["wall_ms"], 3)
+    return {
+        "rows": rows,
+        "speedup_2_vs_1": speedup_2,
+        "speedup_4_vs_1": speedup_4,
+        "duplicate_tasks_total": sum(row["duplicate_tasks"] for row in rows),
+    }
+
+
+def run_crash_recovery() -> dict:
+    crash_worker = (
+        "import json, sys, time\n"
+        "from agentlab.store import Store\n"
+        "store = Store(sys.argv[1])\n"
+        "job = store.claim_next_job('victim', lease_seconds=1.0)\n"
+        "open(sys.argv[2], 'w').write(json.dumps(job['id'] if job else None))\n"
+        "time.sleep(60)\n"
+    )
+    with tempfile.TemporaryDirectory(prefix="agentlab-crash-") as tmp:
+        home = Path(tmp)
+        db = home / "agentlab.db"
+        store = Store(db)
+        try:
+            job_id = store.enqueue_job("run", {"goal": "What is 6 * 7?"})
+        finally:
+            store.close()
+        claimed_path = home / "claimed.json"
+        proc = subprocess.Popen(
+            [sys.executable, "-c", crash_worker, str(db), str(claimed_path)],
+            cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        deadline = time.monotonic() + 10.0
+        while not claimed_path.exists():
+            if time.monotonic() > deadline:
+                proc.kill()
+                raise RuntimeError("crash worker did not claim a job")
+            time.sleep(0.02)
+        proc.kill()
+        proc.wait(timeout=10)
+        for stream in (proc.stdout, proc.stderr):
+            if stream is not None:
+                stream.close()
+        store = Store(db)
+        try:
+            before = store.get_job(job_id)
+            time.sleep(1.1)
+            recovered = store.recover_expired_jobs()
+            claimed = store.claim_next_job("rescuer", lease_seconds=30.0)
+            stale_write = store.update_job(job_id, "done", owner="victim")
+            fresh_write = store.update_job(job_id, "done", owner="rescuer")
+            final = store.get_job(job_id)
+        finally:
+            store.close()
+    return {
+        "job_id": int(job_id),
+        "status_after_kill": before["status"],
+        "owner_after_kill": before["lease_owner"],
+        "recovered_jobs": int(recovered),
+        "reclaimed_attempts": int(claimed["attempts"]) if claimed else None,
+        "stale_write_accepted": bool(stale_write),
+        "fresh_write_accepted": bool(fresh_write),
+        "final_status": final["status"],
+    }
+
+
+def run_idempotent_replay() -> dict:
+    with tempfile.TemporaryDirectory(prefix="agentlab-replay-") as tmp:
+        home = Path(tmp)
+        db = home / "agentlab.db"
+        store = Store(db)
+        try:
+            first = store.enqueue_job("run", {"goal": "What is 8 * 9?"}, dedupe=True)
+            second = store.enqueue_job("run", {"goal": "What is 8 * 9?"}, dedupe=True)
+        finally:
+            store.close()
+        cmd = [sys.executable, "-m", "agentlab", "--home", str(home), "queue", "work",
+               "--limit", "1", "--offline-only"]
+        subprocess.run(cmd, cwd=str(ROOT), check=True, capture_output=True, text=True)
+        conn = sqlite3.connect(str(db))
+        try:
+            # Simulate crash after task creation but before job status write.
+            conn.execute(
+                "UPDATE jobs SET status='queued', result_task_id=NULL, lease_owner=NULL, "
+                "lease_expires_at=NULL WHERE id=?", (first,))
+            conn.commit()
+        finally:
+            conn.close()
+        proc = subprocess.run(
+            [sys.executable, "-m", "agentlab", "--home", str(home), "queue", "work",
+             "--limit", "2", "--offline-only"],
+            cwd=str(ROOT), check=True, capture_output=True, text=True,
+        )
+        conn = sqlite3.connect(str(db))
+        try:
+            task_count = conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
+            job = conn.execute(
+                "SELECT status, result_task_id FROM jobs WHERE id=?", (first,)).fetchone()
+        finally:
+            conn.close()
+    return {
+        "dedupe_same_id": bool(first == second),
+        "task_count_after_replay": int(task_count),
+        "duplicate_tasks": int(task_count - 1),
+        "final_job_status": job[0],
+        "final_task_id": job[1],
+        "replay_message": proc.stdout.strip()[:300],
+    }
+
+
+def main() -> None:
+    result = {
+        "iteration": 11,
+        "task": "R-08 multi-process queue leases and idempotency",
+        "throughput": run_throughput(),
+        "crash_recovery": run_crash_recovery(),
+        "idempotent_replay": run_idempotent_replay(),
+    }
+    out = ROOT / "benchmarks" / "results" / "iteration11_multiprocess.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### `scripts/experiment_iteration5.py`
@@ -9682,6 +13278,192 @@ def main() -> int:
                           "order_before", "order_after", "harmful_retired",
                           "lesson_tokens_before", "lesson_tokens_after")}},
                      indent=2))
+    print(f"written: {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+### `scripts/experiment_lessons_transfer.py`
+
+Zeilen: 179 · SHA-256: `864f9c4f6f8eacf13b000b4e93925a895b2e8b3ef8d0eb980db622aa43f01cf8`
+
+```python
+"""Controlled lesson-transfer experiment (I-58/I-59).
+
+This uses a deterministic simulated model, not a real LLM. It isolates the effect of lesson
+injection: a new failure type returns a wrong answer until the injected lesson is present.
+It also measures temporal decay of lesson ranking with old versus fresh successful lessons.
+
+Writes `benchmarks/results/iteration15_lessons_transfer.json`.
+"""
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from agentlab.engine import Engine  # noqa: E402
+from agentlab.memory import Memory  # noqa: E402
+from agentlab.models import ModelResponse, OfflineBackend, estimate_tokens  # noqa: E402
+from agentlab.prompts import PromptRegistry  # noqa: E402
+from agentlab.router import ModelRouter  # noqa: E402
+from agentlab.store import Store  # noqa: E402
+from agentlab.types import Budget, ModelProfile, Policy, Usage  # noqa: E402
+
+LESSON_MARKER = "Use decimal division instead of integer truncation."
+
+
+class LessonAwareBackend:
+    """Simulated model for a new failure type: wrong answer unless the lesson is injected."""
+
+    def __init__(self):
+        self.offline = OfflineBackend()
+
+    def complete(self, request):
+        prompt = request.system_prompt + "\n" + request.user_prompt
+        if request.kind == "calculate":
+            text = "2.5" if LESSON_MARKER in prompt else "2"
+            return ModelResponse(
+                text=text,
+                prompt_tokens=estimate_tokens(prompt),
+                completion_tokens=estimate_tokens(text),
+            )
+        return self.offline.complete(request)
+
+
+def seed_lesson(memory: Memory, store: Store) -> None:
+    sig = memory.record_failure(
+        "lesson-seed", "calculate", "verification", "expected 2.5, got truncated 2")
+    memory.record_recovery("lesson-seed", "calculate", sig, LESSON_MARKER)
+
+
+def run_trial(with_lesson: bool, index: int) -> dict:
+    with tempfile.TemporaryDirectory(prefix="agentlab-lesson-transfer-") as tmp:
+        store = Store(Path(tmp) / "agentlab.db")
+        memory = Memory(store)
+        try:
+            if with_lesson:
+                seed_lesson(memory, store)
+            policy = Policy(explore={})
+            prompts = PromptRegistry(store, policy.prompt_strategy)
+            router = ModelRouter(store)
+            router.add(ModelProfile("lesson-aware-sim", quality=0.8, general_purpose=False),
+                       LessonAwareBackend())
+            engine = Engine(router, store, memory, prompts, policy, seed=index)
+            task = engine.run("What is 10 / 4?", budget=Budget(max_attempts=2, max_tokens=5000))
+            usage = Usage.from_dict(task.get("usage"))
+            return {
+                "trial": index,
+                "with_lesson": with_lesson,
+                "status": task["status"],
+                "answer": task.get("answer") or "",
+                "success": task["status"] == "completed" and task.get("answer") == "2.5",
+                "tokens": usage.total_tokens,
+                "model_calls": usage.model_calls,
+            }
+        finally:
+            store.close()
+
+
+def run_transfer(trials: int = 20) -> dict:
+    rows = []
+    for with_lesson in (False, True):
+        for index in range(trials):
+            rows.append(run_trial(with_lesson, index))
+    summary = {}
+    for mode, flag in (("without_lesson", False), ("with_lesson", True)):
+        subset = [row for row in rows if row["with_lesson"] is flag]
+        summary[mode] = {
+            "trials": len(subset),
+            "success_rate": round(sum(row["success"] for row in subset) / len(subset), 4),
+            "mean_tokens": round(sum(row["tokens"] for row in subset) / len(subset), 2),
+            "mean_model_calls": round(sum(row["model_calls"] for row in subset) / len(subset), 3),
+        }
+    base = summary["without_lesson"]["mean_tokens"]
+    saved = (base - summary["with_lesson"]["mean_tokens"]) / base * 100 if base else 0.0
+    return {
+        "hypothesis": "Injecting a stored lesson for a new failure type removes the repeated "
+                      "wrong attempt and reduces tokens.",
+        "metric": "success rate, mean tokens, mean model calls (with vs without lesson)",
+        "model": "deterministic lesson-aware simulated backend (not an LLM)",
+        "lesson_marker": LESSON_MARKER,
+        "summary": summary,
+        "token_savings_pct": round(saved, 2),
+        "records": rows,
+    }
+
+
+def run_decay_comparison() -> dict:
+    now = datetime(2026, 12, 20, tzinfo=timezone.utc)
+    with tempfile.TemporaryDirectory(prefix="agentlab-lesson-decay-") as tmp:
+        store = Store(Path(tmp) / "agentlab.db")
+        memory = Memory(store)
+        try:
+            old_sig = memory.record_failure("old", "calculate", "verification", "old error")
+            memory.record_recovery("old", "calculate", old_sig, "Old proven fix")
+            fresh_sig = memory.record_failure("fresh", "calculate", "verification", "fresh error")
+            memory.record_recovery("fresh", "calculate", fresh_sig, "Fresh moderate fix")
+            old_row = store._conn.execute(
+                "SELECT id FROM reflections WHERE resolution='Old proven fix'").fetchone()
+            fresh_row = store._conn.execute(
+                "SELECT id FROM reflections WHERE resolution='Fresh moderate fix'").fetchone()
+            old_key = f"r:{old_row['id']}"
+            fresh_key = f"r:{fresh_row['id']}"
+            for _ in range(10):
+                store.record_lesson_outcomes([old_key], "calculate", True)
+            for _ in range(3):
+                store.record_lesson_outcomes([fresh_key], "calculate", True)
+                store.record_lesson_outcomes([fresh_key], "calculate", False)
+            old_stamp = (now - timedelta(days=60)).isoformat(timespec="seconds")
+            fresh_stamp = (now - timedelta(days=1)).isoformat(timespec="seconds")
+            store._conn.execute(
+                "UPDATE lesson_stats SET last_used=? WHERE lesson_key=?", (old_stamp, old_key))
+            store._conn.execute(
+                "UPDATE reflections SET created_at=? WHERE id=?",
+                (old_stamp, old_row["id"]))
+            store._conn.execute(
+                "UPDATE lesson_stats SET last_used=? WHERE lesson_key=?", (fresh_stamp, fresh_key))
+            store._conn.execute(
+                "UPDATE reflections SET created_at=? WHERE id=?",
+                (fresh_stamp, fresh_row["id"]))
+            store._conn.commit()
+            no_decay = [key for key, _ in store.lessons_with_keys(
+                "calculate", limit=2, half_life_days=0, now=now)]
+            decayed = [key for key, _ in store.lessons_with_keys(
+                "calculate", limit=2, half_life_days=7, now=now)]
+            return {
+                "hypothesis": "With a 7-day half-life an old perfect lesson loses against a "
+                              "fresh moderately successful lesson.",
+                "old_key": old_key, "fresh_key": fresh_key,
+                "order_without_decay": no_decay, "order_with_decay": decayed,
+                "old_loses_with_decay": decayed and decayed[0] == fresh_key,
+            }
+        finally:
+            store.close()
+
+
+def main() -> int:
+    result = {
+        "iteration": 15,
+        "lessons_transfer": run_transfer(),
+        "lessons_decay": run_decay_comparison(),
+    }
+    out = Path("benchmarks/results/iteration15_lessons_transfer.json")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps({
+        "transfer": result["lessons_transfer"]["summary"],
+        "token_savings_pct": result["lessons_transfer"]["token_savings_pct"],
+        "decay": {k: result["lessons_decay"][k] for k in (
+            "order_without_decay", "order_with_decay", "old_loses_with_decay")},
+    }, indent=2))
     print(f"written: {out}")
     return 0
 
@@ -9915,7 +13697,7 @@ include = ["agentlab*"]
 
 ### `README.md`
 
-Zeilen: 195 · SHA-256: `9f9630c6ab596a348cd9bf3b4dadf47f15b179812545436243511e48f8ffd7c9`
+Zeilen: 211 · SHA-256: `51957cd4ffbeb595da05bbcb584b6811891e492cdae59e042e7df8405b9a4839`
 
 ````markdown
 # AgentLab
@@ -9972,14 +13754,22 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 |---|---|
 | `agentlab run "<ziel>" [--max-steps N --max-tokens N --max-parallel N ...]` | Aufgabe ausführen; Exit 0 = fertig, 2 = pausiert, 1 = Fehler |
 | `agentlab resume <task_id> [--max-tokens ... --max-steps ...]` | pausierte, unterbrochene oder fehlgeschlagene Aufgabe fortsetzen |
-| `agentlab status [task_id] [--json]` | Aufgabenliste oder Checkpoint mit Teilschritten |
-| `agentlab trace <task_id>` | Ereignis- und Modellversuchsprotokoll |
-| `agentlab knowledge add/list/search ...` | dauerhaftes Wissen verwalten |
-| `agentlab memory errors\|reflections\|lessons\|prompts\|models` | Fehlermuster, Reflexionen, Lehren und Statistiken |
-| `agentlab queue add --goal "<ziel>"` / `--resume-task <id>` | dauerhafte Job-Queue |
-| `agentlab queue work --limit N [--max-steps 1]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht |
+| `agentlab status [task_id] [--status X] [--search TEXT] [--json]` | Aufgabenliste (filterbar) oder Checkpoint mit Teilschritten |
+| `agentlab trace <task_id> [--event-type T] [--subtask ID] [--json]` | Ereignis- und Modellversuchsprotokoll, filterbar |
+| `agentlab usage [--days N] [--json]` | Versuche, Tokens und Kosten gesamt, je Tag und je Modell |
+| `agentlab knowledge add/list/search ...` | dauerhaftes Wissen verwalten; `list --min-confidence X` filtert |
+| `agentlab memory errors\|reflections\|lessons\|prompts\|models [--role R]` | Fehlermuster, Reflexionen, Lehren und Statistiken |
+| `agentlab queue add --goal "<ziel>"` / `--goal-file <datei|->` / `--resume-task <id>` `[--label L]` | dauerhafte Job-Queue mit optionalem Label |
+| `agentlab queue work --limit N [--max-steps 1] [--idle-sleep S]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht; Idle-Sleep wartet ohne Busy-Loop |
+| `agentlab queue list [--status X] [--has-error] [--label L] [--verbose]` | Jobs filtern, Label/Fehler/Lease-Status anzeigen |
+| `agentlab queue stats [--by-day]` | Queue-Zahlen inkl. Status, Art, Label und Erstellungstag |
+| `agentlab queue retry <id>\|--all-failed [--dry-run]\|cancel <id>\|--all-queued\|purge` | Einzel- oder Batch-Retry/-Cancel, laufende Jobs kooperativ abbrechen, alte Jobs löschen |
+| `agentlab knowledge export\|import <datei>` | dauerhaftes Wissen als JSON sichern und übertragen |
+| `agentlab backup <datei>` | konsistentes SQLite-Backup schreiben |
+| `agentlab doctor [--json]` | Python, Home, DB-Integrität, Backend, Queue und Sandbox prüfen |
+| `agentlab version [--json]` / `agentlab --version` | AgentLab-, Python- und SQLite-Version anzeigen |
 | `agentlab evolve [--candidates N --repeats 3]` | Policy in isolierten Subprozessen gegen Dev-Split verbessern (gepaarte Baseline/Kandidat-Blöcke) |
-| `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md]` | vollständiger reproduzierbarer Offline-Benchmark inkl. Evolution und Skalierbarkeit |
+| `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md] [--compare alt.json] [--seeds 1,2,3,4,5]` | Offline-Benchmark inkl. Evolution/Skalierbarkeit; `--compare` meldet Regressionen, `--seeds` schreibt Varianzbericht |
 | `agentlab benchmark-online --base-url URL --model NAME [--repeats 1]` | echte LLM-Evaluation auf Korpus + Freitextaufgaben, schreibt `BENCHMARKS_ONLINE.md` |
 | `agentlab stress` | Skalierbarkeit über Teilezahl und Parallelbreite |
 | `agentlab policy show\|reset` | aktive Policy und Modell-Statistiken |
@@ -10032,6 +13822,8 @@ python3 -m agentlab benchmark-online --base-url http://127.0.0.1:11434/v1 \
   --out benchmarks/results/benchmark_online.json --md BENCHMARKS_ONLINE.md
 ```
 
+> Hinweis: Der aktuelle Korpus hat 100 Aufgaben (20 Dev, 80 Test), der Standard-Onlinesatz umfasst 100 Aufgaben (80 Korpus-Test + 20 Freitext, FT-1 bis FT-20). Die folgende Messung aus Iteration 6 nutzte 10 Freitextaufgaben (30 Aufgaben) und bleibt als historischer Messwert unverändert.
+
 Gemessen wurden 30 Aufgaben (20 Korpus-Testaufgaben + 10 neue Freitextaufgaben mit deterministischen Rubrics), Temperatur 0.0, eine Wiederholung, echte `usage`-Tokens:
 
 | System | Erfolg | Qualität | Tokens/Aufgabe | Tokens/Erfolg | Wanduhr Mittel (ms) | Fehlerquote | Kosten (USD) |
@@ -10043,12 +13835,12 @@ AgentLab verbesserte Erfolg (+6,7 Prozentpunkte) und Qualität (+0,139), kostete
 
 ## Architektur in Kürze
 
-- **Planner:** strukturierte Zerlegung für Code-Specs, nummerierte Multi-Part-Aufgaben und Einzeloperationen; optionaler LLM-Planner mit strikter JSON-/DAG-Validierung; deterministische Plan-Reparatur bei Teilschrittfehlern (`reclassify`, `split`, `escalate_general`, begrenzt durch `--max-replans`, Standard 2).
+- **Planner:** strukturierte Zerlegung für Code-Specs, nummerierte Multi-Part-Aufgaben und Einzeloperationen (inkl. Einheiten, Datum, Prozent); optionaler LLM-Planner mit strikter JSON-/DAG-Validierung; deterministische Plan-Reparatur bei Teilschrittfehlern (`reclassify`, `split`, `escalate_general`, begrenzt durch `--max-replans`, Standard 2).
 - **AgentFactory:** pro Teilschritt Rolle, Prompt und minimale Tool-Liste (`Quantitative Analyst`, `Text Analyst`, `Text Transformer`, `Data Analyst`, `Logical Reasoner`, `Software Engineer`, `Integrator`, `Generalist`).
 - **Worker:** Best-of-k-Parallelkandidaten, unabhängige Verifikation, Mehrheitsvotum, Feedback-Retries, Reflexionen und Lehren.
-- **Verifier:** sicherer AST-Rechner, Text-/Datensatz-/Logik-Neuberechnung, Code-Sandbox mit AST-Allowlist, Ressourcenlimits, Namespace-Isolation (`unshare`: read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) und Seccomp-BPF-Filter (127 gesperrte Syscall-Namen inkl. Datei-Metadaten, Schreibflags bei `open`/`openat`, `EPERM`; Lesen erlaubt; Fallback auf Prozess-Sandbox; harmloses `print` wird in einen begrenzten Puffer abgefangen); deterministischer Integrator.
-- **Budget-Guard:** Tokens, Kosten, Zeit, Agenten, Schritte; Pause/Resume. Vor jedem Worker- und Planeraufruf werden Tokens und Worst-Case-Kosten reserviert, damit parallele Aufrufe das Limit nicht überschreiten.
-- **Gedächtnis:** SQLite für Aufgaben, Teilschritte, Versuche, Ereignisse, Fehlermuster, Reflexionen, Lehren-Erfolgsbilanz, Wissen, Prompt-/Modellstatistiken, Experimente und Jobs. Lehren werden pro Fehlersignatur dedupliziert, nach gemessenem Nutzen sortiert und bei wiederholtem Misserfolg pensioniert.
+- **Verifier:** sicherer AST-Rechner, Text-/Datensatz-/Logik-Neuberechnung, Einheitenumrechnung mit Dimensionsprüfung, ISO-Datumsrechnung, Prozent/Rabatt/einfache Zinsen, Code-Sandbox mit AST-Allowlist, Ressourcenlimits, Namespace-Isolation (`unshare`: read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) und Seccomp-BPF-Filter (127 gesperrte Syscall-Namen inkl. Datei-Metadaten, Schreibflags bei `open`/`openat`, `EPERM`; Lesen erlaubt; Fallback auf Prozess-Sandbox; harmloses `print` wird in einen begrenzten Puffer abgefangen); deterministischer Integrator.
+- **Budget-Guard:** Tokens, Laufkosten, Tageskosten (`--max-daily-cost-usd`, Summe aus `attempts` je UTC-Tag), Zeit, Agenten, Schritte; Pause/Resume. Vor jedem Worker- und Planeraufruf werden Tokens und Worst-Case-Kosten inklusive Tagesrest reserviert, damit parallele Aufrufe das Limit nicht überschreiten.
+- **Gedächtnis:** SQLite für Aufgaben, Teilschritte, Versuche, Ereignisse, Fehlermuster, Reflexionen, Lehren-Erfolgsbilanz, Wissen, Prompt-/Modellstatistiken, Experimente und Jobs. Lehren werden pro Fehlersignatur dedupliziert, nach gemessenem Nutzen mit 7-Tage-Halbwertszeit abgewertet, sortiert und bei wiederholtem Misserfolg pensioniert.
 - **Optimierung:** UCB1-Promptwahl, beobachtungsbasierter Modell-Router, isolierte Policy-Evolution mit konservativem Gate.
 
 Details: [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -10057,16 +13849,17 @@ Details: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 > Die echte LLM-Messung steht getrennt in [BENCHMARKS_ONLINE.md](BENCHMARKS_ONLINE.md). Die folgenden Zahlen nutzen ausschließlich das Offline-Referenzbackend.
 
-Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabellen und Grenzen in [BENCHMARKS.md](BENCHMARKS.md):
+Test-Split, 80 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabellen und Grenzen in [BENCHMARKS.md](BENCHMARKS.md):
 
 | System | Erfolg | Tokens/Aufgabe | Latenz Median (ms) | Fehlerquote |
 |---|---:|---:|---:|---:|
-| Einzelagent (`single`) | 50,0 % | 95,25 | 0,1 | 50,0 % |
-| AgentLab initial (`agentlab_v0`) | 100,0 % | 393,52 | 3,7 | 0,0 % |
-| AgentLab evolviert (`agentlab`) | 100,0 % | 301,90 | 3,6 | 0,0 % |
+| Einzelagent (`single`) | 65,0 % | 76,47 | 0,03 | 35,0 % |
+| AgentLab initial (`agentlab_v0`) | 100,0 % | 306,03 | 1,22 | 0,0 % |
+| AgentLab evolviert (`agentlab`) | 100,0 % | 226,06 | 1,21 | 0,0 % |
 
-- Der Einzelagent scheitert nur an den 10 mehrteiligen Aufgaben; Einzel- und Code-Aufgaben löst er vollständig.
-- AgentLab benötigt Faktor 3,17 Tokens pro Aufgabe, aber nur Faktor 1,58 pro erfolgreicher Lösung (301,90 vs. 190,50).
+- Der Einzelagent scheitert nur an den 28 mehrteiligen Aufgaben; skalare und Code-Aufgaben löst er vollständig.
+- AgentLab benötigt Faktor 2,96 Tokens pro Aufgabe, aber nur Faktor 1,92 pro erfolgreicher Lösung (226,06 vs. 117,65).
+- Iteration 15: Korpus auf 100 Aufgaben erweitert (80 Test), drei neue Verifier (Einheiten, Datum, Prozent), Tageskostenlimit, Lehren-Abwertung/Multi-Seed. Multi-Seed über 5 Seeds: `agentlab` 226,06 ± 0,00 Tokens; Details in [BENCHMARKS_MULTISEED.md](BENCHMARKS_MULTISEED.md).
 - Iteration 2 (Prompt-Scoping) senkte die Tokens bei 32 Teilen von 14.787,5 auf 3.967,0 (−73,2 %) und bei `multi_part` um 23 %.
 - Iteration 3 (Policy-Evolution mit gepaartem Gate, 3 Wiederholungen) senkte die Test-Tokens von 325,48 auf 301,90 (−7,2 %) bei gleicher Qualität; die Endpolicy `{'explore': {}, 'prompt_strategy': 'fixed_base'}` war in 5/5 unabhängigen Evolutionsläufen identisch.
 - Iteration 4 reserviert Tokens und Worst-Case-Kosten vor jedem Worker-Aufruf; parallele Worker überschreiten das Limit nicht mehr.
@@ -10075,6 +13868,7 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 - Iteration 8 (E-23): Die Code-Sandbox erlaubt harmlose `print`-Aufrufe, fängt die Ausgabe aber in einem Puffer von höchstens 4096 Zeichen ab (kein stdout/stderr, `file=` abgelehnt). T-C3 mit Demo-`print` besteht 4/4. Der erneute echte Modelllauf auf T-C3 (`benchmarks/results/t_c3_recheck.json`) endet ohne Sandbox-Fehler bei 3/4 Checks (`single`) bzw. 1/4 Checks (`agentlab`); die restlichen Fehler sind Logikfehler des Modells.
 - Iteration 9 (R-02): Die Namespace-Sandbox erhielt einen Seccomp-BPF-Filter (x86_64: 249 Befehle, 117 gesperrte Syscall-Namen und Schreibflags bei `open`/`openat`, `EPERM`). Median-Overhead +13,16 ms (62,60 → 75,76 ms, Faktor 1,210); Rohdaten archiviert als `sandbox_overhead_iteration9.json`.
 - Iteration 10 (R-02 Review): Der Filter blockiert jetzt auch Datei-Metadaten-Syscalls (`setxattr`-Familie, `fchmodat2`, x86_64 `utime`/`utimes`/`futimesat`) → x86_64: 269 Befehle, 127 gesperrte Namen + `open`/`openat`-Prüfung; aarch64: 225 Befehle, 108 + `openat` (ungetestet). Median-Overhead je Code-Prüfung +7,34 ms (67,40 → 74,74 ms, Faktor 1,109), `strict` 75,03 ms; Kompatibilität 1/1 in `off`/`auto`/`strict`, 141/141 Tests. Der Offline-Benchmark mit aktiver Namespace+Seccomp-Sandbox (240 Records) bestätigt Erfolg, Qualität und Tokens der festen Policy (301,90 Tokens/Aufgabe); `agentlab_v0` 393,52 Tokens (UCB-Schwankung); Latenz `agentlab` 18,31 ms Mittel / 3,65 ms Median, Code 79,83 ms (VM-abhängig). AppArmor, cgroups und Container sind auf der VM nicht verfügbar; Details in [ARCHITECTURE.md](ARCHITECTURE.md), [BENCHMARKS.md](BENCHMARKS.md) und `benchmarks/results/sandbox_overhead.json`.
+- Iteration 11 (R-08 Multi-Prozess-Queue): `queue work` übernimmt Jobs per Lease (`claim_next_job`, `lease_owner`/`lease_expires_at`/`attempts`), hält sie per Heartbeat aktiv, reklamiert abgelaufene Leases nach Crash (`SIGKILL`) und weist veraltete Schreiber ab. `queue add`/Resume-Jobs sind für aktive Duplikate idempotent; `run`-Jobs nutzen die deterministische Task-ID `job_<id>` und legen bei Replay keine zweite Aufgabe an. Nachweis: 4 Prozesse/40 Jobs (jeder genau einmal), SIGKILL-Recovery (`attempts=2`), 2 Worker/12 Jobs ohne Duplikate, 147/147 Tests; Messung `benchmarks/results/iteration11_multiprocess.json` (0 Doppelausführungen; bei kurzen Offline-Jobs kein Durchsatzgewinn durch mehr Worker: 87,03/88,41/110,45 ms für 1/2/4 Worker). Offline-Benchmark unverändert (301,9 Tokens/Aufgabe). Details in [ARCHITECTURE.md](ARCHITECTURE.md), [PROGRESS.md](PROGRESS.md), [EXPERIMENTS.md](EXPERIMENTS.md).
 - Latenzwerte sind maschinenabhängig und schwanken auf der geteilten VM; Tokens, Aufrufzahlen, Erfolgsquote und Qualität sind stabil.
 - **Wichtig:** Das Offline-Backend ist ein begrenztes Referenzmodell. Der Benchmark misst Orchestrierungsmechanik, nicht die Überlegenheit von Multi-Agenten mit Frontier-LLMs.
 
@@ -10082,10 +13876,10 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 ```bash
 python3 -m unittest discover -s tests
-# 141 Tests, ca. 13 s, alle bestanden
+# 178 Projekttests, ca. 11 s, alle bestanden
 ```
 
-Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung und Nutzungsgewichtung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.
+Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Einheiten-/Datums-/Prozent-Verifier, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung, Abwertung und Nutzungsgewichtung, Tageskostenlimit, Token-Kalibrierung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Multi-Seed-Aggregation, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.
 
 ## Projektgedächtnis und Berichte
 
@@ -10095,13 +13889,16 @@ Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fall
 - [EXPERIMENTS.md](EXPERIMENTS.md) — Hypothesen, Experimente, Ablationen, negative Ergebnisse
 - [BENCHMARKS.md](BENCHMARKS.md) — automatisch erzeugter Offline-Benchmark-Bericht
 - [BENCHMARKS_ONLINE.md](BENCHMARKS_ONLINE.md) — automatisch erzeugter Bericht der echten lokalen LLM-Evaluation
+- [BENCHMARKS_MULTISEED.md](BENCHMARKS_MULTISEED.md) — Varianzbericht über 5 Seeds
 - [KNOWLEDGE.md](KNOWLEDGE.md) — Literaturanalyse mit Quellen, eigene Erkenntnisse, offene Fragen
 - [ERRORS.md](ERRORS.md) — tatsächliche Fehler, Ursachen, Behebungen, bekannte Risiken
 - [ROADMAP.md](ROADMAP.md) — priorisierte nächste Schritte mit Akzeptanzkriterien
+- [IDEAS_100.md](IDEAS_100.md) — 100 konkrete Ausbauideen mit Status, Metrik und Batch-Regeln
+- [IDEAS_100_NEXT.md](IDEAS_100_NEXT.md) — 100 weitere Verbesserungsideen (N-01 bis N-100)
 - [REPORT.md](REPORT.md) — vollständiger Abschlussbericht
 - [SOURCE_CODE.md](SOURCE_CODE.md) — vollständige Quellcode-Anlage (automatisch erzeugt)
 
-Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), [benchmarks/results/benchmark_online.json](benchmarks/results/benchmark_online.json), [benchmarks/results/t_c3_recheck.json](benchmarks/results/t_c3_recheck.json), [benchmarks/results/sandbox_overhead.json](benchmarks/results/sandbox_overhead.json) (Iteration 10), archivierte Sandbox-Messungen `sandbox_overhead_iteration9.json` und `sandbox_overhead_iteration7.json`, archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Iterations-5-Experimente `iteration5_experiments.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
+Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), [benchmarks/results/benchmark_multiseed.json](benchmarks/results/benchmark_multiseed.json), [benchmarks/results/benchmark_online.json](benchmarks/results/benchmark_online.json), [benchmarks/results/t_c3_recheck.json](benchmarks/results/t_c3_recheck.json), [benchmarks/results/iteration15_lessons_transfer.json](benchmarks/results/iteration15_lessons_transfer.json), [benchmarks/results/token_calibration.json](benchmarks/results/token_calibration.json), [benchmarks/results/sandbox_overhead.json](benchmarks/results/sandbox_overhead.json) (Iteration 10), `benchmarks/results/iteration11_multiprocess.json` (Iteration 11), archivierte Sandbox-Messungen `sandbox_overhead_iteration9.json` und `sandbox_overhead_iteration7.json`, archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Iterations-5-Experimente `iteration5_experiments.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
 
 ## Grenzen
 
@@ -10109,7 +13906,8 @@ Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json)
 - AgentLab war auf Freitext schlechter als der Einzelagent (70 % vs. 80 %); der LLM-Planer zerlegte einfache Aufgaben teils falsch oder zu fein, und `escalate_general` kann wegen des Nicht-Leer-Verifiers falsche Antworten als verifiziert markieren.
 - Code-Sandbox nutzt standardmäßig Namespace-Isolation (read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) plus Seccomp-BPF-Filter (`EPERM` für Netzwerk, Fork/Exec, Datei-Schreiben und -Metadaten u. a.; Lesen erlaubt). Sie ist kein Container: kein AppArmor, keine cgroups, keine Kernel-Härtung; alle Dateien bleiben lesbar, Host-Speicher/CPU/PIDs haben kein cgroup-Limit, und ohne Namespaces/Seccomp greift die Prozess-Sandbox ohne Filter. Nicht für feindlichen Code ohne zusätzliche Härtung geeignet. `print` ist erlaubt, wird aber in einen Puffer von höchstens 4096 Zeichen abgefangen und schreibt nie auf stdout/stderr oder in Dateien. Beim T-C3-Recheck mit echtem Modell scheiterten die Lösungen weiterhin an eigenen Logikfehlern (3/4 bzw. 1/4 Checks).
 - `general`-Aufgaben haben keinen deterministischen Qualitätsprüfer (nur Nicht-Leer-Prüfung); externe Rubrics bewerten Freitext separat.
-- Kleine Stichproben (offline 20 Testaufgaben, 3 Wiederholungen; online 30 Aufgaben, 1 Wiederholung); keine Signifikanzaussage.
+- Kleine Stichproben (offline 80 Testaufgaben, 3 Wiederholungen; online historisch 30 Aufgaben, 1 Wiederholung); keine Signifikanzaussage. Der Lehren-Transfertest (Iteration 15) nutzt ein simuliertes Modell, kein echtes LLM; die Token-Kalibrierung meldet für den historischen Online-JSON `insufficient_data`, weil Zeichenlängen fehlen. Tageskostenlimit und Verifier sind getestet, nicht mit einem echten LLM-Langzeitlauf gemessen.
+- Multi-Prozess-Queue nur auf einem Host mit lokaler SQLite-Datei und kurzen Offline-Jobs getestet; keine verteilten Hosts, kein Netzwerk-Dateisystem, kein echtes LLM unter paralleler Last. Mehr Worker brachten bei 16 kurzen Offline-Jobs keinen Durchsatzgewinn (1/2/4 Worker: 87,03/88,41/110,45 ms); belegt ist die Korrektheitsgarantie (0 Doppelausführungen).
 - Policy-Evolution optimiert Policy-Daten, nicht beliebigen Quellcode; der Gate ist durch gepaarte Mehrfachmessung stabilisiert, Latenz bleibt aber maschinenabhängig.
 - Lehren-Gewichtung ist mit kontrolliertem Speicherexperiment belegt, nicht mit kontrolliertem LLM-Experiment; Plan-Reparatur wurde online beobachtet (28-mal `escalate_general`), aber nicht isoliert gemessen.
 - Tokenzahlen des Offline-Backends sind Schätzungen aus Zeichenlängen; online sind es echte Usage-Werte. Bootstrap-Intervalle zeigen die Unsicherheit der kleinen Stichprobe, ersetzen aber keine Signifikanztests.

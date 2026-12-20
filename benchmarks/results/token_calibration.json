@@ -1,0 +1,7 @@
+{
+  "status": "insufficient_data",
+  "input": "benchmarks/results/benchmark_online.json",
+  "reason": "input has no records with character counts paired to real tokens",
+  "samples": 0,
+  "default_chars_per_token": 4.0
+}

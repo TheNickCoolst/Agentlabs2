@@ -52,14 +52,22 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 |---|---|
 | `agentlab run "<ziel>" [--max-steps N --max-tokens N --max-parallel N ...]` | Aufgabe ausführen; Exit 0 = fertig, 2 = pausiert, 1 = Fehler |
 | `agentlab resume <task_id> [--max-tokens ... --max-steps ...]` | pausierte, unterbrochene oder fehlgeschlagene Aufgabe fortsetzen |
-| `agentlab status [task_id] [--json]` | Aufgabenliste oder Checkpoint mit Teilschritten |
-| `agentlab trace <task_id>` | Ereignis- und Modellversuchsprotokoll |
-| `agentlab knowledge add/list/search ...` | dauerhaftes Wissen verwalten |
-| `agentlab memory errors\|reflections\|lessons\|prompts\|models` | Fehlermuster, Reflexionen, Lehren und Statistiken |
-| `agentlab queue add --goal "<ziel>"` / `--resume-task <id>` | dauerhafte Job-Queue |
-| `agentlab queue work --limit N [--max-steps 1]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht |
+| `agentlab status [task_id] [--status X] [--search TEXT] [--json]` | Aufgabenliste (filterbar) oder Checkpoint mit Teilschritten |
+| `agentlab trace <task_id> [--event-type T] [--subtask ID] [--json]` | Ereignis- und Modellversuchsprotokoll, filterbar |
+| `agentlab usage [--days N] [--json]` | Versuche, Tokens und Kosten gesamt, je Tag und je Modell |
+| `agentlab knowledge add/list/search ...` | dauerhaftes Wissen verwalten; `list --min-confidence X` filtert |
+| `agentlab memory errors\|reflections\|lessons\|prompts\|models [--role R]` | Fehlermuster, Reflexionen, Lehren und Statistiken |
+| `agentlab queue add --goal "<ziel>"` / `--goal-file <datei|->` / `--resume-task <id>` `[--label L]` | dauerhafte Job-Queue mit optionalem Label |
+| `agentlab queue work --limit N [--max-steps 1] [--idle-sleep S]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht; Idle-Sleep wartet ohne Busy-Loop |
+| `agentlab queue list [--status X] [--has-error] [--label L] [--verbose]` | Jobs filtern, Label/Fehler/Lease-Status anzeigen |
+| `agentlab queue stats [--by-day]` | Queue-Zahlen inkl. Status, Art, Label und Erstellungstag |
+| `agentlab queue retry <id>\|--all-failed [--dry-run]\|cancel <id>\|--all-queued\|purge` | Einzel- oder Batch-Retry/-Cancel, laufende Jobs kooperativ abbrechen, alte Jobs löschen |
+| `agentlab knowledge export\|import <datei>` | dauerhaftes Wissen als JSON sichern und übertragen |
+| `agentlab backup <datei>` | konsistentes SQLite-Backup schreiben |
+| `agentlab doctor [--json]` | Python, Home, DB-Integrität, Backend, Queue und Sandbox prüfen |
+| `agentlab version [--json]` / `agentlab --version` | AgentLab-, Python- und SQLite-Version anzeigen |
 | `agentlab evolve [--candidates N --repeats 3]` | Policy in isolierten Subprozessen gegen Dev-Split verbessern (gepaarte Baseline/Kandidat-Blöcke) |
-| `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md]` | vollständiger reproduzierbarer Offline-Benchmark inkl. Evolution und Skalierbarkeit |
+| `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md] [--compare alt.json] [--seeds 1,2,3,4,5]` | Offline-Benchmark inkl. Evolution/Skalierbarkeit; `--compare` meldet Regressionen, `--seeds` schreibt Varianzbericht |
 | `agentlab benchmark-online --base-url URL --model NAME [--repeats 1]` | echte LLM-Evaluation auf Korpus + Freitextaufgaben, schreibt `BENCHMARKS_ONLINE.md` |
 | `agentlab stress` | Skalierbarkeit über Teilezahl und Parallelbreite |
 | `agentlab policy show\|reset` | aktive Policy und Modell-Statistiken |
@@ -112,6 +120,8 @@ python3 -m agentlab benchmark-online --base-url http://127.0.0.1:11434/v1 \
   --out benchmarks/results/benchmark_online.json --md BENCHMARKS_ONLINE.md
 ```
 
+> Hinweis: Der aktuelle Korpus hat 100 Aufgaben (20 Dev, 80 Test), der Standard-Onlinesatz umfasst 100 Aufgaben (80 Korpus-Test + 20 Freitext, FT-1 bis FT-20). Die folgende Messung aus Iteration 6 nutzte 10 Freitextaufgaben (30 Aufgaben) und bleibt als historischer Messwert unverändert.
+
 Gemessen wurden 30 Aufgaben (20 Korpus-Testaufgaben + 10 neue Freitextaufgaben mit deterministischen Rubrics), Temperatur 0.0, eine Wiederholung, echte `usage`-Tokens:
 
 | System | Erfolg | Qualität | Tokens/Aufgabe | Tokens/Erfolg | Wanduhr Mittel (ms) | Fehlerquote | Kosten (USD) |
@@ -123,12 +133,12 @@ AgentLab verbesserte Erfolg (+6,7 Prozentpunkte) und Qualität (+0,139), kostete
 
 ## Architektur in Kürze
 
-- **Planner:** strukturierte Zerlegung für Code-Specs, nummerierte Multi-Part-Aufgaben und Einzeloperationen; optionaler LLM-Planner mit strikter JSON-/DAG-Validierung; deterministische Plan-Reparatur bei Teilschrittfehlern (`reclassify`, `split`, `escalate_general`, begrenzt durch `--max-replans`, Standard 2).
+- **Planner:** strukturierte Zerlegung für Code-Specs, nummerierte Multi-Part-Aufgaben und Einzeloperationen (inkl. Einheiten, Datum, Prozent); optionaler LLM-Planner mit strikter JSON-/DAG-Validierung; deterministische Plan-Reparatur bei Teilschrittfehlern (`reclassify`, `split`, `escalate_general`, begrenzt durch `--max-replans`, Standard 2).
 - **AgentFactory:** pro Teilschritt Rolle, Prompt und minimale Tool-Liste (`Quantitative Analyst`, `Text Analyst`, `Text Transformer`, `Data Analyst`, `Logical Reasoner`, `Software Engineer`, `Integrator`, `Generalist`).
 - **Worker:** Best-of-k-Parallelkandidaten, unabhängige Verifikation, Mehrheitsvotum, Feedback-Retries, Reflexionen und Lehren.
-- **Verifier:** sicherer AST-Rechner, Text-/Datensatz-/Logik-Neuberechnung, Code-Sandbox mit AST-Allowlist, Ressourcenlimits, Namespace-Isolation (`unshare`: read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) und Seccomp-BPF-Filter (127 gesperrte Syscall-Namen inkl. Datei-Metadaten, Schreibflags bei `open`/`openat`, `EPERM`; Lesen erlaubt; Fallback auf Prozess-Sandbox; harmloses `print` wird in einen begrenzten Puffer abgefangen); deterministischer Integrator.
-- **Budget-Guard:** Tokens, Kosten, Zeit, Agenten, Schritte; Pause/Resume. Vor jedem Worker- und Planeraufruf werden Tokens und Worst-Case-Kosten reserviert, damit parallele Aufrufe das Limit nicht überschreiten.
-- **Gedächtnis:** SQLite für Aufgaben, Teilschritte, Versuche, Ereignisse, Fehlermuster, Reflexionen, Lehren-Erfolgsbilanz, Wissen, Prompt-/Modellstatistiken, Experimente und Jobs. Lehren werden pro Fehlersignatur dedupliziert, nach gemessenem Nutzen sortiert und bei wiederholtem Misserfolg pensioniert.
+- **Verifier:** sicherer AST-Rechner, Text-/Datensatz-/Logik-Neuberechnung, Einheitenumrechnung mit Dimensionsprüfung, ISO-Datumsrechnung, Prozent/Rabatt/einfache Zinsen, Code-Sandbox mit AST-Allowlist, Ressourcenlimits, Namespace-Isolation (`unshare`: read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) und Seccomp-BPF-Filter (127 gesperrte Syscall-Namen inkl. Datei-Metadaten, Schreibflags bei `open`/`openat`, `EPERM`; Lesen erlaubt; Fallback auf Prozess-Sandbox; harmloses `print` wird in einen begrenzten Puffer abgefangen); deterministischer Integrator.
+- **Budget-Guard:** Tokens, Laufkosten, Tageskosten (`--max-daily-cost-usd`, Summe aus `attempts` je UTC-Tag), Zeit, Agenten, Schritte; Pause/Resume. Vor jedem Worker- und Planeraufruf werden Tokens und Worst-Case-Kosten inklusive Tagesrest reserviert, damit parallele Aufrufe das Limit nicht überschreiten.
+- **Gedächtnis:** SQLite für Aufgaben, Teilschritte, Versuche, Ereignisse, Fehlermuster, Reflexionen, Lehren-Erfolgsbilanz, Wissen, Prompt-/Modellstatistiken, Experimente und Jobs. Lehren werden pro Fehlersignatur dedupliziert, nach gemessenem Nutzen mit 7-Tage-Halbwertszeit abgewertet, sortiert und bei wiederholtem Misserfolg pensioniert.
 - **Optimierung:** UCB1-Promptwahl, beobachtungsbasierter Modell-Router, isolierte Policy-Evolution mit konservativem Gate.
 
 Details: [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -137,16 +147,17 @@ Details: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 > Die echte LLM-Messung steht getrennt in [BENCHMARKS_ONLINE.md](BENCHMARKS_ONLINE.md). Die folgenden Zahlen nutzen ausschließlich das Offline-Referenzbackend.
 
-Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabellen und Grenzen in [BENCHMARKS.md](BENCHMARKS.md):
+Test-Split, 80 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabellen und Grenzen in [BENCHMARKS.md](BENCHMARKS.md):
 
 | System | Erfolg | Tokens/Aufgabe | Latenz Median (ms) | Fehlerquote |
 |---|---:|---:|---:|---:|
-| Einzelagent (`single`) | 50,0 % | 95,25 | 0,1 | 50,0 % |
-| AgentLab initial (`agentlab_v0`) | 100,0 % | 393,52 | 3,7 | 0,0 % |
-| AgentLab evolviert (`agentlab`) | 100,0 % | 301,90 | 3,6 | 0,0 % |
+| Einzelagent (`single`) | 65,0 % | 76,47 | 0,03 | 35,0 % |
+| AgentLab initial (`agentlab_v0`) | 100,0 % | 306,03 | 1,22 | 0,0 % |
+| AgentLab evolviert (`agentlab`) | 100,0 % | 226,06 | 1,21 | 0,0 % |
 
-- Der Einzelagent scheitert nur an den 10 mehrteiligen Aufgaben; Einzel- und Code-Aufgaben löst er vollständig.
-- AgentLab benötigt Faktor 3,17 Tokens pro Aufgabe, aber nur Faktor 1,58 pro erfolgreicher Lösung (301,90 vs. 190,50).
+- Der Einzelagent scheitert nur an den 28 mehrteiligen Aufgaben; skalare und Code-Aufgaben löst er vollständig.
+- AgentLab benötigt Faktor 2,96 Tokens pro Aufgabe, aber nur Faktor 1,92 pro erfolgreicher Lösung (226,06 vs. 117,65).
+- Iteration 15: Korpus auf 100 Aufgaben erweitert (80 Test), drei neue Verifier (Einheiten, Datum, Prozent), Tageskostenlimit, Lehren-Abwertung/Multi-Seed. Multi-Seed über 5 Seeds: `agentlab` 226,06 ± 0,00 Tokens; Details in [BENCHMARKS_MULTISEED.md](BENCHMARKS_MULTISEED.md).
 - Iteration 2 (Prompt-Scoping) senkte die Tokens bei 32 Teilen von 14.787,5 auf 3.967,0 (−73,2 %) und bei `multi_part` um 23 %.
 - Iteration 3 (Policy-Evolution mit gepaartem Gate, 3 Wiederholungen) senkte die Test-Tokens von 325,48 auf 301,90 (−7,2 %) bei gleicher Qualität; die Endpolicy `{'explore': {}, 'prompt_strategy': 'fixed_base'}` war in 5/5 unabhängigen Evolutionsläufen identisch.
 - Iteration 4 reserviert Tokens und Worst-Case-Kosten vor jedem Worker-Aufruf; parallele Worker überschreiten das Limit nicht mehr.
@@ -155,6 +166,7 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 - Iteration 8 (E-23): Die Code-Sandbox erlaubt harmlose `print`-Aufrufe, fängt die Ausgabe aber in einem Puffer von höchstens 4096 Zeichen ab (kein stdout/stderr, `file=` abgelehnt). T-C3 mit Demo-`print` besteht 4/4. Der erneute echte Modelllauf auf T-C3 (`benchmarks/results/t_c3_recheck.json`) endet ohne Sandbox-Fehler bei 3/4 Checks (`single`) bzw. 1/4 Checks (`agentlab`); die restlichen Fehler sind Logikfehler des Modells.
 - Iteration 9 (R-02): Die Namespace-Sandbox erhielt einen Seccomp-BPF-Filter (x86_64: 249 Befehle, 117 gesperrte Syscall-Namen und Schreibflags bei `open`/`openat`, `EPERM`). Median-Overhead +13,16 ms (62,60 → 75,76 ms, Faktor 1,210); Rohdaten archiviert als `sandbox_overhead_iteration9.json`.
 - Iteration 10 (R-02 Review): Der Filter blockiert jetzt auch Datei-Metadaten-Syscalls (`setxattr`-Familie, `fchmodat2`, x86_64 `utime`/`utimes`/`futimesat`) → x86_64: 269 Befehle, 127 gesperrte Namen + `open`/`openat`-Prüfung; aarch64: 225 Befehle, 108 + `openat` (ungetestet). Median-Overhead je Code-Prüfung +7,34 ms (67,40 → 74,74 ms, Faktor 1,109), `strict` 75,03 ms; Kompatibilität 1/1 in `off`/`auto`/`strict`, 141/141 Tests. Der Offline-Benchmark mit aktiver Namespace+Seccomp-Sandbox (240 Records) bestätigt Erfolg, Qualität und Tokens der festen Policy (301,90 Tokens/Aufgabe); `agentlab_v0` 393,52 Tokens (UCB-Schwankung); Latenz `agentlab` 18,31 ms Mittel / 3,65 ms Median, Code 79,83 ms (VM-abhängig). AppArmor, cgroups und Container sind auf der VM nicht verfügbar; Details in [ARCHITECTURE.md](ARCHITECTURE.md), [BENCHMARKS.md](BENCHMARKS.md) und `benchmarks/results/sandbox_overhead.json`.
+- Iteration 11 (R-08 Multi-Prozess-Queue): `queue work` übernimmt Jobs per Lease (`claim_next_job`, `lease_owner`/`lease_expires_at`/`attempts`), hält sie per Heartbeat aktiv, reklamiert abgelaufene Leases nach Crash (`SIGKILL`) und weist veraltete Schreiber ab. `queue add`/Resume-Jobs sind für aktive Duplikate idempotent; `run`-Jobs nutzen die deterministische Task-ID `job_<id>` und legen bei Replay keine zweite Aufgabe an. Nachweis: 4 Prozesse/40 Jobs (jeder genau einmal), SIGKILL-Recovery (`attempts=2`), 2 Worker/12 Jobs ohne Duplikate, 147/147 Tests; Messung `benchmarks/results/iteration11_multiprocess.json` (0 Doppelausführungen; bei kurzen Offline-Jobs kein Durchsatzgewinn durch mehr Worker: 87,03/88,41/110,45 ms für 1/2/4 Worker). Offline-Benchmark unverändert (301,9 Tokens/Aufgabe). Details in [ARCHITECTURE.md](ARCHITECTURE.md), [PROGRESS.md](PROGRESS.md), [EXPERIMENTS.md](EXPERIMENTS.md).
 - Latenzwerte sind maschinenabhängig und schwanken auf der geteilten VM; Tokens, Aufrufzahlen, Erfolgsquote und Qualität sind stabil.
 - **Wichtig:** Das Offline-Backend ist ein begrenztes Referenzmodell. Der Benchmark misst Orchestrierungsmechanik, nicht die Überlegenheit von Multi-Agenten mit Frontier-LLMs.
 
@@ -162,10 +174,10 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 ```bash
 python3 -m unittest discover -s tests
-# 141 Tests, ca. 13 s, alle bestanden
+# 178 Projekttests, ca. 11 s, alle bestanden
 ```
 
-Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung und Nutzungsgewichtung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.
+Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Einheiten-/Datums-/Prozent-Verifier, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung, Abwertung und Nutzungsgewichtung, Tageskostenlimit, Token-Kalibrierung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Multi-Seed-Aggregation, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.
 
 ## Projektgedächtnis und Berichte
 
@@ -175,13 +187,16 @@ Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fall
 - [EXPERIMENTS.md](EXPERIMENTS.md) — Hypothesen, Experimente, Ablationen, negative Ergebnisse
 - [BENCHMARKS.md](BENCHMARKS.md) — automatisch erzeugter Offline-Benchmark-Bericht
 - [BENCHMARKS_ONLINE.md](BENCHMARKS_ONLINE.md) — automatisch erzeugter Bericht der echten lokalen LLM-Evaluation
+- [BENCHMARKS_MULTISEED.md](BENCHMARKS_MULTISEED.md) — Varianzbericht über 5 Seeds
 - [KNOWLEDGE.md](KNOWLEDGE.md) — Literaturanalyse mit Quellen, eigene Erkenntnisse, offene Fragen
 - [ERRORS.md](ERRORS.md) — tatsächliche Fehler, Ursachen, Behebungen, bekannte Risiken
 - [ROADMAP.md](ROADMAP.md) — priorisierte nächste Schritte mit Akzeptanzkriterien
+- [IDEAS_100.md](IDEAS_100.md) — 100 konkrete Ausbauideen mit Status, Metrik und Batch-Regeln
+- [IDEAS_100_NEXT.md](IDEAS_100_NEXT.md) — 100 weitere Verbesserungsideen (N-01 bis N-100)
 - [REPORT.md](REPORT.md) — vollständiger Abschlussbericht
 - [SOURCE_CODE.md](SOURCE_CODE.md) — vollständige Quellcode-Anlage (automatisch erzeugt)
 
-Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), [benchmarks/results/benchmark_online.json](benchmarks/results/benchmark_online.json), [benchmarks/results/t_c3_recheck.json](benchmarks/results/t_c3_recheck.json), [benchmarks/results/sandbox_overhead.json](benchmarks/results/sandbox_overhead.json) (Iteration 10), archivierte Sandbox-Messungen `sandbox_overhead_iteration9.json` und `sandbox_overhead_iteration7.json`, archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Iterations-5-Experimente `iteration5_experiments.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
+Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json), [benchmarks/results/benchmark_multiseed.json](benchmarks/results/benchmark_multiseed.json), [benchmarks/results/benchmark_online.json](benchmarks/results/benchmark_online.json), [benchmarks/results/t_c3_recheck.json](benchmarks/results/t_c3_recheck.json), [benchmarks/results/iteration15_lessons_transfer.json](benchmarks/results/iteration15_lessons_transfer.json), [benchmarks/results/token_calibration.json](benchmarks/results/token_calibration.json), [benchmarks/results/sandbox_overhead.json](benchmarks/results/sandbox_overhead.json) (Iteration 10), `benchmarks/results/iteration11_multiprocess.json` (Iteration 11), archivierte Sandbox-Messungen `sandbox_overhead_iteration9.json` und `sandbox_overhead_iteration7.json`, archivierte Iterationen `benchmark_iteration1.json` bis `benchmark_iteration4.json`, Iterations-5-Experimente `iteration5_experiments.json` und Stabilitätsläufe `evolution_stability*.json` unter `benchmarks/results/`.
 
 ## Grenzen
 
@@ -189,7 +204,8 @@ Rohdaten: [benchmarks/results/benchmark.json](benchmarks/results/benchmark.json)
 - AgentLab war auf Freitext schlechter als der Einzelagent (70 % vs. 80 %); der LLM-Planer zerlegte einfache Aufgaben teils falsch oder zu fein, und `escalate_general` kann wegen des Nicht-Leer-Verifiers falsche Antworten als verifiziert markieren.
 - Code-Sandbox nutzt standardmäßig Namespace-Isolation (read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) plus Seccomp-BPF-Filter (`EPERM` für Netzwerk, Fork/Exec, Datei-Schreiben und -Metadaten u. a.; Lesen erlaubt). Sie ist kein Container: kein AppArmor, keine cgroups, keine Kernel-Härtung; alle Dateien bleiben lesbar, Host-Speicher/CPU/PIDs haben kein cgroup-Limit, und ohne Namespaces/Seccomp greift die Prozess-Sandbox ohne Filter. Nicht für feindlichen Code ohne zusätzliche Härtung geeignet. `print` ist erlaubt, wird aber in einen Puffer von höchstens 4096 Zeichen abgefangen und schreibt nie auf stdout/stderr oder in Dateien. Beim T-C3-Recheck mit echtem Modell scheiterten die Lösungen weiterhin an eigenen Logikfehlern (3/4 bzw. 1/4 Checks).
 - `general`-Aufgaben haben keinen deterministischen Qualitätsprüfer (nur Nicht-Leer-Prüfung); externe Rubrics bewerten Freitext separat.
-- Kleine Stichproben (offline 20 Testaufgaben, 3 Wiederholungen; online 30 Aufgaben, 1 Wiederholung); keine Signifikanzaussage.
+- Kleine Stichproben (offline 80 Testaufgaben, 3 Wiederholungen; online historisch 30 Aufgaben, 1 Wiederholung); keine Signifikanzaussage. Der Lehren-Transfertest (Iteration 15) nutzt ein simuliertes Modell, kein echtes LLM; die Token-Kalibrierung meldet für den historischen Online-JSON `insufficient_data`, weil Zeichenlängen fehlen. Tageskostenlimit und Verifier sind getestet, nicht mit einem echten LLM-Langzeitlauf gemessen.
+- Multi-Prozess-Queue nur auf einem Host mit lokaler SQLite-Datei und kurzen Offline-Jobs getestet; keine verteilten Hosts, kein Netzwerk-Dateisystem, kein echtes LLM unter paralleler Last. Mehr Worker brachten bei 16 kurzen Offline-Jobs keinen Durchsatzgewinn (1/2/4 Worker: 87,03/88,41/110,45 ms); belegt ist die Korrektheitsgarantie (0 Doppelausführungen).
 - Policy-Evolution optimiert Policy-Daten, nicht beliebigen Quellcode; der Gate ist durch gepaarte Mehrfachmessung stabilisiert, Latenz bleibt aber maschinenabhängig.
 - Lehren-Gewichtung ist mit kontrolliertem Speicherexperiment belegt, nicht mit kontrolliertem LLM-Experiment; Plan-Reparatur wurde online beobachtet (28-mal `escalate_general`), aber nicht isoliert gemessen.
 - Tokenzahlen des Offline-Backends sind Schätzungen aus Zeichenlängen; online sind es echte Usage-Werte. Bootstrap-Intervalle zeigen die Unsicherheit der kleinen Stichprobe, ersetzen aber keine Signifikanztests.

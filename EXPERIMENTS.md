@@ -14,7 +14,31 @@ python3 -m agentlab benchmark-online --base-url http://127.0.0.1:11434/v1 \
   --out benchmarks/results/benchmark_online.json --md BENCHMARKS_ONLINE.md
 ```
 
-## 0. Aktueller Stand (Iteration 10) — Review der Seccomp-Schicht und Offline-Benchmark mit Seccomp (R-02)
+## 0. Aktueller Stand (Iteration 11) — Multi-Prozess-Queue, Leases und Idempotenz (R-08)
+
+**Frage:** Können mehrere `queue work`-Prozesse dieselbe SQLite-Datenbank sicher nutzen, ohne einen Job doppelt auszuführen, und werden Jobs eines per `SIGKILL` beendeten Workers nach Lease-Ablauf wieder übernommen?
+
+**Änderung:** `jobs` speichert `lease_owner`, `lease_expires_at` und `attempts` (Migration für alte DBs). `claim_next_job` übernimmt einen Job atomar per `BEGIN IMMEDIATE` und erhöht `attempts`; `heartbeat_job` verlängert die Lease nur für den Besitzer; `recover_expired_jobs` setzt abgelaufene `running`-Jobs zurück auf `queued`; `update_job(..., owner=...)` weist veraltete Schreiber ab; `enqueue_job(..., dedupe=True)` liefert für aktive gleiche Payloads dieselbe ID. `queue work` nutzt eine Worker-ID, einen Hintergrund-Heartbeat (`_JobLease`), `--lease-seconds` (Standard 120 s) und die deterministische Task-ID `job_<id>`, sodass ein Replay nach Crash eine vorhandene Aufgabe fortsetzt statt eine zweite anzulegen.
+
+**Messung (`benchmarks/results/iteration11_multiprocess.json`, Skript `scripts/experiment_iteration11.py`, 16 Offline-Jobs `What is i + 1?`):**
+
+| Worker-Prozesse | Wanduhr (ms) | Aufgaben | `done` | Fehlgeschlagen | Doppelte Aufgaben | Max. Versuche |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 87,03 | 16 | 16 | 0 | 0 | 1 |
+| 2 | 88,41 | 16 | 16 | 0 | 0 | 1 |
+| 4 | 110,45 | 16 | 16 | 0 | 0 | 1 |
+
+**Crash-Recovery:** Ein Worker übernimmt Job 1 mit Lease 1,0 s, wird per `SIGKILL` beendet; der Job bleibt `running` mit Besitzer `victim`. Nach Ablauf reklamiert der zweite Worker (neuer Versuch `attempts=2`), der veraltete Schreibversuch von `victim` wird abgelehnt (`stale_write_accepted=false`), der neue akzeptiert, final `done`.
+
+**Idempotentes Replay:** `queue add` mit gleichem Ziel liefert bei aktivem Job dieselbe Job-ID. Nach einem simulierten Crash (Job wieder `queued`, `result_task_id=NULL`, während die Aufgabe bereits `completed` ist) verarbeitet `queue work` den Job erneut, meldet `task job_1 already completed` und legt keine zweite Aufgabe an: 1 Aufgabe, 0 Duplikate, Job `done`.
+
+**Weitere Tests (`tests/test_multiprocess.py`, `tests/test_store.py`):** 4 Prozesse auf 40 Jobs beanspruchen jeden Job genau einmal (40 `done`, alle `attempts=1`); 2 `queue work`-Prozesse auf 12 Jobs erzeugen 12 Aufgaben und 12 `done`-Jobs; Lease-/Fencing-/Deduplizierungs-Unit-Tests. **147/147 Tests bestanden (8,080 s).**
+
+**Offline-Referenzbenchmark (`benchmarks/results/benchmark.json`, `BENCHMARKS.md`, Seed 20261218, 20 Testaufgaben, 3 Wiederholungen, 240 Records):** `single` 50,0 % / 95,25 Tokens; `agentlab_v0` 100 % / 392,6 Tokens; `agentlab` 100 % / 301,9 Tokens; `agentlab_serial` 100 % / 301,9 Tokens; Erfolg, Qualität und Tokens der festen Policy unverändert zu Iteration 10; Latenz `agentlab` 8,06 ms Mittel (VM-abhängig). Evolution: Policy `{'explore': {}, 'prompt_strategy': 'fixed_base'}` unverändert.
+
+**Bewertung:** Die Queue ist jetzt für mehrere Prozesse auf einer lokalen SQLite-Datei abgesichert und idempotent gegen Replay nach Crash; die Tests belegen 0 Doppelausführungen. **Negativ beim Durchsatz:** Bei 16 kurzen Offline-Jobs bringt mehr Parallelität keinen Gewinn (2 Worker 88,41 ms, 4 Worker 110,45 ms vs. 1 Worker 87,03 ms), weil Prozessstart und SQLite-Sperren dominieren. Nicht getestet: verteilte Hosts, Netzwerk-Dateisysteme, echte LLM-Langläufe, ein Worker, der seine Lease verliert und weiterrechnet (sein Ergebnis wird verworfen, die Arbeit aber nicht abgebrochen).
+
+## 0.1 Iteration 10 (archiviert) — Review der Seccomp-Schicht und Offline-Benchmark mit Seccomp (R-02)
 
 **Frage:** Enthält die Seccomp-Schicht aus Iteration 9 Korrektheitslücken oder Doku-Widersprüche – und bleiben Erfolg, Qualität und Tokens des Offline-Benchmarks mit aktivem Filter unverändert?
 
@@ -52,7 +76,7 @@ Erfolg, Qualität und Tokens sind für `single`, `agentlab` und `agentlab_serial
 
 **Bewertung:** Der Review schloss eine echte Filterlücke bei Datei-Metadaten und beseitigte Doku-Widersprüche. Der Offline-Benchmark mit aktiver Namespace+Seccomp-Sandbox bestätigt Erfolg, Qualität und Tokens der festen Policy; der gemessene Median-Overhead liegt bei +7,34 ms (Faktor 1,109), die VM-Streuung ist größer als der Einfluss der 20 zusätzlichen Filterbefehle. Rohdaten: `benchmarks/results/benchmark.json`, `benchmarks/results/sandbox_overhead.json`.
 
-## 0.1 Iteration 9 (archiviert) — Seccomp-BPF in der Namespace-Sandbox (R-02)
+## 0.2 Iteration 9 (archiviert) — Seccomp-BPF in der Namespace-Sandbox (R-02)
 
 **Frage:** Lassen sich die Grenzen der Namespace-Sandbox ohne Container/AppArmor/cgroups um einen echten Syscall-Filter erweitern, ohne Kompatibilität zu verlieren – und was kostet das?
 
@@ -235,6 +259,15 @@ Dev-Tokens insgesamt 373,38 → 280,12 (−25,0 % in zwei angenommenen Schritten
 
 Die folgenden Abschnitte 3–7 dokumentieren die Experimente der Iterationen 1–2 im Detail; ihre Zahlen stammen aus den damaligen Rohdaten und bleiben als Verlauf erhalten.
 
+## 0.7 Iteration 15 — Verifier, Korpus, Multi-Seed und Lehren
+
+- **H1 Korpusground-Truth:** 72 neue Aufgaben (12 Dev, 60 Test) mit neuen Verifiern für Einheiten, Datum und Prozent. Ergebnis: Der Offline-Agent löst 100/100 Korpusaufgaben mit Score 1,0; Integritätstest prüft 100 eindeutige Aufgaben, 20 Dev/80 Test. Dimensionsfehler werden in Tests abgelehnt.
+- **H2 Tageskostenlimit:** Tageskosten aus `attempts` je UTC-Tag plus Reservierung im RunGuard. Ergebnis: paralleler Reservierungstest blockt Überschreitung; Engine pausiert vor dem Modellaufruf, wenn das Tageslimit erreicht ist (0 Modellaufrufe).
+- **H3 Lehren-Transfer (simuliert):** Neuer Fehlertyp `10 / 4 → 2` statt `2.5`; ein gespeichertes Lehren-Fix wird injiziert. Ohne Lehre: 20/20 Versuche erfolglos, 2,0 Modellaufrufe, 229 Tokens im Mittel. Mit Lehre: 20/20 erfolgreich, 1,0 Aufruf, 129 Tokens (−43,67 %). **Ehrliche Einordnung:** simuliertes deterministisches Modell, kein echtes LLM; misst Lehren-Injektion, nicht LLM-Qualität.
+- **H4 Zeitliche Lehren-Abwertung:** Alte perfekte Lehre (10/10 Erfolge, 60 Tage alt) gegen frische moderate Lehre (3/4 Erfolge, 1 Tag alt). Ohne Abwertung gewinnt die alte Lehre; mit 7-Tage-Halbwertszeit gewinnt die frische Lehre. Test und `iteration15_lessons_transfer.json` bestätigen die Reihenfolge.
+- **H5 Multi-Seed:** 5 Seeds (1–5), 1 Wiederholung, 80 Testaufgaben, 4 Systeme. `agentlab` 100 % Erfolg, 226,06 Tokens ± 0,00 (CI [226,06; 226,06]); `agentlab_v0` 100 %, 305,99 ± 0,37; `single` 65,0 % ± 0,00. Ergebnis: Mechanik und feste Policy sind über Seeds stabil; die einzige Streuung liegt in der UCB-Initialpolicy (`agentlab_v0`).
+- **H6 Token-Kalibrierung:** `calibration.py` senkt den mittleren Token-Schätzfehler auf synthetischen Paaren mit Faktor 5 (Test). Auf historischem `benchmark_online.json` fehlen Zeichenlängen, daher `status: insufficient_data`; der Standardfaktor 4 bleibt unverändert. Keine erfundene Kalibrierung.
+
 ## 1. Hypothesen
 
 | ID | Hypothese | Status nach Messung |
@@ -381,5 +414,5 @@ Alle 30 Läufe waren erfolgreich. Breite 4 ist bei 32 Teilen Faktor 1,31 schnell
 
 - Die Token- und Aufrufzahlen sind deterministisch bis auf die UCB-Promptvariantenwahl bei Einzelaufgaben (leicht unterschiedliche Promptlängen). Die Erfolgsquote ist über alle 3 Wiederholungen identisch.
 - Latenzen streuen maschinen- und lastabhängig; auf der geteilten VM unterschieden sich zwei vollständige Benchmarks mit identischer Policy und identischen Tokens bei der mittleren Latenz um ca. 12 % (20,89 vs. 23,45 ms). Kleine Latenzunterschiede zwischen Systemen oder Läufen sind deshalb nicht belastbar.
-- `benchmark_iteration1.json`: vor Prompt-Scoping; `benchmark_iteration2.json`: UCB-Policy nach Scoping; `benchmark_iteration3.json`: erste Fassung mit gepaartem Gate; `benchmark.json`: finaler Stand Iteration 10 mit Namespace+Seccomp-Sandbox; `sandbox_overhead_iteration7.json` und `sandbox_overhead_iteration9.json`: archivierte Sandbox-Messungen.
+- `benchmark_iteration1.json`: vor Prompt-Scoping; `benchmark_iteration2.json`: UCB-Policy nach Scoping; `benchmark_iteration3.json`: erste Fassung mit gepaartem Gate; `benchmark.json`: Stand Iteration 15 mit 80 Testaufgaben und Namespace+Seccomp-Sandbox; `benchmark_multiseed.json` (5 Seeds), `iteration15_lessons_transfer.json` (simulierter Transfertest), `token_calibration.json`; `sandbox_overhead_iteration7.json` und `sandbox_overhead_iteration9.json`: archivierte Sandbox-Messungen.
 - `evolution_stability_v1_unpaired.json`, `evolution_stability_v2_paired_median.json` und `evolution_stability.json` dokumentieren die drei Gate-Versionen. Alle Dateien gehören zum Projektgedächtnis.

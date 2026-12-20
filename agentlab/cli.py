@@ -3,12 +3,21 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import random
+import secrets
+import socket
 import sys
+import threading
+import time
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from .app import AgentLab, default_home
-from .benchmarks import run_full_benchmark, run_scalability
+from .benchmarks import (
+    compare_summaries, run_full_benchmark, run_multi_seed_benchmark, run_scalability,
+)
 from .evolve import run_evolution
 from .online_eval import run_online_benchmark
 from .store import Store
@@ -20,8 +29,8 @@ def _print_json(data: Any) -> None:
 
 
 def _budget_kwargs(args: argparse.Namespace, *, resume: bool = False) -> dict[str, Any]:
-    keys = ("max_tokens", "max_cost_usd", "max_seconds", "max_agents", "max_parallel",
-            "max_attempts", "max_steps", "max_replans")
+    keys = ("max_tokens", "max_cost_usd", "max_daily_cost_usd", "max_seconds", "max_agents",
+            "max_parallel", "max_attempts", "max_steps", "max_replans")
     out: dict[str, Any] = {}
     for key in keys:
         value = getattr(args, key, None)
@@ -41,6 +50,8 @@ def _budget_from_args(args: argparse.Namespace, *, resume: bool = False) -> Budg
 def _add_budget_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--max-tokens", type=int, default=None, help="cumulative token budget")
     parser.add_argument("--max-cost-usd", type=float, default=None, help="cumulative cost limit")
+    parser.add_argument("--max-daily-cost-usd", type=float, default=None,
+                        help="UTC-day cost limit across all tasks in this home")
     parser.add_argument("--max-seconds", type=float, default=None, help="time slice per invocation")
     parser.add_argument("--max-agents", type=int, default=None, help="cumulative agent limit")
     parser.add_argument("--max-parallel", type=int, default=None, help="parallel worker width 1..16")
@@ -120,12 +131,12 @@ def cmd_status(args: argparse.Namespace) -> int:
                           f"verified={result.get('verified')} error={row.get('error') or '-'}")
                 print(f"Attempts recorded: {len(attempts)}")
         else:
-            tasks = app.store.list_tasks(limit=args.limit)
+            tasks = app.store.list_tasks(limit=args.limit, status=args.status, search=args.search)
             if args.json:
                 _print_json(tasks)
             else:
                 if not tasks:
-                    print("No tasks yet.")
+                    print("No tasks found." if (args.status or args.search) else "No tasks yet.")
                 for task in tasks:
                     goal = " ".join(task["goal"].split())[:70]
                     print(f"{task['id']}  {task['status']:<9}  {task['created_at']}  {goal}")
@@ -141,7 +152,17 @@ def cmd_trace(args: argparse.Namespace) -> int:
             print(f"Unknown task: {args.task_id}", file=sys.stderr)
             return 1
         events = app.store.list_events(args.task_id, limit=args.limit)
+        if args.event_type or args.subtask:
+            events = app.store.list_events(args.task_id, limit=100000)
+            if args.event_type:
+                events = [e for e in events if e["type"] == args.event_type]
+            if args.subtask:
+                events = [e for e in events
+                          if str((e.get("data") or {}).get("subtask_id", "")) == args.subtask]
+            events = events[-args.limit:] if args.limit > 0 else []
         attempts = app.store.list_attempts(args.task_id)
+        if args.subtask:
+            attempts = [row for row in attempts if row["subtask_id"] == args.subtask]
         if args.json:
             _print_json({"events": events, "attempts": attempts})
         else:
@@ -169,7 +190,8 @@ def cmd_knowledge(args: argparse.Namespace) -> int:
                                      source=args.source, confidence=args.confidence)
             print(f"Stored knowledge {args.kind}:{args.key}")
         elif args.knowledge_command == "list":
-            rows = app.memory.list(kind=args.kind, limit=args.limit)
+            rows = app.memory.list(kind=args.kind, limit=args.limit,
+                                    min_confidence=args.min_confidence)
             if args.json:
                 _print_json(rows)
             else:
@@ -183,8 +205,71 @@ def cmd_knowledge(args: argparse.Namespace) -> int:
             else:
                 for row in rows:
                     print(f"[{row['kind']}:{row['key']}] {row['content'][:180]}")
+        elif args.knowledge_command == "export":
+            rows = app.memory.list(limit=100000)
+            items = [
+                {"kind": row["kind"], "key": row["key"], "content": row["content"],
+                 "source": row["source"], "confidence": row["confidence"]}
+                for row in rows
+            ]
+            dest = Path(args.path).expanduser()
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(json.dumps({"version": 1, "items": items}, indent=2,
+                                       ensure_ascii=False), encoding="utf-8")
+            print(f"Exported {len(items)} knowledge items to {dest}")
+        elif args.knowledge_command == "import":
+            src = Path(args.path).expanduser()
+            raw = json.loads(src.read_text(encoding="utf-8"))
+            items = raw.get("items") if isinstance(raw, dict) else raw
+            if not isinstance(items, list):
+                raise ValueError("knowledge import must be a JSON list or an object with an 'items' list")
+            imported = 0
+            skipped = 0
+            for item in items:
+                if not isinstance(item, dict):
+                    raise ValueError("each knowledge item must be an object")
+                kind = str(item.get("kind", "")).strip()
+                key = str(item.get("key", "")).strip()
+                content = str(item.get("content", "")).strip()
+                source = str(item.get("source", "import")).strip() or "import"
+                try:
+                    confidence = float(item.get("confidence", 0.5))
+                except (TypeError, ValueError) as exc:
+                    raise ValueError(f"invalid confidence for {kind}:{key}") from exc
+                if not (0.0 <= confidence <= 1.0):
+                    raise ValueError(f"confidence out of range for {kind}:{key}")
+                if not kind or not key or not content:
+                    skipped += 1
+                    continue
+                app.memory.add_knowledge(kind, key, content, source=source, confidence=confidence)
+                imported += 1
+            print(f"Imported {imported} knowledge items from {src}" + (f" ({skipped} skipped)" if skipped else ""))
     finally:
         app.close()
+    return 0
+
+
+def cmd_usage(args: argparse.Namespace) -> int:
+    store = Store((Path(args.home).expanduser() if args.home else default_home()) / "agentlab.db")
+    try:
+        summary = store.usage_summary(days=args.days)
+        if args.json:
+            _print_json(summary)
+        else:
+            scope = f"last {args.days} day(s)" if args.days is not None else "all time"
+            print(f"Usage ({scope}): attempts={summary['attempts']} "
+                  f"verified={summary['verified_attempts']} "
+                  f"tokens={summary['total_tokens']} "
+                  f"(prompt={summary['prompt_tokens']}, completion={summary['completion_tokens']}) "
+                  f"cost_usd={summary['cost_usd']:.6f} latency_ms={summary['latency_ms']:.1f}")
+            for row in summary["by_day"]:
+                print(f"  {row['day']}  attempts={row['attempts']:<4} "
+                      f"tokens={row['total_tokens']:<7} cost_usd={row['cost_usd']:.6f}")
+            for row in summary["by_model"]:
+                print(f"  model={row['model'] or '-'}  attempts={row['attempts']:<4} "
+                      f"tokens={row['total_tokens']:<7} cost_usd={row['cost_usd']:.6f}")
+    finally:
+        store.close()
     return 0
 
 
@@ -210,7 +295,7 @@ def cmd_memory(args: argparse.Namespace) -> int:
                 f"{r['role']:<24} {r['variant']:<9} trials={r['trials']:<4} "
                 f"successes={r['successes']:<4} reward_sum={r['reward_sum']:.2f}") for r in rows]
         elif args.memory_command == "models":
-            rows = app.store.get_model_stats()
+            rows = app.store.get_model_stats(args.role)
             _print_json(rows) if args.json else [print(
                 f"{r['model']:<18} {r['role']:<24} trials={r['trials']:<4} "
                 f"successes={r['successes']:<4} cost={r['total_cost']:.6f}") for r in rows]
@@ -219,17 +304,83 @@ def cmd_memory(args: argparse.Namespace) -> int:
     return 0
 
 
+def _lease_interval(lease_seconds: float, rng: random.Random | None = None) -> float:
+    """Heartbeat interval with jitter to avoid synchronized renewals across workers."""
+    generator = rng or random
+    base = max(0.02, float(lease_seconds) / 3.0)
+    return base * (0.8 + 0.4 * generator.random())
+
+
+class _JobLease:
+    """Background heartbeat that keeps a claimed job lease alive while work runs."""
+
+    def __init__(self, store: Store, job_id: int, owner: str, lease_seconds: float):
+        self.store = store
+        self.job_id = job_id
+        self.owner = owner
+        self.lease_seconds = max(0.05, float(lease_seconds))
+        self.lost = False
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+
+    def __enter__(self) -> "_JobLease":
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc_info: Any) -> None:
+        self._stop.set()
+        self._thread.join(timeout=1.0)
+
+    def _run(self) -> None:
+        interval = _lease_interval(self.lease_seconds)
+        while not self._stop.wait(interval):
+            try:
+                if not self.store.heartbeat_job(self.job_id, self.owner, self.lease_seconds):
+                    self.lost = True
+                    return
+            except Exception:
+                self.lost = True
+                return
+
+
+def _wait_for_idle_job(store: Store, owner: str, lease_seconds: float,
+                       idle_sleep: float, idle_timeout: float) -> dict[str, Any] | None:
+    """Poll an empty queue with a fixed sleep instead of a busy loop."""
+    deadline = time.monotonic() + max(0.0, float(idle_timeout))
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return None
+        time.sleep(min(float(idle_sleep), remaining))
+        job = store.claim_next_job(owner, lease_seconds=lease_seconds)
+        if job is not None:
+            return job
+        if time.monotonic() >= deadline:
+            return None
+
+
 def cmd_queue(args: argparse.Namespace) -> int:
     if args.queue_command == "add":
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
         try:
-            if args.goal:
-                job_id = store.enqueue_job("run", {"goal": args.goal})
+            if args.goal is not None or args.goal_file is not None:
+                if args.goal_file is not None:
+                    if args.goal_file == "-":
+                        goal = sys.stdin.read().strip()
+                    else:
+                        goal = Path(args.goal_file).expanduser().read_text(encoding="utf-8").strip()
+                    if not goal:
+                        raise ValueError("goal file is empty")
+                else:
+                    goal = args.goal
+                job_id = store.enqueue_job("run", {"goal": goal}, dedupe=True,
+                                           label=args.label)
             else:
                 if store.get_task(args.resume_task) is None:
                     print(f"Unknown task: {args.resume_task}", file=sys.stderr)
                     return 1
-                job_id = store.enqueue_job("resume", {"task_id": args.resume_task})
+                job_id = store.enqueue_job("resume", {"task_id": args.resume_task},
+                                           dedupe=True, label=args.label)
             print(f"Queued job {job_id}")
         finally:
             store.close()
@@ -237,64 +388,185 @@ def cmd_queue(args: argparse.Namespace) -> int:
     if args.queue_command == "list":
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
         try:
-            jobs = store.list_jobs(limit=args.limit)
+            jobs = store.list_jobs(limit=args.limit, status=args.status, kind=args.kind,
+                                   sort=args.sort, has_error=args.has_error, label=args.label)
             if args.json:
                 _print_json(jobs)
             else:
+                now_epoch = time.time()
                 for job in jobs:
-                    print(f"#{job['id']} {job['kind']:<6} {job['status']:<8} "
-                          f"task={job['result_task_id'] or '-'} error={(job['error'] or '')[:70]}")
+                    print(f"#{job['id']} {job['kind']:<6} {job['status']:<9} "
+                          f"attempts={job['attempts']} label={job.get('label') or '-'} "
+                          f"task={job['result_task_id'] or '-'} "
+                          f"error={(job['error'] or '')[:70]}")
+                    if args.verbose:
+                        expires = job.get("lease_expires_at")
+                        owner = job.get("lease_owner") or "-"
+                        if expires is None:
+                            expires_text, lease_state = "-", "-"
+                        else:
+                            expired = job["status"] == "running" and float(expires) < now_epoch
+                            expires_text = f"{float(expires):.3f}"
+                            lease_state = "expired" if expired else "active"
+                        print(f"    lease_owner={owner} lease_expires_at={expires_text} "
+                              f"lease_state={lease_state}")
+        finally:
+            store.close()
+        return 0
+    if args.queue_command == "stats":
+        store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
+        try:
+            stats = store.job_stats()
+            if args.json:
+                _print_json(stats)
+            else:
+                print(f"Jobs total: {stats['total']}  attempts: {stats['total_attempts']} "
+                      f"max={stats['max_attempts']}  expired_leases={stats['expired_leases']}")
+                print("By status: " + ", ".join(
+                    f"{key}={value}" for key, value in stats["by_status"].items()))
+                print("By kind: " + (", ".join(
+                    f"{key}={value}" for key, value in stats["by_kind"].items()) or "-"))
+                if stats["by_label"]:
+                    print("By label: " + ", ".join(
+                        f"{key}={value}" for key, value in stats["by_label"].items()))
+                if args.by_day:
+                    for row in stats["by_day"]:
+                        print(f"  {row['day']}  jobs={row['count']}")
+        finally:
+            store.close()
+        return 0
+    if args.queue_command in ("retry", "cancel"):
+        store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
+        try:
+            if args.queue_command == "retry":
+                if args.all_failed:
+                    count = store.retry_failed_jobs(dry_run=args.dry_run)
+                    verb = "Would requeue" if args.dry_run else "Requeued"
+                    print(f"{verb} {count} failed job(s)")
+                    return 0
+                if args.dry_run:
+                    raise ValueError("--dry-run requires --all-failed")
+                if args.job_id is None:
+                    raise ValueError("retry needs a job_id or --all-failed")
+                job = store.retry_job(args.job_id)
+                print(f"Requeued job {job['id']} (status={job['status']})")
+            else:
+                if args.all_queued:
+                    count = store.cancel_queued_jobs()
+                    print(f"Cancelled {count} queued job(s)")
+                    return 0
+                if args.job_id is None:
+                    raise ValueError("cancel needs a job_id or --all-queued")
+                job = store.cancel_job(args.job_id)
+                if job["status"] == "running":
+                    print(f"Cancel requested for running job {job['id']}")
+                else:
+                    print(f"Cancelled job {job['id']} ({job['status']})")
+        finally:
+            store.close()
+        return 0
+    if args.queue_command == "purge":
+        store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
+        try:
+            count = store.purge_jobs(status=args.status, older_than_days=args.older_than_days,
+                                     dry_run=args.dry_run)
+            verb = "Would purge" if args.dry_run else "Purged"
+            print(f"{verb} {count} {args.status} job(s) older than {args.older_than_days:g} day(s)")
         finally:
             store.close()
         return 0
     # queue work
     app = AgentLab(args.home, seed=args.seed, offline_only=args.offline_only)
+    owner = f"{socket.gethostname()}:{os.getpid()}:{secrets.token_hex(4)}"
+    lease_seconds = float(args.lease_seconds)
+    idle_sleep = float(args.idle_sleep)
+    idle_timeout = float(args.idle_timeout)
+    if idle_sleep < 0:
+        raise ValueError("idle_sleep must not be negative")
+    if idle_timeout < 0:
+        raise ValueError("idle_timeout must not be negative")
     processed = 0
     any_failed = False
     try:
         while processed < args.limit:
-            job = app.store.next_queued_job()
+            job = app.store.claim_next_job(owner, lease_seconds=lease_seconds)
             if job is None:
-                break
-            app.store.update_job(job["id"], "running")
+                if idle_sleep <= 0:
+                    break
+                job = _wait_for_idle_job(app.store, owner, lease_seconds,
+                                         idle_sleep, idle_timeout)
+                if job is None:
+                    break
             processed += 1
-            try:
-                if job["kind"] == "run":
-                    budget = _budget_from_args(args)
-                    row = app.run(job["payload"]["goal"], budget=budget)
-                else:
-                    task_id = job["payload"]["task_id"]
-                    existing = app.store.get_task(task_id)
-                    if existing is None:
-                        raise ValueError(f"unknown task: {task_id}")
-                    if existing["status"] == "completed":
-                        app.store.update_job(job["id"], "done", result_task_id=task_id)
-                        print(f"job {job['id']}: task {task_id} already completed")
+            job_id = job["id"]
+            with _JobLease(app.store, job_id, owner, lease_seconds) as lease:
+                def cancel_check(current_job_id: int = job_id) -> bool:
+                    return app.store.is_cancel_requested(current_job_id)
+
+                def finish(status: str, **extra: Any) -> bool:
+                    ok = app.store.update_job(job_id, status, owner=owner, **extra)
+                    if not ok:
+                        print(f"job {job_id}: lease lost, result not recorded", file=sys.stderr)
+                    return ok
+
+                try:
+                    if job["kind"] == "run":
+                        # Deterministic task id makes replay after a crash idempotent:
+                        # an existing task is continued instead of running a second time.
+                        task_id = job.get("result_task_id") or f"job_{job_id}"
+                        existing = app.store.get_task(task_id)
+                        if existing is None:
+                            budget = _budget_from_args(args)
+                            row = app.run(job["payload"]["goal"], budget=budget, task_id=task_id,
+                                          cancel_check=cancel_check)
+                        elif existing["status"] == "completed":
+                            if finish("done", result_task_id=task_id):
+                                print(f"job {job_id}: task {task_id} already completed")
+                            continue
+                        else:
+                            row = app.resume(task_id, cancel_check=cancel_check,
+                                             **_budget_kwargs(args, resume=True))
+                    else:
+                        task_id = job["payload"]["task_id"]
+                        existing = app.store.get_task(task_id)
+                        if existing is None:
+                            raise ValueError(f"unknown task: {task_id}")
+                        if existing["status"] == "completed":
+                            if finish("done", result_task_id=task_id):
+                                print(f"job {job_id}: task {task_id} already completed")
+                            continue
+                        row = app.resume(task_id, cancel_check=cancel_check,
+                                         **_budget_kwargs(args, resume=True))
+                except (AgentLabError, ValueError) as exc:
+                    any_failed = True
+                    if finish("failed", error=str(exc)):
+                        print(f"job {job_id} failed: {exc}")
+                    continue
+                task_id = row["id"]
+                status = row["status"]
+                if status == "completed":
+                    if finish("done", result_task_id=task_id):
+                        print(f"job {job_id} done: task {task_id} completed")
+                elif status == "paused":
+                    error = row.get("error") or ""
+                    if "cancelled by user" in error:
+                        if finish("cancelled", result_task_id=task_id, error="cancelled by user"):
+                            print(f"job {job_id} cancelled: task {task_id}")
                         continue
-                    row = app.resume(task_id, **_budget_kwargs(args, resume=True))
-            except (AgentLabError, ValueError) as exc:
-                any_failed = True
-                app.store.update_job(job["id"], "failed", error=str(exc))
-                print(f"job {job['id']} failed: {exc}")
-                continue
-            task_id = row["id"]
-            status = row["status"]
-            if status == "completed":
-                app.store.update_job(job["id"], "done", result_task_id=task_id)
-                print(f"job {job['id']} done: task {task_id} completed")
-            elif status == "paused":
-                error = row.get("error") or ""
-                requeue = ("step slice" in error or "time slice" in error) and not app.store.has_queued_resume(task_id)
-                if requeue:
-                    app.store.enqueue_job("resume", {"task_id": task_id})
-                app.store.update_job(job["id"], "paused", result_task_id=task_id, error=error)
-                print(f"job {job['id']} paused: task {task_id} ({error})"
-                      + (" [requeued]" if requeue else ""))
-            else:
-                any_failed = True
-                app.store.update_job(job["id"], "failed", result_task_id=task_id,
-                                     error=row.get("error") or "task failed")
-                print(f"job {job['id']} failed: task {task_id}: {(row.get('error') or '')[:120]}")
+                    finish("paused", result_task_id=task_id, error=error)
+                    requeue = (("step slice" in error or "time slice" in error)
+                               and not app.store.has_queued_resume(task_id))
+                    if requeue:
+                        app.store.enqueue_job("resume", {"task_id": task_id}, dedupe=True)
+                    print(f"job {job_id} paused: task {task_id} ({error})"
+                          + (" [requeued]" if requeue else ""))
+                else:
+                    any_failed = True
+                    if finish("failed", result_task_id=task_id,
+                              error=row.get("error") or "task failed"):
+                        print(f"job {job_id} failed: task {task_id}: {(row.get('error') or '')[:120]}")
+                if lease.lost:
+                    any_failed = True
     finally:
         app.close()
     return 1 if any_failed else 0
@@ -321,15 +593,72 @@ def cmd_evolve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _parse_seeds(raw: str) -> list[int]:
+    seeds: list[int] = []
+    for piece in str(raw).split(","):
+        piece = piece.strip()
+        if not piece:
+            continue
+        try:
+            seeds.append(int(piece))
+        except ValueError as exc:
+            raise ValueError(f"invalid seed: {piece!r}") from exc
+    if not seeds:
+        raise ValueError("--seeds needs at least one integer seed")
+    return list(dict.fromkeys(seeds))
+
+
 def cmd_benchmark(args: argparse.Namespace) -> int:
+    if args.seeds and args.compare:
+        raise ValueError("--compare cannot be combined with --seeds")
+    if args.seeds:
+        seeds = _parse_seeds(args.seeds)
+        out_path = args.out
+        if out_path == "benchmarks/results/benchmark.json":
+            out_path = "benchmarks/results/benchmark_multiseed.json"
+        result = run_multi_seed_benchmark(
+            seeds=seeds, repeats=args.repeats, split=args.split,
+            evolution_candidates=args.candidates, out_path=out_path, md_path=args.md,
+        )
+        if args.json:
+            _print_json(result)
+        else:
+            print(f"Multi-seed benchmark split={args.split} seeds={seeds} repeats={args.repeats}")
+            print(f"{'system':<18} {'metric':<22} {'mean':>10} {'std':>10} {'ci95':>22}")
+            for name, data in result["variance"]["systems"].items():
+                for metric, cell in data["metrics"].items():
+                    lo, hi = cell["ci95"]
+                    print(f"{name:<18} {metric:<22} {cell['mean']:>10.4f} "
+                          f"{cell['std']:>10.4f} {f'[{lo:.4f}, {hi:.4f}]':>22}")
+            if out_path:
+                print(f"JSON written: {out_path}")
+            if args.md:
+                print(f"Markdown written: {args.md}")
+        return 0
     result = run_full_benchmark(
         repeats=args.repeats, seed=args.seed, split=args.split,
         include_scalability=not args.skip_scalability, out_path=args.out,
         md_path=args.md, evolution_candidates=args.candidates,
     )
+    comparison = None
+    if args.compare:
+        path = Path(args.compare).expanduser()
+        if not path.exists():
+            raise ValueError(f"comparison file not found: {path}")
+        try:
+            previous_data = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"comparison file is not valid JSON: {exc}") from exc
+        previous = previous_data.get("summaries", previous_data)
+        if not isinstance(previous, dict):
+            raise ValueError("comparison file has no summaries object")
+        comparison = compare_summaries(result["summaries"], previous)
     if args.json:
-        _print_json({"summaries": result["summaries"], "evolution": result["evolution"],
-                     "meta": result["meta"]})
+        payload = {"summaries": result["summaries"], "evolution": result["evolution"],
+                   "meta": result["meta"]}
+        if comparison is not None:
+            payload["comparison"] = comparison
+        _print_json(payload)
     else:
         print(f"Benchmark split={args.split} tasks={result['meta']['task_count']} repeats={args.repeats}")
         print(f"Evolved policy: {result['evolution']['active_policy']}")
@@ -337,11 +666,19 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
         for name, s in result["summaries"].items():
             print(f"{name:<18} {s['success_rate']:>8.3f} {s['mean_quality']:>8.3f} "
                   f"{s['mean_tokens_per_task']:>9.1f} {s['error_rate']:>7.3f} {s['mean_wall_ms']:>9.2f}")
+        if comparison is not None:
+            for row in comparison["rows"]:
+                print(f"compare {row['system']}: success {row['success_delta']:+.3f} "
+                      f"quality {row['quality_delta']:+.3f} "
+                      f"tokens {row['tokens_delta_pct']:+.2f}% "
+                      f"{'OK' if row['ok'] else 'REGRESSION'}")
+            print("Comparison: " + ("regressions found: " + "; ".join(comparison["regressions"])
+                                    if comparison["regressions"] else "ok"))
         if args.out:
             print(f"JSON written: {args.out}")
         if args.md:
             print(f"Markdown written: {args.md}")
-    return 0
+    return 1 if comparison is not None and not comparison["ok"] else 0
 
 
 def cmd_benchmark_online(args: argparse.Namespace) -> int:
@@ -446,10 +783,86 @@ def cmd_init(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_backup(args: argparse.Namespace) -> int:
+    home = Path(args.home).expanduser() if args.home else default_home()
+    store = Store(home / "agentlab.db")
+    try:
+        dest = store.backup(args.path)
+        print(f"Backup written: {dest}")
+    finally:
+        store.close()
+    return 0
+
+
+def cmd_version(args: argparse.Namespace) -> int:
+    import sqlite3
+    data = {
+        "agentlab": __version__,
+        "python": f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}",
+        "sqlite": sqlite3.sqlite_version,
+    }
+    if args.json:
+        _print_json(data)
+    else:
+        print(f"agentlab {data['agentlab']} (Python {data['python']}, SQLite {data['sqlite']})")
+    return 0
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    checks: list[dict[str, Any]] = []
+
+    def add(name: str, ok: bool, detail: str) -> None:
+        checks.append({"name": name, "ok": bool(ok), "detail": detail})
+
+    add("python", sys.version_info >= (3, 10),
+        f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro} (requires >= 3.10)")
+    home = Path(args.home).expanduser() if args.home else default_home()
+    try:
+        home.mkdir(parents=True, exist_ok=True)
+        probe = home / f".write-probe-{os.getpid()}"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        add("home", True, f"writable: {home}")
+    except OSError as exc:
+        add("home", False, f"not writable: {home} ({exc})")
+    try:
+        app = AgentLab(args.home, offline_only=True)
+    except Exception as exc:  # noqa: BLE001
+        add("database", False, f"cannot open store: {exc}")
+        app = None
+    if app is not None:
+        try:
+            integrity = app.store.integrity_check()
+            add("database", integrity == "ok", f"{app.store.path} quick_check={integrity}")
+            names = [profile["name"] for profile in app.router.describe()]
+            add("offline_backend", "offline-v1" in names, f"models={names}")
+            stats = app.store.job_stats()
+            add("queue", stats["expired_leases"] == 0,
+                f"total={stats['total']} expired_leases={stats['expired_leases']}")
+            add("policy", True, str(app.active_policy.to_dict()))
+        finally:
+            app.close()
+    try:
+        from .tools import sandbox_isolation
+        mode = sandbox_isolation()
+        add("sandbox", mode in ("namespace", "process"), mode)
+    except Exception as exc:  # noqa: BLE001
+        add("sandbox", False, f"probe failed: {exc}")
+    ok = all(item["ok"] for item in checks)
+    if args.json:
+        _print_json({"ok": ok, "checks": checks})
+    else:
+        for item in checks:
+            print(f"[{'ok' if item['ok'] else 'FAIL'}] {item['name']}: {item['detail']}")
+        print(f"Doctor: {'ok' if ok else 'problems found'}")
+    return 0 if ok else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="agentlab", description="AgentLab: reliable, resumable multi-agent orchestration")
     parser.add_argument("--home", default=None, help="AgentLab data directory (default ~/.agentlab)")
+    parser.add_argument("--version", action="version", version=f"agentlab {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("run", help="run a task")
@@ -473,14 +886,24 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("status", help="show tasks or one task checkpoint")
     p.add_argument("task_id", nargs="?")
     p.add_argument("--limit", type=int, default=20)
+    p.add_argument("--status", choices=("pending", "running", "paused", "completed", "failed"),
+                   default=None, help="filter task list by status")
+    p.add_argument("--search", default=None, help="case-insensitive text search in goals")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_status)
 
     p = sub.add_parser("trace", help="show persisted event and attempt timeline")
     p.add_argument("task_id")
     p.add_argument("--limit", type=int, default=300)
+    p.add_argument("--event-type", default=None, help="show only events of this type")
+    p.add_argument("--subtask", default=None, help="show only events/attempts of this subtask")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_trace)
+
+    p = sub.add_parser("usage", help="aggregate recorded attempts, tokens and costs")
+    p.add_argument("--days", type=int, default=None, help="limit to the last N UTC days")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_usage)
 
     p = sub.add_parser("knowledge", help="durable project knowledge")
     ksub = p.add_subparsers(dest="knowledge_command", required=True)
@@ -493,11 +916,16 @@ def build_parser() -> argparse.ArgumentParser:
     k = ksub.add_parser("list")
     k.add_argument("--kind")
     k.add_argument("--limit", type=int, default=50)
+    k.add_argument("--min-confidence", type=float, default=0.0)
     k.add_argument("--json", action="store_true")
     k = ksub.add_parser("search")
     k.add_argument("query")
     k.add_argument("--limit", type=int, default=5)
     k.add_argument("--json", action="store_true")
+    k = ksub.add_parser("export")
+    k.add_argument("path")
+    k = ksub.add_parser("import")
+    k.add_argument("path")
     p.set_defaults(func=cmd_knowledge)
 
     p = sub.add_parser("memory", help="inspect learned error patterns, reflections and statistics")
@@ -511,6 +939,7 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("--role")
     m.add_argument("--json", action="store_true")
     m = msub.add_parser("models")
+    m.add_argument("--role", default=None, help="filter model stats by role")
     m.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_memory)
 
@@ -519,13 +948,43 @@ def build_parser() -> argparse.ArgumentParser:
     q = qsub.add_parser("add")
     group = q.add_mutually_exclusive_group(required=True)
     group.add_argument("--goal")
+    group.add_argument("--goal-file", help="read goal from file, or '-' for stdin")
     group.add_argument("--resume-task")
+    q.add_argument("--label", default=None, help="optional job label for grouping/filtering")
     q = qsub.add_parser("list")
     q.add_argument("--limit", type=int, default=50)
+    q.add_argument("--status", default=None,
+                   help="filter by status (queued, running, paused, done, failed, cancelled)")
+    q.add_argument("--kind", default=None, help="filter by kind (run, resume)")
+    q.add_argument("--sort", choices=("id", "updated", "attempts"), default="id")
+    q.add_argument("--has-error", action="store_true", help="show only jobs with an error text")
+    q.add_argument("--label", default=None, help="filter by exact job label")
+    q.add_argument("--verbose", action="store_true", help="show lease owner/expiry details")
     q.add_argument("--json", action="store_true")
+    q = qsub.add_parser("stats")
+    q.add_argument("--by-day", action="store_true", help="print jobs grouped by creation day")
+    q.add_argument("--json", action="store_true")
+    q = qsub.add_parser("retry")
+    q.add_argument("job_id", type=int, nargs="?")
+    q.add_argument("--all-failed", action="store_true", help="requeue every failed job")
+    q.add_argument("--dry-run", action="store_true", help="with --all-failed: only count")
+    q = qsub.add_parser("cancel")
+    q.add_argument("job_id", type=int, nargs="?")
+    q.add_argument("--all-queued", action="store_true", help="cancel every queued job")
+    q = qsub.add_parser("purge", help="delete old finished jobs (never tasks)")
+    q.add_argument("--status", choices=("done", "failed", "cancelled", "paused"),
+                   default="done")
+    q.add_argument("--older-than-days", type=float, default=7.0)
+    q.add_argument("--dry-run", action="store_true")
     q = qsub.add_parser("work")
     q.add_argument("--limit", type=int, default=20, help="maximum job executions")
     q.add_argument("--seed", type=int, default=0)
+    q.add_argument("--lease-seconds", type=float, default=120.0,
+                   help="lease duration before a crashed worker's job is reclaimed")
+    q.add_argument("--idle-sleep", type=float, default=0.0,
+                   help="seconds to wait when the queue is empty (0=exit immediately)")
+    q.add_argument("--idle-timeout", type=float, default=60.0,
+                   help="maximum total idle wait with --idle-sleep")
     q.add_argument("--offline-only", action="store_true")
     _add_budget_args(q)
     p.set_defaults(func=cmd_queue)
@@ -546,9 +1005,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, default=20261218)
     p.add_argument("--split", choices=("test", "dev", "all"), default="test")
     p.add_argument("--candidates", type=int, default=None)
+    p.add_argument("--seeds", default=None,
+                   help="comma-separated seeds for a multi-seed variance run (e.g. 1,2,3)")
     p.add_argument("--out", default="benchmarks/results/benchmark.json")
     p.add_argument("--md", default=None)
     p.add_argument("--skip-scalability", action="store_true")
+    p.add_argument("--compare", default=None,
+                   help="compare against an earlier benchmark JSON; exit 1 on regression")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_benchmark)
 
@@ -561,7 +1024,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, default=20261218)
     p.add_argument("--timeout", type=float, default=120.0, help="HTTP timeout per model call (s)")
     p.add_argument("--skip-freetext", action="store_true",
-                   help="use only the 20 held-out corpus tasks")
+                   help="use only the 80 held-out corpus tasks")
     p.add_argument("--prompt-cost-per-1k", type=float, default=0.0)
     p.add_argument("--completion-cost-per-1k", type=float, default=0.0)
     p.add_argument("--model-file", default="", help="model filename for the report")
@@ -590,6 +1053,18 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("init", help="initialize the AgentLab home directory")
     p.set_defaults(func=cmd_init)
+
+    p = sub.add_parser("backup", help="write a consistent SQLite backup copy")
+    p.add_argument("path")
+    p.set_defaults(func=cmd_backup)
+
+    p = sub.add_parser("doctor", help="check Python, home, database, backend and sandbox")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_doctor)
+
+    p = sub.add_parser("version", help="show AgentLab, Python and SQLite versions")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_version)
     return parser
 
 

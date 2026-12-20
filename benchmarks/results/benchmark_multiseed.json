@@ -1,0 +1,2075 @@
+{
+  "meta": {
+    "benchmark": "AgentLab multi-seed benchmark",
+    "split": "test",
+    "repeats": 1,
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "task_count": 80,
+    "systems": [
+      {
+        "name": "single",
+        "kind": "single",
+        "parallel": 1,
+        "policy": null,
+        "description": "Single-pass baseline: one model call, no planner, no verification, no retry."
+      },
+      {
+        "name": "agentlab_v0",
+        "kind": "agentlab",
+        "parallel": 4,
+        "policy": {
+          "explore": {
+            "code": 2
+          },
+          "prompt_strategy": "ucb"
+        },
+        "description": "AgentLab with initial policy: code exploration k=2, parallel width 4."
+      },
+      {
+        "name": "agentlab",
+        "kind": "agentlab",
+        "parallel": 4,
+        "policy": {
+          "explore": {},
+          "prompt_strategy": "fixed_base"
+        },
+        "description": "AgentLab with the policy adopted by isolated evolution."
+      },
+      {
+        "name": "agentlab_serial",
+        "kind": "agentlab",
+        "parallel": 1,
+        "policy": {
+          "explore": {},
+          "prompt_strategy": "fixed_base"
+        },
+        "description": "Ablation: same evolved policy, but max_parallel=1."
+      }
+    ],
+    "note": "Variance over model seeds; normal 95% CI uses mean +/- 1.96*std/sqrt(n).",
+    "markdown_report": "BENCHMARKS_MULTISEED.md"
+  },
+  "per_seed": [
+    {
+      "seed": 1,
+      "task_count": 80,
+      "evolution_active_policy": {
+        "explore": {},
+        "prompt_strategy": "fixed_base"
+      },
+      "summaries": {
+        "single": {
+          "runs": 80,
+          "tasks": 80,
+          "ci95": {
+            "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+            "success_rate": [
+              0.5375,
+              0.75
+            ],
+            "mean_tokens_per_task": [
+              68.6,
+              85.9375
+            ],
+            "mean_quality": [
+              0.5375,
+              0.75
+            ]
+          },
+          "success_rate": 0.65,
+          "mean_quality": 0.65,
+          "mean_tokens_per_task": 76.47,
+          "total_tokens": 6118,
+          "total_prompt_tokens": 5418,
+          "total_completion_tokens": 700,
+          "mean_prompt_tokens_per_task": 67.72,
+          "mean_completion_tokens_per_task": 8.75,
+          "median_tokens_per_task": 71.0,
+          "tokens_per_success": 117.65,
+          "mean_wall_ms": 0.104,
+          "median_wall_ms": 0.034,
+          "p50_wall_ms": 0.034,
+          "p90_wall_ms": 0.296,
+          "p95_wall_ms": 0.339,
+          "mean_backend_latency_ms": 0.093,
+          "total_backend_latency_ms": 7.449,
+          "mean_cpu_ms": 0.103,
+          "total_cpu_ms": 8.263,
+          "total_plan_repairs": 0,
+          "mean_model_calls": 1.0,
+          "mean_tool_calls": 0.0,
+          "mean_agents": 1.0,
+          "total_cost_usd": 0.0,
+          "error_rate": 0.35,
+          "pass_all_repeats_rate": 0.65,
+          "pass_any_repeat_rate": 0.65,
+          "repeat_consistency": 1.0,
+          "categories": {
+            "code": {
+              "runs": 16,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 139.56,
+              "mean_wall_ms": 0.282
+            },
+            "datetime": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 39.0,
+              "mean_wall_ms": 0.022
+            },
+            "multi_part": {
+              "runs": 28,
+              "success_rate": 0.0,
+              "mean_quality": 0.0,
+              "mean_tokens": 87.14,
+              "mean_wall_ms": 0.087
+            },
+            "percent": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 37.17,
+              "mean_wall_ms": 0.012
+            },
+            "single_part": {
+              "runs": 18,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 43.06,
+              "mean_wall_ms": 0.059
+            },
+            "units": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 35.5,
+              "mean_wall_ms": 0.021
+            }
+          }
+        },
+        "agentlab_v0": {
+          "runs": 80,
+          "tasks": 80,
+          "ci95": {
+            "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+            "success_rate": [
+              1.0,
+              1.0
+            ],
+            "mean_tokens_per_task": [
+              261.75,
+              353.4
+            ],
+            "mean_quality": [
+              1.0,
+              1.0
+            ]
+          },
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "mean_tokens_per_task": 306.02,
+          "total_tokens": 24482,
+          "total_prompt_tokens": 22875,
+          "total_completion_tokens": 1607,
+          "mean_prompt_tokens_per_task": 285.94,
+          "mean_completion_tokens_per_task": 20.09,
+          "median_tokens_per_task": 276.5,
+          "tokens_per_success": 306.02,
+          "mean_wall_ms": 7.888,
+          "median_wall_ms": 1.444,
+          "p50_wall_ms": 1.444,
+          "p90_wall_ms": 34.643,
+          "p95_wall_ms": 35.981,
+          "mean_backend_latency_ms": 0.08,
+          "total_backend_latency_ms": 6.411,
+          "mean_cpu_ms": 2.84,
+          "total_cpu_ms": 227.239,
+          "total_plan_repairs": 0,
+          "mean_model_calls": 1.863,
+          "mean_tool_calls": 2.212,
+          "mean_agents": 2.013,
+          "total_cost_usd": 0.0,
+          "error_rate": 0.0,
+          "pass_all_repeats_rate": 1.0,
+          "pass_any_repeat_rate": 1.0,
+          "repeat_consistency": 1.0,
+          "categories": {
+            "code": {
+              "runs": 16,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 608.38,
+              "mean_wall_ms": 34.261
+            },
+            "datetime": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 108.5,
+              "mean_wall_ms": 0.684
+            },
+            "multi_part": {
+              "runs": 28,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 391.07,
+              "mean_wall_ms": 2.063
+            },
+            "percent": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 102.17,
+              "mean_wall_ms": 0.66
+            },
+            "single_part": {
+              "runs": 18,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 108.78,
+              "mean_wall_ms": 0.704
+            },
+            "units": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 96.0,
+              "mean_wall_ms": 0.726
+            }
+          }
+        },
+        "agentlab": {
+          "runs": 80,
+          "tasks": 80,
+          "ci95": {
+            "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+            "success_rate": [
+              1.0,
+              1.0
+            ],
+            "mean_tokens_per_task": [
+              198.1875,
+              256.475
+            ],
+            "mean_quality": [
+              1.0,
+              1.0
+            ]
+          },
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "mean_tokens_per_task": 226.06,
+          "total_tokens": 18085,
+          "total_prompt_tokens": 17074,
+          "total_completion_tokens": 1011,
+          "mean_prompt_tokens_per_task": 213.43,
+          "mean_completion_tokens_per_task": 12.64,
+          "median_tokens_per_task": 237.0,
+          "tokens_per_success": 226.06,
+          "mean_wall_ms": 5.614,
+          "median_wall_ms": 1.33,
+          "p50_wall_ms": 1.33,
+          "p90_wall_ms": 23.944,
+          "p95_wall_ms": 24.862,
+          "mean_backend_latency_ms": 0.044,
+          "total_backend_latency_ms": 3.536,
+          "mean_cpu_ms": 1.621,
+          "total_cpu_ms": 129.683,
+          "total_plan_repairs": 0,
+          "mean_model_calls": 1.663,
+          "mean_tool_calls": 2.013,
+          "mean_agents": 2.013,
+          "total_cost_usd": 0.0,
+          "error_rate": 0.0,
+          "pass_all_repeats_rate": 1.0,
+          "pass_any_repeat_rate": 1.0,
+          "repeat_consistency": 1.0,
+          "categories": {
+            "code": {
+              "runs": 16,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 292.69,
+              "mean_wall_ms": 23.782
+            },
+            "datetime": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 95.83,
+              "mean_wall_ms": 0.525
+            },
+            "multi_part": {
+              "runs": 28,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 357.54,
+              "mean_wall_ms": 1.74
+            },
+            "percent": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 92.5,
+              "mean_wall_ms": 0.515
+            },
+            "single_part": {
+              "runs": 18,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 96.67,
+              "mean_wall_ms": 0.588
+            },
+            "units": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 86.83,
+              "mean_wall_ms": 0.52
+            }
+          }
+        },
+        "agentlab_serial": {
+          "runs": 80,
+          "tasks": 80,
+          "ci95": {
+            "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+            "success_rate": [
+              1.0,
+              1.0
+            ],
+            "mean_tokens_per_task": [
+              198.1875,
+              256.475
+            ],
+            "mean_quality": [
+              1.0,
+              1.0
+            ]
+          },
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "mean_tokens_per_task": 226.06,
+          "total_tokens": 18085,
+          "total_prompt_tokens": 17074,
+          "total_completion_tokens": 1011,
+          "mean_prompt_tokens_per_task": 213.43,
+          "mean_completion_tokens_per_task": 12.64,
+          "median_tokens_per_task": 237.0,
+          "tokens_per_success": 226.06,
+          "mean_wall_ms": 5.99,
+          "median_wall_ms": 1.353,
+          "p50_wall_ms": 1.353,
+          "p90_wall_ms": 25.808,
+          "p95_wall_ms": 26.064,
+          "mean_backend_latency_ms": 0.046,
+          "total_backend_latency_ms": 3.651,
+          "mean_cpu_ms": 1.659,
+          "total_cpu_ms": 132.729,
+          "total_plan_repairs": 0,
+          "mean_model_calls": 1.663,
+          "mean_tool_calls": 2.013,
+          "mean_agents": 2.013,
+          "total_cost_usd": 0.0,
+          "error_rate": 0.0,
+          "pass_all_repeats_rate": 1.0,
+          "pass_any_repeat_rate": 1.0,
+          "repeat_consistency": 1.0,
+          "categories": {
+            "code": {
+              "runs": 16,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 292.69,
+              "mean_wall_ms": 25.496
+            },
+            "datetime": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 95.83,
+              "mean_wall_ms": 0.598
+            },
+            "multi_part": {
+              "runs": 28,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 357.54,
+              "mean_wall_ms": 1.705
+            },
+            "percent": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 92.5,
+              "mean_wall_ms": 0.646
+            },
+            "single_part": {
+              "runs": 18,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 96.67,
+              "mean_wall_ms": 0.699
+            },
+            "units": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 86.83,
+              "mean_wall_ms": 0.585
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": 2,
+      "task_count": 80,
+      "evolution_active_policy": {
+        "explore": {},
+        "prompt_strategy": "fixed_base"
+      },
+      "summaries": {
+        "single": {
+          "runs": 80,
+          "tasks": 80,
+          "ci95": {
+            "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+            "success_rate": [
+              0.5375,
+              0.75
+            ],
+            "mean_tokens_per_task": [
+              68.6,
+              85.9375
+            ],
+            "mean_quality": [
+              0.5375,
+              0.75
+            ]
+          },
+          "success_rate": 0.65,
+          "mean_quality": 0.65,
+          "mean_tokens_per_task": 76.47,
+          "total_tokens": 6118,
+          "total_prompt_tokens": 5418,
+          "total_completion_tokens": 700,
+          "mean_prompt_tokens_per_task": 67.72,
+          "mean_completion_tokens_per_task": 8.75,
+          "median_tokens_per_task": 71.0,
+          "tokens_per_success": 117.65,
+          "mean_wall_ms": 0.071,
+          "median_wall_ms": 0.03,
+          "p50_wall_ms": 0.03,
+          "p90_wall_ms": 0.229,
+          "p95_wall_ms": 0.255,
+          "mean_backend_latency_ms": 0.064,
+          "total_backend_latency_ms": 5.082,
+          "mean_cpu_ms": 0.07,
+          "total_cpu_ms": 5.64,
+          "total_plan_repairs": 0,
+          "mean_model_calls": 1.0,
+          "mean_tool_calls": 0.0,
+          "mean_agents": 1.0,
+          "total_cost_usd": 0.0,
+          "error_rate": 0.35,
+          "pass_all_repeats_rate": 0.65,
+          "pass_any_repeat_rate": 0.65,
+          "repeat_consistency": 1.0,
+          "categories": {
+            "code": {
+              "runs": 16,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 139.56,
+              "mean_wall_ms": 0.234
+            },
+            "datetime": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 39.0,
+              "mean_wall_ms": 0.018
+            },
+            "multi_part": {
+              "runs": 28,
+              "success_rate": 0.0,
+              "mean_quality": 0.0,
+              "mean_tokens": 87.14,
+              "mean_wall_ms": 0.043
+            },
+            "percent": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 37.17,
+              "mean_wall_ms": 0.011
+            },
+            "single_part": {
+              "runs": 18,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 43.06,
+              "mean_wall_ms": 0.027
+            },
+            "units": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 35.5,
+              "mean_wall_ms": 0.015
+            }
+          }
+        },
+        "agentlab_v0": {
+          "runs": 80,
+          "tasks": 80,
+          "ci95": {
+            "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+            "success_rate": [
+              1.0,
+              1.0
+            ],
+            "mean_tokens_per_task": [
+              262.175,
+              354.4
+            ],
+            "mean_quality": [
+              1.0,
+              1.0
+            ]
+          },
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "mean_tokens_per_task": 306.2,
+          "total_tokens": 24496,
+          "total_prompt_tokens": 22889,
+          "total_completion_tokens": 1607,
+          "mean_prompt_tokens_per_task": 286.11,
+          "mean_completion_tokens_per_task": 20.09,
+          "median_tokens_per_task": 270.0,
+          "tokens_per_success": 306.2,
+          "mean_wall_ms": 5.846,
+          "median_wall_ms": 1.26,
+          "p50_wall_ms": 1.26,
+          "p90_wall_ms": 24.846,
+          "p95_wall_ms": 25.151,
+          "mean_backend_latency_ms": 0.056,
+          "total_backend_latency_ms": 4.496,
+          "mean_cpu_ms": 2.109,
+          "total_cpu_ms": 168.738,
+          "total_plan_repairs": 0,
+          "mean_model_calls": 1.863,
+          "mean_tool_calls": 2.212,
+          "mean_agents": 2.013,
+          "total_cost_usd": 0.0,
+          "error_rate": 0.0,
+          "pass_all_repeats_rate": 1.0,
+          "pass_any_repeat_rate": 1.0,
+          "repeat_consistency": 1.0,
+          "categories": {
+            "code": {
+              "runs": 16,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 608.38,
+              "mean_wall_ms": 24.98
+            },
+            "datetime": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 107.17,
+              "mean_wall_ms": 0.538
+            },
+            "multi_part": {
+              "runs": 28,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 391.18,
+              "mean_wall_ms": 1.61
+            },
+            "percent": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 104.5,
+              "mean_wall_ms": 0.509
+            },
+            "single_part": {
+              "runs": 18,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 108.0,
+              "mean_wall_ms": 0.756
+            },
+            "units": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 99.17,
+              "mean_wall_ms": 0.499
+            }
+          }
+        },
+        "agentlab": {
+          "runs": 80,
+          "tasks": 80,
+          "ci95": {
+            "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+            "success_rate": [
+              1.0,
+              1.0
+            ],
+            "mean_tokens_per_task": [
+              198.1875,
+              256.475
+            ],
+            "mean_quality": [
+              1.0,
+              1.0
+            ]
+          },
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "mean_tokens_per_task": 226.06,
+          "total_tokens": 18085,
+          "total_prompt_tokens": 17074,
+          "total_completion_tokens": 1011,
+          "mean_prompt_tokens_per_task": 213.43,
+          "mean_completion_tokens_per_task": 12.64,
+          "median_tokens_per_task": 237.0,
+          "tokens_per_success": 226.06,
+          "mean_wall_ms": 5.535,
+          "median_wall_ms": 1.208,
+          "p50_wall_ms": 1.208,
+          "p90_wall_ms": 23.111,
+          "p95_wall_ms": 23.643,
+          "mean_backend_latency_ms": 0.041,
+          "total_backend_latency_ms": 3.312,
+          "mean_cpu_ms": 1.604,
+          "total_cpu_ms": 128.284,
+          "total_plan_repairs": 0,
+          "mean_model_calls": 1.663,
+          "mean_tool_calls": 2.013,
+          "mean_agents": 2.013,
+          "total_cost_usd": 0.0,
+          "error_rate": 0.0,
+          "pass_all_repeats_rate": 1.0,
+          "pass_any_repeat_rate": 1.0,
+          "repeat_consistency": 1.0,
+          "categories": {
+            "code": {
+              "runs": 16,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 292.69,
+              "mean_wall_ms": 23.359
+            },
+            "datetime": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 95.83,
+              "mean_wall_ms": 0.491
+            },
+            "multi_part": {
+              "runs": 28,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 357.54,
+              "mean_wall_ms": 1.771
+            },
+            "percent": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 92.5,
+              "mean_wall_ms": 0.477
+            },
+            "single_part": {
+              "runs": 18,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 96.67,
+              "mean_wall_ms": 0.582
+            },
+            "units": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 86.83,
+              "mean_wall_ms": 0.538
+            }
+          }
+        },
+        "agentlab_serial": {
+          "runs": 80,
+          "tasks": 80,
+          "ci95": {
+            "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+            "success_rate": [
+              1.0,
+              1.0
+            ],
+            "mean_tokens_per_task": [
+              198.1875,
+              256.475
+            ],
+            "mean_quality": [
+              1.0,
+              1.0
+            ]
+          },
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "mean_tokens_per_task": 226.06,
+          "total_tokens": 18085,
+          "total_prompt_tokens": 17074,
+          "total_completion_tokens": 1011,
+          "mean_prompt_tokens_per_task": 213.43,
+          "mean_completion_tokens_per_task": 12.64,
+          "median_tokens_per_task": 237.0,
+          "tokens_per_success": 226.06,
+          "mean_wall_ms": 5.189,
+          "median_wall_ms": 1.133,
+          "p50_wall_ms": 1.133,
+          "p90_wall_ms": 21.864,
+          "p95_wall_ms": 22.937,
+          "mean_backend_latency_ms": 0.039,
+          "total_backend_latency_ms": 3.156,
+          "mean_cpu_ms": 1.463,
+          "total_cpu_ms": 117.043,
+          "total_plan_repairs": 0,
+          "mean_model_calls": 1.663,
+          "mean_tool_calls": 2.013,
+          "mean_agents": 2.013,
+          "total_cost_usd": 0.0,
+          "error_rate": 0.0,
+          "pass_all_repeats_rate": 1.0,
+          "pass_any_repeat_rate": 1.0,
+          "repeat_consistency": 1.0,
+          "categories": {
+            "code": {
+              "runs": 16,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 292.69,
+              "mean_wall_ms": 22.206
+            },
+            "datetime": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 95.83,
+              "mean_wall_ms": 0.479
+            },
+            "multi_part": {
+              "runs": 28,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 357.54,
+              "mean_wall_ms": 1.448
+            },
+            "percent": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 92.5,
+              "mean_wall_ms": 0.49
+            },
+            "single_part": {
+              "runs": 18,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 96.67,
+              "mean_wall_ms": 0.57
+            },
+            "units": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 86.83,
+              "mean_wall_ms": 0.537
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": 3,
+      "task_count": 80,
+      "evolution_active_policy": {
+        "explore": {},
+        "prompt_strategy": "fixed_base"
+      },
+      "summaries": {
+        "single": {
+          "runs": 80,
+          "tasks": 80,
+          "ci95": {
+            "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+            "success_rate": [
+              0.5375,
+              0.75
+            ],
+            "mean_tokens_per_task": [
+              68.6,
+              85.9375
+            ],
+            "mean_quality": [
+              0.5375,
+              0.75
+            ]
+          },
+          "success_rate": 0.65,
+          "mean_quality": 0.65,
+          "mean_tokens_per_task": 76.47,
+          "total_tokens": 6118,
+          "total_prompt_tokens": 5418,
+          "total_completion_tokens": 700,
+          "mean_prompt_tokens_per_task": 67.72,
+          "mean_completion_tokens_per_task": 8.75,
+          "median_tokens_per_task": 71.0,
+          "tokens_per_success": 117.65,
+          "mean_wall_ms": 0.062,
+          "median_wall_ms": 0.03,
+          "p50_wall_ms": 0.03,
+          "p90_wall_ms": 0.19,
+          "p95_wall_ms": 0.215,
+          "mean_backend_latency_ms": 0.055,
+          "total_backend_latency_ms": 4.433,
+          "mean_cpu_ms": 0.062,
+          "total_cpu_ms": 4.975,
+          "total_plan_repairs": 0,
+          "mean_model_calls": 1.0,
+          "mean_tool_calls": 0.0,
+          "mean_agents": 1.0,
+          "total_cost_usd": 0.0,
+          "error_rate": 0.35,
+          "pass_all_repeats_rate": 0.65,
+          "pass_any_repeat_rate": 0.65,
+          "repeat_consistency": 1.0,
+          "categories": {
+            "code": {
+              "runs": 16,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 139.56,
+              "mean_wall_ms": 0.19
+            },
+            "datetime": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 39.0,
+              "mean_wall_ms": 0.019
+            },
+            "multi_part": {
+              "runs": 28,
+              "success_rate": 0.0,
+              "mean_quality": 0.0,
+              "mean_tokens": 87.14,
+              "mean_wall_ms": 0.042
+            },
+            "percent": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 37.17,
+              "mean_wall_ms": 0.012
+            },
+            "single_part": {
+              "runs": 18,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 43.06,
+              "mean_wall_ms": 0.027
+            },
+            "units": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 35.5,
+              "mean_wall_ms": 0.016
+            }
+          }
+        },
+        "agentlab_v0": {
+          "runs": 80,
+          "tasks": 80,
+          "ci95": {
+            "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+            "success_rate": [
+              1.0,
+              1.0
+            ],
+            "mean_tokens_per_task": [
+              261.1625,
+              353.35
+            ],
+            "mean_quality": [
+              1.0,
+              1.0
+            ]
+          },
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "mean_tokens_per_task": 305.35,
+          "total_tokens": 24428,
+          "total_prompt_tokens": 22821,
+          "total_completion_tokens": 1607,
+          "mean_prompt_tokens_per_task": 285.26,
+          "mean_completion_tokens_per_task": 20.09,
+          "median_tokens_per_task": 263.5,
+          "tokens_per_success": 305.35,
+          "mean_wall_ms": 5.479,
+          "median_wall_ms": 1.2,
+          "p50_wall_ms": 1.2,
+          "p90_wall_ms": 23.312,
+          "p95_wall_ms": 24.39,
+          "mean_backend_latency_ms": 0.053,
+          "total_backend_latency_ms": 4.206,
+          "mean_cpu_ms": 1.902,
+          "total_cpu_ms": 152.125,
+          "total_plan_repairs": 0,
+          "mean_model_calls": 1.863,
+          "mean_tool_calls": 2.212,
+          "mean_agents": 2.013,
+          "total_cost_usd": 0.0,
+          "error_rate": 0.0,
+          "pass_all_repeats_rate": 1.0,
+          "pass_any_repeat_rate": 1.0,
+          "repeat_consistency": 1.0,
+          "categories": {
+            "code": {
+              "runs": 16,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 608.31,
+              "mean_wall_ms": 23.719
+            },
+            "datetime": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 107.17,
+              "mean_wall_ms": 0.515
+            },
+            "multi_part": {
+              "runs": 28,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 390.14,
+              "mean_wall_ms": 1.435
+            },
+            "percent": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 104.83,
+              "mean_wall_ms": 0.536
+            },
+            "single_part": {
+              "runs": 18,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 106.44,
+              "mean_wall_ms": 0.518
+            },
+            "units": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 97.17,
+              "mean_wall_ms": 0.492
+            }
+          }
+        },
+        "agentlab": {
+          "runs": 80,
+          "tasks": 80,
+          "ci95": {
+            "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+            "success_rate": [
+              1.0,
+              1.0
+            ],
+            "mean_tokens_per_task": [
+              198.1875,
+              256.475
+            ],
+            "mean_quality": [
+              1.0,
+              1.0
+            ]
+          },
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "mean_tokens_per_task": 226.06,
+          "total_tokens": 18085,
+          "total_prompt_tokens": 17074,
+          "total_completion_tokens": 1011,
+          "mean_prompt_tokens_per_task": 213.43,
+          "mean_completion_tokens_per_task": 12.64,
+          "median_tokens_per_task": 237.0,
+          "tokens_per_success": 226.06,
+          "mean_wall_ms": 5.19,
+          "median_wall_ms": 1.2,
+          "p50_wall_ms": 1.2,
+          "p90_wall_ms": 21.594,
+          "p95_wall_ms": 22.318,
+          "mean_backend_latency_ms": 0.039,
+          "total_backend_latency_ms": 3.122,
+          "mean_cpu_ms": 1.499,
+          "total_cpu_ms": 119.912,
+          "total_plan_repairs": 0,
+          "mean_model_calls": 1.663,
+          "mean_tool_calls": 2.013,
+          "mean_agents": 2.013,
+          "total_cost_usd": 0.0,
+          "error_rate": 0.0,
+          "pass_all_repeats_rate": 1.0,
+          "pass_any_repeat_rate": 1.0,
+          "repeat_consistency": 1.0,
+          "categories": {
+            "code": {
+              "runs": 16,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 292.69,
+              "mean_wall_ms": 22.113
+            },
+            "datetime": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 95.83,
+              "mean_wall_ms": 0.541
+            },
+            "multi_part": {
+              "runs": 28,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 357.54,
+              "mean_wall_ms": 1.49
+            },
+            "percent": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 92.5,
+              "mean_wall_ms": 0.557
+            },
+            "single_part": {
+              "runs": 18,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 96.67,
+              "mean_wall_ms": 0.518
+            },
+            "units": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 86.83,
+              "mean_wall_ms": 0.629
+            }
+          }
+        },
+        "agentlab_serial": {
+          "runs": 80,
+          "tasks": 80,
+          "ci95": {
+            "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+            "success_rate": [
+              1.0,
+              1.0
+            ],
+            "mean_tokens_per_task": [
+              198.1875,
+              256.475
+            ],
+            "mean_quality": [
+              1.0,
+              1.0
+            ]
+          },
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "mean_tokens_per_task": 226.06,
+          "total_tokens": 18085,
+          "total_prompt_tokens": 17074,
+          "total_completion_tokens": 1011,
+          "mean_prompt_tokens_per_task": 213.43,
+          "mean_completion_tokens_per_task": 12.64,
+          "median_tokens_per_task": 237.0,
+          "tokens_per_success": 226.06,
+          "mean_wall_ms": 5.528,
+          "median_wall_ms": 1.067,
+          "p50_wall_ms": 1.067,
+          "p90_wall_ms": 24.211,
+          "p95_wall_ms": 26.432,
+          "mean_backend_latency_ms": 0.039,
+          "total_backend_latency_ms": 3.134,
+          "mean_cpu_ms": 1.453,
+          "total_cpu_ms": 116.224,
+          "total_plan_repairs": 0,
+          "mean_model_calls": 1.663,
+          "mean_tool_calls": 2.013,
+          "mean_agents": 2.013,
+          "total_cost_usd": 0.0,
+          "error_rate": 0.0,
+          "pass_all_repeats_rate": 1.0,
+          "pass_any_repeat_rate": 1.0,
+          "repeat_consistency": 1.0,
+          "categories": {
+            "code": {
+              "runs": 16,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 292.69,
+              "mean_wall_ms": 24.205
+            },
+            "datetime": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 95.83,
+              "mean_wall_ms": 0.473
+            },
+            "multi_part": {
+              "runs": 28,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 357.54,
+              "mean_wall_ms": 1.322
+            },
+            "percent": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 92.5,
+              "mean_wall_ms": 0.464
+            },
+            "single_part": {
+              "runs": 18,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 96.67,
+              "mean_wall_ms": 0.522
+            },
+            "units": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 86.83,
+              "mean_wall_ms": 0.493
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": 4,
+      "task_count": 80,
+      "evolution_active_policy": {
+        "explore": {},
+        "prompt_strategy": "fixed_base"
+      },
+      "summaries": {
+        "single": {
+          "runs": 80,
+          "tasks": 80,
+          "ci95": {
+            "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+            "success_rate": [
+              0.5375,
+              0.75
+            ],
+            "mean_tokens_per_task": [
+              68.6,
+              85.9375
+            ],
+            "mean_quality": [
+              0.5375,
+              0.75
+            ]
+          },
+          "success_rate": 0.65,
+          "mean_quality": 0.65,
+          "mean_tokens_per_task": 76.47,
+          "total_tokens": 6118,
+          "total_prompt_tokens": 5418,
+          "total_completion_tokens": 700,
+          "mean_prompt_tokens_per_task": 67.72,
+          "mean_completion_tokens_per_task": 8.75,
+          "median_tokens_per_task": 71.0,
+          "tokens_per_success": 117.65,
+          "mean_wall_ms": 0.061,
+          "median_wall_ms": 0.027,
+          "p50_wall_ms": 0.027,
+          "p90_wall_ms": 0.186,
+          "p95_wall_ms": 0.228,
+          "mean_backend_latency_ms": 0.054,
+          "total_backend_latency_ms": 4.301,
+          "mean_cpu_ms": 0.061,
+          "total_cpu_ms": 4.852,
+          "total_plan_repairs": 0,
+          "mean_model_calls": 1.0,
+          "mean_tool_calls": 0.0,
+          "mean_agents": 1.0,
+          "total_cost_usd": 0.0,
+          "error_rate": 0.35,
+          "pass_all_repeats_rate": 0.65,
+          "pass_any_repeat_rate": 0.65,
+          "repeat_consistency": 1.0,
+          "categories": {
+            "code": {
+              "runs": 16,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 139.56,
+              "mean_wall_ms": 0.189
+            },
+            "datetime": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 39.0,
+              "mean_wall_ms": 0.018
+            },
+            "multi_part": {
+              "runs": 28,
+              "success_rate": 0.0,
+              "mean_quality": 0.0,
+              "mean_tokens": 87.14,
+              "mean_wall_ms": 0.035
+            },
+            "percent": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 37.17,
+              "mean_wall_ms": 0.011
+            },
+            "single_part": {
+              "runs": 18,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 43.06,
+              "mean_wall_ms": 0.032
+            },
+            "units": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 35.5,
+              "mean_wall_ms": 0.014
+            }
+          }
+        },
+        "agentlab_v0": {
+          "runs": 80,
+          "tasks": 80,
+          "ci95": {
+            "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+            "success_rate": [
+              1.0,
+              1.0
+            ],
+            "mean_tokens_per_task": [
+              262.2125,
+              353.875
+            ],
+            "mean_quality": [
+              1.0,
+              1.0
+            ]
+          },
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "mean_tokens_per_task": 306.14,
+          "total_tokens": 24491,
+          "total_prompt_tokens": 22884,
+          "total_completion_tokens": 1607,
+          "mean_prompt_tokens_per_task": 286.05,
+          "mean_completion_tokens_per_task": 20.09,
+          "median_tokens_per_task": 273.5,
+          "tokens_per_success": 306.14,
+          "mean_wall_ms": 5.276,
+          "median_wall_ms": 1.223,
+          "p50_wall_ms": 1.223,
+          "p90_wall_ms": 22.667,
+          "p95_wall_ms": 22.87,
+          "mean_backend_latency_ms": 0.051,
+          "total_backend_latency_ms": 4.058,
+          "mean_cpu_ms": 1.892,
+          "total_cpu_ms": 151.398,
+          "total_plan_repairs": 0,
+          "mean_model_calls": 1.863,
+          "mean_tool_calls": 2.212,
+          "mean_agents": 2.013,
+          "total_cost_usd": 0.0,
+          "error_rate": 0.0,
+          "pass_all_repeats_rate": 1.0,
+          "pass_any_repeat_rate": 1.0,
+          "repeat_consistency": 1.0,
+          "categories": {
+            "code": {
+              "runs": 16,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 608.25,
+              "mean_wall_ms": 22.663
+            },
+            "datetime": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 110.0,
+              "mean_wall_ms": 0.477
+            },
+            "multi_part": {
+              "runs": 28,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 390.14,
+              "mean_wall_ms": 1.467
+            },
+            "percent": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 102.33,
+              "mean_wall_ms": 0.505
+            },
+            "single_part": {
+              "runs": 18,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 109.28,
+              "mean_wall_ms": 0.527
+            },
+            "units": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 99.0,
+              "mean_wall_ms": 0.501
+            }
+          }
+        },
+        "agentlab": {
+          "runs": 80,
+          "tasks": 80,
+          "ci95": {
+            "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+            "success_rate": [
+              1.0,
+              1.0
+            ],
+            "mean_tokens_per_task": [
+              198.1875,
+              256.475
+            ],
+            "mean_quality": [
+              1.0,
+              1.0
+            ]
+          },
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "mean_tokens_per_task": 226.06,
+          "total_tokens": 18085,
+          "total_prompt_tokens": 17074,
+          "total_completion_tokens": 1011,
+          "mean_prompt_tokens_per_task": 213.43,
+          "mean_completion_tokens_per_task": 12.64,
+          "median_tokens_per_task": 237.0,
+          "tokens_per_success": 226.06,
+          "mean_wall_ms": 4.925,
+          "median_wall_ms": 1.2,
+          "p50_wall_ms": 1.2,
+          "p90_wall_ms": 20.543,
+          "p95_wall_ms": 21.456,
+          "mean_backend_latency_ms": 0.036,
+          "total_backend_latency_ms": 2.9,
+          "mean_cpu_ms": 1.426,
+          "total_cpu_ms": 114.089,
+          "total_plan_repairs": 0,
+          "mean_model_calls": 1.663,
+          "mean_tool_calls": 2.013,
+          "mean_agents": 2.013,
+          "total_cost_usd": 0.0,
+          "error_rate": 0.0,
+          "pass_all_repeats_rate": 1.0,
+          "pass_any_repeat_rate": 1.0,
+          "repeat_consistency": 1.0,
+          "categories": {
+            "code": {
+              "runs": 16,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 292.69,
+              "mean_wall_ms": 20.987
+            },
+            "datetime": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 95.83,
+              "mean_wall_ms": 0.469
+            },
+            "multi_part": {
+              "runs": 28,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 357.54,
+              "mean_wall_ms": 1.445
+            },
+            "percent": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 92.5,
+              "mean_wall_ms": 0.462
+            },
+            "single_part": {
+              "runs": 18,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 96.67,
+              "mean_wall_ms": 0.507
+            },
+            "units": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 86.83,
+              "mean_wall_ms": 0.512
+            }
+          }
+        },
+        "agentlab_serial": {
+          "runs": 80,
+          "tasks": 80,
+          "ci95": {
+            "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+            "success_rate": [
+              1.0,
+              1.0
+            ],
+            "mean_tokens_per_task": [
+              198.1875,
+              256.475
+            ],
+            "mean_quality": [
+              1.0,
+              1.0
+            ]
+          },
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "mean_tokens_per_task": 226.06,
+          "total_tokens": 18085,
+          "total_prompt_tokens": 17074,
+          "total_completion_tokens": 1011,
+          "mean_prompt_tokens_per_task": 213.43,
+          "mean_completion_tokens_per_task": 12.64,
+          "median_tokens_per_task": 237.0,
+          "tokens_per_success": 226.06,
+          "mean_wall_ms": 4.963,
+          "median_wall_ms": 1.112,
+          "p50_wall_ms": 1.112,
+          "p90_wall_ms": 20.89,
+          "p95_wall_ms": 21.814,
+          "mean_backend_latency_ms": 0.039,
+          "total_backend_latency_ms": 3.131,
+          "mean_cpu_ms": 1.397,
+          "total_cpu_ms": 111.781,
+          "total_plan_repairs": 0,
+          "mean_model_calls": 1.663,
+          "mean_tool_calls": 2.013,
+          "mean_agents": 2.013,
+          "total_cost_usd": 0.0,
+          "error_rate": 0.0,
+          "pass_all_repeats_rate": 1.0,
+          "pass_any_repeat_rate": 1.0,
+          "repeat_consistency": 1.0,
+          "categories": {
+            "code": {
+              "runs": 16,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 292.69,
+              "mean_wall_ms": 21.234
+            },
+            "datetime": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 95.83,
+              "mean_wall_ms": 0.49
+            },
+            "multi_part": {
+              "runs": 28,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 357.54,
+              "mean_wall_ms": 1.377
+            },
+            "percent": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 92.5,
+              "mean_wall_ms": 0.488
+            },
+            "single_part": {
+              "runs": 18,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 96.67,
+              "mean_wall_ms": 0.557
+            },
+            "units": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 86.83,
+              "mean_wall_ms": 0.478
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": 5,
+      "task_count": 80,
+      "evolution_active_policy": {
+        "explore": {},
+        "prompt_strategy": "fixed_base"
+      },
+      "summaries": {
+        "single": {
+          "runs": 80,
+          "tasks": 80,
+          "ci95": {
+            "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+            "success_rate": [
+              0.5375,
+              0.75
+            ],
+            "mean_tokens_per_task": [
+              68.6,
+              85.9375
+            ],
+            "mean_quality": [
+              0.5375,
+              0.75
+            ]
+          },
+          "success_rate": 0.65,
+          "mean_quality": 0.65,
+          "mean_tokens_per_task": 76.47,
+          "total_tokens": 6118,
+          "total_prompt_tokens": 5418,
+          "total_completion_tokens": 700,
+          "mean_prompt_tokens_per_task": 67.72,
+          "mean_completion_tokens_per_task": 8.75,
+          "median_tokens_per_task": 71.0,
+          "tokens_per_success": 117.65,
+          "mean_wall_ms": 0.066,
+          "median_wall_ms": 0.028,
+          "p50_wall_ms": 0.028,
+          "p90_wall_ms": 0.211,
+          "p95_wall_ms": 0.226,
+          "mean_backend_latency_ms": 0.058,
+          "total_backend_latency_ms": 4.636,
+          "mean_cpu_ms": 0.065,
+          "total_cpu_ms": 5.213,
+          "total_plan_repairs": 0,
+          "mean_model_calls": 1.0,
+          "mean_tool_calls": 0.0,
+          "mean_agents": 1.0,
+          "total_cost_usd": 0.0,
+          "error_rate": 0.35,
+          "pass_all_repeats_rate": 0.65,
+          "pass_any_repeat_rate": 0.65,
+          "repeat_consistency": 1.0,
+          "categories": {
+            "code": {
+              "runs": 16,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 139.56,
+              "mean_wall_ms": 0.214
+            },
+            "datetime": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 39.0,
+              "mean_wall_ms": 0.019
+            },
+            "multi_part": {
+              "runs": 28,
+              "success_rate": 0.0,
+              "mean_quality": 0.0,
+              "mean_tokens": 87.14,
+              "mean_wall_ms": 0.038
+            },
+            "percent": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 37.17,
+              "mean_wall_ms": 0.011
+            },
+            "single_part": {
+              "runs": 18,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 43.06,
+              "mean_wall_ms": 0.026
+            },
+            "units": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 35.5,
+              "mean_wall_ms": 0.015
+            }
+          }
+        },
+        "agentlab_v0": {
+          "runs": 80,
+          "tasks": 80,
+          "ci95": {
+            "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+            "success_rate": [
+              1.0,
+              1.0
+            ],
+            "mean_tokens_per_task": [
+              262.4625,
+              354.0125
+            ],
+            "mean_quality": [
+              1.0,
+              1.0
+            ]
+          },
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "mean_tokens_per_task": 306.26,
+          "total_tokens": 24501,
+          "total_prompt_tokens": 22894,
+          "total_completion_tokens": 1607,
+          "mean_prompt_tokens_per_task": 286.18,
+          "mean_completion_tokens_per_task": 20.09,
+          "median_tokens_per_task": 277.0,
+          "tokens_per_success": 306.26,
+          "mean_wall_ms": 5.324,
+          "median_wall_ms": 1.196,
+          "p50_wall_ms": 1.196,
+          "p90_wall_ms": 22.772,
+          "p95_wall_ms": 23.359,
+          "mean_backend_latency_ms": 0.052,
+          "total_backend_latency_ms": 4.19,
+          "mean_cpu_ms": 1.925,
+          "total_cpu_ms": 153.989,
+          "total_plan_repairs": 0,
+          "mean_model_calls": 1.863,
+          "mean_tool_calls": 2.212,
+          "mean_agents": 2.013,
+          "total_cost_usd": 0.0,
+          "error_rate": 0.0,
+          "pass_all_repeats_rate": 1.0,
+          "pass_any_repeat_rate": 1.0,
+          "repeat_consistency": 1.0,
+          "categories": {
+            "code": {
+              "runs": 16,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 608.31,
+              "mean_wall_ms": 22.776
+            },
+            "datetime": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 108.5,
+              "mean_wall_ms": 0.535
+            },
+            "multi_part": {
+              "runs": 28,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 390.21,
+              "mean_wall_ms": 1.514
+            },
+            "percent": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 106.17,
+              "mean_wall_ms": 0.486
+            },
+            "single_part": {
+              "runs": 18,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 109.78,
+              "mean_wall_ms": 0.562
+            },
+            "units": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 96.33,
+              "mean_wall_ms": 0.478
+            }
+          }
+        },
+        "agentlab": {
+          "runs": 80,
+          "tasks": 80,
+          "ci95": {
+            "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+            "success_rate": [
+              1.0,
+              1.0
+            ],
+            "mean_tokens_per_task": [
+              198.1875,
+              256.475
+            ],
+            "mean_quality": [
+              1.0,
+              1.0
+            ]
+          },
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "mean_tokens_per_task": 226.06,
+          "total_tokens": 18085,
+          "total_prompt_tokens": 17074,
+          "total_completion_tokens": 1011,
+          "mean_prompt_tokens_per_task": 213.43,
+          "mean_completion_tokens_per_task": 12.64,
+          "median_tokens_per_task": 237.0,
+          "tokens_per_success": 226.06,
+          "mean_wall_ms": 4.907,
+          "median_wall_ms": 1.202,
+          "p50_wall_ms": 1.202,
+          "p90_wall_ms": 20.349,
+          "p95_wall_ms": 21.033,
+          "mean_backend_latency_ms": 0.038,
+          "total_backend_latency_ms": 3.005,
+          "mean_cpu_ms": 1.461,
+          "total_cpu_ms": 116.903,
+          "total_plan_repairs": 0,
+          "mean_model_calls": 1.663,
+          "mean_tool_calls": 2.013,
+          "mean_agents": 2.013,
+          "total_cost_usd": 0.0,
+          "error_rate": 0.0,
+          "pass_all_repeats_rate": 1.0,
+          "pass_any_repeat_rate": 1.0,
+          "repeat_consistency": 1.0,
+          "categories": {
+            "code": {
+              "runs": 16,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 292.69,
+              "mean_wall_ms": 20.461
+            },
+            "datetime": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 95.83,
+              "mean_wall_ms": 0.463
+            },
+            "multi_part": {
+              "runs": 28,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 357.54,
+              "mean_wall_ms": 1.546
+            },
+            "percent": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 92.5,
+              "mean_wall_ms": 0.454
+            },
+            "single_part": {
+              "runs": 18,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 96.67,
+              "mean_wall_ms": 0.742
+            },
+            "units": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 86.83,
+              "mean_wall_ms": 0.503
+            }
+          }
+        },
+        "agentlab_serial": {
+          "runs": 80,
+          "tasks": 80,
+          "ci95": {
+            "method": "percentile bootstrap over tasks (cluster = task_id), 1000 resamples",
+            "success_rate": [
+              1.0,
+              1.0
+            ],
+            "mean_tokens_per_task": [
+              198.1875,
+              256.475
+            ],
+            "mean_quality": [
+              1.0,
+              1.0
+            ]
+          },
+          "success_rate": 1.0,
+          "mean_quality": 1.0,
+          "mean_tokens_per_task": 226.06,
+          "total_tokens": 18085,
+          "total_prompt_tokens": 17074,
+          "total_completion_tokens": 1011,
+          "mean_prompt_tokens_per_task": 213.43,
+          "mean_completion_tokens_per_task": 12.64,
+          "median_tokens_per_task": 237.0,
+          "tokens_per_success": 226.06,
+          "mean_wall_ms": 4.888,
+          "median_wall_ms": 1.067,
+          "p50_wall_ms": 1.067,
+          "p90_wall_ms": 20.783,
+          "p95_wall_ms": 21.698,
+          "mean_backend_latency_ms": 0.036,
+          "total_backend_latency_ms": 2.92,
+          "mean_cpu_ms": 1.372,
+          "total_cpu_ms": 109.779,
+          "total_plan_repairs": 0,
+          "mean_model_calls": 1.663,
+          "mean_tool_calls": 2.013,
+          "mean_agents": 2.013,
+          "total_cost_usd": 0.0,
+          "error_rate": 0.0,
+          "pass_all_repeats_rate": 1.0,
+          "pass_any_repeat_rate": 1.0,
+          "repeat_consistency": 1.0,
+          "categories": {
+            "code": {
+              "runs": 16,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 292.69,
+              "mean_wall_ms": 20.963
+            },
+            "datetime": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 95.83,
+              "mean_wall_ms": 0.455
+            },
+            "multi_part": {
+              "runs": 28,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 357.54,
+              "mean_wall_ms": 1.361
+            },
+            "percent": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 92.5,
+              "mean_wall_ms": 0.478
+            },
+            "single_part": {
+              "runs": 18,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 96.67,
+              "mean_wall_ms": 0.503
+            },
+            "units": {
+              "runs": 6,
+              "success_rate": 1.0,
+              "mean_quality": 1.0,
+              "mean_tokens": 86.83,
+              "mean_wall_ms": 0.473
+            }
+          }
+        }
+      }
+    }
+  ],
+  "variance": {
+    "seeds": 5,
+    "systems": {
+      "single": {
+        "seed_count": 5,
+        "metrics": {
+          "success_rate": {
+            "mean": 0.65,
+            "std": 0.0,
+            "min": 0.65,
+            "max": 0.65,
+            "ci95": [
+              0.65,
+              0.65
+            ]
+          },
+          "mean_quality": {
+            "mean": 0.65,
+            "std": 0.0,
+            "min": 0.65,
+            "max": 0.65,
+            "ci95": [
+              0.65,
+              0.65
+            ]
+          },
+          "mean_tokens_per_task": {
+            "mean": 76.47,
+            "std": 0.0,
+            "min": 76.47,
+            "max": 76.47,
+            "ci95": [
+              76.47,
+              76.47
+            ]
+          }
+        }
+      },
+      "agentlab_v0": {
+        "seed_count": 5,
+        "metrics": {
+          "success_rate": {
+            "mean": 1.0,
+            "std": 0.0,
+            "min": 1.0,
+            "max": 1.0,
+            "ci95": [
+              1.0,
+              1.0
+            ]
+          },
+          "mean_quality": {
+            "mean": 1.0,
+            "std": 0.0,
+            "min": 1.0,
+            "max": 1.0,
+            "ci95": [
+              1.0,
+              1.0
+            ]
+          },
+          "mean_tokens_per_task": {
+            "mean": 305.994,
+            "std": 0.3708,
+            "min": 305.35,
+            "max": 306.26,
+            "ci95": [
+              305.669,
+              306.319
+            ]
+          }
+        }
+      },
+      "agentlab": {
+        "seed_count": 5,
+        "metrics": {
+          "success_rate": {
+            "mean": 1.0,
+            "std": 0.0,
+            "min": 1.0,
+            "max": 1.0,
+            "ci95": [
+              1.0,
+              1.0
+            ]
+          },
+          "mean_quality": {
+            "mean": 1.0,
+            "std": 0.0,
+            "min": 1.0,
+            "max": 1.0,
+            "ci95": [
+              1.0,
+              1.0
+            ]
+          },
+          "mean_tokens_per_task": {
+            "mean": 226.06,
+            "std": 0.0,
+            "min": 226.06,
+            "max": 226.06,
+            "ci95": [
+              226.06,
+              226.06
+            ]
+          }
+        }
+      },
+      "agentlab_serial": {
+        "seed_count": 5,
+        "metrics": {
+          "success_rate": {
+            "mean": 1.0,
+            "std": 0.0,
+            "min": 1.0,
+            "max": 1.0,
+            "ci95": [
+              1.0,
+              1.0
+            ]
+          },
+          "mean_quality": {
+            "mean": 1.0,
+            "std": 0.0,
+            "min": 1.0,
+            "max": 1.0,
+            "ci95": [
+              1.0,
+              1.0
+            ]
+          },
+          "mean_tokens_per_task": {
+            "mean": 226.06,
+            "std": 0.0,
+            "min": 226.06,
+            "max": 226.06,
+            "ci95": [
+              226.06,
+              226.06
+            ]
+          }
+        }
+      }
+    }
+  }
+}

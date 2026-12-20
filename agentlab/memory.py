@@ -71,5 +71,7 @@ class Memory:
     def search(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
         return self.store.search_knowledge(query, limit=limit)
 
-    def list(self, kind: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
-        return self.store.list_knowledge(kind=kind, limit=limit)
+    def list(self, kind: str | None = None, limit: int = 50,
+             min_confidence: float = 0.0) -> list[dict[str, Any]]:
+        return self.store.list_knowledge(kind=kind, limit=limit,
+                                         min_confidence=min_confidence)

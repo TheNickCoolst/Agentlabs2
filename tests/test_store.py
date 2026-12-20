@@ -192,6 +192,255 @@ class StoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.store.enqueue_job("shell", {})
 
+    def test_job_leases_are_exclusive_reclaimed_and_fence_stale_writes(self):
+        j1 = self.store.enqueue_job("run", {"goal": "a"})
+        j2 = self.store.enqueue_job("run", {"goal": "b"})
+        first = self.store.claim_next_job("w1", lease_seconds=10.0, now=1000.0)
+        self.assertEqual(first["id"], j1)
+        self.assertEqual(first["status"], "running")
+        self.assertEqual(first["lease_owner"], "w1")
+        self.assertEqual(first["attempts"], 1)
+        second = self.store.claim_next_job("w2", lease_seconds=10.0, now=1000.5)
+        self.assertEqual(second["id"], j2)
+        self.assertIsNone(self.store.claim_next_job("w3", lease_seconds=10.0, now=1001.0))
+        # Only the lease holder can renew or finish a running job.
+        self.assertTrue(self.store.heartbeat_job(j1, "w1", lease_seconds=10.0, now=1005.0))
+        self.assertFalse(self.store.heartbeat_job(j1, "w2", lease_seconds=10.0, now=1005.0))
+        self.assertFalse(self.store.update_job(j1, "done", owner="w2"))
+        # j2 expired at 1010.5; j1 was renewed to 1015.0.
+        self.assertEqual(self.store.recover_expired_jobs(now=1014.0), 1)
+        self.assertEqual(self.store.get_job(j2)["status"], "queued")
+        self.assertIsNone(self.store.get_job(j2)["lease_owner"])
+        reclaimed = self.store.claim_next_job("w3", lease_seconds=10.0, now=1014.0)
+        self.assertEqual(reclaimed["id"], j2)
+        self.assertEqual(reclaimed["attempts"], 2)
+        self.assertFalse(self.store.update_job(j2, "done", owner="w2"))
+        self.assertTrue(self.store.update_job(j2, "done", owner="w3"))
+        self.assertEqual(self.store.get_job(j2)["status"], "done")
+        self.assertIsNone(self.store.get_job(j2)["lease_owner"])
+        # Later the first worker's job also expires and is claimed again.
+        self.assertEqual(self.store.recover_expired_jobs(now=1016.0), 1)
+        again = self.store.claim_next_job("w2", lease_seconds=10.0, now=1016.0)
+        self.assertEqual(again["id"], j1)
+        self.assertEqual(again["attempts"], 2)
+        self.assertFalse(self.store.update_job(j1, "failed", owner="w1"))
+        self.assertTrue(self.store.update_job(j1, "failed", error="boom", owner="w2"))
+
+    def test_enqueue_dedupe_is_atomic_and_scoped_to_active_jobs(self):
+        first = self.store.enqueue_job("run", {"goal": "same"}, dedupe=True)
+        second = self.store.enqueue_job("run", {"goal": "same"}, dedupe=True)
+        other = self.store.enqueue_job("run", {"goal": "other"}, dedupe=True)
+        self.assertEqual(first, second)
+        self.assertNotEqual(first, other)
+        job = self.store.claim_next_job("w1", lease_seconds=30.0)
+        self.assertEqual(job["id"], first)
+        # A running job still deduplicates queued duplicates.
+        self.assertEqual(self.store.enqueue_job("run", {"goal": "same"}, dedupe=True), first)
+        self.assertTrue(self.store.update_job(first, "done", owner="w1"))
+        fresh = self.store.enqueue_job("run", {"goal": "same"}, dedupe=True)
+        self.assertNotEqual(fresh, first)
+        # Without dedupe every call creates a new job.
+        a = self.store.enqueue_job("run", {"goal": "repeat"})
+        b = self.store.enqueue_job("run", {"goal": "repeat"})
+        self.assertNotEqual(a, b)
+        with self.assertRaises(ValueError):
+            self.store.claim_next_job("")
+        with self.assertRaises(ValueError):
+            self.store.claim_next_job("w1", lease_seconds=0)
+
+    def test_schema_version_and_old_jobs_migration(self):
+        self.assertEqual(self.store.schema_version(), 2)
+        import sqlite3
+        old_path = Path(self.tmp.name) / "old.db"
+        conn = sqlite3.connect(str(old_path))
+        try:
+            conn.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            conn.execute(
+                "CREATE TABLE jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, "
+                "payload_json TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'queued', "
+                "result_task_id TEXT, error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)")
+            conn.commit()
+        finally:
+            conn.close()
+        migrated = Store(old_path)
+        try:
+            self.assertEqual(migrated.schema_version(), 2)
+            job_id = migrated.enqueue_job("run", {"goal": "after migration"}, label="migrated")
+            claimed = migrated.claim_next_job("w1", lease_seconds=10.0)
+            self.assertEqual(claimed["id"], job_id)
+            self.assertEqual(claimed["attempts"], 1)
+            self.assertEqual(claimed["label"], "migrated")
+            self.assertFalse(migrated.is_cancel_requested(job_id))
+        finally:
+            migrated.close()
+
+    def test_cancel_running_job_is_cooperative_and_expired_cancel_is_terminal(self):
+        job_id = self.store.enqueue_job("run", {"goal": "long task"})
+        claimed = self.store.claim_next_job("w1", lease_seconds=10.0, now=1000.0)
+        self.assertEqual(claimed["id"], job_id)
+        requested = self.store.cancel_job(job_id)
+        self.assertEqual(requested["status"], "running")
+        self.assertEqual(requested["cancel_requested"], 1)
+        self.assertTrue(self.store.is_cancel_requested(job_id))
+        # A crashed worker loses the job; the cancel flag becomes terminal instead of requeue.
+        self.assertEqual(self.store.recover_expired_jobs(now=1011.0), 0)
+        final_job = self.store.get_job(job_id)
+        self.assertEqual(final_job["status"], "cancelled")
+        self.assertEqual(final_job["error"], "cancelled by user")
+        self.assertFalse(self.store.is_cancel_requested(job_id))
+        with self.assertRaises(ValueError):
+            self.store.cancel_job(job_id)
+
+    def test_purge_jobs_only_deletes_matching_old_status(self):
+        from datetime import datetime, timezone
+        done_id = self.store.enqueue_job("run", {"goal": "done"})
+        self.store.claim_next_job("w1", lease_seconds=30.0)
+        self.assertTrue(self.store.update_job(done_id, "done", owner="w1"))
+        cancelled_id = self.store.enqueue_job("run", {"goal": "cancel"})
+        self.store.cancel_job(cancelled_id)
+        future = datetime(2030, 1, 1, tzinfo=timezone.utc)
+        self.assertEqual(self.store.purge_jobs(status="cancelled", older_than_days=7,
+                                               dry_run=True, now=future), 1)
+        self.assertEqual(len(self.store.list_jobs()), 2)
+        self.assertEqual(self.store.purge_jobs(status="cancelled", older_than_days=7,
+                                               now=future), 1)
+        self.assertEqual([job["id"] for job in self.store.list_jobs()], [done_id])
+        with self.assertRaises(ValueError):
+            self.store.purge_jobs(status="running")
+        with self.assertRaises(ValueError):
+            self.store.purge_jobs(status="done", older_than_days=-1)
+
+    def test_daily_cost_sums_only_matching_utc_day(self):
+        self.store.add_attempt(task_id="t1", subtask_id="s1", role="r", model="m",
+                               prompt_variant="base", attempt_no=1, prompt_tokens=1,
+                               completion_tokens=1, cost_usd=0.02, latency_ms=1.0,
+                               verified=True, reward=1.0)
+        self.store.add_attempt(task_id="t2", subtask_id="s1", role="r", model="m",
+                               prompt_variant="base", attempt_no=1, prompt_tokens=1,
+                               completion_tokens=1, cost_usd=0.03, latency_ms=1.0,
+                               verified=True, reward=1.0)
+        self.assertAlmostEqual(self.store.daily_cost_usd(), 0.05)
+        self.assertEqual(self.store.daily_cost_usd("1999-01-01"), 0.0)
+
+    def test_lessons_temporal_decay_prefers_fresh_moderate_lesson(self):
+        from datetime import datetime, timezone
+        sig_old = error_signature("calculate", "verification", "old error")
+        self.memory.record_failure("t-old", "calculate", "verification", "old error")
+        self.memory.record_recovery("t-old", "calculate", sig_old, "Old proven fix")
+        sig_fresh = error_signature("calculate", "verification", "fresh error")
+        self.memory.record_failure("t-fresh", "calculate", "verification", "fresh error")
+        self.memory.record_recovery("t-fresh", "calculate", sig_fresh, "Fresh moderate fix")
+        now = datetime(2026, 12, 20, tzinfo=timezone.utc)
+        old_key = next(k for k, text in self.store.lessons_with_keys(
+            "calculate", limit=5, half_life_days=0, now=now) if "Old proven fix" in text)
+        fresh_key = next(k for k, text in self.store.lessons_with_keys(
+            "calculate", limit=5, half_life_days=0, now=now) if "Fresh moderate fix" in text)
+        for _ in range(10):
+            self.store.record_lesson_outcomes([old_key], "calculate", True)
+        for _ in range(3):
+            self.store.record_lesson_outcomes([fresh_key], "calculate", True)
+            self.store.record_lesson_outcomes([fresh_key], "calculate", False)
+        old_id = int(old_key.split(":", 1)[1])
+        fresh_id = int(fresh_key.split(":", 1)[1])
+        self.store._conn.execute(
+            "UPDATE lesson_stats SET last_used=? WHERE lesson_key=?",
+            ("2026-10-21T00:00:00+00:00", old_key))
+        self.store._conn.execute(
+            "UPDATE reflections SET created_at=? WHERE id=?",
+            ("2026-10-21T00:00:00+00:00", old_id))
+        self.store._conn.execute(
+            "UPDATE lesson_stats SET last_used=? WHERE lesson_key=?",
+            ("2026-12-19T00:00:00+00:00", fresh_key))
+        self.store._conn.execute(
+            "UPDATE reflections SET created_at=? WHERE id=?",
+            ("2026-12-19T00:00:00+00:00", fresh_id))
+        self.store._conn.commit()
+        no_decay = [k for k, _ in self.store.lessons_with_keys(
+            "calculate", limit=2, half_life_days=0, now=now)]
+        decayed = [k for k, _ in self.store.lessons_with_keys(
+            "calculate", limit=2, half_life_days=7, now=now)]
+        self.assertEqual(no_decay[0], old_key)
+        self.assertEqual(decayed[0], fresh_key)
+
+    def test_task_filters_job_sort_usage_summary_and_knowledge_threshold(self):
+        plan = plan_structured("What is 2 + 2?")
+        self.store.create_task("t1", "alpha%done", plan, {}, Usage())
+        self.store.update_task("t1", status="completed")
+        self.store.create_task("t2", "alphaXXdone", plan, {}, Usage())
+        self.store.update_task("t2", status="failed")
+        self.store.create_task("t3", "beta_under", plan, {}, Usage())
+        self.assertEqual([t["id"] for t in self.store.list_tasks(status="failed")], ["t2"])
+        self.assertEqual([t["id"] for t in self.store.list_tasks(search="ALPHA%done")], ["t1"])
+        self.assertEqual([t["id"] for t in self.store.list_tasks(search="beta_under")], ["t3"])
+        self.assertEqual(self.store.list_tasks(search="%_"), [])
+
+        self.store.add_attempt(task_id="t1", subtask_id="s1", role="r", model="m1",
+                               prompt_variant="base", attempt_no=1, prompt_tokens=10,
+                               completion_tokens=5, cost_usd=0.02, latency_ms=2.0,
+                               verified=True, reward=1.0)
+        self.store.add_attempt(task_id="t1", subtask_id="s1", role="r", model="m2",
+                               prompt_variant="base", attempt_no=2, prompt_tokens=4,
+                               completion_tokens=1, cost_usd=0.03, latency_ms=3.0,
+                               verified=False, reward=0.0)
+        usage = self.store.usage_summary()
+        self.assertEqual(usage["attempts"], 2)
+        self.assertEqual(usage["verified_attempts"], 1)
+        self.assertEqual(usage["total_tokens"], 20)
+        self.assertAlmostEqual(usage["cost_usd"], 0.05)
+        self.assertEqual(sum(row["attempts"] for row in usage["by_day"]), 2)
+        self.assertEqual({row["model"] for row in usage["by_model"]}, {"m1", "m2"})
+        self.assertEqual(len(self.store.usage_summary(days=1)["by_day"]), 1)
+        with self.assertRaises(ValueError):
+            self.store.usage_summary(days=0)
+
+        j1 = self.store.enqueue_job("run", {"goal": "one"})
+        j2 = self.store.enqueue_job("run", {"goal": "two"})
+        j3 = self.store.enqueue_job("run", {"goal": "three"})
+        self.store.claim_next_job("w1", lease_seconds=1.0, now=1000.0)
+        self.store.claim_next_job("w2", lease_seconds=1.0, now=1000.0)
+        self.store.recover_expired_jobs(now=1010.0)
+        self.store.claim_next_job("w3", lease_seconds=30.0, now=1010.0)
+        self.assertEqual([j["id"] for j in self.store.list_jobs(sort="attempts")][0], j1)
+        self.assertEqual(self.store.list_jobs(sort="id")[0]["id"], j3)
+        self.assertEqual({j["id"] for j in self.store.list_jobs(sort="updated")}, {j1, j2, j3})
+        with self.assertRaises(ValueError):
+            self.store.list_jobs(sort="bad")
+
+        self.store.remember_knowledge("rule", "high", "trusted", confidence=0.9)
+        self.store.remember_knowledge("rule", "low", "weak", confidence=0.4)
+        rows = self.store.list_knowledge(kind="rule", min_confidence=0.5)
+        self.assertEqual([row["key"] for row in rows], ["high"])
+        with self.assertRaises(ValueError):
+            self.store.list_knowledge(min_confidence=1.1)
+
+    def test_job_label_filter_daily_stats_batch_retry_and_cancel(self):
+        j1 = self.store.enqueue_job("run", {"goal": "one"}, label="alpha")
+        j2 = self.store.enqueue_job("run", {"goal": "two"}, label="beta")
+        j3 = self.store.enqueue_job("run", {"goal": "three"})
+        j4 = self.store.enqueue_job("run", {"goal": "four"}, label="alpha")
+        self.assertTrue(self.store.update_job(j2, "failed", error="boom"))
+        self.assertTrue(self.store.update_job(j3, "failed"))
+        self.assertEqual([j["id"] for j in self.store.list_jobs(label="alpha")], [j4, j1])
+        self.assertEqual([j["id"] for j in self.store.list_jobs(label="beta")], [j2])
+        self.assertEqual([j["id"] for j in self.store.list_jobs(has_error=True)], [j2])
+        claimed = self.store.claim_next_job("w1", lease_seconds=30.0, now=1000.0)
+        self.assertEqual(claimed["id"], j1)
+        stats = self.store.job_stats(now=1000.0)
+        self.assertEqual(sum(row["count"] for row in stats["by_day"]), 4)
+        self.assertEqual(stats["by_label"], {"alpha": 2, "beta": 1})
+        self.assertEqual([j["id"] for j in self.store.list_jobs(has_error=True)], [j2])
+        self.assertEqual(self.store.retry_failed_jobs(dry_run=True), 2)
+        self.assertEqual(self.store.get_job(j2)["status"], "failed")
+        self.assertEqual(self.store.retry_failed_jobs(), 2)
+        self.assertEqual(self.store.get_job(j2)["status"], "queued")
+        self.assertIsNone(self.store.get_job(j2)["error"])
+        self.assertEqual(self.store.cancel_queued_jobs(), 3)
+        self.assertEqual(self.store.get_job(j1)["status"], "running")
+        for job_id in (j2, j3, j4):
+            self.assertEqual(self.store.get_job(job_id)["status"], "cancelled")
+        with self.assertRaises(ValueError):
+            self.store.claim_next_job("w2", lease_seconds=0)
+
     def test_sql_injection_in_values_is_inert(self):
         evil = "x'); DROP TABLE tasks; --"
         self.store.remember_knowledge("test", evil, evil, source=evil)
