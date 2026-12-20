@@ -34,7 +34,8 @@ Priorisierung nach erwartetem Nutzen und Risiko. Jede Änderung braucht eine vor
 - [x] [IDEAS_100.md](IDEAS_100.md) mit 100 konkreten Ausbauideen und Metriken angelegt.
 - [x] Batch 1 umgesetzt: `doctor`, `backup`, `queue stats|retry|cancel`, `queue list` mit `attempts`, `knowledge export|import` (I-01, I-02, I-21 bis I-24, I-56, I-57); 150/150 Tests.
 - [x] Batch 2 (Iteration 13): `version`/`--version` (I-03), Lease-Jitter (I-25), `queue list --status/--kind` (I-31), Schema-Version + Alt-DB-Migration (I-34), Korpus-Ground-Truth-Test 28/28 (I-91), Latenz-Perzentile p50/p90/p95 im Bericht (I-94); 154/154 Tests.
-- [ ] Nächste Batches nach `IDEAS_100.md`: zuerst I-26 (kooperativer Abbruch), I-36/I-37/I-38 (neue Verifier), I-58/I-59 (Lehren-Experimente), I-73/I-75 (Tageslimit, Token-Kalibrierung), I-86/I-87/I-90 (Korpus, Seeds, Snapshot-Vergleich).
+- [x] Batch 3 (Iteration 14): `benchmark --compare` (I-90), Freitext-Erweiterung auf 20 Aufgaben (I-97), `queue purge` mit Dry-Run (I-06), kooperativer Abbruch laufender Jobs (I-26), Lückenmarkierung `partN=UNVERIFIED` (I-81); 160/160 Tests.
+- [ ] Nächste Batches nach `IDEAS_100.md`: zuerst I-36/I-37/I-38 (neue Verifier), I-58/I-59 (Lehren-Experimente), I-73/I-75 (Tageslimit, Token-Kalibrierung), I-86/I-87 (Korpus ≥ 100, Mehrfach-Seeds).
 
 ## P0 — Als Nächstes (hoher Nutzen, klare Metrik)
 

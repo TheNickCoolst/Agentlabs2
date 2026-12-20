@@ -440,5 +440,5 @@ def compose_answer(plan: Plan, dep_results: dict[str, dict[str, Any]]) -> str:
     for dep in synth.depends_on:
         label = plan.subtask(dep).part_label or dep
         answer = str(dep_results.get(dep, {}).get("answer", "")).strip()
-        pieces.append(f"{label}={answer}")
+        pieces.append(f"{label}={answer}" if answer else f"{label}=UNVERIFIED")
     return " | ".join(pieces)

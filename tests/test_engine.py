@@ -60,6 +60,15 @@ class OfflineEngineTests(unittest.TestCase):
     def tearDown(self):
         self.h.close()
 
+    def test_cancel_check_pauses_before_work_and_can_resume(self):
+        cancelled = self.h.engine.run(THREE_PART_GOAL, cancel_check=lambda: True)
+        self.assertEqual(cancelled["status"], "paused")
+        self.assertIn("cancelled by user", cancelled["error"])
+        self.assertEqual(cancelled["usage"]["model_calls"], 0)
+        resumed = self.h.engine.resume(cancelled["id"], cancel_check=lambda: False)
+        self.assertEqual(resumed["status"], "completed", resumed.get("error"))
+        self.assertEqual(resumed["answer"], THREE_PART_ANSWER)
+
     def test_multi_part_end_to_end(self):
         task = self.h.engine.run(THREE_PART_GOAL, budget=Budget(max_parallel=3))
         self.assertEqual(task["status"], "completed", task.get("error"))

@@ -109,10 +109,11 @@ class AgentLab:
         )
 
     def run(self, goal: str, budget: Budget | None = None, policy: Policy | None = None,
-            task_id: str | None = None) -> dict[str, Any]:
+            task_id: str | None = None, cancel_check: Any = None) -> dict[str, Any]:
         chosen_policy = (policy or self.active_policy).validate()
         return self.engine.run(goal, budget=budget or self.budget_default,
-                               policy=chosen_policy, task_id=task_id)
+                               policy=chosen_policy, task_id=task_id,
+                               cancel_check=cancel_check)
 
     def resume(self, task_id: str, **overrides: Any) -> dict[str, Any]:
         return self.engine.resume(task_id, **overrides)

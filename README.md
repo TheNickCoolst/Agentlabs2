@@ -58,13 +58,13 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab memory errors\|reflections\|lessons\|prompts\|models` | Fehlermuster, Reflexionen, Lehren und Statistiken |
 | `agentlab queue add --goal "<ziel>"` / `--resume-task <id>` | dauerhafte Job-Queue |
 | `agentlab queue work --limit N [--max-steps 1]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht |
-| `agentlab queue stats\|retry <id>\|cancel <id>` | Queue-Zahlen, Fehljob erneut einreihen, wartenden Job abbrechen |
+| `agentlab queue stats\|retry <id>\|cancel <id>\|purge` | Queue-Zahlen, Fehljob erneut einreihen, Job abbrechen (laufend kooperativ), alte Jobs löschen |
 | `agentlab knowledge export\|import <datei>` | dauerhaftes Wissen als JSON sichern und übertragen |
 | `agentlab backup <datei>` | konsistentes SQLite-Backup schreiben |
 | `agentlab doctor [--json]` | Python, Home, DB-Integrität, Backend, Queue und Sandbox prüfen |
 | `agentlab version [--json]` / `agentlab --version` | AgentLab-, Python- und SQLite-Version anzeigen |
 | `agentlab evolve [--candidates N --repeats 3]` | Policy in isolierten Subprozessen gegen Dev-Split verbessern (gepaarte Baseline/Kandidat-Blöcke) |
-| `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md]` | vollständiger reproduzierbarer Offline-Benchmark inkl. Evolution und Skalierbarkeit |
+| `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md] [--compare alt.json]` | vollständiger reproduzierbarer Offline-Benchmark inkl. Evolution und Skalierbarkeit; `--compare` meldet Regressionen (Exit 1) |
 | `agentlab benchmark-online --base-url URL --model NAME [--repeats 1]` | echte LLM-Evaluation auf Korpus + Freitextaufgaben, schreibt `BENCHMARKS_ONLINE.md` |
 | `agentlab stress` | Skalierbarkeit über Teilezahl und Parallelbreite |
 | `agentlab policy show\|reset` | aktive Policy und Modell-Statistiken |
@@ -117,6 +117,8 @@ python3 -m agentlab benchmark-online --base-url http://127.0.0.1:11434/v1 \
   --out benchmarks/results/benchmark_online.json --md BENCHMARKS_ONLINE.md
 ```
 
+> Hinweis: Der Standard-Onlinesatz umfasst inzwischen 20 Freitextaufgaben (FT-1 bis FT-20, zusammen 40 Aufgaben). Die folgende Messung aus Iteration 6 nutzte 10 Freitextaufgaben (30 Aufgaben) und bleibt als historischer Messwert unverändert.
+
 Gemessen wurden 30 Aufgaben (20 Korpus-Testaufgaben + 10 neue Freitextaufgaben mit deterministischen Rubrics), Temperatur 0.0, eine Wiederholung, echte `usage`-Tokens:
 
 | System | Erfolg | Qualität | Tokens/Aufgabe | Tokens/Erfolg | Wanduhr Mittel (ms) | Fehlerquote | Kosten (USD) |
@@ -168,7 +170,7 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 ```bash
 python3 -m unittest discover -s tests
-# 154 Tests, ca. 10 s, alle bestanden
+# 160 Tests, ca. 10 s, alle bestanden
 ```
 
 Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung und Nutzungsgewichtung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.

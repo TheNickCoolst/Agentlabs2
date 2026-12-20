@@ -269,8 +269,45 @@ class StoreTests(unittest.TestCase):
             claimed = migrated.claim_next_job("w1", lease_seconds=10.0)
             self.assertEqual(claimed["id"], job_id)
             self.assertEqual(claimed["attempts"], 1)
+            self.assertFalse(migrated.is_cancel_requested(job_id))
         finally:
             migrated.close()
+
+    def test_cancel_running_job_is_cooperative_and_expired_cancel_is_terminal(self):
+        job_id = self.store.enqueue_job("run", {"goal": "long task"})
+        claimed = self.store.claim_next_job("w1", lease_seconds=10.0, now=1000.0)
+        self.assertEqual(claimed["id"], job_id)
+        requested = self.store.cancel_job(job_id)
+        self.assertEqual(requested["status"], "running")
+        self.assertEqual(requested["cancel_requested"], 1)
+        self.assertTrue(self.store.is_cancel_requested(job_id))
+        # A crashed worker loses the job; the cancel flag becomes terminal instead of requeue.
+        self.assertEqual(self.store.recover_expired_jobs(now=1011.0), 0)
+        final_job = self.store.get_job(job_id)
+        self.assertEqual(final_job["status"], "cancelled")
+        self.assertEqual(final_job["error"], "cancelled by user")
+        self.assertFalse(self.store.is_cancel_requested(job_id))
+        with self.assertRaises(ValueError):
+            self.store.cancel_job(job_id)
+
+    def test_purge_jobs_only_deletes_matching_old_status(self):
+        from datetime import datetime, timezone
+        done_id = self.store.enqueue_job("run", {"goal": "done"})
+        self.store.claim_next_job("w1", lease_seconds=30.0)
+        self.assertTrue(self.store.update_job(done_id, "done", owner="w1"))
+        cancelled_id = self.store.enqueue_job("run", {"goal": "cancel"})
+        self.store.cancel_job(cancelled_id)
+        future = datetime(2030, 1, 1, tzinfo=timezone.utc)
+        self.assertEqual(self.store.purge_jobs(status="cancelled", older_than_days=7,
+                                               dry_run=True, now=future), 1)
+        self.assertEqual(len(self.store.list_jobs()), 2)
+        self.assertEqual(self.store.purge_jobs(status="cancelled", older_than_days=7,
+                                               now=future), 1)
+        self.assertEqual([job["id"] for job in self.store.list_jobs()], [done_id])
+        with self.assertRaises(ValueError):
+            self.store.purge_jobs(status="running")
+        with self.assertRaises(ValueError):
+            self.store.purge_jobs(status="done", older_than_days=-1)
 
     def test_sql_injection_in_values_is_inert(self):
         evil = "x'); DROP TABLE tasks; --"

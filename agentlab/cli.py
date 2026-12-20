@@ -14,7 +14,7 @@ from typing import Any
 
 from . import __version__
 from .app import AgentLab, default_home
-from .benchmarks import run_full_benchmark, run_scalability
+from .benchmarks import compare_summaries, run_full_benchmark, run_scalability
 from .evolve import run_evolution
 from .online_eval import run_online_benchmark
 from .store import Store
@@ -356,7 +356,20 @@ def cmd_queue(args: argparse.Namespace) -> int:
                 print(f"Requeued job {job['id']} (status={job['status']})")
             else:
                 job = store.cancel_job(args.job_id)
-                print(f"Cancelled job {job['id']} ({job['status']})")
+                if job["status"] == "running":
+                    print(f"Cancel requested for running job {job['id']}")
+                else:
+                    print(f"Cancelled job {job['id']} ({job['status']})")
+        finally:
+            store.close()
+        return 0
+    if args.queue_command == "purge":
+        store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
+        try:
+            count = store.purge_jobs(status=args.status, older_than_days=args.older_than_days,
+                                     dry_run=args.dry_run)
+            verb = "Would purge" if args.dry_run else "Purged"
+            print(f"{verb} {count} {args.status} job(s) older than {args.older_than_days:g} day(s)")
         finally:
             store.close()
         return 0
@@ -374,6 +387,9 @@ def cmd_queue(args: argparse.Namespace) -> int:
             processed += 1
             job_id = job["id"]
             with _JobLease(app.store, job_id, owner, lease_seconds) as lease:
+                def cancel_check(current_job_id: int = job_id) -> bool:
+                    return app.store.is_cancel_requested(current_job_id)
+
                 def finish(status: str, **extra: Any) -> bool:
                     ok = app.store.update_job(job_id, status, owner=owner, **extra)
                     if not ok:
@@ -388,13 +404,15 @@ def cmd_queue(args: argparse.Namespace) -> int:
                         existing = app.store.get_task(task_id)
                         if existing is None:
                             budget = _budget_from_args(args)
-                            row = app.run(job["payload"]["goal"], budget=budget, task_id=task_id)
+                            row = app.run(job["payload"]["goal"], budget=budget, task_id=task_id,
+                                          cancel_check=cancel_check)
                         elif existing["status"] == "completed":
                             if finish("done", result_task_id=task_id):
                                 print(f"job {job_id}: task {task_id} already completed")
                             continue
                         else:
-                            row = app.resume(task_id, **_budget_kwargs(args, resume=True))
+                            row = app.resume(task_id, cancel_check=cancel_check,
+                                             **_budget_kwargs(args, resume=True))
                     else:
                         task_id = job["payload"]["task_id"]
                         existing = app.store.get_task(task_id)
@@ -404,7 +422,8 @@ def cmd_queue(args: argparse.Namespace) -> int:
                             if finish("done", result_task_id=task_id):
                                 print(f"job {job_id}: task {task_id} already completed")
                             continue
-                        row = app.resume(task_id, **_budget_kwargs(args, resume=True))
+                        row = app.resume(task_id, cancel_check=cancel_check,
+                                         **_budget_kwargs(args, resume=True))
                 except (AgentLabError, ValueError) as exc:
                     any_failed = True
                     if finish("failed", error=str(exc)):
@@ -417,6 +436,10 @@ def cmd_queue(args: argparse.Namespace) -> int:
                         print(f"job {job_id} done: task {task_id} completed")
                 elif status == "paused":
                     error = row.get("error") or ""
+                    if "cancelled by user" in error:
+                        if finish("cancelled", result_task_id=task_id, error="cancelled by user"):
+                            print(f"job {job_id} cancelled: task {task_id}")
+                        continue
                     finish("paused", result_task_id=task_id, error=error)
                     requeue = (("step slice" in error or "time slice" in error)
                                and not app.store.has_queued_resume(task_id))
@@ -463,9 +486,25 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
         include_scalability=not args.skip_scalability, out_path=args.out,
         md_path=args.md, evolution_candidates=args.candidates,
     )
+    comparison = None
+    if args.compare:
+        path = Path(args.compare).expanduser()
+        if not path.exists():
+            raise ValueError(f"comparison file not found: {path}")
+        try:
+            previous_data = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"comparison file is not valid JSON: {exc}") from exc
+        previous = previous_data.get("summaries", previous_data)
+        if not isinstance(previous, dict):
+            raise ValueError("comparison file has no summaries object")
+        comparison = compare_summaries(result["summaries"], previous)
     if args.json:
-        _print_json({"summaries": result["summaries"], "evolution": result["evolution"],
-                     "meta": result["meta"]})
+        payload = {"summaries": result["summaries"], "evolution": result["evolution"],
+                   "meta": result["meta"]}
+        if comparison is not None:
+            payload["comparison"] = comparison
+        _print_json(payload)
     else:
         print(f"Benchmark split={args.split} tasks={result['meta']['task_count']} repeats={args.repeats}")
         print(f"Evolved policy: {result['evolution']['active_policy']}")
@@ -473,11 +512,19 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
         for name, s in result["summaries"].items():
             print(f"{name:<18} {s['success_rate']:>8.3f} {s['mean_quality']:>8.3f} "
                   f"{s['mean_tokens_per_task']:>9.1f} {s['error_rate']:>7.3f} {s['mean_wall_ms']:>9.2f}")
+        if comparison is not None:
+            for row in comparison["rows"]:
+                print(f"compare {row['system']}: success {row['success_delta']:+.3f} "
+                      f"quality {row['quality_delta']:+.3f} "
+                      f"tokens {row['tokens_delta_pct']:+.2f}% "
+                      f"{'OK' if row['ok'] else 'REGRESSION'}")
+            print("Comparison: " + ("regressions found: " + "; ".join(comparison["regressions"])
+                                    if comparison["regressions"] else "ok"))
         if args.out:
             print(f"JSON written: {args.out}")
         if args.md:
             print(f"Markdown written: {args.md}")
-    return 0
+    return 1 if comparison is not None and not comparison["ok"] else 0
 
 
 def cmd_benchmark_online(args: argparse.Namespace) -> int:
@@ -748,6 +795,11 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("job_id", type=int)
     q = qsub.add_parser("cancel")
     q.add_argument("job_id", type=int)
+    q = qsub.add_parser("purge", help="delete old finished jobs (never tasks)")
+    q.add_argument("--status", choices=("done", "failed", "cancelled", "paused"),
+                   default="done")
+    q.add_argument("--older-than-days", type=float, default=7.0)
+    q.add_argument("--dry-run", action="store_true")
     q = qsub.add_parser("work")
     q.add_argument("--limit", type=int, default=20, help="maximum job executions")
     q.add_argument("--seed", type=int, default=0)
@@ -776,6 +828,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", default="benchmarks/results/benchmark.json")
     p.add_argument("--md", default=None)
     p.add_argument("--skip-scalability", action="store_true")
+    p.add_argument("--compare", default=None,
+                   help="compare against an earlier benchmark JSON; exit 1 on regression")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_benchmark)
 

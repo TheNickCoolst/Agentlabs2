@@ -478,3 +478,53 @@ def run_full_benchmark(*, repeats: int = 3, seed: int = 20261218, split: str = "
         path.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
         result["meta"]["json_report"] = str(path)
     return result
+
+
+def compare_summaries(current: dict[str, Any], previous: dict[str, Any], *,
+                      max_success_drop: float = 0.02,
+                      max_token_increase: float = 0.02,
+                      max_quality_drop: float = 0.02) -> dict[str, Any]:
+    """Compare per-system summaries and flag meaningful regressions."""
+    rows: list[dict[str, Any]] = []
+    regressions: list[str] = []
+    epsilon = 1e-9
+    for name in sorted(set(current) & set(previous)):
+        cur = current.get(name) or {}
+        prev = previous.get(name) or {}
+        old_success = float(prev.get("success_rate", 0.0))
+        new_success = float(cur.get("success_rate", 0.0))
+        old_quality = float(prev.get("mean_quality", 0.0))
+        new_quality = float(cur.get("mean_quality", 0.0))
+        old_tokens = float(prev.get("mean_tokens_per_task", 0.0))
+        new_tokens = float(cur.get("mean_tokens_per_task", 0.0))
+        success_delta = new_success - old_success
+        quality_delta = new_quality - old_quality
+        token_delta = ((new_tokens - old_tokens) / old_tokens) if old_tokens > 0 else 0.0
+        issues: list[str] = []
+        if old_success - new_success > max_success_drop + epsilon:
+            issues.append(f"success rate dropped {success_delta:+.3f}")
+        if old_quality - new_quality > max_quality_drop + epsilon:
+            issues.append(f"quality dropped {quality_delta:+.3f}")
+        if token_delta > max_token_increase + epsilon:
+            issues.append(f"tokens/task rose {token_delta * 100:+.1f}%")
+        rows.append({
+            "system": name,
+            "success_delta": round(success_delta, 4),
+            "quality_delta": round(quality_delta, 4),
+            "tokens_delta_pct": round(token_delta * 100, 2),
+            "ok": not issues,
+            "issues": issues,
+        })
+        if issues:
+            regressions.append(f"{name}: " + ", ".join(issues))
+    return {
+        "ok": not regressions,
+        "rows": rows,
+        "regressions": regressions,
+        "thresholds": {
+            "max_success_drop": max_success_drop,
+            "max_token_increase": max_token_increase,
+            "max_quality_drop": max_quality_drop,
+        },
+        "systems_missing_in_current": sorted(set(previous) - set(current)),
+    }

@@ -6,7 +6,7 @@ import random
 import secrets
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import Any
+from typing import Any, Callable
 
 from .agents import AgentFactory, Worker, seed_for
 from .budget import RunGuard
@@ -41,10 +41,12 @@ class Engine:
         self.planner = planner
         self.max_plan_subtasks = max_plan_subtasks
         self.factory = AgentFactory()
+        self._cancel_check: Callable[[], bool] | None = None
 
     # ------------------------------------------------------------------ API
     def run(self, goal: str, budget: Budget | None = None,
-            policy: Policy | None = None, task_id: str | None = None) -> dict[str, Any]:
+            policy: Policy | None = None, task_id: str | None = None,
+            cancel_check: Callable[[], bool] | None = None) -> dict[str, Any]:
         goal = (goal or "").strip()
         if not goal:
             raise ValueError("goal must not be empty")
@@ -76,9 +78,14 @@ class Engine:
                 "reason": planner_pause, "usage": plan_usage.to_dict(),
             })
             return self.store.get_task(task_id) or {}
-        return self._drive(task_id)
+        self._cancel_check = cancel_check
+        try:
+            return self._drive(task_id)
+        finally:
+            self._cancel_check = None
 
-    def resume(self, task_id: str, **overrides: Any) -> dict[str, Any]:
+    def resume(self, task_id: str, cancel_check: Callable[[], bool] | None = None,
+               **overrides: Any) -> dict[str, Any]:
         task = self.store.get_task(task_id)
         if task is None:
             raise ValueError(f"unknown task: {task_id}")
@@ -114,7 +121,11 @@ class Engine:
         self.store.add_event(task_id, "task_resumed", {
             "budget": budget.to_dict(), "previous_status": task["status"],
         })
-        return self._drive(task_id)
+        self._cancel_check = cancel_check
+        try:
+            return self._drive(task_id)
+        finally:
+            self._cancel_check = None
 
     @staticmethod
     def _new_task_id() -> str:
@@ -237,6 +248,8 @@ class Engine:
             states = {row["subtask_id"]: row for row in rows}
             if states[plan.root_id]["status"] == "done":
                 return self._finalize(task_id, plan, states, guard)
+            if self._cancel_check is not None and self._cancel_check():
+                return self._pause(task_id, "cancelled by user", guard)
             failed = [row for row in rows if row["status"] == "failed"]
             if failed:
                 first = failed[0]

@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 from agentlab.cli import _lease_interval, main
 
@@ -226,6 +227,50 @@ class CliTests(unittest.TestCase):
         values = [_lease_interval(120.0, random.Random(seed)) for seed in range(50)]
         self.assertTrue(all(32.0 <= value <= 48.0 for value in values))
         self.assertGreater(len(set(values)), 40)
+
+    def test_queue_purge_dry_run_and_delete(self):
+        code, _, _ = invoke(["--home", self.home, "queue", "add", "--goal", "What is 2 + 2?"])
+        self.assertEqual(code, 0)
+        code, _, err = invoke(["--home", self.home, "queue", "cancel", "1"])
+        self.assertEqual(code, 0, err)
+        code, out, err = invoke(["--home", self.home, "queue", "purge", "--status", "cancelled",
+                                 "--older-than-days", "0", "--dry-run"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Would purge 1 cancelled job", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--json"])
+        self.assertEqual(len(json.loads(out)), 1)
+        code, out, _ = invoke(["--home", self.home, "queue", "purge", "--status", "cancelled",
+                               "--older-than-days", "0"])
+        self.assertEqual(code, 0)
+        self.assertIn("Purged 1 cancelled job", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--json"])
+        self.assertEqual(json.loads(out), [])
+
+    def test_benchmark_compare_reports_regression_and_missing_file(self):
+        previous = Path(self.tmp.name) / "previous.json"
+        previous.write_text(json.dumps({"summaries": {
+            "agentlab": {"success_rate": 1.0, "mean_quality": 1.0,
+                         "mean_tokens_per_task": 300.0}}}), encoding="utf-8")
+        fake = {
+            "summaries": {"agentlab": {"success_rate": 1.0, "mean_quality": 1.0,
+                                        "mean_tokens_per_task": 350.0}},
+            "evolution": {"active_policy": {}},
+            "meta": {"task_count": 20},
+        }
+        out_path = Path(self.tmp.name) / "out.json"
+        with patch("agentlab.cli.run_full_benchmark", return_value=fake):
+            code, out, err = invoke(["--home", self.home, "benchmark", "--compare",
+                                     str(previous), "--out", str(out_path), "--json"])
+        self.assertEqual(code, 1)
+        data = json.loads(out)
+        self.assertFalse(data["comparison"]["ok"])
+        self.assertIn("tokens/task rose", data["comparison"]["regressions"][0])
+        with patch("agentlab.cli.run_full_benchmark", return_value=fake):
+            code, out, err = invoke(["--home", self.home, "benchmark", "--compare",
+                                     str(Path(self.tmp.name) / "missing.json"),
+                                     "--out", str(out_path)])
+        self.assertEqual(code, 1)
+        self.assertIn("comparison file not found", err)
 
     def test_unknown_task_and_bad_arguments(self):
         code, _, err = invoke(["--home", self.home, "resume", "missing"])

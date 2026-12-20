@@ -2,7 +2,7 @@
 
 **Version:** 0.1.0  
 **Datum:** 20. Dezember 2026  
-**Arbeitsstand:** Branch `main`, Iteration 13  
+**Arbeitsstand:** Branch `main`, Iteration 14  
 **Quellcode-Anlage:** [SOURCE_CODE.md](SOURCE_CODE.md) (vollständig, automatisch erzeugt, mit SHA-256-Prüfsummen)
 
 ---
@@ -28,7 +28,8 @@ AgentLab ist ein lauffähiges Multi-Agenten-System in Python, das Aufgaben zerle
 - **Iteration 11 (Multi-Prozess-Queue, R-08):** `jobs` speichert `lease_owner`, `lease_expires_at`, `attempts`; `claim_next_job` übernimmt atomar per `BEGIN IMMEDIATE`, `heartbeat_job` verlängert die Lease, `recover_expired_jobs` reklamiert abgelaufene Jobs, `update_job(..., owner=...)` fängt veraltete Schreiber ab, und `enqueue_job(..., dedupe=True)` dedupliziert aktive Jobs. `queue work` hält die Lease per Hintergrund-Heartbeat und nutzt die deterministische Task-ID `job_<id>`, damit ein Replay nach Crash keine zweite Aufgabe anlegt. Nachweis: 4 Prozesse/40 Jobs (jeder genau einmal), SIGKILL-Recovery (`attempts=2`, veralteter Schreibversuch abgelehnt), 2 Worker/12 Jobs ohne Duplikate, Replay 1 Aufgabe statt 2; 147/147 Tests (8,080 s). Messung `benchmarks/results/iteration11_multiprocess.json`: 16 Offline-Jobs, 0 doppelte Aufgaben; 1/2/4 Worker 87,03/88,41/110,45 ms (kein Durchsatzgewinn bei kurzen Offline-Jobs, Start-/SQLite-Overhead dominiert); Offline-Benchmark unverändert (301,9 Tokens/Aufgabe). Fehler E-25 (Deduplizierung kollidierte mit automatischer Wieder-Einreihung) wurde gefunden und behoben.
 - **Iteration 12 (100 Ideen, Batch 1):** [IDEAS_100.md](IDEAS_100.md) listet 100 konkrete Ausbauideen mit Metriken. Batch 1 setzt davon sechs um: `doctor` (Python, Home, DB-`quick_check`, Offline-Backend, Policy, Queue-Leases, Sandbox), `backup` (SQLite-Online-Backup), `queue stats` (Zähler/Versuche/abgelaufene Leases), `queue retry`/`cancel` mit validierten Statusübergängen, `attempts` in `queue list` sowie `knowledge export`/`import` als versioniertes JSON mit Validierung. Drei neue CLI-Tests; 150/150 Tests (9,084 s). Fehler E-26 (Tippfehler in neuer Ausgabe) wurde beim Testen gefunden und behoben.
 - **Iteration 13 (100-Ideen-Batch 2):** `version`/`--version`, Lease-Heartbeat mit Jitter, `queue list --status/--kind`, Schema-Version (`meta.schema_version=1`) mit Alt-DB-Migration und Ablehnung neuerer Schemata, Ground-Truth-Test (28/28 Korpusaufgaben gelöst) und Latenz-Perzentile p50/p90/p95 in `summarize_records` und im Markdown-Bericht. Vier neue Testmethoden; 154/154 Tests (10,506 s).
-- **Tests:** 154/154 automatisierte Tests bestanden (Unit, Integration, Sicherheit inkl. Namespace-Sandbox, Seccomp und `print`-Abfang, Multi-Prozess-Queue/Leases/SIGKILL-Recovery/Idempotenz, Betriebswerkzeuge `doctor`/`backup`/`version`/Queue-Verwaltung/Wissens-Export-Import, Schema-Migration, Korpus-Ground-Truth, Latenz-Perzentile, Last, CLI, Evolution, Budgetreservierung, Plan-Reparatur, Planerbudget, Lehrengewichtung, Rubric-Grading, Online-Adapter/Online-Modus), Laufzeit 10,506 s.
+- **Iteration 14 (100-Ideen-Batch 3):** `benchmark --compare alt.json` markiert Regressionen (Exit 1), Freitext-Korpus auf 20 Aufgaben erweitert (`FT-11` bis `FT-20`), `queue purge` mit Status/Zeitfenster und Dry-Run, kooperativer Abbruch laufender Jobs über `cancel_requested` inklusive Alt-DB-Migration, Lückenmarkierung `partN=UNVERIFIED` im Integrator. Sechs neue Testmethoden; 160/160 Tests (8,253 s).
+- **Tests:** 160/160 automatisierte Tests bestanden (Unit, Integration, Sicherheit inkl. Namespace-Sandbox, Seccomp und `print`-Abfang, Multi-Prozess-Queue/Leases/SIGKILL-Recovery/Idempotenz, Betriebswerkzeuge `doctor`/`backup`/`version`/Queue-Verwaltung/Wissens-Export-Import, Schema-Migration, Korpus-Ground-Truth, Latenz-Perzentile, Benchmark-Vergleich, Queue-Purge, kooperativer Abbruch, 20 Freitextaufgaben, Last, CLI, Evolution, Budgetreservierung, Plan-Reparatur, Planerbudget, Lehrengewichtung, Rubric-Grading, Online-Adapter/Online-Modus), Laufzeit 8,253 s.
 - **Wheel-Build:** erfolgreich (`agentlab-0.1.0-py3-none-any.whl`, 97.717 Bytes nach Iteration 11).
 
 **Zentrale Ehrlichkeitseinschränkung:** Das Offline-Backend versteht dokumentierte strukturierte Operationen und bekannte Code-Rezepte; es misst Orchestrierungsmechanik, nicht Frontier-LLM-Qualität. Die Online-Evaluation nutzt ein kleines quantisiertes CPU-Modell mit 30 Aufgaben und einer Wiederholung. Die Erfolgs-Konfidenzintervalle überlappen; die Ergebnisse sind nicht statistisch signifikant und nicht auf größere Modelle übertragbar. `general` hat weiterhin keinen inhaltlichen Prüfer.
@@ -397,7 +398,7 @@ python3 scripts/build_report.py   # erzeugt SOURCE_CODE.md neu
 | Artefakt | Pfad |
 |---|---|
 | Paket | `agentlab/` (23 Module) |
-| Tests | `tests/` (13 Dateien, 154 Tests) |
+| Tests | `tests/` (13 Dateien, 160 Tests) |
 | Build-/Report-Skripte | `scripts/build_report.py`, `scripts/experiment_iteration5.py`, `scripts/measure_sandbox.py`, `scripts/experiment_iteration11.py` |
 | Finaler Offline-Benchmark (JSON, 240 Records, Iteration 10) | `benchmarks/results/benchmark.json` |
 | Sandbox-Messung (JSON, Iteration 10) | `benchmarks/results/sandbox_overhead.json` |

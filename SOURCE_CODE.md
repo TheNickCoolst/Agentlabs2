@@ -2,8 +2,8 @@
 
 Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `python3 scripts/build_report.py`. Keine manuellen Auslassungen.
 
-- Erzeugt: 2026-12-20T22:48:57Z
-- Dateien: 42; Zeilen: 10911; Bytes: 526119
+- Erzeugt: 2026-12-20T22:55:59Z
+- Dateien: 42; Zeilen: 11270; Bytes: 545229
 - Umfang: Paket `agentlab/`, Tests `tests/`, dieses Skript, `pyproject.toml`, `README.md`.
 - Nicht enthalten: generierte Berichte (`BENCHMARKS.md`, `REPORT.md`), Gedächtnisdateien, Benchmark-Rohdaten (JSON), Wheel-Artefakte.
 
@@ -14,45 +14,45 @@ Vollständige Quellcode-Anlage zu AgentLab 0.1.0, automatisch erzeugt mit `pytho
 | `agentlab/__init__.py` | 7 | `90151aabec969db7486ef19de325676123892655db77b7e98db4fd8ee307e64b` |
 | `agentlab/__main__.py` | 4 | `307299fda7b77d22c64cb51430ec75e5f59d78e9c948786afb3b2544fe45e4b7` |
 | `agentlab/agents.py` | 259 | `f85ecbf058db37766d88138986d2a68f0b3031e09df2c8f003fdc8a1aa4d87eb` |
-| `agentlab/app.py` | 133 | `f7c432d5b532498af561aea19b23a06c273527ee0bba34b3341196d18f44933f` |
-| `agentlab/benchmarks.py` | 480 | `f89d86a1c42490de8126f1aa6ee7d122b5230f7b20c8b733c495edeae07779bf` |
+| `agentlab/app.py` | 134 | `6ac7606cb76fad08ae4aeba3f299479e762d4248710200e65c085fd3a6ee42af` |
+| `agentlab/benchmarks.py` | 530 | `24ef18a1f9ac7c111af89e7e8b5a409a2d2916f0ed298fa1a306269339afe966` |
 | `agentlab/budget.py` | 137 | `9b6950624aa2bb679512d91de6b254c2a7bbf0a36b17c64b1005486ae4066986` |
-| `agentlab/cli.py` | 849 | `3e8a002be13ceb0dc82c593ab5d5ba04631a1a77a456c287b8ead09cf546a14d` |
+| `agentlab/cli.py` | 903 | `ea74a3f5afe78ed1da13ef5fde4d5c681cc030652764492ceffaa6169b28c99b` |
 | `agentlab/corpus.py` | 204 | `3de527689e26679ff6c097f6587a069c89a66d5c4db9bd5b2642566329effce5` |
-| `agentlab/engine.py` | 408 | `906ac9ac6c4a69cbadc0a1aaae449e9bbccc00f4cb2ea6203e98b86df1c49a15` |
+| `agentlab/engine.py` | 421 | `e6a035562efe8ff2c688df2eb5d6ea1a95aa71a9d07991e31ab0a647bc284725` |
 | `agentlab/evolve.py` | 227 | `5642efae6a2c7e854201d2e1108a9f89a60c23e579a2165bf2dc192e59248f1e` |
-| `agentlab/freetext.py` | 97 | `254bccd471ebbb9b257102fa7dd88be584af61af687918b14da280394cb81156` |
+| `agentlab/freetext.py` | 159 | `1b8e9f773574d74dadab7ce353b48e77cee1ca1e13dfa788079c331989b75764` |
 | `agentlab/memory.py` | 75 | `62c52fc2347538e0cfa99ecf56135d745ea823a69d3d47ff442750d4c87e23e2` |
 | `agentlab/models.py` | 222 | `6084c9d05cdb20d8b0df54e941c223113ac15d52ff9b6a1b567daee2885382a3` |
-| `agentlab/online_eval.py` | 208 | `35d883e99d25a721a923384ba3142e881214de1b46b772a0deed440e43757eb5` |
-| `agentlab/planner.py` | 444 | `7b8d26104bde7f8dd31de2220a9c168e5b6aa6af73cb52f9e8d3c387ce4256b6` |
+| `agentlab/online_eval.py` | 208 | `cb89b0ff42068893fcf91db04cc1efaae7fa8c4c15d78aabc6b99710cdaff218` |
+| `agentlab/planner.py` | 444 | `68ebdb7fb203aacfaf1fed8e76842bf56726e652db3290f6a27dcef3ae2ff442` |
 | `agentlab/prompts.py` | 144 | `6bd4b130b7549ed62b5e03b88a1ee2bf62604742876682bb8ca1d8ceaab8bdf9` |
 | `agentlab/reporting.py` | 540 | `20d4b8dab592453ba537b7ce9446686763849fc20b5e7b3f30ec62ce82c25679` |
 | `agentlab/router.py` | 140 | `7e5e1c382bd747283047c6a3b654027adfab5f3d441da96a0ad40f5e7e6c42be` |
 | `agentlab/sandbox_worker.py` | 63 | `d565fcbd777fd6f889c0f385ad3739170a1311e60fd606aee3862f9caf9df174` |
-| `agentlab/store.py` | 922 | `12ef5fcb388bfa868161b698f0c3577a7d914503e830f5cfb9a982cb882190ba` |
+| `agentlab/store.py` | 969 | `3962a180539d2dd1db14718c3ef9675c0955a6245d41ff79f1190fc13217946e` |
 | `agentlab/tools.py` | 896 | `18cb25601a276def776c915efc5ab0f8a46e5c11957ddc35a9597c4889311ae9` |
 | `agentlab/types.py` | 329 | `41a6d419caae9ada1d9d9a9bd5e04b5dc0752c0c5997222503a1817bb3a41346` |
 | `agentlab/verification.py` | 148 | `0ba133511685d01d00f313bcd29d4fa3dd8edab4bce4884eb510b192a8387860` |
-| `tests/test_benchmarks.py` | 201 | `51582476afd92830b08628891565e338933398549c34888bef42286c4990eaf5` |
-| `tests/test_cli.py` | 239 | `d4984b899d657d48c8167aaee58ea80402a6f3797f9caf2d155e9117b086e5ee` |
-| `tests/test_engine.py` | 582 | `8d4c336ad684f15f11ec593a511abca914d17ef3e132ff11feb3279b89897c92` |
+| `tests/test_benchmarks.py` | 229 | `26f977964d489ead7d1ff89f93ee27ec45bdc177b06fb5ea3f11f16df74a6aa7` |
+| `tests/test_cli.py` | 284 | `08e5e608c2e759fcfc585b07b644aeb9754b1d72ac97f07a5821869f46869e2f` |
+| `tests/test_engine.py` | 591 | `c447fa66738d8356ecdf8d59a55fcd904b9e6a7133be803cf3fbaba45fcdf608` |
 | `tests/test_evolve.py` | 174 | `3e5b16607fe282f35d3d12254df11bf3c2c919ec15816d19155cde6c8ba2280e` |
 | `tests/test_load.py` | 72 | `2f04449b783eef9a7bedbb92dad700a4860f0f4e6fea339368cb6ba4441cbaad` |
 | `tests/test_multiprocess.py` | 205 | `1d8b099240ffc6e92da39ef1ef08f38639920b50e92766c2833559e63d359536` |
-| `tests/test_online_eval.py` | 224 | `7cdb6dbe75872ec531e93174c3aed9872362b6f913e2771741390f86a794dcf2` |
+| `tests/test_online_eval.py` | 235 | `2fa504badcc7177e5bfce1068ce646aa26137272cbbb78b3437b6c8e44a33efa` |
 | `tests/test_planner.py` | 168 | `b49a877efee55a03db8dd5f35cf86e2a0e2af7613da80307c6d20aec6d933bdc` |
 | `tests/test_prompts_router.py` | 255 | `ce513e0f159d18d58ff000749e55297ec550190e36688aadd3eda4e656fdca2f` |
 | `tests/test_replan.py` | 248 | `1cdcfa759410d1ab05ad1193644f80691b68ddac63add6c718c3473b3fc5f631` |
 | `tests/test_security.py` | 288 | `f0c835c464480e88c79c761722035ae3e00f638dc83afa2f7edec944f80d1223` |
-| `tests/test_store.py` | 286 | `b90a96d937bc02ebccbab42f7c17bae566c3b6b9d3b8ca775fae49df57683c18` |
+| `tests/test_store.py` | 323 | `910a7a8bda87b6a5e37356c8f4881d0b5a6227c75184caea3c12331c8c5d3397` |
 | `tests/test_tools.py` | 168 | `39a9eab038118fdd16f2d64d06258d94566b154150559251ec5363855d1dd080` |
 | `scripts/build_report.py` | 88 | `686551b4ef3cd382a138fd8745af0d49b6148912258f1c9f17eccb811bfdd41e` |
 | `scripts/experiment_iteration11.py` | 203 | `eaa5f68917715ef5a818ea5005549b6ad4eb632cca10cb5443f485598ac8ceb0` |
 | `scripts/experiment_iteration5.py` | 162 | `1e6ee5e3bf2d3eca39783ef17f18cf984b0b5f1883cacce0f27d7e2a3b3bd76c` |
 | `scripts/measure_sandbox.py` | 191 | `ce6b7dd672fcb9e157115b84223d90e9d456b9b9d075e23c5620aa53d9b67ebf` |
 | `pyproject.toml` | 18 | `4b903a6be2950e20cd8d658720d5c601b96ed21e34e6388f41aa52172461905c` |
-| `README.md` | 203 | `a7e6eff375cef036e4434e563b93913024446ca87644e703a615a3dc288ec3c8` |
+| `README.md` | 205 | `11d7134c255726cfeed145fa7794de48bbe7337602b545f3e2f6d488d1f5e3e1` |
 
 ## Vollständiger Quelltext
 
@@ -349,7 +349,7 @@ def seed_for(seed: int, *parts: str) -> int:
 
 ### `agentlab/app.py`
 
-Zeilen: 133 · SHA-256: `f7c432d5b532498af561aea19b23a06c273527ee0bba34b3341196d18f44933f`
+Zeilen: 134 · SHA-256: `6ac7606cb76fad08ae4aeba3f299479e762d4248710200e65c085fd3a6ee42af`
 
 ```python
 """High-level AgentLab facade: configuration, router setup and engine wiring."""
@@ -463,10 +463,11 @@ class AgentLab:
         )
 
     def run(self, goal: str, budget: Budget | None = None, policy: Policy | None = None,
-            task_id: str | None = None) -> dict[str, Any]:
+            task_id: str | None = None, cancel_check: Any = None) -> dict[str, Any]:
         chosen_policy = (policy or self.active_policy).validate()
         return self.engine.run(goal, budget=budget or self.budget_default,
-                               policy=chosen_policy, task_id=task_id)
+                               policy=chosen_policy, task_id=task_id,
+                               cancel_check=cancel_check)
 
     def resume(self, task_id: str, **overrides: Any) -> dict[str, Any]:
         return self.engine.resume(task_id, **overrides)
@@ -489,7 +490,7 @@ class AgentLab:
 
 ### `agentlab/benchmarks.py`
 
-Zeilen: 480 · SHA-256: `f89d86a1c42490de8126f1aa6ee7d122b5230f7b20c8b733c495edeae07779bf`
+Zeilen: 530 · SHA-256: `24ef18a1f9ac7c111af89e7e8b5a409a2d2916f0ed298fa1a306269339afe966`
 
 ```python
 """Objective grading, single-agent baseline, benchmark runner and scalability tests."""
@@ -972,6 +973,56 @@ def run_full_benchmark(*, repeats: int = 3, seed: int = 20261218, split: str = "
         path.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
         result["meta"]["json_report"] = str(path)
     return result
+
+
+def compare_summaries(current: dict[str, Any], previous: dict[str, Any], *,
+                      max_success_drop: float = 0.02,
+                      max_token_increase: float = 0.02,
+                      max_quality_drop: float = 0.02) -> dict[str, Any]:
+    """Compare per-system summaries and flag meaningful regressions."""
+    rows: list[dict[str, Any]] = []
+    regressions: list[str] = []
+    epsilon = 1e-9
+    for name in sorted(set(current) & set(previous)):
+        cur = current.get(name) or {}
+        prev = previous.get(name) or {}
+        old_success = float(prev.get("success_rate", 0.0))
+        new_success = float(cur.get("success_rate", 0.0))
+        old_quality = float(prev.get("mean_quality", 0.0))
+        new_quality = float(cur.get("mean_quality", 0.0))
+        old_tokens = float(prev.get("mean_tokens_per_task", 0.0))
+        new_tokens = float(cur.get("mean_tokens_per_task", 0.0))
+        success_delta = new_success - old_success
+        quality_delta = new_quality - old_quality
+        token_delta = ((new_tokens - old_tokens) / old_tokens) if old_tokens > 0 else 0.0
+        issues: list[str] = []
+        if old_success - new_success > max_success_drop + epsilon:
+            issues.append(f"success rate dropped {success_delta:+.3f}")
+        if old_quality - new_quality > max_quality_drop + epsilon:
+            issues.append(f"quality dropped {quality_delta:+.3f}")
+        if token_delta > max_token_increase + epsilon:
+            issues.append(f"tokens/task rose {token_delta * 100:+.1f}%")
+        rows.append({
+            "system": name,
+            "success_delta": round(success_delta, 4),
+            "quality_delta": round(quality_delta, 4),
+            "tokens_delta_pct": round(token_delta * 100, 2),
+            "ok": not issues,
+            "issues": issues,
+        })
+        if issues:
+            regressions.append(f"{name}: " + ", ".join(issues))
+    return {
+        "ok": not regressions,
+        "rows": rows,
+        "regressions": regressions,
+        "thresholds": {
+            "max_success_drop": max_success_drop,
+            "max_token_increase": max_token_increase,
+            "max_quality_drop": max_quality_drop,
+        },
+        "systems_missing_in_current": sorted(set(previous) - set(current)),
+    }
 ```
 
 ### `agentlab/budget.py`
@@ -1120,7 +1171,7 @@ class RunGuard:
 
 ### `agentlab/cli.py`
 
-Zeilen: 849 · SHA-256: `3e8a002be13ceb0dc82c593ab5d5ba04631a1a77a456c287b8ead09cf546a14d`
+Zeilen: 903 · SHA-256: `ea74a3f5afe78ed1da13ef5fde4d5c681cc030652764492ceffaa6169b28c99b`
 
 ```python
 """Command line interface for AgentLab."""
@@ -1139,7 +1190,7 @@ from typing import Any
 
 from . import __version__
 from .app import AgentLab, default_home
-from .benchmarks import run_full_benchmark, run_scalability
+from .benchmarks import compare_summaries, run_full_benchmark, run_scalability
 from .evolve import run_evolution
 from .online_eval import run_online_benchmark
 from .store import Store
@@ -1481,7 +1532,20 @@ def cmd_queue(args: argparse.Namespace) -> int:
                 print(f"Requeued job {job['id']} (status={job['status']})")
             else:
                 job = store.cancel_job(args.job_id)
-                print(f"Cancelled job {job['id']} ({job['status']})")
+                if job["status"] == "running":
+                    print(f"Cancel requested for running job {job['id']}")
+                else:
+                    print(f"Cancelled job {job['id']} ({job['status']})")
+        finally:
+            store.close()
+        return 0
+    if args.queue_command == "purge":
+        store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
+        try:
+            count = store.purge_jobs(status=args.status, older_than_days=args.older_than_days,
+                                     dry_run=args.dry_run)
+            verb = "Would purge" if args.dry_run else "Purged"
+            print(f"{verb} {count} {args.status} job(s) older than {args.older_than_days:g} day(s)")
         finally:
             store.close()
         return 0
@@ -1499,6 +1563,9 @@ def cmd_queue(args: argparse.Namespace) -> int:
             processed += 1
             job_id = job["id"]
             with _JobLease(app.store, job_id, owner, lease_seconds) as lease:
+                def cancel_check(current_job_id: int = job_id) -> bool:
+                    return app.store.is_cancel_requested(current_job_id)
+
                 def finish(status: str, **extra: Any) -> bool:
                     ok = app.store.update_job(job_id, status, owner=owner, **extra)
                     if not ok:
@@ -1513,13 +1580,15 @@ def cmd_queue(args: argparse.Namespace) -> int:
                         existing = app.store.get_task(task_id)
                         if existing is None:
                             budget = _budget_from_args(args)
-                            row = app.run(job["payload"]["goal"], budget=budget, task_id=task_id)
+                            row = app.run(job["payload"]["goal"], budget=budget, task_id=task_id,
+                                          cancel_check=cancel_check)
                         elif existing["status"] == "completed":
                             if finish("done", result_task_id=task_id):
                                 print(f"job {job_id}: task {task_id} already completed")
                             continue
                         else:
-                            row = app.resume(task_id, **_budget_kwargs(args, resume=True))
+                            row = app.resume(task_id, cancel_check=cancel_check,
+                                             **_budget_kwargs(args, resume=True))
                     else:
                         task_id = job["payload"]["task_id"]
                         existing = app.store.get_task(task_id)
@@ -1529,7 +1598,8 @@ def cmd_queue(args: argparse.Namespace) -> int:
                             if finish("done", result_task_id=task_id):
                                 print(f"job {job_id}: task {task_id} already completed")
                             continue
-                        row = app.resume(task_id, **_budget_kwargs(args, resume=True))
+                        row = app.resume(task_id, cancel_check=cancel_check,
+                                         **_budget_kwargs(args, resume=True))
                 except (AgentLabError, ValueError) as exc:
                     any_failed = True
                     if finish("failed", error=str(exc)):
@@ -1542,6 +1612,10 @@ def cmd_queue(args: argparse.Namespace) -> int:
                         print(f"job {job_id} done: task {task_id} completed")
                 elif status == "paused":
                     error = row.get("error") or ""
+                    if "cancelled by user" in error:
+                        if finish("cancelled", result_task_id=task_id, error="cancelled by user"):
+                            print(f"job {job_id} cancelled: task {task_id}")
+                        continue
                     finish("paused", result_task_id=task_id, error=error)
                     requeue = (("step slice" in error or "time slice" in error)
                                and not app.store.has_queued_resume(task_id))
@@ -1588,9 +1662,25 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
         include_scalability=not args.skip_scalability, out_path=args.out,
         md_path=args.md, evolution_candidates=args.candidates,
     )
+    comparison = None
+    if args.compare:
+        path = Path(args.compare).expanduser()
+        if not path.exists():
+            raise ValueError(f"comparison file not found: {path}")
+        try:
+            previous_data = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"comparison file is not valid JSON: {exc}") from exc
+        previous = previous_data.get("summaries", previous_data)
+        if not isinstance(previous, dict):
+            raise ValueError("comparison file has no summaries object")
+        comparison = compare_summaries(result["summaries"], previous)
     if args.json:
-        _print_json({"summaries": result["summaries"], "evolution": result["evolution"],
-                     "meta": result["meta"]})
+        payload = {"summaries": result["summaries"], "evolution": result["evolution"],
+                   "meta": result["meta"]}
+        if comparison is not None:
+            payload["comparison"] = comparison
+        _print_json(payload)
     else:
         print(f"Benchmark split={args.split} tasks={result['meta']['task_count']} repeats={args.repeats}")
         print(f"Evolved policy: {result['evolution']['active_policy']}")
@@ -1598,11 +1688,19 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
         for name, s in result["summaries"].items():
             print(f"{name:<18} {s['success_rate']:>8.3f} {s['mean_quality']:>8.3f} "
                   f"{s['mean_tokens_per_task']:>9.1f} {s['error_rate']:>7.3f} {s['mean_wall_ms']:>9.2f}")
+        if comparison is not None:
+            for row in comparison["rows"]:
+                print(f"compare {row['system']}: success {row['success_delta']:+.3f} "
+                      f"quality {row['quality_delta']:+.3f} "
+                      f"tokens {row['tokens_delta_pct']:+.2f}% "
+                      f"{'OK' if row['ok'] else 'REGRESSION'}")
+            print("Comparison: " + ("regressions found: " + "; ".join(comparison["regressions"])
+                                    if comparison["regressions"] else "ok"))
         if args.out:
             print(f"JSON written: {args.out}")
         if args.md:
             print(f"Markdown written: {args.md}")
-    return 0
+    return 1 if comparison is not None and not comparison["ok"] else 0
 
 
 def cmd_benchmark_online(args: argparse.Namespace) -> int:
@@ -1873,6 +1971,11 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("job_id", type=int)
     q = qsub.add_parser("cancel")
     q.add_argument("job_id", type=int)
+    q = qsub.add_parser("purge", help="delete old finished jobs (never tasks)")
+    q.add_argument("--status", choices=("done", "failed", "cancelled", "paused"),
+                   default="done")
+    q.add_argument("--older-than-days", type=float, default=7.0)
+    q.add_argument("--dry-run", action="store_true")
     q = qsub.add_parser("work")
     q.add_argument("--limit", type=int, default=20, help="maximum job executions")
     q.add_argument("--seed", type=int, default=0)
@@ -1901,6 +2004,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", default="benchmarks/results/benchmark.json")
     p.add_argument("--md", default=None)
     p.add_argument("--skip-scalability", action="store_true")
+    p.add_argument("--compare", default=None,
+                   help="compare against an earlier benchmark JSON; exit 1 on regression")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_benchmark)
 
@@ -2187,7 +2292,7 @@ def tasks_for_split(split: str = "test") -> list[BenchmarkTask]:
 
 ### `agentlab/engine.py`
 
-Zeilen: 408 · SHA-256: `906ac9ac6c4a69cbadc0a1aaae449e9bbccc00f4cb2ea6203e98b86df1c49a15`
+Zeilen: 421 · SHA-256: `e6a035562efe8ff2c688df2eb5d6ea1a95aa71a9d07991e31ab0a647bc284725`
 
 ```python
 """Durable DAG orchestrator: parallel execution, pause/resume and final integration."""
@@ -2198,7 +2303,7 @@ import random
 import secrets
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import Any
+from typing import Any, Callable
 
 from .agents import AgentFactory, Worker, seed_for
 from .budget import RunGuard
@@ -2233,10 +2338,12 @@ class Engine:
         self.planner = planner
         self.max_plan_subtasks = max_plan_subtasks
         self.factory = AgentFactory()
+        self._cancel_check: Callable[[], bool] | None = None
 
     # ------------------------------------------------------------------ API
     def run(self, goal: str, budget: Budget | None = None,
-            policy: Policy | None = None, task_id: str | None = None) -> dict[str, Any]:
+            policy: Policy | None = None, task_id: str | None = None,
+            cancel_check: Callable[[], bool] | None = None) -> dict[str, Any]:
         goal = (goal or "").strip()
         if not goal:
             raise ValueError("goal must not be empty")
@@ -2268,9 +2375,14 @@ class Engine:
                 "reason": planner_pause, "usage": plan_usage.to_dict(),
             })
             return self.store.get_task(task_id) or {}
-        return self._drive(task_id)
+        self._cancel_check = cancel_check
+        try:
+            return self._drive(task_id)
+        finally:
+            self._cancel_check = None
 
-    def resume(self, task_id: str, **overrides: Any) -> dict[str, Any]:
+    def resume(self, task_id: str, cancel_check: Callable[[], bool] | None = None,
+               **overrides: Any) -> dict[str, Any]:
         task = self.store.get_task(task_id)
         if task is None:
             raise ValueError(f"unknown task: {task_id}")
@@ -2306,7 +2418,11 @@ class Engine:
         self.store.add_event(task_id, "task_resumed", {
             "budget": budget.to_dict(), "previous_status": task["status"],
         })
-        return self._drive(task_id)
+        self._cancel_check = cancel_check
+        try:
+            return self._drive(task_id)
+        finally:
+            self._cancel_check = None
 
     @staticmethod
     def _new_task_id() -> str:
@@ -2429,6 +2545,8 @@ class Engine:
             states = {row["subtask_id"]: row for row in rows}
             if states[plan.root_id]["status"] == "done":
                 return self._finalize(task_id, plan, states, guard)
+            if self._cancel_check is not None and self._cancel_check():
+                return self._pause(task_id, "cancelled by user", guard)
             failed = [row for row in rows if row["status"] == "failed"]
             if failed:
                 first = failed[0]
@@ -2836,7 +2954,7 @@ def run_evolution(home: str | Path, *, seed: int = 0, split: str = "dev",
 
 ### `agentlab/freetext.py`
 
-Zeilen: 97 · SHA-256: `254bccd471ebbb9b257102fa7dd88be584af61af687918b14da280394cb81156`
+Zeilen: 159 · SHA-256: `1b8e9f773574d74dadab7ce353b48e77cee1ca1e13dfa788079c331989b75764`
 
 ```python
 """New free-text evaluation tasks with deterministic rubric grading (R-01)."""
@@ -2910,6 +3028,68 @@ FREETEXT_TASKS: list[BenchmarkTask] = [
         "FT-9",
         "Translate 'Good morning' into German. Answer with only the translation.",
         _exact(r"guten\s+morgen[.!]?"),
+    ),
+    _rubric_task(
+        "FT-11",
+        "What is the capital of Japan? Answer with exactly one word.",
+        _exact(r"tokyo[.!]?"),
+    ),
+    _rubric_task(
+        "FT-12",
+        "What is 7 multiplied by 8? Answer with only the number.",
+        _exact(r"56[.!]?"),
+    ),
+    _rubric_task(
+        "FT-13",
+        "Write the sentence 'Small steps win.' in uppercase letters. "
+        "Return only the uppercase sentence.",
+        _exact(r"SMALL STEPS WIN\.?", ignore_case=False),
+    ),
+    _rubric_task(
+        "FT-14",
+        "How many times does the letter 's' appear in the word 'mississippi'? "
+        "Answer with only the number.",
+        _exact(r"4[.!]?"),
+    ),
+    _rubric_task(
+        "FT-15",
+        "Which number is the largest: 4, 9 or 7? Answer with only the number.",
+        _exact(r"9[.!]?"),
+    ),
+    _rubric_task(
+        "FT-16",
+        "What is the opposite of 'hot'? Answer with exactly one word.",
+        _exact(r"cold[.!]?"),
+    ),
+    _rubric_task(
+        "FT-17",
+        "A car travels at 45 kilometers per hour for 3 hours. How far does it travel? "
+        "Answer with only the number.",
+        _exact(r"135[.!]?"),
+    ),
+    _rubric_task(
+        "FT-18",
+        "Translate 'Thank you' into German. Answer with only the translation.",
+        _exact(r"danke(?:\s+(?:sch(?:ö|oe)n))?[.!]?"),
+    ),
+    _rubric_task(
+        "FT-19",
+        "How many words are in the sentence 'One two three four five.'? "
+        "Answer with only the number.",
+        _exact(r"5[.!]?"),
+    ),
+    _rubric_task(
+        "FT-20",
+        "Summarize this text in at most 10 words: 'Agents verify answers and turn errors "
+        "into reusable lessons.' Return only the summary without quotation marks.",
+        [
+            {"name": "length_1_to_10_words", "type": "word_count", "min": 1, "max": 10},
+            {"name": "mentions_agents", "type": "contains", "pattern": r"\bagents?\b"},
+            {"name": "mentions_verification", "type": "contains",
+             "pattern": r"\bverify\b|\bchecks?\b"},
+            {"name": "mentions_lessons", "type": "contains",
+             "pattern": r"\blessons?\b|\berrors?\b"},
+        ],
     ),
     _rubric_task(
         "FT-10",
@@ -3251,7 +3431,7 @@ class OpenAICompatibleBackend:
 
 ### `agentlab/online_eval.py`
 
-Zeilen: 208 · SHA-256: `35d883e99d25a721a923384ba3142e881214de1b46b772a0deed440e43757eb5`
+Zeilen: 208 · SHA-256: `cb89b0ff42068893fcf91db04cc1efaae7fa8c4c15d78aabc6b99710cdaff218`
 
 ```python
 """Evaluation with a real OpenAI-compatible LLM: corpus plus new free-text tasks (R-01)."""
@@ -3273,7 +3453,7 @@ from .types import Policy
 
 
 ONLINE_LIMITATIONS = [
-    "Kleine Stichprobe: 30 Aufgaben (20 Korpus + 10 Freitext) und standardmäßig eine greedy Wiederholung.",
+    "Kleine Stichprobe: 20 Korpus-Testaufgaben und standardmäßig bis zu 20 Freitextaufgaben sowie eine greedy Wiederholung.",
     "Die Ergebnisse gelten für dieses kompakte quantisierte lokale Modell und den CPU-Host, nicht für Frontier-LLMs.",
     "Die Freitextbewertung nutzt feste deterministische Rubrics; andere gültige Formulierungen können an strengen Prüfungen scheitern.",
     "Der lokale Modellserver hat einen Inferenz-Slot; clientseitige Parallelität beschleunigt die Generierung nicht.",
@@ -3466,7 +3646,7 @@ def run_online_benchmark(
 
 ### `agentlab/planner.py`
 
-Zeilen: 444 · SHA-256: `7b8d26104bde7f8dd31de2220a9c168e5b6aa6af73cb52f9e8d3c387ce4256b6`
+Zeilen: 444 · SHA-256: `68ebdb7fb203aacfaf1fed8e76842bf56726e652db3290f6a27dcef3ae2ff442`
 
 ```python
 """Task analysis, structured decomposition and untrusted LLM-plan validation."""
@@ -3911,7 +4091,7 @@ def compose_answer(plan: Plan, dep_results: dict[str, dict[str, Any]]) -> str:
     for dep in synth.depends_on:
         label = plan.subtask(dep).part_label or dep
         answer = str(dep_results.get(dep, {}).get("answer", "")).strip()
-        pieces.append(f"{label}={answer}")
+        pieces.append(f"{label}={answer}" if answer else f"{label}=UNVERIFIED")
     return " | ".join(pieces)
 ```
 
@@ -4832,7 +5012,7 @@ if __name__ == "__main__":
 
 ### `agentlab/store.py`
 
-Zeilen: 922 · SHA-256: `12ef5fcb388bfa868161b698f0c3577a7d914503e830f5cfb9a982cb882190ba`
+Zeilen: 969 · SHA-256: `3962a180539d2dd1db14718c3ef9675c0955a6245d41ff79f1190fc13217946e`
 
 ```python
 """SQLite persistence for tasks, checkpoints, attempts, memory and experiments."""
@@ -4842,7 +5022,7 @@ import json
 import sqlite3
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -4981,7 +5161,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     updated_at TEXT NOT NULL,
     lease_owner TEXT,
     lease_expires_at REAL,
-    attempts INTEGER NOT NULL DEFAULT 0
+    attempts INTEGER NOT NULL DEFAULT 0,
+    cancel_requested INTEGER NOT NULL DEFAULT 0
 );
 """
 DEFAULT_JOB_LEASE_SECONDS = 120.0
@@ -5017,6 +5198,7 @@ class Store:
             ("lease_owner", "TEXT"),
             ("lease_expires_at", "REAL"),
             ("attempts", "INTEGER NOT NULL DEFAULT 0"),
+            ("cancel_requested", "INTEGER NOT NULL DEFAULT 0"),
         )
         for name, ddl in additions:
             if name not in columns:
@@ -5576,6 +5758,11 @@ class Store:
             self._conn.execute("BEGIN IMMEDIATE")
             try:
                 self._conn.execute(
+                    "UPDATE jobs SET status='cancelled', error='cancelled by user', "
+                    "lease_owner=NULL, lease_expires_at=NULL, cancel_requested=0, updated_at=? "
+                    "WHERE status='running' AND cancel_requested=1 AND "
+                    "(lease_expires_at IS NULL OR lease_expires_at < ?)", (stamp, now_epoch))
+                self._conn.execute(
                     "UPDATE jobs SET status='queued', lease_owner=NULL, lease_expires_at=NULL, "
                     "updated_at=? WHERE status='running' AND (lease_expires_at IS NULL "
                     "OR lease_expires_at < ?)", (stamp, now_epoch))
@@ -5587,7 +5774,8 @@ class Store:
                 expires = now_epoch + float(lease_seconds)
                 cur = self._conn.execute(
                     "UPDATE jobs SET status='running', lease_owner=?, lease_expires_at=?, "
-                    "attempts=attempts+1, updated_at=? WHERE id=? AND status='queued'",
+                    "attempts=attempts+1, cancel_requested=0, updated_at=? "
+                    "WHERE id=? AND status='queued'",
                     (owner, expires, stamp, row["id"]))
                 if cur.rowcount != 1:
                     self._conn.rollback()
@@ -5617,11 +5805,17 @@ class Store:
     def recover_expired_jobs(self, now: float | None = None) -> int:
         """Requeue running jobs whose lease expired (for example after a crash)."""
         now_epoch = time.time() if now is None else float(now)
+        stamp = utcnow()
         with self._lock, self._conn:
+            self._conn.execute(
+                "UPDATE jobs SET status='cancelled', error='cancelled by user', "
+                "lease_owner=NULL, lease_expires_at=NULL, cancel_requested=0, updated_at=? "
+                "WHERE status='running' AND cancel_requested=1 AND "
+                "(lease_expires_at IS NULL OR lease_expires_at < ?)", (stamp, now_epoch))
             cur = self._conn.execute(
                 "UPDATE jobs SET status='queued', lease_owner=NULL, lease_expires_at=NULL, "
                 "updated_at=? WHERE status='running' AND (lease_expires_at IS NULL "
-                "OR lease_expires_at < ?)", (utcnow(), now_epoch))
+                "OR lease_expires_at < ?)", (stamp, now_epoch))
             return int(cur.rowcount)
 
     def get_job(self, job_id: int) -> dict[str, Any] | None:
@@ -5636,7 +5830,7 @@ class Store:
                "error=?, updated_at=?")
         params: list[Any] = [status, result_task_id, (error or "")[:1000] or None, utcnow()]
         if status != "running":
-            sql += ", lease_owner=NULL, lease_expires_at=NULL"
+            sql += ", lease_owner=NULL, lease_expires_at=NULL, cancel_requested=0"
         sql += " WHERE id=?"
         params.append(job_id)
         if owner is not None:
@@ -5658,15 +5852,48 @@ class Store:
         return self.get_job(job_id) or job
 
     def cancel_job(self, job_id: int) -> dict[str, Any]:
-        """Cancel a queued or paused job; returns the updated job."""
+        """Cancel a job: queued/paused immediately, running cooperatively via a flag."""
         job = self.get_job(job_id)
         if job is None:
             raise ValueError(f"unknown job: {job_id}")
-        if job["status"] not in ("queued", "paused"):
+        if job["status"] in ("queued", "paused"):
+            self.update_job(job_id, "cancelled", error="cancelled by user")
+        elif job["status"] == "running":
+            with self._lock, self._conn:
+                self._conn.execute(
+                    "UPDATE jobs SET cancel_requested=1, updated_at=? WHERE id=? AND status='running'",
+                    (utcnow(), int(job_id)))
+        else:
             raise ValueError(
-                f"job {job_id} has status {job['status']!r}; only queued or paused jobs can be cancelled")
-        self.update_job(job_id, "cancelled", error="cancelled by user")
+                f"job {job_id} has status {job['status']!r}; only queued, paused or running jobs can be cancelled")
         return self.get_job(job_id) or job
+
+    def is_cancel_requested(self, job_id: int) -> bool:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT cancel_requested FROM jobs WHERE id=?", (int(job_id),)).fetchone()
+        return bool(row and row["cancel_requested"])
+
+    def purge_jobs(self, *, status: str = "done", older_than_days: float = 7.0,
+                   dry_run: bool = False, now: datetime | None = None) -> int:
+        """Delete finished jobs older than the cutoff; never touches tasks or audits."""
+        if status not in ("done", "failed", "cancelled", "paused"):
+            raise ValueError("purge status must be done, failed, cancelled or paused")
+        days = float(older_than_days)
+        if days < 0:
+            raise ValueError("older_than_days must not be negative")
+        reference = now or datetime.now(timezone.utc)
+        cutoff = (reference - timedelta(days=days)).isoformat(timespec="seconds")
+        with self._lock:
+            if dry_run:
+                row = self._conn.execute(
+                    "SELECT COUNT(*) AS count FROM jobs WHERE status=? AND created_at<=?",
+                    (status, cutoff)).fetchone()
+                return int(row["count"])
+            with self._conn:
+                cur = self._conn.execute(
+                    "DELETE FROM jobs WHERE status=? AND created_at<=?", (status, cutoff))
+                return int(cur.rowcount)
 
     def job_stats(self, now: float | None = None) -> dict[str, Any]:
         """Aggregate queue counts by status/kind, attempts and expired leases."""
@@ -7155,7 +7382,7 @@ def verify_subtask(subtask: Subtask, answer: str, plan: Plan | None = None,
 
 ### `tests/test_benchmarks.py`
 
-Zeilen: 201 · SHA-256: `51582476afd92830b08628891565e338933398549c34888bef42286c4990eaf5`
+Zeilen: 229 · SHA-256: `26f977964d489ead7d1ff89f93ee27ec45bdc177b06fb5ea3f11f16df74a6aa7`
 
 ```python
 import tempfile
@@ -7163,8 +7390,8 @@ import unittest
 from pathlib import Path
 
 from agentlab.benchmarks import (
-    SingleAgentRunner, SystemSpec, canonical_compare, evaluate_system, grade_task,
-    percentile, run_scalability, summarize_records,
+    SingleAgentRunner, SystemSpec, canonical_compare, compare_summaries, evaluate_system,
+    grade_task, percentile, run_scalability, summarize_records,
 )
 from agentlab.corpus import CORPUS, BenchmarkTask, tasks_for_split
 from agentlab.types import Policy
@@ -7318,6 +7545,34 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(summary["p90_wall_ms"], 10.0)
         self.assertEqual(summary["p95_wall_ms"], 10.0)
 
+    def test_compare_summaries_flags_regressions_and_ignores_improvements(self):
+        previous = {
+            "agentlab": {"success_rate": 1.0, "mean_quality": 1.0, "mean_tokens_per_task": 300.0},
+            "single": {"success_rate": 0.5, "mean_quality": 0.5, "mean_tokens_per_task": 100.0},
+        }
+        current = {
+            "agentlab": {"success_rate": 1.0, "mean_quality": 1.0, "mean_tokens_per_task": 301.0},
+            "single": {"success_rate": 0.4, "mean_quality": 0.5, "mean_tokens_per_task": 110.0},
+        }
+        result = compare_summaries(current, previous)
+        self.assertFalse(result["ok"])
+        by_name = {row["system"]: row for row in result["rows"]}
+        self.assertTrue(by_name["agentlab"]["ok"])
+        self.assertFalse(by_name["single"]["ok"])
+        self.assertEqual(by_name["single"]["success_delta"], -0.1)
+        self.assertEqual(by_name["single"]["tokens_delta_pct"], 10.0)
+        self.assertEqual(len(result["regressions"]), 1)
+        shorter = compare_summaries(
+            {"agentlab": {"success_rate": 1.0, "mean_quality": 1.0, "mean_tokens_per_task": 100.0}},
+            {"agentlab": {"success_rate": 1.0, "mean_quality": 1.0, "mean_tokens_per_task": 300.0}})
+        self.assertTrue(shorter["ok"])
+        self.assertEqual(shorter["rows"][0]["tokens_delta_pct"], -66.67)
+        quality_drop = compare_summaries(
+            {"agentlab": {"success_rate": 1.0, "mean_quality": 0.9, "mean_tokens_per_task": 300.0}},
+            previous)
+        self.assertFalse(quality_drop["ok"])
+        self.assertIn("quality dropped", quality_drop["regressions"][0])
+
     def test_percentile_interpolation_and_bounds(self):
         self.assertEqual(percentile([], 0.5), 0.0)
         self.assertEqual(percentile([7.0], 0.95), 7.0)
@@ -7363,7 +7618,7 @@ if __name__ == "__main__":
 
 ### `tests/test_cli.py`
 
-Zeilen: 239 · SHA-256: `d4984b899d657d48c8167aaee58ea80402a6f3797f9caf2d155e9117b086e5ee`
+Zeilen: 284 · SHA-256: `08e5e608c2e759fcfc585b07b644aeb9754b1d72ac97f07a5821869f46869e2f`
 
 ```python
 import io
@@ -7372,6 +7627,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 from agentlab.cli import _lease_interval, main
 
@@ -7595,6 +7851,50 @@ class CliTests(unittest.TestCase):
         self.assertTrue(all(32.0 <= value <= 48.0 for value in values))
         self.assertGreater(len(set(values)), 40)
 
+    def test_queue_purge_dry_run_and_delete(self):
+        code, _, _ = invoke(["--home", self.home, "queue", "add", "--goal", "What is 2 + 2?"])
+        self.assertEqual(code, 0)
+        code, _, err = invoke(["--home", self.home, "queue", "cancel", "1"])
+        self.assertEqual(code, 0, err)
+        code, out, err = invoke(["--home", self.home, "queue", "purge", "--status", "cancelled",
+                                 "--older-than-days", "0", "--dry-run"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Would purge 1 cancelled job", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--json"])
+        self.assertEqual(len(json.loads(out)), 1)
+        code, out, _ = invoke(["--home", self.home, "queue", "purge", "--status", "cancelled",
+                               "--older-than-days", "0"])
+        self.assertEqual(code, 0)
+        self.assertIn("Purged 1 cancelled job", out)
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--json"])
+        self.assertEqual(json.loads(out), [])
+
+    def test_benchmark_compare_reports_regression_and_missing_file(self):
+        previous = Path(self.tmp.name) / "previous.json"
+        previous.write_text(json.dumps({"summaries": {
+            "agentlab": {"success_rate": 1.0, "mean_quality": 1.0,
+                         "mean_tokens_per_task": 300.0}}}), encoding="utf-8")
+        fake = {
+            "summaries": {"agentlab": {"success_rate": 1.0, "mean_quality": 1.0,
+                                        "mean_tokens_per_task": 350.0}},
+            "evolution": {"active_policy": {}},
+            "meta": {"task_count": 20},
+        }
+        out_path = Path(self.tmp.name) / "out.json"
+        with patch("agentlab.cli.run_full_benchmark", return_value=fake):
+            code, out, err = invoke(["--home", self.home, "benchmark", "--compare",
+                                     str(previous), "--out", str(out_path), "--json"])
+        self.assertEqual(code, 1)
+        data = json.loads(out)
+        self.assertFalse(data["comparison"]["ok"])
+        self.assertIn("tokens/task rose", data["comparison"]["regressions"][0])
+        with patch("agentlab.cli.run_full_benchmark", return_value=fake):
+            code, out, err = invoke(["--home", self.home, "benchmark", "--compare",
+                                     str(Path(self.tmp.name) / "missing.json"),
+                                     "--out", str(out_path)])
+        self.assertEqual(code, 1)
+        self.assertIn("comparison file not found", err)
+
     def test_unknown_task_and_bad_arguments(self):
         code, _, err = invoke(["--home", self.home, "resume", "missing"])
         self.assertEqual(code, 1)
@@ -7609,7 +7909,7 @@ if __name__ == "__main__":
 
 ### `tests/test_engine.py`
 
-Zeilen: 582 · SHA-256: `8d4c336ad684f15f11ec593a511abca914d17ef3e132ff11feb3279b89897c92`
+Zeilen: 591 · SHA-256: `c447fa66738d8356ecdf8d59a55fcd904b9e6a7133be803cf3fbaba45fcdf608`
 
 ```python
 import json
@@ -7673,6 +7973,15 @@ class OfflineEngineTests(unittest.TestCase):
 
     def tearDown(self):
         self.h.close()
+
+    def test_cancel_check_pauses_before_work_and_can_resume(self):
+        cancelled = self.h.engine.run(THREE_PART_GOAL, cancel_check=lambda: True)
+        self.assertEqual(cancelled["status"], "paused")
+        self.assertIn("cancelled by user", cancelled["error"])
+        self.assertEqual(cancelled["usage"]["model_calls"], 0)
+        resumed = self.h.engine.resume(cancelled["id"], cancel_check=lambda: False)
+        self.assertEqual(resumed["status"], "completed", resumed.get("error"))
+        self.assertEqual(resumed["answer"], THREE_PART_ANSWER)
 
     def test_multi_part_end_to_end(self):
         task = self.h.engine.run(THREE_PART_GOAL, budget=Budget(max_parallel=3))
@@ -8670,7 +8979,7 @@ if __name__ == "__main__":
 
 ### `tests/test_online_eval.py`
 
-Zeilen: 224 · SHA-256: `7cdb6dbe75872ec531e93174c3aed9872362b6f913e2771741390f86a794dcf2`
+Zeilen: 235 · SHA-256: `2fa504badcc7177e5bfce1068ce646aa26137272cbbb78b3437b6c8e44a33efa`
 
 ```python
 import json
@@ -8738,7 +9047,7 @@ class _OnlineHandler(BaseHTTPRequestHandler):
 
 class RubricAndFreetextTests(unittest.TestCase):
     def test_freetext_tasks_integrity(self):
-        self.assertEqual(len(FREETEXT_TASKS), 10)
+        self.assertEqual(len(FREETEXT_TASKS), 20)
         ids = [task.id for task in FREETEXT_TASKS]
         self.assertEqual(len(ids), len(set(ids)))
         for task in FREETEXT_TASKS:
@@ -8746,7 +9055,7 @@ class RubricAndFreetextTests(unittest.TestCase):
             self.assertEqual(task.grading, "rubric")
             self.assertTrue(task.rubric)
             self.assertTrue(task.goal.strip())
-        self.assertEqual(len(online_tasks()), 30)
+        self.assertEqual(len(online_tasks()), 40)
         self.assertEqual(len(online_tasks(include_freetext=False)), 20)
 
     def test_grade_rubric_full_partial_and_fail(self):
@@ -8765,6 +9074,17 @@ class RubricAndFreetextTests(unittest.TestCase):
         self.assertAlmostEqual(too_long["score"], 0.8)
         self.assertIn("length_1_to_8_words", too_long["detail"])
         self.assertFalse(grade_task(by_id["FT-1"], "", "completed")["success"])
+        self.assertTrue(grade_task(by_id["FT-13"], "SMALL STEPS WIN.", "completed")["success"])
+        self.assertFalse(grade_task(by_id["FT-13"], "Small steps win.", "completed")["success"])
+        self.assertTrue(grade_task(by_id["FT-14"], "4", "completed")["success"])
+        self.assertTrue(grade_task(by_id["FT-18"], "Danke schön", "completed")["success"])
+        summary_ok = grade_task(by_id["FT-20"], "Agents verify answers and keep lessons.", "completed")
+        self.assertTrue(summary_ok["success"], summary_ok)
+        summary_long = grade_task(
+            by_id["FT-20"], "Agents verify answers and keep reusable lessons for many later tasks.",
+            "completed")
+        self.assertFalse(summary_long["success"])
+        self.assertIn("length_1_to_10_words", summary_long["detail"])
 
     def test_code_fence_extraction_and_grading(self):
         fenced = "```python\ndef f(x):\n    return x + 1\n```"
@@ -9888,7 +10208,7 @@ if __name__ == "__main__":
 
 ### `tests/test_store.py`
 
-Zeilen: 286 · SHA-256: `b90a96d937bc02ebccbab42f7c17bae566c3b6b9d3b8ca775fae49df57683c18`
+Zeilen: 323 · SHA-256: `910a7a8bda87b6a5e37356c8f4881d0b5a6227c75184caea3c12331c8c5d3397`
 
 ```python
 import tempfile
@@ -10162,8 +10482,45 @@ class StoreTests(unittest.TestCase):
             claimed = migrated.claim_next_job("w1", lease_seconds=10.0)
             self.assertEqual(claimed["id"], job_id)
             self.assertEqual(claimed["attempts"], 1)
+            self.assertFalse(migrated.is_cancel_requested(job_id))
         finally:
             migrated.close()
+
+    def test_cancel_running_job_is_cooperative_and_expired_cancel_is_terminal(self):
+        job_id = self.store.enqueue_job("run", {"goal": "long task"})
+        claimed = self.store.claim_next_job("w1", lease_seconds=10.0, now=1000.0)
+        self.assertEqual(claimed["id"], job_id)
+        requested = self.store.cancel_job(job_id)
+        self.assertEqual(requested["status"], "running")
+        self.assertEqual(requested["cancel_requested"], 1)
+        self.assertTrue(self.store.is_cancel_requested(job_id))
+        # A crashed worker loses the job; the cancel flag becomes terminal instead of requeue.
+        self.assertEqual(self.store.recover_expired_jobs(now=1011.0), 0)
+        final_job = self.store.get_job(job_id)
+        self.assertEqual(final_job["status"], "cancelled")
+        self.assertEqual(final_job["error"], "cancelled by user")
+        self.assertFalse(self.store.is_cancel_requested(job_id))
+        with self.assertRaises(ValueError):
+            self.store.cancel_job(job_id)
+
+    def test_purge_jobs_only_deletes_matching_old_status(self):
+        from datetime import datetime, timezone
+        done_id = self.store.enqueue_job("run", {"goal": "done"})
+        self.store.claim_next_job("w1", lease_seconds=30.0)
+        self.assertTrue(self.store.update_job(done_id, "done", owner="w1"))
+        cancelled_id = self.store.enqueue_job("run", {"goal": "cancel"})
+        self.store.cancel_job(cancelled_id)
+        future = datetime(2030, 1, 1, tzinfo=timezone.utc)
+        self.assertEqual(self.store.purge_jobs(status="cancelled", older_than_days=7,
+                                               dry_run=True, now=future), 1)
+        self.assertEqual(len(self.store.list_jobs()), 2)
+        self.assertEqual(self.store.purge_jobs(status="cancelled", older_than_days=7,
+                                               now=future), 1)
+        self.assertEqual([job["id"] for job in self.store.list_jobs()], [done_id])
+        with self.assertRaises(ValueError):
+            self.store.purge_jobs(status="running")
+        with self.assertRaises(ValueError):
+            self.store.purge_jobs(status="done", older_than_days=-1)
 
     def test_sql_injection_in_values_is_inert(self):
         evil = "x'); DROP TABLE tasks; --"
@@ -11053,7 +11410,7 @@ include = ["agentlab*"]
 
 ### `README.md`
 
-Zeilen: 203 · SHA-256: `a7e6eff375cef036e4434e563b93913024446ca87644e703a615a3dc288ec3c8`
+Zeilen: 205 · SHA-256: `11d7134c255726cfeed145fa7794de48bbe7337602b545f3e2f6d488d1f5e3e1`
 
 ````markdown
 # AgentLab
@@ -11116,13 +11473,13 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab memory errors\|reflections\|lessons\|prompts\|models` | Fehlermuster, Reflexionen, Lehren und Statistiken |
 | `agentlab queue add --goal "<ziel>"` / `--resume-task <id>` | dauerhafte Job-Queue |
 | `agentlab queue work --limit N [--max-steps 1]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht |
-| `agentlab queue stats\|retry <id>\|cancel <id>` | Queue-Zahlen, Fehljob erneut einreihen, wartenden Job abbrechen |
+| `agentlab queue stats\|retry <id>\|cancel <id>\|purge` | Queue-Zahlen, Fehljob erneut einreihen, Job abbrechen (laufend kooperativ), alte Jobs löschen |
 | `agentlab knowledge export\|import <datei>` | dauerhaftes Wissen als JSON sichern und übertragen |
 | `agentlab backup <datei>` | konsistentes SQLite-Backup schreiben |
 | `agentlab doctor [--json]` | Python, Home, DB-Integrität, Backend, Queue und Sandbox prüfen |
 | `agentlab version [--json]` / `agentlab --version` | AgentLab-, Python- und SQLite-Version anzeigen |
 | `agentlab evolve [--candidates N --repeats 3]` | Policy in isolierten Subprozessen gegen Dev-Split verbessern (gepaarte Baseline/Kandidat-Blöcke) |
-| `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md]` | vollständiger reproduzierbarer Offline-Benchmark inkl. Evolution und Skalierbarkeit |
+| `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md] [--compare alt.json]` | vollständiger reproduzierbarer Offline-Benchmark inkl. Evolution und Skalierbarkeit; `--compare` meldet Regressionen (Exit 1) |
 | `agentlab benchmark-online --base-url URL --model NAME [--repeats 1]` | echte LLM-Evaluation auf Korpus + Freitextaufgaben, schreibt `BENCHMARKS_ONLINE.md` |
 | `agentlab stress` | Skalierbarkeit über Teilezahl und Parallelbreite |
 | `agentlab policy show\|reset` | aktive Policy und Modell-Statistiken |
@@ -11175,6 +11532,8 @@ python3 -m agentlab benchmark-online --base-url http://127.0.0.1:11434/v1 \
   --out benchmarks/results/benchmark_online.json --md BENCHMARKS_ONLINE.md
 ```
 
+> Hinweis: Der Standard-Onlinesatz umfasst inzwischen 20 Freitextaufgaben (FT-1 bis FT-20, zusammen 40 Aufgaben). Die folgende Messung aus Iteration 6 nutzte 10 Freitextaufgaben (30 Aufgaben) und bleibt als historischer Messwert unverändert.
+
 Gemessen wurden 30 Aufgaben (20 Korpus-Testaufgaben + 10 neue Freitextaufgaben mit deterministischen Rubrics), Temperatur 0.0, eine Wiederholung, echte `usage`-Tokens:
 
 | System | Erfolg | Qualität | Tokens/Aufgabe | Tokens/Erfolg | Wanduhr Mittel (ms) | Fehlerquote | Kosten (USD) |
@@ -11226,7 +11585,7 @@ Test-Split, 20 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 ```bash
 python3 -m unittest discover -s tests
-# 154 Tests, ca. 10 s, alle bestanden
+# 160 Tests, ca. 10 s, alle bestanden
 ```
 
 Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung und Nutzungsgewichtung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.

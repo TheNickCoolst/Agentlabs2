@@ -11,7 +11,7 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 - [x] **I-03 `version`-Befehl + `--version`:** gibt `agentlab.__version__` und Python/SQLite-Version aus. Metrik: ein Aufruf, JSON optional.
 - [ ] **I-04 `doctor --fix`:** repariert fehlende Home-Ordner, alte Job-Spalten und WAL-Dateien ohne Datenverlust. Metrik: idempotenter Lauf.
 - [ ] **I-05 `queue work --until-done`:** arbeitet, bis die Queue leer ist, mit Zeitlimit und sauberem Signal-Handling. Metrik: kein verwaister Lease nach SIGTERM.
-- [ ] **I-06 `queue purge --status done --older-than 7`:** löscht alte abgeschlossene Jobs nach bestätigtem Muster. Metrik: Aufgaben bleiben unberührt, Dry-Run zeigt Anzahl.
+- [x] **I-06 `queue purge --status done --older-than 7`:** löscht alte Jobs nach Status/Zeitfenster; Aufgaben bleiben unberührt. Metrik: Dry-Run zählt ohne Löschen, Tests prüfen nur passende Status.
 - [ ] **I-07 `run --dry-run`:** zeigt Plan und Kosten-/Token-Schätzung, ohne Modellaufruf. Metrik: 0 Modellaufrufe, Plan valide.
 - [ ] **I-08 `run --from-file <datei>`:** liest lange Ziele aus Datei oder `-` für stdin. Metrik: identischer Plan wie direkte Eingabe.
 - [ ] **I-09 `task rename`/`task delete`:** verwaltet Aufgaben-Metadaten getrennt von der Queue. Metrik: referenzielle Integrität der Subtasks.
@@ -34,7 +34,7 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 - [x] **I-23 `queue cancel <id>`:** bricht `queued`/`paused`-Jobs mit Fehlergrund ab. Metrik: laufende/done Jobs unverändert.
 - [x] **I-24 Jobs zeigen `attempts` in `queue list`:** macht Wiederholungen sichtbar. Metrik: Spalte in Text und JSON.
 - [x] **I-25 Lease-Verlängerung mit Jitter:** verhindert Herzschlag-Synchronität vieler Worker. Metrik: Intervall liegt zwischen 0,8 und 1,2 der Basis (`lease/3`), 50 Seeds getestet.
-- [ ] **I-26 Kooperatives Abbruchsignal:** `cancel` setzt ein Flag, Worker beendet zwischen Schritten. Metrik: laufender Job endet `cancelled` statt `done`.
+- [x] **I-26 Kooperatives Abbruchsignal:** `cancel` setzt bei laufenden Jobs `cancel_requested`; Engine prüft zwischen Teilschritten und pausiert mit `cancelled by user`; Worker markiert den Job `cancelled`; abgelaufene laufende Jobs mit Flag werden terminal `cancelled` statt neu eingereiht. Metrik: Test mit sofortigem Flag (0 Modellaufrufe) und Resume.
 - [ ] **I-27 Job-Prioritäten:** `--priority` und stabile FIFO-Reihenfolge je Priorität. Metrik: höhere Priorität startet zuerst.
 - [ ] **I-28 Sichtbarkeits-Timeout getrennt von Lease:** Heartbeat-Fehler zählt hoch, Warnung nach 3 Fehlern. Metrik: Warnereignis ohne Job-Verlust.
 - [ ] **I-29 Dead-Letter-Queue:** Jobs nach N Fehlschlägen in `failed` mit Grund und manuellem Retry archivieren. Metrik: kein automatisches Endlos-Replay.
@@ -98,7 +98,7 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 - [ ] **I-78 Checkpoint-Versionierung:** Plan-/Config-Hash je Resume-Event. Metrik: Manipulationserkennung bei kaputtem State.
 - [ ] **I-79 Abbruch bei nicht-wiederholbarem Verifierfehler:** sofort `failed` ohne unnötige Retries. Metrik: 0 verschwendete Aufrufe im Test.
 - [ ] **I-80 Teilergebnis-Wiederverwendung:** gleiche Teilschritte aus früheren Aufgaben per Hash wiederfinden. Metrik: Tokenersparnis bei wiederholten Zielen.
-- [ ] **I-81 Deterministischer Integrator mit Lückenmarkierung:** fehlende Teile klar als `partN=UNVERIFIED` markieren statt leer. Metrik: Format bleibt parsebar.
+- [x] **I-81 Deterministischer Integrator mit Lückenmarkierung:** fehlende/leere Teile werden als `partN=UNVERIFIED` markiert statt leer. Metrik: Format `partN=...` bleibt parsebar.
 - [ ] **I-82 Aufgaben-Tags:** optionale Metadaten für Filter/Reports. Metrik: `status --tag`.
 - [ ] **I-83 Plan-Visualisierung:** `plan show <task_id>` als ASCII-DAG mit Status. Metrik: Topologie korrekt.
 - [ ] **I-84 Engine-Trockenlauf mit Teilreport:** zeigt, welche Teilschritte ohne Budget fehlen. Metrik: Budgetdiagnose vor Resume.
@@ -110,14 +110,14 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 - [ ] **I-87 Mehrere Seeds im Benchmark:** `--seeds` für Varianz über 5 Seeds. Metrik: CI und Varianzbericht.
 - [ ] **I-88 Signifikanztest im Bericht:** Bootstrap-/Permutationstest für Systemunterschiede. Metrik: p-Wert mit Korrekturhinweis.
 - [ ] **I-89 Kategorie-Bootstrap-CI:** Unsicherheit je Kategorie getrennt. Metrik: Bericht zeigt Überlappung.
-- [ ] **I-90 Offline-Benchmark-Snapshot-Vergleich:** `benchmark --compare alt.json` markiert Regressionen. Metrik: Exit 1 bei > 2 % Token-/Erfolgsverschlechterung.
+- [x] **I-90 Offline-Benchmark-Snapshot-Vergleich:** `benchmark --compare alt.json` markiert Regressionen. Metrik: Exit 1 bei > 2 % Tokenanstieg, Erfolgs-/Qualitätsabfall; Unit- und CLI-Test.
 - [x] **I-91 Ground-Truth-Validierungstest:** jede Korpusaufgabe gegen Verifier/Grader prüfen. Metrik: 28/28 Aufgaben vom Offline-Agenten mit Score 1,0 gelöst.
 - [ ] **I-92 Leakage-Check für Freitext:** Antwort darf nicht in Aufgabenstellung stehen. Metrik: Test schlägt bei Leak fehl.
 - [ ] **I-93 Benchmark-Zeitlimit:** pro Aufruf und gesamt, Pause statt Hänger. Metrik: Abbruch innerhalb 2 s im Test.
 - [x] **I-94 Latenz-Perzentile:** p50/p90/p95 in `summarize_records` und im Markdown-Bericht. Metrik: interpolierte Perzentile getestet.
 - [ ] **I-95 Kostenkalibrierung Online:** Vergleich konfigurierter Preise mit echten Usage-Werten. Metrik: Bericht weist Abweichung aus.
 - [ ] **I-96 Online-Evaluation mit mehreren Wiederholungen:** `--repeats 3` mit Stabilitätsmetriken. Metrik: `pass^3`, Konsistenz, CI.
-- [ ] **I-97 Freitext-Rubric-Erweiterung:** 10 weitere Aufgaben mit klaren deterministischen Regeln. Metrik: Integritätstest.
+- [x] **I-97 Freitext-Rubric-Erweiterung:** 10 weitere Aufgaben (FT-11 bis FT-20) mit deterministischen Regeln; Standard-Onlinesatz jetzt 40 Aufgaben. Metrik: Integritätstest bestanden.
 - [ ] **I-98 Kleine Modell-Benchmarks isoliert:** T-C1..T-C4 einzeln auswertbar (`--only`). Metrik: reproduzierbarer Teilbericht.
 - [ ] **I-99 Experiment-Archiv:** jede Iteration schreibt JSON mit Hypothese, Änderung, Messwerten. Metrik: Skript erzeugt konsistentes Schema.
 - [ ] **I-100 Reproduzierbarkeitsmanifest:** Hashes von Code, Korpus und Ergebnissen in einem Bericht. Metrik: `scripts/reproduce_check.py` erkennt Abweichungen.

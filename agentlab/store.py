@@ -5,7 +5,7 @@ import json
 import sqlite3
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -144,7 +144,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     updated_at TEXT NOT NULL,
     lease_owner TEXT,
     lease_expires_at REAL,
-    attempts INTEGER NOT NULL DEFAULT 0
+    attempts INTEGER NOT NULL DEFAULT 0,
+    cancel_requested INTEGER NOT NULL DEFAULT 0
 );
 """
 DEFAULT_JOB_LEASE_SECONDS = 120.0
@@ -180,6 +181,7 @@ class Store:
             ("lease_owner", "TEXT"),
             ("lease_expires_at", "REAL"),
             ("attempts", "INTEGER NOT NULL DEFAULT 0"),
+            ("cancel_requested", "INTEGER NOT NULL DEFAULT 0"),
         )
         for name, ddl in additions:
             if name not in columns:
@@ -739,6 +741,11 @@ class Store:
             self._conn.execute("BEGIN IMMEDIATE")
             try:
                 self._conn.execute(
+                    "UPDATE jobs SET status='cancelled', error='cancelled by user', "
+                    "lease_owner=NULL, lease_expires_at=NULL, cancel_requested=0, updated_at=? "
+                    "WHERE status='running' AND cancel_requested=1 AND "
+                    "(lease_expires_at IS NULL OR lease_expires_at < ?)", (stamp, now_epoch))
+                self._conn.execute(
                     "UPDATE jobs SET status='queued', lease_owner=NULL, lease_expires_at=NULL, "
                     "updated_at=? WHERE status='running' AND (lease_expires_at IS NULL "
                     "OR lease_expires_at < ?)", (stamp, now_epoch))
@@ -750,7 +757,8 @@ class Store:
                 expires = now_epoch + float(lease_seconds)
                 cur = self._conn.execute(
                     "UPDATE jobs SET status='running', lease_owner=?, lease_expires_at=?, "
-                    "attempts=attempts+1, updated_at=? WHERE id=? AND status='queued'",
+                    "attempts=attempts+1, cancel_requested=0, updated_at=? "
+                    "WHERE id=? AND status='queued'",
                     (owner, expires, stamp, row["id"]))
                 if cur.rowcount != 1:
                     self._conn.rollback()
@@ -780,11 +788,17 @@ class Store:
     def recover_expired_jobs(self, now: float | None = None) -> int:
         """Requeue running jobs whose lease expired (for example after a crash)."""
         now_epoch = time.time() if now is None else float(now)
+        stamp = utcnow()
         with self._lock, self._conn:
+            self._conn.execute(
+                "UPDATE jobs SET status='cancelled', error='cancelled by user', "
+                "lease_owner=NULL, lease_expires_at=NULL, cancel_requested=0, updated_at=? "
+                "WHERE status='running' AND cancel_requested=1 AND "
+                "(lease_expires_at IS NULL OR lease_expires_at < ?)", (stamp, now_epoch))
             cur = self._conn.execute(
                 "UPDATE jobs SET status='queued', lease_owner=NULL, lease_expires_at=NULL, "
                 "updated_at=? WHERE status='running' AND (lease_expires_at IS NULL "
-                "OR lease_expires_at < ?)", (utcnow(), now_epoch))
+                "OR lease_expires_at < ?)", (stamp, now_epoch))
             return int(cur.rowcount)
 
     def get_job(self, job_id: int) -> dict[str, Any] | None:
@@ -799,7 +813,7 @@ class Store:
                "error=?, updated_at=?")
         params: list[Any] = [status, result_task_id, (error or "")[:1000] or None, utcnow()]
         if status != "running":
-            sql += ", lease_owner=NULL, lease_expires_at=NULL"
+            sql += ", lease_owner=NULL, lease_expires_at=NULL, cancel_requested=0"
         sql += " WHERE id=?"
         params.append(job_id)
         if owner is not None:
@@ -821,15 +835,48 @@ class Store:
         return self.get_job(job_id) or job
 
     def cancel_job(self, job_id: int) -> dict[str, Any]:
-        """Cancel a queued or paused job; returns the updated job."""
+        """Cancel a job: queued/paused immediately, running cooperatively via a flag."""
         job = self.get_job(job_id)
         if job is None:
             raise ValueError(f"unknown job: {job_id}")
-        if job["status"] not in ("queued", "paused"):
+        if job["status"] in ("queued", "paused"):
+            self.update_job(job_id, "cancelled", error="cancelled by user")
+        elif job["status"] == "running":
+            with self._lock, self._conn:
+                self._conn.execute(
+                    "UPDATE jobs SET cancel_requested=1, updated_at=? WHERE id=? AND status='running'",
+                    (utcnow(), int(job_id)))
+        else:
             raise ValueError(
-                f"job {job_id} has status {job['status']!r}; only queued or paused jobs can be cancelled")
-        self.update_job(job_id, "cancelled", error="cancelled by user")
+                f"job {job_id} has status {job['status']!r}; only queued, paused or running jobs can be cancelled")
         return self.get_job(job_id) or job
+
+    def is_cancel_requested(self, job_id: int) -> bool:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT cancel_requested FROM jobs WHERE id=?", (int(job_id),)).fetchone()
+        return bool(row and row["cancel_requested"])
+
+    def purge_jobs(self, *, status: str = "done", older_than_days: float = 7.0,
+                   dry_run: bool = False, now: datetime | None = None) -> int:
+        """Delete finished jobs older than the cutoff; never touches tasks or audits."""
+        if status not in ("done", "failed", "cancelled", "paused"):
+            raise ValueError("purge status must be done, failed, cancelled or paused")
+        days = float(older_than_days)
+        if days < 0:
+            raise ValueError("older_than_days must not be negative")
+        reference = now or datetime.now(timezone.utc)
+        cutoff = (reference - timedelta(days=days)).isoformat(timespec="seconds")
+        with self._lock:
+            if dry_run:
+                row = self._conn.execute(
+                    "SELECT COUNT(*) AS count FROM jobs WHERE status=? AND created_at<=?",
+                    (status, cutoff)).fetchone()
+                return int(row["count"])
+            with self._conn:
+                cur = self._conn.execute(
+                    "DELETE FROM jobs WHERE status=? AND created_at<=?", (status, cutoff))
+                return int(cur.rowcount)
 
     def job_stats(self, now: float | None = None) -> dict[str, Any]:
         """Aggregate queue counts by status/kind, attempts and expired leases."""

@@ -63,7 +63,7 @@ class _OnlineHandler(BaseHTTPRequestHandler):
 
 class RubricAndFreetextTests(unittest.TestCase):
     def test_freetext_tasks_integrity(self):
-        self.assertEqual(len(FREETEXT_TASKS), 10)
+        self.assertEqual(len(FREETEXT_TASKS), 20)
         ids = [task.id for task in FREETEXT_TASKS]
         self.assertEqual(len(ids), len(set(ids)))
         for task in FREETEXT_TASKS:
@@ -71,7 +71,7 @@ class RubricAndFreetextTests(unittest.TestCase):
             self.assertEqual(task.grading, "rubric")
             self.assertTrue(task.rubric)
             self.assertTrue(task.goal.strip())
-        self.assertEqual(len(online_tasks()), 30)
+        self.assertEqual(len(online_tasks()), 40)
         self.assertEqual(len(online_tasks(include_freetext=False)), 20)
 
     def test_grade_rubric_full_partial_and_fail(self):
@@ -90,6 +90,17 @@ class RubricAndFreetextTests(unittest.TestCase):
         self.assertAlmostEqual(too_long["score"], 0.8)
         self.assertIn("length_1_to_8_words", too_long["detail"])
         self.assertFalse(grade_task(by_id["FT-1"], "", "completed")["success"])
+        self.assertTrue(grade_task(by_id["FT-13"], "SMALL STEPS WIN.", "completed")["success"])
+        self.assertFalse(grade_task(by_id["FT-13"], "Small steps win.", "completed")["success"])
+        self.assertTrue(grade_task(by_id["FT-14"], "4", "completed")["success"])
+        self.assertTrue(grade_task(by_id["FT-18"], "Danke schön", "completed")["success"])
+        summary_ok = grade_task(by_id["FT-20"], "Agents verify answers and keep lessons.", "completed")
+        self.assertTrue(summary_ok["success"], summary_ok)
+        summary_long = grade_task(
+            by_id["FT-20"], "Agents verify answers and keep reusable lessons for many later tasks.",
+            "completed")
+        self.assertFalse(summary_long["success"])
+        self.assertIn("length_1_to_10_words", summary_long["detail"])
 
     def test_code_fence_extraction_and_grading(self):
         fenced = "```python\ndef f(x):\n    return x + 1\n```"

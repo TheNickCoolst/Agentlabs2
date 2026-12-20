@@ -3,8 +3,8 @@ import unittest
 from pathlib import Path
 
 from agentlab.benchmarks import (
-    SingleAgentRunner, SystemSpec, canonical_compare, evaluate_system, grade_task,
-    percentile, run_scalability, summarize_records,
+    SingleAgentRunner, SystemSpec, canonical_compare, compare_summaries, evaluate_system,
+    grade_task, percentile, run_scalability, summarize_records,
 )
 from agentlab.corpus import CORPUS, BenchmarkTask, tasks_for_split
 from agentlab.types import Policy
@@ -157,6 +157,34 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(summary["p50_wall_ms"], 10.0)
         self.assertEqual(summary["p90_wall_ms"], 10.0)
         self.assertEqual(summary["p95_wall_ms"], 10.0)
+
+    def test_compare_summaries_flags_regressions_and_ignores_improvements(self):
+        previous = {
+            "agentlab": {"success_rate": 1.0, "mean_quality": 1.0, "mean_tokens_per_task": 300.0},
+            "single": {"success_rate": 0.5, "mean_quality": 0.5, "mean_tokens_per_task": 100.0},
+        }
+        current = {
+            "agentlab": {"success_rate": 1.0, "mean_quality": 1.0, "mean_tokens_per_task": 301.0},
+            "single": {"success_rate": 0.4, "mean_quality": 0.5, "mean_tokens_per_task": 110.0},
+        }
+        result = compare_summaries(current, previous)
+        self.assertFalse(result["ok"])
+        by_name = {row["system"]: row for row in result["rows"]}
+        self.assertTrue(by_name["agentlab"]["ok"])
+        self.assertFalse(by_name["single"]["ok"])
+        self.assertEqual(by_name["single"]["success_delta"], -0.1)
+        self.assertEqual(by_name["single"]["tokens_delta_pct"], 10.0)
+        self.assertEqual(len(result["regressions"]), 1)
+        shorter = compare_summaries(
+            {"agentlab": {"success_rate": 1.0, "mean_quality": 1.0, "mean_tokens_per_task": 100.0}},
+            {"agentlab": {"success_rate": 1.0, "mean_quality": 1.0, "mean_tokens_per_task": 300.0}})
+        self.assertTrue(shorter["ok"])
+        self.assertEqual(shorter["rows"][0]["tokens_delta_pct"], -66.67)
+        quality_drop = compare_summaries(
+            {"agentlab": {"success_rate": 1.0, "mean_quality": 0.9, "mean_tokens_per_task": 300.0}},
+            previous)
+        self.assertFalse(quality_drop["ok"])
+        self.assertIn("quality dropped", quality_drop["regressions"][0])
 
     def test_percentile_interpolation_and_bounds(self):
         self.assertEqual(percentile([], 0.5), 0.0)
