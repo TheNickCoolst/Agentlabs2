@@ -7,13 +7,14 @@ from pathlib import Path
 
 from agentlab.app import AgentLab, build_router
 from agentlab.benchmarks import grade_task, summarize_records
+from agentlab.budget import RunGuard
 from agentlab.corpus import BenchmarkTask
 from agentlab.freetext import FREETEXT_TASKS, online_tasks
 from agentlab.models import OpenAICompatibleBackend
 from agentlab.online_eval import online_env, run_online_benchmark
 from agentlab.store import Store
 from agentlab.tools import extract_python_code
-from agentlab.types import ModelRequest, Subtask
+from agentlab.types import Budget, BudgetPaused, ModelRequest, Subtask, Usage
 from agentlab.verification import verify_subtask
 
 
@@ -154,6 +155,44 @@ class OnlineEvaluationTests(unittest.TestCase):
             finally:
                 app.close()
 
+    def test_price_profiles_from_env_select_tier_for_cost_guard(self):
+        env = online_env(self.base_url, "fake-model", timeout_s=5,
+                         prompt_cost_per_1k=0.01, completion_cost_per_1k=0.02)
+        env["AGENTLAB_PRICE_PROFILES"] = (
+            "cheap=0.01,0.02;standard=0.5,1.0;premium=1.5,2.5")
+        env["AGENTLAB_PRICE_PROFILE"] = "premium"
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Store(Path(tmp) / "p.db")
+            try:
+                router = build_router(store, env=env, include_offline=False)
+                profile = router.describe()[0]
+                self.assertEqual(profile["prompt_cost_per_1k"], 1.5)
+                self.assertEqual(profile["completion_cost_per_1k"], 2.5)
+                # The cost barrier reserves with the selected price tier.
+                request = ModelRequest(
+                    role="Generalist", kind="general", instruction="x", system_prompt="s",
+                    user_prompt="u", goal="g", requires_general=True,
+                )
+                self.assertAlmostEqual(
+                    router.cost_upper_bound(request, 100.0, 1000, 1000), 4.0)
+                cheap_env = dict(env, AGENTLAB_PRICE_PROFILE="cheap")
+                cheap = build_router(store, env=cheap_env, include_offline=False)
+                self.assertAlmostEqual(
+                    cheap.cost_upper_bound(request, 100.0, 1000, 1000), 0.03)
+                premium_guard = RunGuard(Usage(), Budget(max_cost_usd=0.1))
+                with self.assertRaises(BudgetPaused):
+                    premium_guard.reserve_model_call(
+                        0, 0, router.cost_upper_bound(request, 0.1, 1000, 1000))
+                cheap_guard = RunGuard(Usage(), Budget(max_cost_usd=0.1))
+                _, reserved = cheap_guard.reserve_model_call(
+                    0, 0, cheap.cost_upper_bound(request, 0.1, 1000, 1000))
+                self.assertAlmostEqual(reserved, 0.03)
+                bad_env = dict(env, AGENTLAB_PRICE_PROFILE="missing")
+                with self.assertRaises(ValueError):
+                    build_router(store, env=bad_env, include_offline=False)
+            finally:
+                store.close()
+
     def test_backend_adds_format_and_planning_guidance(self):
         backend = OpenAICompatibleBackend(self.base_url, "fake-model", timeout_s=5)
         request = ModelRequest(
@@ -201,6 +240,11 @@ class OnlineEvaluationTests(unittest.TestCase):
             self.assertIn(text, markdown)
         saved = json.loads(out_path.read_text(encoding="utf-8"))
         self.assertEqual(saved["meta"]["model"], "fake-model")
+        for record in result["records"]:
+            self.assertGreater(record["prompt_chars"], 0)
+            self.assertGreater(record["completion_chars"], 0)
+        from scripts.calibrate_tokens import calibrate
+        self.assertEqual(calibrate(out_path)["status"], "ok")
         self.assertEqual(len(self.handler.requests), 2)
         for sent in self.handler.requests:
             self.assertIn("output format", sent["messages"][0]["content"].lower())

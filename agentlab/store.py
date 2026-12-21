@@ -1,6 +1,7 @@
 """SQLite persistence for tasks, checkpoints, attempts, memory and experiments."""
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 import threading
@@ -55,6 +56,9 @@ CREATE TABLE IF NOT EXISTS attempts (
     reward REAL NOT NULL DEFAULT 0,
     error TEXT,
     output_text TEXT,
+    prompt_chars INTEGER NOT NULL DEFAULT 0,
+    completion_chars INTEGER NOT NULL DEFAULT 0,
+    estimator_version TEXT NOT NULL DEFAULT 'legacy-v0',
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_attempts_task ON attempts(task_id);
@@ -160,7 +164,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 """
 DEFAULT_JOB_LEASE_SECONDS = 120.0
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 EXPORT_TABLES = ("tasks", "subtasks", "attempts", "events", "jobs")
 
 
@@ -198,6 +202,7 @@ class Store:
             self._conn.executescript(SCHEMA)
             self._migrate_jobs_locked()
             self._migrate_knowledge_locked()
+            self._migrate_attempts_locked()
             self._ensure_schema_version_locked()
             self._conn.commit()
 
@@ -220,6 +225,18 @@ class Store:
         columns = {row["name"] for row in self._conn.execute("PRAGMA table_info(knowledge)")}
         if "tags" not in columns:
             self._conn.execute("ALTER TABLE knowledge ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'")
+
+    def _migrate_attempts_locked(self) -> None:
+        """Add token-estimator and character-length columns to older attempts tables."""
+        columns = {row["name"] for row in self._conn.execute("PRAGMA table_info(attempts)")}
+        additions = (
+            ("prompt_chars", "INTEGER NOT NULL DEFAULT 0"),
+            ("completion_chars", "INTEGER NOT NULL DEFAULT 0"),
+            ("estimator_version", "TEXT NOT NULL DEFAULT 'legacy-v0'"),
+        )
+        for name, ddl in additions:
+            if name not in columns:
+                self._conn.execute(f"ALTER TABLE attempts ADD COLUMN {name} {ddl}")
 
     def _ensure_schema_version_locked(self) -> None:
         row = self._conn.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()
@@ -487,17 +504,22 @@ class Store:
                     prompt_variant: str, attempt_no: int, prompt_tokens: int,
                     completion_tokens: int, cost_usd: float, latency_ms: float,
                     verified: bool, reward: float, error: str | None = None,
-                    output_text: str | None = None) -> None:
+                    output_text: str | None = None, prompt_chars: int = 0,
+                    completion_chars: int = 0,
+                    estimator_version: str = "legacy-v0") -> None:
         with self._lock, self._conn:
             self._conn.execute(
                 "INSERT INTO attempts(task_id,subtask_id,role,model,prompt_variant,attempt_no,"
                 "prompt_tokens,completion_tokens,cost_usd,latency_ms,verified,reward,error,"
-                "output_text,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "output_text,prompt_chars,completion_chars,estimator_version,created_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (task_id, subtask_id, role, model, prompt_variant, attempt_no,
                  int(prompt_tokens), int(completion_tokens), float(cost_usd),
                  float(latency_ms), int(verified), float(reward),
                  (error or "")[:1500] or None,
-                 output_text[:4000] if output_text is not None else None, utcnow()),
+                 output_text[:4000] if output_text is not None else None,
+                 max(0, int(prompt_chars)), max(0, int(completion_chars)),
+                 str(estimator_version or "legacy-v0")[:80], utcnow()),
             )
 
     def list_attempts(self, task_id: str) -> list[dict[str, Any]]:
@@ -589,13 +611,28 @@ class Store:
             )
 
     def get_model_stats(self, role: str | None = None) -> list[dict[str, Any]]:
+        from .benchmarks import bootstrap_ci
+
         with self._lock:
             if role is None:
                 rows = self._conn.execute("SELECT * FROM model_stats ORDER BY model, role").fetchall()
             else:
                 rows = self._conn.execute(
                     "SELECT * FROM model_stats WHERE role=? ORDER BY model", (role,)).fetchall()
-        return [dict(row) for row in rows]
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            item = dict(row)
+            trials = int(item.get("trials", 0))
+            successes = int(item.get("successes", 0))
+            item["success_rate"] = round(successes / trials, 4) if trials > 0 else 0.0
+            values = [1.0] * max(0, successes) + [0.0] * max(0, trials - successes)
+            seed = int(hashlib.sha1(
+                f"{item.get('model', '')}|{item.get('role', '')}".encode("utf-8")
+            ).hexdigest()[:8], 16)
+            ci = bootstrap_ci(values, resamples=1000, seed=seed)
+            item["ci95_low"], item["ci95_high"] = ci[0], ci[1]
+            out.append(item)
+        return out
 
     # ---------------------------------------------------------------- memory
     def record_error_pattern(self, signature: str, kind: str, example: str) -> int:

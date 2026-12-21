@@ -209,6 +209,9 @@ class Engine:
             completion_tokens=response.completion_tokens, cost_usd=response.cost_usd,
             latency_ms=response.latency_ms, verified=parsed_ok, reward=1.0 if parsed_ok else 0.0,
             error=error, output_text=response.text,
+            prompt_chars=len(system) + 1 + len(user),
+            completion_chars=len(response.text or ""),
+            estimator_version=response.estimator_version,
         )
         self.prompts.update("Planner", variant, parsed_ok, 1.0 if parsed_ok else 0.0)
         self.store.record_model_trial(response.model, "Planner", parsed_ok,

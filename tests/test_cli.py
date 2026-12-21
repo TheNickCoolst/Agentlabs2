@@ -532,6 +532,19 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("cannot be combined", err)
 
+    def test_models_check_reports_latency_without_crashing(self):
+        code, out, err = invoke(["--home", self.home, "models", "check", "--json"])
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        self.assertTrue(data["ok"])
+        self.assertTrue(data["models"])
+        self.assertEqual(data["models"][0]["profile"], "offline-v1")
+        self.assertGreaterEqual(data["models"][0]["latency_ms"], 0.0)
+        code, out, err = invoke(["--home", self.home, "models", "check"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Models check: ok", out)
+        self.assertIn("latency_ms=", out)
+
     def test_usage_cost_per_day_table_matches_json(self):
         for goal in ("What is 2 + 2?", "What is 6 * 7?"):
             code, _, err = invoke(["--home", self.home, "run", goal])
@@ -735,6 +748,10 @@ class CliTests(unittest.TestCase):
         code, out, _ = invoke(["--home", self.home, "memory", "models", "--json"])
         rows = json.loads(out)
         self.assertTrue(rows)
+        self.assertIn("ci95_low", rows[0])
+        self.assertIn("ci95_high", rows[0])
+        self.assertLessEqual(rows[0]["ci95_low"], rows[0]["success_rate"])
+        self.assertGreaterEqual(rows[0]["ci95_high"], rows[0]["success_rate"])
         role = rows[0]["role"]
         code, out, _ = invoke(["--home", self.home, "memory", "models", "--role", role,
                                "--json"])

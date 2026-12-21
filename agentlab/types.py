@@ -334,6 +334,9 @@ class ModelResponse:
     cost_usd: float = 0.0
     latency_ms: float = 0.0
     model: str = ""
+    prompt_chars: int = 0
+    completion_chars: int = 0
+    estimator_version: str = "chars4-v1"
 
 
 @dataclass

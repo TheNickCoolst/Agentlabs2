@@ -72,6 +72,10 @@ class StoreTests(unittest.TestCase):
         self.assertEqual((model["trials"], model["successes"]), (2, 1))
         self.assertAlmostEqual(model["total_cost"], 0.03)
         self.assertAlmostEqual(model["total_latency_ms"], 12.0)
+        self.assertEqual(model["success_rate"], 0.5)
+        self.assertLessEqual(model["ci95_low"], 0.5)
+        self.assertGreaterEqual(model["ci95_high"], 0.5)
+        self.assertEqual(model, self.store.get_model_stats("role")[0])
 
     def test_error_memory_and_lessons(self):
         sig1 = error_signature("calculate", "verification", "expected 16, got 0")
@@ -305,7 +309,7 @@ class StoreTests(unittest.TestCase):
             self.store.claim_next_job("w1", lease_seconds=0)
 
     def test_schema_version_and_old_jobs_migration(self):
-        self.assertEqual(self.store.schema_version(), 3)
+        self.assertEqual(self.store.schema_version(), 4)
         import sqlite3
         old_path = Path(self.tmp.name) / "old.db"
         conn = sqlite3.connect(str(old_path))
@@ -320,13 +324,52 @@ class StoreTests(unittest.TestCase):
             conn.close()
         migrated = Store(old_path)
         try:
-            self.assertEqual(migrated.schema_version(), 3)
+            self.assertEqual(migrated.schema_version(), 4)
             job_id = migrated.enqueue_job("run", {"goal": "after migration"}, label="migrated")
             claimed = migrated.claim_next_job("w1", lease_seconds=10.0)
             self.assertEqual(claimed["id"], job_id)
             self.assertEqual(claimed["attempts"], 1)
             self.assertEqual(claimed["label"], "migrated")
             self.assertFalse(migrated.is_cancel_requested(job_id))
+        finally:
+            migrated.close()
+
+    def test_old_attempts_table_migrates_estimator_and_char_columns(self):
+        import sqlite3
+        old_path = Path(self.tmp.name) / "old_attempts.db"
+        conn = sqlite3.connect(str(old_path))
+        try:
+            conn.execute(
+                "CREATE TABLE attempts (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                "task_id TEXT NOT NULL, subtask_id TEXT NOT NULL, role TEXT NOT NULL, "
+                "model TEXT NOT NULL, prompt_variant TEXT NOT NULL, attempt_no INTEGER NOT NULL, "
+                "prompt_tokens INTEGER NOT NULL DEFAULT 0, "
+                "completion_tokens INTEGER NOT NULL DEFAULT 0, cost_usd REAL NOT NULL DEFAULT 0, "
+                "latency_ms REAL NOT NULL DEFAULT 0, verified INTEGER NOT NULL DEFAULT 0, "
+                "reward REAL NOT NULL DEFAULT 0, error TEXT, output_text TEXT, "
+                "created_at TEXT NOT NULL)")
+            conn.execute(
+                "INSERT INTO attempts(task_id,subtask_id,role,model,prompt_variant,attempt_no,"
+                "prompt_tokens,completion_tokens,verified,reward,created_at) "
+                "VALUES('old','s1','r','m','base',1,10,5,1,1.0,'2026-01-01T00:00:00+00:00')")
+            conn.commit()
+        finally:
+            conn.close()
+        migrated = Store(old_path)
+        try:
+            rows = migrated.list_attempts("old")
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["estimator_version"], "legacy-v0")
+            self.assertEqual(rows[0]["prompt_chars"], 0)
+            migrated.add_attempt(
+                task_id="new", subtask_id="s1", role="r", model="m", prompt_variant="base",
+                attempt_no=1, prompt_tokens=10, completion_tokens=5, cost_usd=0.0,
+                latency_ms=1.0, verified=True, reward=1.0, prompt_chars=40,
+                completion_chars=20, estimator_version="provider-usage",
+            )
+            new_row = migrated.list_attempts("new")[0]
+            self.assertEqual(new_row["estimator_version"], "provider-usage")
+            self.assertEqual((new_row["prompt_chars"], new_row["completion_chars"]), (40, 20))
         finally:
             migrated.close()
 

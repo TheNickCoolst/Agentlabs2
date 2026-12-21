@@ -10,7 +10,7 @@ from agentlab.models import ModelResponse, OpenAICompatibleBackend
 from agentlab.prompts import (
     MAX_LESSON_CHARS, PromptRegistry, build_user_prompt, compose_system_prompt,
 )
-from agentlab.router import ModelRouter, RetryBackoff
+from agentlab.router import ModelRouter, RetryBackoff, check_models
 from agentlab.store import Store
 from agentlab.types import (
     AgentSpec, BudgetPaused, ModelError, ModelProfile, ModelRequest, Subtask, UnsupportedError,
@@ -191,15 +191,39 @@ class RouterTests(unittest.TestCase):
         self.assertEqual(response.text, "fallback")
         self.assertEqual((len(first.calls), len(second.calls)), (1, 1))
         fatal = ModelError("bad request", retryable=False)
-        first2, second2 = FakeBackend(error=fatal), FakeBackend("not used")
+        first2, second2 = FakeBackend(error=fatal), FakeBackend("fallback-after-fatal")
         router2 = self._router([
             (ModelProfile("first", quality=0.9, general_purpose=True), first2),
             (ModelProfile("second", quality=0.6, general_purpose=True), second2),
         ])
+        self.assertEqual(router2.complete(request).text, "fallback-after-fatal")
+        self.assertEqual((len(first2.calls), len(second2.calls)), (1, 1))
+        first3 = FakeBackend(error=fatal)
+        second3 = FakeBackend(error=ModelError("also fatal", retryable=False))
+        router3 = self._router([
+            (ModelProfile("first", quality=0.9, general_purpose=True), first3),
+            (ModelProfile("second", quality=0.6, general_purpose=True), second3),
+        ])
         with self.assertRaises(ModelError) as ctx:
-            router2.complete(request)
-        self.assertEqual(ctx.exception.model, "first")
-        self.assertEqual(len(second2.calls), 0)
+            router3.complete(request)
+        self.assertEqual(ctx.exception.model, "second")
+        self.assertEqual((len(first3.calls), len(second3.calls)), (1, 1))
+
+    def test_models_healthcheck_reports_latency_and_errors_without_crashing(self):
+        good = FakeBackend("ok")
+        bad = FakeBackend(error=RuntimeError("boom"))
+        router = self._router([
+            (ModelProfile("good", quality=0.9, general_purpose=True), good),
+            (ModelProfile("bad", quality=0.5, general_purpose=True), bad),
+        ])
+        times = iter([0.0, 0.25, 1.0, 1.5])
+        results = check_models(router, clock=lambda: next(times))
+        self.assertEqual([r["profile"] for r in results], ["good", "bad"])
+        self.assertTrue(results[0]["ok"])
+        self.assertAlmostEqual(results[0]["latency_ms"], 250.0)
+        self.assertFalse(results[1]["ok"])
+        self.assertAlmostEqual(results[1]["latency_ms"], 500.0)
+        self.assertIn("RuntimeError: boom", results[1]["error"])
 
     def test_retry_backoff_uses_injected_clock(self):
         class FakeClock:
