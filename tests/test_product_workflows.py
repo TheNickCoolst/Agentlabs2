@@ -15,7 +15,7 @@ from unittest.mock import patch
 from agentlab.cli import AgentLab, build_parser, main
 from agentlab.planner import plan_hash, plan_structured, validate_plan
 from agentlab.store import Store
-from agentlab.types import Plan
+from agentlab.types import Plan, Usage
 from agentlab.watch import watch_goal_file
 
 
@@ -1236,6 +1236,221 @@ class ProductWorkflowTests(unittest.TestCase):
         payload = json.loads(out)
         self.assertEqual(payload["job_id"], 1)
         self.assertEqual(payload["events"][-1]["event_type"], "finished")
+
+    def test_archive_move_old_completed_tasks_shrinks_db_and_keeps_search_consistent(self):
+        goals = ["What is 2 + 2?", "What is 6 * 7?", "What is 5 + 5?"]
+        for goal in goals:
+            code, _, err = invoke(["--home", self.home, "run", goal])
+            self.assertEqual(code, 0, err)
+        code, out, err = invoke(["--home", self.home, "status", "--json"])
+        self.assertEqual(code, 0, err)
+        tasks = {row["goal"]: row["id"] for row in json.loads(out)}
+        old_id = tasks[goals[0]]
+        failed_id = tasks[goals[1]]
+        recent_id = tasks[goals[2]]
+        db_path = Path(self.home) / "agentlab.db"
+        conn = sqlite3.connect(str(db_path))
+        try:
+            old_stamp = "2000-01-01T00:00:00+00:00"
+            conn.execute(
+                "UPDATE tasks SET status='completed', created_at=?, answer=? WHERE id=?",
+                (old_stamp, "X" * 300000, old_id))
+            conn.execute(
+                "UPDATE tasks SET status='failed', created_at=?, error='boom' WHERE id=?",
+                (old_stamp, failed_id))
+            conn.commit()
+        finally:
+            conn.close()
+        store = Store(db_path)
+        try:
+            store.checkpoint_wal()
+        finally:
+            store.close()
+        size_before = db_path.stat().st_size
+        archive_file = self.root / "old_completed.jsonl"
+        code, out, err = invoke(["--home", self.home, "--yes", "archive", "move",
+                                 str(archive_file), "--older-than-days", "30", "--json"])
+        self.assertEqual(code, 0, err)
+        result = json.loads(out)
+        self.assertEqual(result["tasks"], 1)
+        self.assertEqual(result["task_ids"], [old_id])
+        self.assertEqual(result["deleted"]["tasks"], 1)
+        self.assertLess(result["size_after"], size_before)
+        self.assertLess(db_path.stat().st_size, size_before)
+        lines = archive_file.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(len(lines), 1)
+        self.assertEqual(json.loads(lines[0])["task"]["id"], old_id)
+        code, out, err = invoke(["--home", self.home, "status", "--json"])
+        self.assertEqual(code, 0, err)
+        remaining = {row["id"] for row in json.loads(out)}
+        self.assertEqual(remaining, {failed_id, recent_id})
+        store = Store(db_path)
+        try:
+            self.assertIsNone(store.get_task(old_id))
+            self.assertEqual(store.list_attempts(old_id), [])
+            self.assertEqual(store.list_events(old_id), [])
+        finally:
+            store.close()
+        code, out, _ = invoke(["--home", self.home, "status", "--search", "2 + 2", "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out), [])
+        code, out, _ = invoke(["--home", self.home, "status", "--search", "6 * 7", "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual([row["id"] for row in json.loads(out)], [failed_id])
+        other_home = self.root / "restored_home"
+        code, out, err = invoke(["--home", str(other_home), "archive", "import",
+                                 str(archive_file), "--json"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out)["tasks"], 1)
+        code, out, _ = invoke(["--home", str(other_home), "status", "--search", "2 + 2",
+                               "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual([row["id"] for row in json.loads(out)], [old_id])
+        code, out, _ = invoke(["--home", self.home, "archive", "move",
+                               str(self.root / "dry.jsonl"), "--dry-run", "--json"])
+        self.assertEqual(code, 0)
+        dry = json.loads(out)
+        self.assertTrue(dry["dry_run"])
+        self.assertEqual(dry["deleted"], {})
+        self.assertFalse((self.root / "dry.jsonl").exists())
+
+    def test_db_retain_prunes_old_rows_and_protects_running_data(self):
+        store = Store(Path(self.home) / "agentlab.db")
+        plan = plan_structured("What is 2 + 2?")
+        try:
+            store.remember_knowledge("rule", "old0", "old unused", source="test")
+            store.remember_knowledge("rule", "oldused", "old used", source="test")
+            store.remember_knowledge("rule", "new0", "new item", source="test")
+            store.create_task("t_run", "What is 2 + 2?", plan, {}, Usage())
+            store.update_task("t_run", status="running")
+            store.create_task("t_done", "What is 6 * 7?", plan, {}, Usage())
+            store.update_task("t_done", status="completed")
+            for task_id in ("t_run", "t_done"):
+                store.add_attempt(
+                    task_id=task_id, subtask_id="s1", role="worker", model="offline",
+                    prompt_variant="base", attempt_no=1, prompt_tokens=1,
+                    completion_tokens=1, cost_usd=0.0, latency_ms=1.0,
+                    verified=True, reward=1.0)
+                store.add_event(task_id, "old_event", {"x": 1})
+            j_open = store.enqueue_job("run", {"goal": "open"})
+            j_done = store.enqueue_job("run", {"goal": "done"})
+            store.update_job(j_done, "done")
+        finally:
+            store.close()
+        conn = sqlite3.connect(str(Path(self.home) / "agentlab.db"))
+        try:
+            old_stamp = "2000-01-01T00:00:00+00:00"
+            conn.execute("UPDATE attempts SET created_at=?", (old_stamp,))
+            conn.execute("UPDATE events SET created_at=?", (old_stamp,))
+            conn.execute("UPDATE job_events SET created_at=?", (old_stamp,))
+            conn.execute("UPDATE knowledge SET updated_at=? WHERE key IN ('old0','oldused')",
+                         (old_stamp,))
+            conn.execute("UPDATE knowledge SET uses=1 WHERE key='oldused'")
+            conn.commit()
+        finally:
+            conn.close()
+        args = ["--home", self.home, "db", "retain", "--attempts-days", "7",
+                "--events-days", "7", "--job-events-days", "7",
+                "--knowledge-days", "7", "--dry-run", "--json"]
+        code, out, err = invoke(args)
+        self.assertEqual(code, 0, err)
+        dry = json.loads(out)
+        self.assertTrue(dry["dry_run"])
+        self.assertEqual(dry["deleted"], {"attempts": 1, "events": 1,
+                                         "job_events": 2, "knowledge": 1})
+        self.assertEqual(dry["total"], 5)
+        code, out, err = invoke(["--home", self.home, "--yes", "db", "retain",
+                                 "--attempts-days", "7", "--events-days", "7",
+                                 "--job-events-days", "7", "--knowledge-days", "7",
+                                 "--vacuum", "--json"])
+        self.assertEqual(code, 0, err)
+        result = json.loads(out)
+        self.assertFalse(result["dry_run"])
+        self.assertEqual(result["deleted"], {"attempts": 1, "events": 1,
+                                           "job_events": 2, "knowledge": 1})
+        self.assertEqual(result["vacuum"]["integrity"], "ok")
+        store = Store(Path(self.home) / "agentlab.db")
+        try:
+            self.assertEqual(len(store.list_attempts("t_run")), 1)
+            self.assertEqual(store.list_attempts("t_done"), [])
+            self.assertEqual([e["type"] for e in store.list_events("t_run")], ["old_event"])
+            self.assertEqual(store.list_events("t_done"), [])
+            self.assertGreaterEqual(len(store.list_job_events(j_open)), 1)
+            self.assertEqual(store.list_job_events(j_done), [])
+            self.assertEqual({row["key"] for row in store.list_knowledge()},
+                             {"oldused", "new0"})
+        finally:
+            store.close()
+        code, _, err = invoke(["--home", self.home, "db", "retain", "--dry-run"])
+        self.assertEqual(code, 1)
+        self.assertIn("at least one positive", err)
+
+    def test_queue_export_import_roundtrip_without_duplicates(self):
+        for goal, priority, label in (("What is 2 + 2?", 5, "alpha"),
+                                      ("What is 3 + 3?", 1, None)):
+            args = ["--home", self.home, "queue", "add", "--goal", goal,
+                    "--priority", str(priority), "--json"]
+            if label:
+                args.extend(["--label", label])
+            code, out, err = invoke(args)
+            self.assertEqual(code, 0, err)
+        code, _, err = invoke(["--home", self.home, "queue", "add", "--goal",
+                               "What is 4 + 4?", "--priority", "9"])
+        self.assertEqual(code, 0, err)
+        code, _, err = invoke(["--home", self.home, "queue", "cancel", "3"])
+        self.assertEqual(code, 0, err)
+        store1 = Store(Path(self.home) / "agentlab.db")
+        try:
+            claimed = store1.claim_next_job("w1", lease_seconds=30.0)
+            self.assertEqual(claimed["id"], 1)
+            self.assertEqual(claimed["status"], "running")
+        finally:
+            store1.close()
+        export_path = self.root / "queue_open.json"
+        code, out, err = invoke(["--home", self.home, "queue", "export",
+                                 str(export_path), "--json"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out)["jobs"], 2)
+        snapshot = json.loads(export_path.read_text(encoding="utf-8"))
+        self.assertEqual(snapshot["version"], 1)
+        self.assertEqual([job["id"] for job in snapshot["jobs"]], [1, 2])
+        self.assertEqual([job["priority"] for job in snapshot["jobs"]], [5, 1])
+        self.assertEqual([job["payload"]["goal"] for job in snapshot["jobs"]],
+                         ["What is 2 + 2?", "What is 3 + 3?"])
+        other_home = str(self.root / "queue_target")
+        code, out, err = invoke(["--home", other_home, "queue", "import",
+                                 str(export_path), "--json"])
+        self.assertEqual(code, 0, err)
+        imported = json.loads(out)
+        self.assertEqual((imported["imported"], imported["skipped"], imported["remapped"]),
+                         (2, 0, 0))
+        code, out, err = invoke(["--home", other_home, "queue", "list", "--json"])
+        self.assertEqual(code, 0, err)
+        jobs = json.loads(out)
+        self.assertEqual([(job["id"], job["status"], job["priority"],
+                           job["payload"]["goal"]) for job in sorted(jobs, key=lambda j: j["id"])],
+                         [(1, "queued", 5, "What is 2 + 2?"),
+                          (2, "queued", 1, "What is 3 + 3?")])
+        code, out, err = invoke(["--home", other_home, "queue", "import",
+                                 str(export_path), "--json"])
+        self.assertEqual(code, 0, err)
+        again = json.loads(out)
+        self.assertEqual((again["imported"], again["skipped"], again["remapped"]),
+                         (0, 2, 0))
+        code, out, err = invoke(["--home", other_home, "queue", "list", "--json"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(len(json.loads(out)), 2)
+        code, out, err = invoke(["--home", other_home, "queue", "work", "--limit", "5",
+                                 "--offline-only"])
+        self.assertEqual(code, 0, err)
+        code, out, err = invoke(["--home", other_home, "queue", "list", "--json"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual({job["status"] for job in json.loads(out)}, {"done"})
+        bad = self.root / "bad_queue.json"
+        bad.write_text(json.dumps({"version": 2, "jobs": []}), encoding="utf-8")
+        code, _, err = invoke(["--home", other_home, "queue", "import", str(bad)])
+        self.assertEqual(code, 1)
+        self.assertIn("version 1", err)
 
 
 if __name__ == "__main__":

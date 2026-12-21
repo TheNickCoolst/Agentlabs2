@@ -2,7 +2,7 @@ import unittest
 
 from agentlab.agents import compact_feedback
 from agentlab.planner import plan_structured
-from agentlab.tools import convert_units, date_solve, percent_solve
+from agentlab.tools import convert_units, date_solve, percent_solve, regex_solve
 from agentlab.types import Budget, BudgetPaused, ToolError, Usage
 from agentlab.budget import RunGuard
 from agentlab.verification import verify_subtask
@@ -86,6 +86,34 @@ class NewVerifierTests(unittest.TestCase):
             'Regex: Replace "\\d+" with "#" in "Order 12 and 345".').subtasks[0]
         self.assertEqual(replace_sub.inputs["mode"], "replace")
         self.assertTrue(verify_subtask(replace_sub, "Order # and #").passed)
+
+    def test_statistics_tolerance_csv_filter_and_regex_length_limit(self):
+        stats = plan_structured(
+            "Stats: 1, 2, 3, 4. Compute: variance, stddev, p50, p90, p95.").subtasks[0]
+        self.assertTrue(verify_subtask(
+            stats,
+            "variance=1.2500004; stddev=1.1180344; p50=2.5; p90=3.7; p95=3.85").passed)
+        self.assertFalse(verify_subtask(
+            stats,
+            "variance=1.26; stddev=1.118034; p50=2.5; p90=3.7; p95=3.85").passed)
+        csv_goal = (
+            "CSV: name,score\nAnn,10\nBob,20\nCid,30\n"
+            "Compute: rows, columns, sum(score), count(score>15), filter(score>=20)."
+        )
+        csv_sub = plan_structured(csv_goal).subtasks[0]
+        self.assertTrue(verify_subtask(
+            csv_sub,
+            "rows=3; columns=2; sum_score=60; count_score_gt_15=2; "
+            "count_score_gte_20=2").passed)
+        regex_sub = plan_structured(
+            'Regex: Replace "\\d+" with "#" in "Order 12 and 345".').subtasks[0]
+        self.assertTrue(verify_subtask(regex_sub, "Order # and #").passed)
+        with self.assertRaises(ToolError) as ctx:
+            regex_solve("count", "a" * 201, "abc")
+        self.assertIn("pattern is too long", str(ctx.exception))
+        with self.assertRaises(ToolError) as ctx:
+            regex_solve("count", "(a+)+$", "a" * 80 + "!")
+        self.assertIn("unsafe regex rejected", str(ctx.exception))
 
     def test_units_timezone_percent_hash_sort_verifiers(self):
         units = plan_structured("Convert: 2 GB to MB.").subtasks[0]
