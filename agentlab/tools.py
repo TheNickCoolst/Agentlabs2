@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import ast
+import csv
 import errno
 import functools
+import io
 import json
 import math
 import os
@@ -447,6 +449,403 @@ def date_solve(mode: str, values: dict[str, Any]) -> str:
     if mode == "weekday":
         return parse("date").strftime("%A")
     raise ToolError(f"unsupported date mode: {mode}")
+
+
+# ------------------------------------------------- statistics, CSV, regex tools
+def parse_stat_metrics(spec: str) -> list[str]:
+    cleaned = str(spec).strip().rstrip(".").lower()
+    pieces = re.split(r"\s*(?:,|;|\band\b)\s*", cleaned)
+    aliases = {
+        "variance": "variance", "var": "variance",
+        "stddev": "stddev", "std": "stddev", "stdev": "stddev", "std_dev": "stddev",
+        "standard_deviation": "stddev",
+    }
+    metrics: list[str] = []
+    for piece in pieces:
+        piece = piece.strip()
+        if not piece:
+            continue
+        if piece in aliases:
+            key = aliases[piece]
+        elif re.fullmatch(r"p\d{1,3}", piece):
+            value = int(piece[1:])
+            if not 0 <= value <= 100:
+                raise ToolError(f"percentile is out of range (0..100): {piece}")
+            key = f"p{value}"
+        else:
+            raise ToolError(f"unsupported statistics metric: {piece}")
+        if key not in metrics:
+            metrics.append(key)
+    if not metrics:
+        raise ToolError("no statistics metric given")
+    return metrics
+
+
+def statistics_metrics(values_spec: Any, metrics_spec: str) -> str:
+    """Population variance/stddev and linearly interpolated percentiles (p0..p100)."""
+    if isinstance(values_spec, list):
+        tokens = [str(item).strip() for item in values_spec]
+    else:
+        tokens = [piece for piece in re.split(r"[,;\s]+", str(values_spec).strip()) if piece]
+    values: list[float] = []
+    for token in tokens:
+        if not token:
+            continue
+        try:
+            number = float(token)
+        except ValueError as exc:
+            raise ToolError(f"invalid statistics value: {token!r}") from exc
+        if not math.isfinite(number) or abs(number) > 1e12:
+            raise ToolError(f"statistics value is out of range: {token!r}")
+        values.append(number)
+        if len(values) > 500:
+            raise ToolError("statistics dataset has too many values (max 500)")
+    if not values:
+        raise ToolError("statistics dataset contains no numeric values")
+    metrics = parse_stat_metrics(str(metrics_spec))
+    mean = sum(values) / len(values)
+    variance = sum((value - mean) ** 2 for value in values) / len(values)
+    ordered = sorted(values)
+    results: dict[str, float] = {}
+    for metric in metrics:
+        if metric == "variance":
+            results[metric] = variance
+        elif metric == "stddev":
+            results[metric] = math.sqrt(variance)
+        else:
+            pct = int(metric[1:])
+            if len(ordered) == 1:
+                results[metric] = float(ordered[0])
+            else:
+                rank = (len(ordered) - 1) * pct / 100.0
+                low = int(math.floor(rank))
+                high = int(math.ceil(rank))
+                if low == high:
+                    results[metric] = float(ordered[low])
+                else:
+                    results[metric] = ordered[low] + (ordered[high] - ordered[low]) * (rank - low)
+    return "; ".join(f"{metric}={format_number(results[metric])}" for metric in metrics)
+
+
+def _split_csv_metrics(spec: str) -> list[str]:
+    parts: list[str] = []
+    current: list[str] = []
+    depth = 0
+    for ch in str(spec).strip().rstrip("."):
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth < 0:
+                raise ToolError("unbalanced parentheses in CSV metrics")
+        if ch == "," and depth == 0:
+            parts.append("".join(current))
+            current = []
+        else:
+            current.append(ch)
+    if depth != 0:
+        raise ToolError("unbalanced parentheses in CSV metrics")
+    parts.append("".join(current))
+    tokens = [part.strip() for part in parts if part.strip()]
+    if not tokens:
+        raise ToolError("no CSV metric given")
+    return tokens
+
+
+def csv_table(csv_text: str, metrics_spec: str) -> str:
+    """Compute bounded metrics over a CSV table with one unique header row."""
+    if not isinstance(csv_text, str) or not csv_text.strip():
+        raise ToolError("CSV text is empty")
+    if len(csv_text) > 20000:
+        raise ToolError("CSV text is too long (max 20000 characters)")
+    try:
+        rows = [row for row in csv.reader(io.StringIO(csv_text.strip()))
+                if row and any(cell.strip() for cell in row)]
+    except csv.Error as exc:
+        raise ToolError(f"invalid CSV text: {exc}") from exc
+    if len(rows) < 2:
+        raise ToolError("CSV needs a header row and at least one data row")
+    if len(rows) > 501:
+        raise ToolError("CSV has too many rows (max 500 data rows)")
+    header = [cell.strip() for cell in rows[0]]
+    if len(header) > 50:
+        raise ToolError("CSV has too many columns (max 50)")
+    for name in header:
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+            raise ToolError(
+                f"invalid CSV column name {name!r}; use letters, digits and underscores")
+    if len(set(header)) != len(header):
+        raise ToolError("CSV column names must be unique")
+    data: list[list[str]] = []
+    for line_no, row in enumerate(rows[1:], start=2):
+        cells = [cell.strip() for cell in row]
+        if len(cells) != len(header):
+            raise ToolError(
+                f"CSV row {line_no} has {len(cells)} columns, expected {len(header)}")
+        if any(len(cell) > 500 for cell in cells):
+            raise ToolError(f"CSV row {line_no} has a cell longer than 500 characters")
+        data.append(cells)
+    index = {name: pos for pos, name in enumerate(header)}
+    out: list[tuple[str, int | float]] = []
+    seen: set[str] = set()
+    for token in _split_csv_metrics(metrics_spec):
+        lowered = token.lower()
+        if lowered == "rows":
+            key, value = "rows", len(data)
+        elif lowered == "columns":
+            key, value = "columns", len(header)
+        else:
+            match = re.fullmatch(r"sum\(([^()]+)\)", token, flags=re.I)
+            if match:
+                column = match.group(1).strip()
+                if column not in index:
+                    raise ToolError(
+                        f"unknown CSV column: {column} (available: {', '.join(header)})")
+                pos = index[column]
+                total = 0.0
+                for row_no, row in enumerate(data, start=2):
+                    try:
+                        number = float(row[pos])
+                    except ValueError as exc:
+                        raise ToolError(
+                            f"CSV column {column} has non-numeric value {row[pos]!r} in row {row_no}") from exc
+                    if not math.isfinite(number) or abs(number) > 1e12:
+                        raise ToolError(f"CSV number out of range in row {row_no}, column {column}")
+                    total += number
+                key, value = f"sum_{column}", total
+            else:
+                match = re.fullmatch(
+                    r"(?:count|filter)\(([A-Za-z_][A-Za-z0-9_]*)\s*(>=|<=|!=|==|=|>|<)\s*(.+)\)",
+                    token, flags=re.I)
+                if not match:
+                    raise ToolError(f"unsupported CSV metric: {token}")
+                column, op, raw_value = match.group(1), match.group(2), match.group(3).strip()
+                if column not in index:
+                    raise ToolError(
+                        f"unknown CSV column: {column} (available: {', '.join(header)})")
+                if op == "==":
+                    op = "="
+                pos = index[column]
+                count = 0
+                if op in (">", ">=", "<", "<="):
+                    try:
+                        threshold = float(raw_value)
+                    except ValueError as exc:
+                        raise ToolError(
+                            f"CSV filter {token} needs a numeric value, got {raw_value!r}") from exc
+                    for row_no, row in enumerate(data, start=2):
+                        try:
+                            number = float(row[pos])
+                        except ValueError as exc:
+                            raise ToolError(
+                                f"CSV column {column} has non-numeric value {row[pos]!r} in row {row_no}") from exc
+                        if ((op == ">" and number > threshold)
+                                or (op == ">=" and number >= threshold)
+                                or (op == "<" and number < threshold)
+                                or (op == "<=" and number <= threshold)):
+                            count += 1
+                else:
+                    wanted = raw_value.strip("\"'")
+                    for row in data:
+                        equal = row[pos] == wanted
+                        if (equal and op == "=") or (not equal and op == "!="):
+                            count += 1
+                op_word = {">": "gt", ">=": "gte", "<": "lt", "<=": "lte",
+                           "=": "eq", "!=": "ne"}[op]
+                safe_value = re.sub(r"[^A-Za-z0-9]+", "_", raw_value.strip("\"'")).strip("_") or "value"
+                key = f"count_{column}_{op_word}_{safe_value}"
+                value = count
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append((key, value))
+    return "; ".join(f"{key}={format_number(value)}" for key, value in out)
+
+
+_REGEX_RESULT_LIMIT = 8000
+_REGEX_MAX_MATCHES = 200
+
+
+def _regex_quantifier_end(pattern: str, index: int) -> int:
+    if index >= len(pattern):
+        return index
+    ch = pattern[index]
+    if ch in "*+?":
+        return index + 1
+    if ch == "{":
+        match = re.match(r"\{\d+(?:,\d*)?\}", pattern[index:])
+        if match:
+            return index + match.end()
+    return index
+
+
+def _validate_regex_pattern(pattern: str) -> None:
+    """Reject catastrophic patterns before execution and compile-check the syntax."""
+    if not isinstance(pattern, str) or not pattern:
+        raise ToolError("regex pattern must not be empty")
+    if len(pattern) > 200:
+        raise ToolError("regex pattern is too long (max 200 characters)")
+    if re.search(r"\\[1-9]", pattern) or "(?P=" in pattern:
+        raise ToolError("unsafe regex rejected: backreferences are not allowed")
+    for match in re.finditer(r"\{\s*(\d+)\s*(?:,\s*(\d*)\s*)?\}", pattern):
+        low = int(match.group(1))
+        high = int(match.group(2)) if match.group(2) else low
+        if max(low, high) > 100:
+            raise ToolError("unsafe regex rejected: repetition count too large (max 100)")
+    stack: list[dict[str, bool]] = []
+    i = 0
+    in_class = False
+    while i < len(pattern):
+        ch = pattern[i]
+        if ch == "\\":
+            i += 2
+            continue
+        if in_class:
+            if ch == "]":
+                in_class = False
+            i += 1
+            continue
+        if ch == "[":
+            in_class = True
+            i += 1
+            continue
+        if ch == "(":
+            if pattern.startswith("(?P<", i):
+                end = pattern.find(">", i)
+                i = end + 1 if end != -1 else i + 1
+            elif pattern.startswith("(?", i):
+                i += 2
+                if i < len(pattern) and pattern[i] == ":":
+                    i += 1
+                elif i + 1 < len(pattern) and pattern[i] == "<" and pattern[i + 1] in "=!":
+                    i += 2
+                elif i < len(pattern) and pattern[i] in "=!":
+                    i += 1
+            else:
+                i += 1
+            stack.append({"quantifier": False, "alternation": False})
+            continue
+        if ch == ")":
+            if not stack:
+                i += 1
+                continue
+            frame = stack.pop()
+            nxt = _regex_quantifier_end(pattern, i + 1)
+            if nxt > i + 1:
+                if frame["quantifier"]:
+                    raise ToolError(
+                        "unsafe regex rejected: nested quantifier inside a repeated group")
+                if frame["alternation"]:
+                    raise ToolError(
+                        "unsafe regex rejected: quantifier on a group with alternation "
+                        "can backtrack exponentially")
+                if stack:
+                    stack[-1]["quantifier"] = True
+                i = nxt
+                continue
+            if stack and (frame["quantifier"] or frame["alternation"]):
+                stack[-1]["quantifier"] = stack[-1]["quantifier"] or frame["quantifier"]
+                stack[-1]["alternation"] = stack[-1]["alternation"] or frame["alternation"]
+            i += 1
+            continue
+        if ch == "|":
+            if stack:
+                stack[-1]["alternation"] = True
+            i += 1
+            continue
+        nxt = _regex_quantifier_end(pattern, i)
+        if nxt > i:
+            if stack:
+                stack[-1]["quantifier"] = True
+            i = nxt
+            continue
+        i += 1
+    try:
+        re.compile(pattern)
+    except re.error as exc:
+        raise ToolError(f"invalid regex pattern: {exc}") from exc
+
+
+_REGEX_CHILD = r'''
+import json, re, sys
+data = json.loads(sys.stdin.read())
+rx = re.compile(data["pattern"])
+text = data["text"]
+limit = int(data["limit"])
+mode = data["mode"]
+if mode == "find":
+    values = []
+    for match in rx.finditer(text):
+        values.append(match.group(0))
+        if len(values) > limit:
+            print(json.dumps({"error": "regex produced too many matches (max %d)" % limit}))
+            raise SystemExit(0)
+    print(json.dumps({"values": values}))
+elif mode == "count":
+    count = 0
+    for _ in rx.finditer(text):
+        count += 1
+        if count > limit:
+            print(json.dumps({"error": "regex produced too many matches (max %d)" % limit}))
+            raise SystemExit(0)
+    print(json.dumps({"count": count}))
+else:
+    replaced, count = rx.subn(data["replacement"], text)
+    if count > limit:
+        print(json.dumps({"error": "regex produced too many replacements (max %d)" % limit}))
+    elif len(replaced) > int(data["result_limit"]):
+        print(json.dumps({"error": "regex result is too long (max %d characters)" % int(data["result_limit"])}))
+    else:
+        print(json.dumps({"text": replaced, "count": count}))
+'''
+
+
+def regex_solve(mode: str, pattern: str, text: str, replacement: str = "",
+                *, timeout_s: float = 0.5) -> str:
+    """Bounded regex find/count/replace in a short-lived child with a hard timeout."""
+    if mode not in ("find", "count", "replace"):
+        raise ToolError(f"unsupported regex mode: {mode}")
+    if not isinstance(text, str):
+        raise ToolError("regex text must be a string")
+    if len(text) > 4000:
+        raise ToolError("regex text is too long (max 4000 characters)")
+    if not isinstance(pattern, str):
+        raise ToolError("regex pattern must be a string")
+    _validate_regex_pattern(pattern)
+    if mode == "replace":
+        if not isinstance(replacement, str):
+            raise ToolError("regex replacement must be a string")
+        if len(replacement) > 1000:
+            raise ToolError("regex replacement is too long (max 1000 characters)")
+    payload = {"mode": mode, "pattern": pattern, "text": text,
+               "replacement": replacement if mode == "replace" else "",
+               "limit": _REGEX_MAX_MATCHES, "result_limit": _REGEX_RESULT_LIMIT}
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-I", "-S", "-c", _REGEX_CHILD],
+            input=json.dumps(payload), capture_output=True, text=True,
+            timeout=max(0.01, float(timeout_s)),
+            env={"PATH": "/usr/bin:/bin", "PYTHONIOENCODING": "utf-8"},
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise ToolError(
+            f"regex timed out after {float(timeout_s):g}s (possible catastrophic backtracking)") from exc
+    except OSError as exc:
+        raise ToolError(f"regex check failed to start: {exc}") from exc
+    try:
+        result = json.loads((proc.stdout or "").strip())
+    except json.JSONDecodeError as exc:
+        detail = (proc.stderr or "").strip()[:200] or f"exit {proc.returncode}"
+        raise ToolError(f"regex check failed: {detail}") from exc
+    if not isinstance(result, dict):
+        raise ToolError("regex check failed: invalid result")
+    if result.get("error"):
+        raise ToolError(str(result["error"])[:300])
+    if mode == "find":
+        return json.dumps(result.get("values", []), ensure_ascii=False)
+    if mode == "count":
+        return format_number(int(result.get("count", 0)))
+    return str(result.get("text", ""))
 
 
 # --------------------------------------------------------- sandboxed Python

@@ -63,6 +63,7 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab queue stats [--by-day]` | Queue-Zahlen inkl. Status, Art, Label und Erstellungstag |
 | `agentlab queue retry <id>\|--all-failed [--dry-run]\|cancel <id>\|--all-queued\|purge [--dry-run] [--json]` | Einzel- oder Batch-Retry/-Cancel, laufende Jobs kooperativ abbrechen, alte Jobs löschen oder als JSON-Vorschau zählen |
 | `agentlab db vacuum [--json]` / `db export\|import <datei>` | SQLite nach Bestätigung kompaktieren; Tasks/Jobs als JSON-Snapshot sichern und wieder einlesen |
+| `agentlab verify [--goal TEXT \| --kind K --inputs JSON] --answer TEXT [--json]` | Einzelnen Verifier-Check per CLI ausführen; Exit 0 = bestanden, 1 = abgelehnt |
 | `agentlab knowledge export\|import <datei>` | dauerhaftes Wissen als JSON sichern und übertragen |
 | `agentlab backup <datei>` | konsistentes SQLite-Backup schreiben |
 | `agentlab doctor [--json]` | Python, Home, DB-Integrität, Backend, Queue und Sandbox prüfen |
@@ -137,7 +138,7 @@ AgentLab verbesserte Erfolg (+6,7 Prozentpunkte) und Qualität (+0,139), kostete
 - **Planner:** strukturierte Zerlegung für Code-Specs, nummerierte Multi-Part-Aufgaben und Einzeloperationen (inkl. Einheiten, Datum, Prozent); optionaler LLM-Planner mit strikter JSON-/DAG-Validierung; deterministische Plan-Reparatur bei Teilschrittfehlern (`reclassify`, `split`, `escalate_general`, begrenzt durch `--max-replans`, Standard 2).
 - **AgentFactory:** pro Teilschritt Rolle, Prompt und minimale Tool-Liste (`Quantitative Analyst`, `Text Analyst`, `Text Transformer`, `Data Analyst`, `Logical Reasoner`, `Software Engineer`, `Integrator`, `Generalist`).
 - **Worker:** Best-of-k-Parallelkandidaten, unabhängige Verifikation, Mehrheitsvotum, Feedback-Retries, Reflexionen und Lehren.
-- **Verifier:** sicherer AST-Rechner, Text-/Datensatz-/Logik-Neuberechnung, Einheitenumrechnung mit Dimensionsprüfung, ISO-Datumsrechnung, Prozent/Rabatt/einfache Zinsen, Code-Sandbox mit AST-Allowlist, Ressourcenlimits, Namespace-Isolation (`unshare`: read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) und Seccomp-BPF-Filter (127 gesperrte Syscall-Namen inkl. Datei-Metadaten, Schreibflags bei `open`/`openat`, `EPERM`; Lesen erlaubt; Fallback auf Prozess-Sandbox; harmloses `print` wird in einen begrenzten Puffer abgefangen); deterministischer Integrator.
+- **Verifier:** sicherer AST-Rechner, Text-/Datensatz-/Logik-Neuberechnung, Einheitenumrechnung mit Dimensionsprüfung, ISO-Datumsrechnung, Prozent/Rabatt/einfache Zinsen, Statistik (Varianz/Stddev/Perzentile), CSV-Tabellenmetriken, Regex (find/count/replace mit ReDoS-Schutz und Timeout), Code-Sandbox mit AST-Allowlist, Ressourcenlimits, Namespace-Isolation (`unshare`: read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) und Seccomp-BPF-Filter (127 gesperrte Syscall-Namen inkl. Datei-Metadaten, Schreibflags bei `open`/`openat`, `EPERM`; Lesen erlaubt; Fallback auf Prozess-Sandbox; harmloses `print` wird in einen begrenzten Puffer abgefangen); deterministischer Integrator.
 - **Budget-Guard:** Tokens, Laufkosten, Tageskosten (`--max-daily-cost-usd`, Summe aus `attempts` je UTC-Tag), Zeit, Agenten, Schritte; Pause/Resume. Vor jedem Worker- und Planeraufruf werden Tokens und Worst-Case-Kosten inklusive Tagesrest reserviert, damit parallele Aufrufe das Limit nicht überschreiten.
 - **Gedächtnis:** SQLite für Aufgaben, Teilschritte, Versuche, Ereignisse, Fehlermuster, Reflexionen, Lehren-Erfolgsbilanz, Wissen, Prompt-/Modellstatistiken, Experimente und Jobs. Lehren werden pro Fehlersignatur dedupliziert, nach gemessenem Nutzen mit 7-Tage-Halbwertszeit abgewertet, sortiert und bei wiederholtem Misserfolg pensioniert.
 - **Optimierung:** UCB1-Promptwahl, beobachtungsbasierter Modell-Router, isolierte Policy-Evolution mit konservativem Gate.
@@ -175,7 +176,7 @@ Test-Split, 80 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 ```bash
 python3 -m unittest discover -s tests
-# 180 Projekttests, ca. 12 s, alle bestanden
+# 186 Projekttests, ca. 11 s, alle bestanden
 ```
 
 Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Einheiten-/Datums-/Prozent-Verifier, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung, Abwertung und Nutzungsgewichtung, Tageskostenlimit, Token-Kalibrierung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Multi-Seed-Aggregation, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.

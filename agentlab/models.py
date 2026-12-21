@@ -8,8 +8,9 @@ from typing import Any, Protocol
 
 from .planner import plan_structured
 from .tools import (
-    convert_units, dataset_metrics, date_solve, logic_solve, offline_synthesize_code,
-    percent_solve, safe_calc, text_stats, transform_text,
+    convert_units, csv_table, dataset_metrics, date_solve, logic_solve,
+    offline_synthesize_code, percent_solve, regex_solve, safe_calc, statistics_metrics,
+    text_stats, transform_text,
 )
 from .types import ModelError, ModelRequest, ModelResponse, ToolError, UnsupportedError
 
@@ -42,6 +43,13 @@ def _solve_structured(kind: str, inputs: dict[str, Any], goal: str) -> str:
         return date_solve(str(inputs["mode"]), inputs)
     if kind == "percent":
         return percent_solve(str(inputs["mode"]), inputs)
+    if kind == "statistics":
+        return statistics_metrics(inputs.get("values", ""), str(inputs["metrics"]))
+    if kind == "csv":
+        return csv_table(str(inputs["csv"]), str(inputs["metrics"]))
+    if kind == "regex":
+        return regex_solve(str(inputs["mode"]), str(inputs["pattern"]),
+                           str(inputs["text"]), str(inputs.get("replacement", "")))
     if kind == "code":
         return offline_synthesize_code(goal)
     raise UnsupportedError(f"offline backend cannot solve kind={kind!r}")
@@ -84,7 +92,8 @@ class OfflineBackend:
             if request.kind == "single":
                 text = solve_direct_offline(request.goal)
             elif request.kind in ("calculate", "text_stats", "text_transform", "dataset",
-                                  "logic", "units", "datetime", "percent", "code"):
+                                  "logic", "units", "datetime", "percent", "statistics",
+                                  "csv", "regex", "code"):
                 text = _solve_structured(request.kind, request.inputs, request.goal)
             elif request.kind == "synthesize":
                 raise UnsupportedError("synthesize is handled by the deterministic integrator")
@@ -129,6 +138,20 @@ ONLINE_FORMAT_GUIDANCE: dict[str, str] = {
     "logic": (
         "Required output format: only the final answer: true, false, or the next number. "
         "No explanation."
+    ),
+    "statistics": (
+        "Required output format: one line only, semicolon-separated key=value pairs in the "
+        "requested order, for example variance=1.25; stddev=1.1180339887; p50=2.5. "
+        "No prose, no code."
+    ),
+    "csv": (
+        "Required output format: one line only, semicolon-separated key=value pairs in the "
+        "requested order, for example rows=3; columns=2; sum_score=60; count_score_gt_15=2. "
+        "No prose, no code."
+    ),
+    "regex": (
+        "Required output format: only the result. For find return a JSON array of match "
+        "strings; for count return one integer; for replace return only the replaced text."
     ),
     "code": (
         "Required output format: only one fenced Python code block that defines the requested "

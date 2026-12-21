@@ -55,6 +55,38 @@ class NewVerifierTests(unittest.TestCase):
         self.assertTrue(verify_subtask(subtask, "72").passed)
         self.assertFalse(verify_subtask(subtask, "8").passed)
 
+    def test_statistics_csv_and_regex_verifiers(self):
+        stats = plan_structured("Stats: 1, 2, 3, 4. Compute: variance, stddev, p50, p90.").subtasks[0]
+        self.assertEqual(stats.kind, "statistics")
+        self.assertTrue(verify_subtask(
+            stats, "variance=1.25; stddev=1.118034; p50=2.5; p90=3.7").passed)
+        wrong = verify_subtask(stats, "variance=1.25; stddev=1.118034; p50=2.6; p90=3.7")
+        self.assertFalse(wrong.passed)
+        self.assertIn("metric p50", wrong.message)
+
+        csv_goal = (
+            "CSV: name,score\nAnn,10\nBob,20\nCid,30\n"
+            "Compute: rows, columns, sum(score), count(score>15)."
+        )
+        csv_sub = plan_structured(csv_goal).subtasks[0]
+        self.assertEqual(csv_sub.kind, "csv")
+        self.assertTrue(verify_subtask(
+            csv_sub, "rows=3; columns=2; sum_score=60; count_score_gt_15=2").passed)
+        bad_csv = verify_subtask(csv_sub, "rows=2; columns=2; sum_score=60; count_score_gt_15=2")
+        self.assertFalse(bad_csv.passed)
+        self.assertIn("metric rows", bad_csv.message)
+
+        regex_sub = plan_structured('Regex: Count "\\d+" in "Order 12 and 345".').subtasks[0]
+        self.assertEqual(regex_sub.kind, "regex")
+        self.assertTrue(verify_subtask(regex_sub, "2").passed)
+        bad_regex = verify_subtask(regex_sub, "3")
+        self.assertFalse(bad_regex.passed)
+        self.assertIn("expected '2', got '3'", bad_regex.message)
+        replace_sub = plan_structured(
+            'Regex: Replace "\\d+" with "#" in "Order 12 and 345".').subtasks[0]
+        self.assertEqual(replace_sub.inputs["mode"], "replace")
+        self.assertTrue(verify_subtask(replace_sub, "Order # and #").passed)
+
     def test_compact_feedback_shrinks_retry_text(self):
         detail = "passed 1/3 code checks; failed check numbers 2, 3\n" + "expected 16, got 15 " * 60
         legacy = (f"Previous attempt failed (verification): {detail[:500]}\n"

@@ -6,8 +6,9 @@ import re
 from typing import Any
 
 from .tools import (
-    convert_units, dataset_metrics, date_solve, extract_python_code, logic_solve,
-    percent_solve, run_code_tests, safe_calc, text_stats, transform_text,
+    convert_units, csv_table, dataset_metrics, date_solve, extract_python_code, logic_solve,
+    percent_solve, regex_solve, run_code_tests, safe_calc, statistics_metrics, text_stats,
+    transform_text,
 )
 from .types import Plan, Subtask, ToolError, VerificationResult
 
@@ -137,6 +138,30 @@ def verify_subtask(subtask: Subtask, answer: str, plan: Plan | None = None,
             ok = values_equal(got, exp_cmp) if mode == "difference" else got == exp_cmp
             return VerificationResult(ok, 1.0 if ok else 0.0,
                                       "date check matched" if ok else f"expected {expected}, got {text}")
+        if kind == "statistics":
+            expected = statistics_metrics(subtask.inputs.get("values", ""),
+                                          str(subtask.inputs.get("metrics", "")))
+            ok, msg = metrics_equal(text, expected)
+            return VerificationResult(ok, 1.0 if ok else 0.0,
+                                      "statistics matched" if ok else msg)
+        if kind == "csv":
+            expected = csv_table(str(subtask.inputs.get("csv", "")),
+                                 str(subtask.inputs.get("metrics", "")))
+            ok, msg = metrics_equal(text, expected)
+            return VerificationResult(ok, 1.0 if ok else 0.0,
+                                      "CSV metrics matched" if ok else msg)
+        if kind == "regex":
+            mode = str(subtask.inputs.get("mode", "count"))
+            expected = regex_solve(
+                mode, str(subtask.inputs.get("pattern", "")),
+                str(subtask.inputs.get("text", "")),
+                str(subtask.inputs.get("replacement", "")),
+            )
+            ok = text == expected.strip()
+            return VerificationResult(
+                ok, 1.0 if ok else 0.0,
+                "regex check matched" if ok else f"expected {expected!r}, got {text!r}",
+            )
         if kind == "code":
             tests = subtask.inputs.get("tests", [])
             if not isinstance(tests, list):

@@ -311,6 +311,52 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("version 1", err)
 
+    def test_verify_single_check_exit_codes(self):
+        code, out, err = invoke(["--home", self.home, "verify", "--goal", "What is 2 + 2?",
+                                 "--answer", "4", "--json"])
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        self.assertTrue(data["passed"])
+        self.assertEqual(data["kind"], "calculate")
+        code, out, err = invoke(["--home", self.home, "verify", "--goal", "What is 2 + 2?",
+                                 "--answer", "5"])
+        self.assertEqual(code, 1)
+        self.assertIn("FAIL: expected 4, got 5", out)
+        code, out, err = invoke([
+            "--home", self.home, "verify", "--kind", "statistics", "--inputs",
+            json.dumps({"values": "1, 2, 3, 4", "metrics": "variance, stddev"}),
+            "--answer", "variance=1.25; stddev=1.118034",
+        ])
+        self.assertEqual(code, 0, err)
+        self.assertIn("PASS", out)
+        code, out, err = invoke([
+            "--home", self.home, "verify", "--kind", "csv", "--inputs",
+            json.dumps({"csv": "a,b\n1,2\n3,4", "metrics": "rows, sum(b)"}),
+            "--answer", "rows=2; sum_b=6",
+        ])
+        self.assertEqual(code, 0, err)
+        code, out, err = invoke([
+            "--home", self.home, "verify", "--kind", "regex", "--inputs",
+            json.dumps({"mode": "count", "pattern": "\\d+", "text": "a1 b22"}),
+            "--answer", "2",
+        ])
+        self.assertEqual(code, 0, err)
+        code, _, err = invoke(["--home", self.home, "verify", "--kind", "nope",
+                               "--answer", "1"])
+        self.assertEqual(code, 1)
+        self.assertIn("unknown verifier kind", err)
+        code, _, err = invoke(["--home", self.home, "verify", "--answer", "1"])
+        self.assertEqual(code, 1)
+        self.assertIn("needs --goal or --kind", err)
+        code, _, err = invoke(["--home", self.home, "verify", "--goal", GOAL,
+                               "--answer", ANSWER])
+        self.assertEqual(code, 1)
+        self.assertIn("multiple subtasks", err)
+        code, _, err = invoke(["--home", self.home, "verify", "--kind", "csv",
+                               "--inputs", "not-json", "--answer", "rows=1"])
+        self.assertEqual(code, 1)
+        self.assertIn("--inputs must be valid JSON", err)
+
     def test_benchmark_compare_reports_regression_and_missing_file(self):
         previous = Path(self.tmp.name) / "previous.json"
         previous.write_text(json.dumps({"summaries": {

@@ -39,7 +39,8 @@ Priorisierung nach erwartetem Nutzen und Risiko. Jede Änderung braucht eine vor
 - [x] Batch 5 (Iteration 16): neue Liste `IDEAS_100_NEXT.md` + Batch 1 (N-01 bis N-08): Aufgaben-/Trace-/Wissensfilter, `usage`, Queue-Sortierung, `queue add --goal-file`; 175/175 Projekttests.
 - [x] Batch 6 (Iteration 17): N-09 und N-11 bis N-17: Rollenfilter, Idle-Sleep, Fehler-/Label-Filter, Batch-Retry/-Cancel, Tages- und Label-Statistik, Lease-Verlauf; Schema-Version 2; 178/178 Projekttests.
 - [x] Batch 7 (Iteration 18): N-10, N-18 bis N-20, N-30: globales `--yes`, `queue purge --json`, `db vacuum`, `db export|import` mit Roundtrip, kompaktes Retry-Feedback; 180/180 Projekttests.
-- [ ] Nächste Batches nach `IDEAS_100_NEXT.md` (N-21 bis N-29, N-31 bis N-100) und `IDEAS_100.md`: zuerst N-21/N-22/N-23 (Statistik-, CSV-, Regex-Verifier), N-27/N-28 (Hash-, Sortier-Verifier), N-42/N-49 (Budgetwarnung, Backoff), I-39/I-40/I-41, I-60/I-62/I-67.
+- [x] Batch 8 (Iteration 19): N-21 bis N-23, N-29: Statistik-Verifier (Varianz/Stddev/Perzentile), CSV-Tabellen-Verifier, Regex-Verifier mit ReDoS-Schutz und Timeout, `verify`-CLI für Einzelchecks; 186/186 Projekttests.
+- [ ] Nächste Batches nach `IDEAS_100_NEXT.md` (N-24 bis N-28, N-31 bis N-100) und `IDEAS_100.md`: zuerst N-24 bis N-28 (Einheiten-Präfixe, Zeitzonen, Zinseszins, Hash-, Sortier-Verifier), N-42/N-49 (Budgetwarnung, Backoff), I-39/I-40/I-41, I-60/I-62/I-67.
 
 ## P0 — Als Nächstes (hoher Nutzen, klare Metrik)
 

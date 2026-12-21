@@ -20,8 +20,10 @@ from .benchmarks import (
 )
 from .evolve import run_evolution
 from .online_eval import run_online_benchmark
+from .planner import plan_structured
 from .store import Store
-from .types import AgentLabError, Budget, Policy
+from .types import KINDS, AgentLabError, Budget, Policy, Subtask
+from .verification import verify_subtask
 
 
 def _print_json(data: Any) -> None:
@@ -815,6 +817,39 @@ def cmd_backup(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_verify(args: argparse.Namespace) -> int:
+    if args.goal and args.kind:
+        raise ValueError("verify accepts --goal or --kind, not both")
+    if args.goal:
+        plan = plan_structured(args.goal)
+        if len(plan.subtasks) != 1 or plan.subtasks[0].kind == "synthesize":
+            raise ValueError("goal produced multiple subtasks; use --kind and --inputs for one check")
+        subtask = plan.subtasks[0]
+    elif args.kind:
+        if args.kind not in KINDS or args.kind == "synthesize":
+            raise ValueError(f"unknown verifier kind: {args.kind}")
+        if args.inputs:
+            try:
+                inputs = json.loads(args.inputs)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"--inputs must be valid JSON: {exc.msg}") from exc
+        else:
+            inputs = {}
+        if not isinstance(inputs, dict):
+            raise ValueError("--inputs must be a JSON object")
+        subtask = Subtask(id="check", title="Verifier check", kind=args.kind,
+                          instruction=args.goal or args.kind, inputs=inputs)
+    else:
+        raise ValueError("verify needs --goal or --kind")
+    result = verify_subtask(subtask, args.answer)
+    if args.json:
+        _print_json({"kind": subtask.kind, "passed": result.passed,
+                     "score": result.score, "message": result.message})
+    else:
+        print(f"{'PASS' if result.passed else 'FAIL'}: {result.message}")
+    return 0 if result.passed else 1
+
+
 def cmd_db(args: argparse.Namespace) -> int:
     home = Path(args.home).expanduser() if args.home else default_home()
     if args.db_command == "vacuum":
@@ -1128,6 +1163,14 @@ def build_parser() -> argparse.ArgumentParser:
     q = dsub.add_parser("import", help="import tasks and jobs from a JSON snapshot")
     q.add_argument("path")
     p.set_defaults(func=cmd_db)
+
+    p = sub.add_parser("verify", help="run one deterministic verifier check")
+    p.add_argument("--goal", default=None, help="structured goal parsed as exactly one subtask")
+    p.add_argument("--kind", default=None, help="explicit verifier kind (skips planning)")
+    p.add_argument("--inputs", default=None, help="JSON object with parsed inputs for --kind")
+    p.add_argument("--answer", required=True, help="candidate answer to verify")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_verify)
 
     p = sub.add_parser("doctor", help="check Python, home, database, backend and sandbox")
     p.add_argument("--json", action="store_true")
