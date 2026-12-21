@@ -1,10 +1,14 @@
 import random
+import tempfile
+import time
 import unittest
+from pathlib import Path
 
 from agentlab.cli import (
-    _is_budget_text, _lease_interval, _next_step_hint, _parse_seeds,
+    _JobLease, _is_budget_text, _lease_interval, _next_step_hint, _parse_seeds,
     _parse_task_ids, _task_exit_code, _to_ascii, format_ascii_table,
 )
+from agentlab.store import Store
 
 
 class CliHelpersTests(unittest.TestCase):
@@ -60,6 +64,37 @@ class CliBudgetBranchTests(unittest.TestCase):
                                  max_attempts=None, max_steps=None, max_replans=None)
         result = _budget_from_args(args, profile_budget={"max_tokens": 100})
         self.assertEqual(result.max_tokens, 5)
+
+
+class JobLeaseBranchTests(unittest.TestCase):
+    def _make_lease(self, heartbeat_result, record_result):
+        tmp = tempfile.TemporaryDirectory()
+        store = Store(Path(tmp.name) / "agentlab.db")
+        store.heartbeat_job = lambda *a, **k: heartbeat_result
+        store.record_heartbeat_failure = lambda *a, **k: record_result
+        lease = _JobLease(store, 1, "owner", 0.05)
+        return lease, store, tmp
+
+    def test_job_lease_heartbeat_ok(self):
+        lease, store, tmp = self._make_lease(True, {"heartbeat_failures": 0, "warning": False})
+        try:
+            with lease:
+                time.sleep(0.15)
+            self.assertFalse(lease.heartbeat_warning)
+        finally:
+            store.close()
+            tmp.cleanup()
+
+    def test_job_lease_heartbeat_failure_warning(self):
+        lease, store, tmp = self._make_lease(False, {"heartbeat_failures": 1, "warning": True})
+        try:
+            with lease:
+                time.sleep(0.15)
+            self.assertTrue(lease.heartbeat_warning)
+            self.assertGreaterEqual(lease.heartbeat_failures, 1)
+        finally:
+            store.close()
+            tmp.cleanup()
 
 
 if __name__ == "__main__":
