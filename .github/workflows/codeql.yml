@@ -3,12 +3,8 @@ name: CodeQL
 on:
   pull_request:
     branches: [main]
-    paths-ignore:
-      - '.github/scripts/**'
   push:
     branches: [main]
-    paths-ignore:
-      - '.github/scripts/**'
   schedule:
     - cron: "27 4 * * 1"
   workflow_dispatch:
@@ -31,7 +27,7 @@ jobs:
       actions: read
     steps:
       - name: Checkout (read-only)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Initialize CodeQL
