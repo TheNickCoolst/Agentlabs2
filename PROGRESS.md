@@ -393,11 +393,23 @@
 - **Offen:** 15 Ideen aus `IDEAS_100_NEXT.md` (Rest Block I und Block J) und 72 aus `IDEAS_100.md`.
 - **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
 
+### Iteration 32 — Batch 21: Block I Teil 2 (N-84, N-85, N-86, N-87, N-89)
+
+- **Umgesetzt:**
+  - N-84: `scripts/coverage_html.py` misst Zeilenabdeckung mit dem stdlib-Modul `trace` während eines `unittest`-Laufs, schreibt `build/coverage_html/index.html` plus eine HTML-Seite je Quelldatei und markiert fehlende Zeilen (`class="line missing"`, Liste der Zeilennummern). Test mit temporärem Modul prüft Covered/Missing und HTML-Ausgabe.
+  - N-85: `Makefile` mit `make test`: führt Unit-Tests und einen kurzen Offline-Benchmark (`--only T-S1`, 1 Wiederholung, 1 Kandidat, ohne Skalierbarkeit) aus und gibt Fehler-Exit-Codes korrekt weiter; weitere Ziele `benchmark`, `coverage`, `doc-links`, `changelog`. Test prüft Trockenlauf und Exit-Codes für Test- und Benchmark-Fehler.
+  - N-86: `scripts/precommit_check.py` prüft die Struktur von `SOURCE_CODE.md` (Header, Übersichtstabelle, Quelltext-Abschnitte, Konfliktmarker) ohne die Datei zu schreiben oder zu regenerieren, und führt die Unit-Tests aus; Test lässt einen absichtlichen Testfehler sowie defektes/fehlendes `SOURCE_CODE.md` blockieren.
+  - N-87: `scripts/changelog.py` liest Commits in stabiler Reihenfolge und erzeugt deterministisches Markdown mit Datum, Hash, Betreff und Body; Test mit temporärem Git-Repo prüft Gleichheit bei gleichem Log, Dateiausgabe, Revision und `--max-count`.
+  - N-89: drei lauffähige Beispiele unter `examples/` (`01_quickstart.py`, `02_multipart.py`, `03_code_checks.py`) mit `.expected.txt`-Dateien und `examples/README.md`; Test führt alle drei Skripte aus und vergleicht die Ausgabe exakt.
+- **Tests:** 6 neue Testmethoden in `tests/test_coverage_html.py`, `tests/test_precommit.py`, `tests/test_changelog.py`, `tests/test_examples.py` und `tests/test_makefile.py`; **261/261 Projekttests bestanden** (297/297 lokal inkl. Harness-Tests, 3 übersprungen, 17,8 s). Slop-Guard: 0 Fehler, 0 Warnungen. Reproduzierbarkeitsmanifest erneuert und geprüft (`doc links: ok`, 64 relative Links in 16 Dateien).
+- **Offen:** 10 Ideen aus `IDEAS_100_NEXT.md` (Block J) und 72 aus `IDEAS_100.md`. Block I (N-81 bis N-90) ist damit vollständig.
+- **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
+
 ## Was verifiziert wurde
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m unittest discover -s tests` | 255 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 291) |
+| `python3 -m unittest discover -s tests` | 261 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 297) |
 | Online-Evaluation mit echtem lokalen LLM (Qwen2.5-1.5B-Instruct, 30 Aufgaben, 1 Wiederholung) | abgeschlossen, 60 Records, echte Usage-Tokens, JSON + `BENCHMARKS_ONLINE.md`, 0 USD API-Kosten |
 | vollständiger Offline-Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI; Iteration 10 mit aktiver Namespace+Seccomp-Sandbox: Erfolg/Qualität/Tokens für `single`, `agentlab`, `agentlab_serial` unverändert (95,25 / 301,90 / 301,90), `agentlab_v0` 393,52 (UCB-Schwankung); Latenz `agentlab` 18,31 / 3,65 ms, Code 79,83 ms |
 | Namespace-Sandbox (Escape-Suite, Fallback, Strict-Modus, Timeout) | Tests bestanden: Namespace-Schicht allein (`seccomp=False`) mit read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), 8-MiB-tmpfs `/tmp`, UID 0 / PID 1, Prozessgruppen-Kill, Fallback und `strict`-Verweigerung |
