@@ -107,7 +107,8 @@ def _print_task(task: dict[str, Any], as_json: bool = False) -> int:
 def cmd_run(args: argparse.Namespace) -> int:
     goal = " ".join(args.goal).strip()
     app = AgentLab(args.home, seed=args.seed, planner=args.planner,
-                   offline_only=args.offline_only)
+                   offline_only=args.offline_only,
+                   dynamic_parallel=getattr(args, "dynamic_parallel", False))
     try:
         if getattr(args, "dry_run", False):
             preview = app.dry_run(goal, budget=_budget_from_args(args))
@@ -128,7 +129,7 @@ def cmd_run(args: argparse.Namespace) -> int:
                       f"budget {preview['budget_max_tokens']} "
                       f"(fits={preview['fits_token_budget']})")
             return 0
-        task = app.run(goal, budget=_budget_from_args(args))
+        task = app.run(goal, budget=_budget_from_args(args), tags=getattr(args, "tag", None))
     finally:
         app.close()
     return _print_task(task, args.json)
@@ -167,15 +168,18 @@ def cmd_status(args: argparse.Namespace) -> int:
                           f"verified={result.get('verified')} error={row.get('error') or '-'}")
                 print(f"Attempts recorded: {len(attempts)}")
         else:
-            tasks = app.store.list_tasks(limit=args.limit, status=args.status, search=args.search)
+            tasks = app.store.list_tasks(limit=args.limit, status=args.status,
+                                         search=args.search, tag=args.tag)
             if args.json:
                 _print_json(tasks)
             else:
                 if not tasks:
-                    print("No tasks found." if (args.status or args.search) else "No tasks yet.")
+                    print("No tasks found." if (args.status or args.search or args.tag)
+                          else "No tasks yet.")
                 for task in tasks:
                     goal = " ".join(task["goal"].split())[:70]
-                    print(f"{task['id']}  {task['status']:<9}  {task['created_at']}  {goal}")
+                    tag_note = f"  tags={','.join(task['tags'])}" if task.get("tags") else ""
+                    print(f"{task['id']}  {task['status']:<9}  {task['created_at']}  {goal}{tag_note}")
     finally:
         app.close()
     return 0
@@ -251,6 +255,7 @@ def cmd_trace(args: argparse.Namespace) -> int:
                 print(f"  {row['subtask_id']:<10} {row['role']:<22} model={row['model']} "
                       f"variant={row['prompt_variant']} verified={bool(row['verified'])} "
                       f"tokens={row['prompt_tokens']}+{row['completion_tokens']} "
+                      f"seed={row.get('seed', 0)} origin={row.get('seed_origin', '-')} "
                       f"error={(row['error'] or '')[:70]}")
     finally:
         app.close()
@@ -456,15 +461,35 @@ def cmd_memory(args: argparse.Namespace) -> int:
                 f"ci95=[{r['ci95_low']:.3f}, {r['ci95_high']:.3f}] "
                 f"cost={r['total_cost']:.6f}") for r in rows]
         elif args.memory_command == "repairs":
-            rows = app.memory.repair_strategy_stats()
-            if args.json:
-                _print_json(rows)
-            elif not rows:
-                print("No plan repairs recorded")
+            if getattr(args, "by_signature", False):
+                sig_rows = app.memory.repair_signature_stats()
+                if args.json:
+                    _print_json(sig_rows)
+                elif not sig_rows:
+                    print("No plan repairs recorded")
+                else:
+                    for row in sig_rows:
+                        print(f"{row['signature']:<36} {row['strategy']:<18} "
+                              f"repairs={row['repairs']:<4} successes={row['successes']:<4} "
+                              f"rate={row['success_rate']:.3f}")
             else:
-                for row in rows:
-                    print(f"{row['strategy']:<18} repairs={row['repairs']:<4} "
-                          f"successes={row['successes']:<4} rate={row['success_rate']:.3f}")
+                rows = app.memory.repair_strategy_stats()
+                if args.json:
+                    _print_json(rows)
+                elif not rows:
+                    print("No plan repairs recorded")
+                else:
+                    for row in rows:
+                        print(f"{row['strategy']:<18} repairs={row['repairs']:<4} "
+                              f"successes={row['successes']:<4} rate={row['success_rate']:.3f}")
+                    sig_rows = app.memory.repair_signature_stats()
+                    if sig_rows:
+                        print("By failure signature:")
+                        for row in sig_rows:
+                            print(f"  {row['signature']:<36} {row['strategy']:<18} "
+                                  f"repairs={row['repairs']:<4} "
+                                  f"successes={row['successes']:<4} "
+                                  f"rate={row['success_rate']:.3f}")
     finally:
         app.close()
     return 0
@@ -1168,6 +1193,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--offline-only", action="store_true")
     p.add_argument("--dry-run", action="store_true",
                    help="show the deterministic plan and estimate without any model call")
+    p.add_argument("--tag", action="append", default=None,
+                   help="task tag for filtering with status --tag (repeatable)")
+    p.add_argument("--dynamic-parallel", action="store_true",
+                   help="shrink worker width on slow or failing batches, recover on success")
     p.add_argument("--json", action="store_true")
     _add_budget_args(p)
     p.set_defaults(func=cmd_run)
@@ -1187,6 +1216,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--status", choices=("pending", "running", "paused", "completed", "failed"),
                    default=None, help="filter task list by status")
     p.add_argument("--search", default=None, help="case-insensitive text search in goals")
+    p.add_argument("--tag", default=None, help="filter tasks by exact (case-insensitive) tag")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_status)
 
@@ -1271,6 +1301,8 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("--role", default=None, help="filter model stats by role")
     m.add_argument("--json", action="store_true")
     m = msub.add_parser("repairs")
+    m.add_argument("--by-signature", action="store_true",
+                   help="group repair counts and success rate by failure signature")
     m.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_memory)
 

@@ -116,6 +116,14 @@ class ReplanEngineTests(unittest.TestCase):
             self.assertEqual(len(events), 1)
             self.assertEqual(events[0]["data"]["strategy"], "reclassify")
             self.assertEqual(events[0]["data"]["new_kind"], "calculate")
+            signature = events[0]["data"]["signature"]
+            self.assertTrue(signature)
+            sig_rows = h.store.repair_signature_stats()
+            self.assertEqual(len(sig_rows), 1)
+            self.assertEqual(sig_rows[0]["signature"], signature)
+            self.assertEqual(sig_rows[0]["strategy"], "reclassify")
+            self.assertEqual((sig_rows[0]["repairs"], sig_rows[0]["successes"],
+                              sig_rows[0]["success_rate"]), (1, 1, 1.0))
             attempts = h.store.list_attempts(task["id"])
             self.assertEqual([a["subtask_id"] for a in attempts], ["planner", "calc", "calc"])
             self.assertEqual(task["usage"]["model_calls"], 3)

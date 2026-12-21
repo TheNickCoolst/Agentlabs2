@@ -80,8 +80,8 @@ class Worker:
 
     def __init__(self, *, task_id: str, goal: str, plan: Plan, subtask: Subtask,
                  spec: AgentSpec, router: ModelRouter, prompts: PromptRegistry,
-                 memory: Memory, store: Store, policy: Policy, guard: RunGuard, seed: int,
-                 prompt_goal: str | None = None):
+                 memory: Memory, store: Store,                  policy: Policy, guard: RunGuard, seed: int,
+                 prompt_goal: str | None = None, seed_origin: str = ""):
         self.task_id = task_id
         self.goal = goal
         self.prompt_goal = prompt_goal if prompt_goal is not None else goal
@@ -95,6 +95,7 @@ class Worker:
         self.policy = policy
         self.guard = guard
         self.seed = seed
+        self.seed_origin = seed_origin
         self.dep_results: dict[str, dict[str, Any]] = {}
 
     def run(self, dep_results: dict[str, dict[str, Any]], dep_context: list[dict[str, Any]]) -> SubtaskResult:
@@ -148,6 +149,9 @@ class Worker:
                     subtask_id=self.subtask.id, answer=chosen["answer"], verified=True,
                     detail=chosen["detail"], agent=self.spec.role, model=chosen["model"],
                     prompt_variant=chosen["variant"], attempts=attempts_done,
+                    prompt_tokens=int(chosen.get("prompt_tokens", 0)),
+                    completion_tokens=int(chosen.get("completion_tokens", 0)),
+                    latency_ms=float(chosen.get("latency_ms", 0.0)),
                 )
             last_model = outcomes[0].get("model", "")
             last_variant = outcomes[0].get("variant", "")
@@ -237,6 +241,8 @@ class Worker:
             requires_general=(self.subtask.kind == "general"),
         )
         attempt_no = retry_round + 1
+        seed_origin = (f"{self.seed_origin or f'worker_seed={self.seed}'}"
+                       f";retry={retry_round};candidate={candidate_index}")
         # Reserve tokens (estimated prompt + maximum completion) and worst-case cost before the
         # call. Parallel candidates then cannot jointly exceed the run budget.
         prompt_estimate = estimate_tokens(system_prompt + "\n" + user_prompt)
@@ -266,12 +272,14 @@ class Worker:
                 verified=False, reward=0.0, error=str(exc), output_text=None,
                 prompt_chars=len(system_prompt) + 1 + len(user_prompt),
                 completion_chars=0, estimator_version="error",
+                seed=int(request.seed), seed_origin=seed_origin,
             )
             self.prompts.update(self.spec.role, variant, False, 0.0)
             self.store.record_model_trial(model_name, self.spec.role, False, 0.0, 0.0)
             return {
                 "variant": variant, "verified": False, "answer": "", "detail": str(exc),
                 "error": str(exc), "retryable": bool(exc.retryable), "model": model_name,
+                "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 0.0,
             }
         except BaseException:
             self.guard.release_model_call(reservation)
@@ -303,6 +311,7 @@ class Worker:
             prompt_chars=len(system_prompt) + 1 + len(user_prompt),
             completion_chars=len(response.text or ""),
             estimator_version=response.estimator_version,
+            seed=int(request.seed), seed_origin=seed_origin,
         )
         self.prompts.update(self.spec.role, variant, verification.passed, verification.score)
         self.store.record_model_trial(response.model, self.spec.role, verification.passed,
@@ -310,7 +319,9 @@ class Worker:
         return {
             "variant": variant, "verified": verification.passed, "answer": response.text,
             "detail": verification.message, "error": None, "retryable": retryable,
-            "model": response.model,
+            "model": response.model, "prompt_tokens": int(response.prompt_tokens),
+            "completion_tokens": int(response.completion_tokens),
+            "latency_ms": float(response.latency_ms),
         }
 
 

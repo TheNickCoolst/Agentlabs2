@@ -94,6 +94,38 @@ class CliTests(unittest.TestCase):
         self.assertIn("expected=16 received=0", out)
         self.assertIn("reason=expected 16, got 0", out)
 
+    def test_task_tags_status_filter_exact(self):
+        code, _, err = invoke(["--home", self.home, "run", "--tag", "Physics", "--tag", "Math",
+                               "What is 6 * 7?"])
+        self.assertEqual(code, 0, err)
+        code, _, err = invoke(["--home", self.home, "run", "--tag", "physics-extra",
+                               "What is 8 + 8?"])
+        self.assertEqual(code, 0, err)
+        code, out, err = invoke(["--home", self.home, "status", "--tag", "PHYSICS", "--json"])
+        self.assertEqual(code, 0, err)
+        rows = json.loads(out)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["answer"], "42")
+        self.assertEqual(rows[0]["tags"], ["physics", "math"])
+        code, out, _ = invoke(["--home", self.home, "status", "--tag", "math", "--json"])
+        self.assertEqual([row["answer"] for row in json.loads(out)], ["42"])
+        code, out, _ = invoke(["--home", self.home, "status", "--tag", "physics-extra",
+                               "--json"])
+        self.assertEqual([row["answer"] for row in json.loads(out)], ["16"])
+        code, out, _ = invoke(["--home", self.home, "status", "--tag", "nomatch", "--json"])
+        self.assertEqual(json.loads(out), [])
+        code, out, _ = invoke(["--home", self.home, "status", "--tag", "nomatch"])
+        self.assertEqual(code, 0)
+        self.assertIn("No tasks found.", out)
+        code, out, _ = invoke(["--home", self.home, "status"])
+        self.assertEqual(code, 0)
+        self.assertIn("tags=physics,math", out)
+        task_id = rows[0]["id"]
+        code, out, err = invoke(["--home", self.home, "trace", task_id])
+        self.assertEqual(code, 0, err)
+        self.assertIn("seed=", out)
+        self.assertIn(f"origin=task_seed=0;task_id={task_id};subtask_id=step_1", out)
+
     def test_run_dry_run_no_model_call(self):
         code, out, err = invoke([
             "--home", self.home, "run", "--dry-run", "--json", "--max-attempts", "2",
@@ -257,12 +289,14 @@ class CliTests(unittest.TestCase):
                 memory.record_failure(f"t-{index}", "calculate", "verification", detail)
                 memory.record_recovery(f"t-{index}", "calculate", sig, "retry with feedback")
             plan = plan_structured("What is 2 + 2?")
-            for task_id, status, strategy in (("ta", "completed", "split"),
-                                              ("tb", "completed", "split"),
-                                              ("tc", "failed", "reclassify")):
+            for task_id, status, strategy, signature in (
+                    ("ta", "completed", "split", "calculate:verification:aaa"),
+                    ("tb", "completed", "split", "calculate:verification:aaa"),
+                    ("tc", "failed", "reclassify", "calculate:verification:bbb")):
                 db.create_task(task_id, "goal", plan, {}, Usage())
                 db.update_task(task_id, status=status)
-                db.add_event(task_id, "plan_repaired", {"strategy": strategy})
+                db.add_event(task_id, "plan_repaired",
+                             {"strategy": strategy, "signature": signature})
         finally:
             db.close()
         code, out, err = invoke(["--home", self.home, "memory", "lessons", "calculate",
@@ -280,6 +314,19 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("split", out)
         self.assertIn("repairs=2", out)
+        self.assertIn("By failure signature:", out)
+        self.assertIn("calculate:verification:aaa", out)
+        self.assertIn("rate=1.000", out)
+        self.assertIn("rate=0.000", out)
+        code, out, err = invoke(["--home", self.home, "memory", "repairs",
+                                 "--by-signature", "--json"])
+        self.assertEqual(code, 0, err)
+        sig_rows = json.loads(out)
+        by_sig = {row["signature"]: row for row in sig_rows}
+        self.assertEqual((by_sig["calculate:verification:aaa"]["repairs"],
+                          by_sig["calculate:verification:aaa"]["success_rate"]), (2, 1.0))
+        self.assertEqual((by_sig["calculate:verification:bbb"]["repairs"],
+                          by_sig["calculate:verification:bbb"]["success_rate"]), (1, 0.0))
 
     def test_queue_stats_retry_cancel_and_backup(self):
         code, out, _ = invoke(["--home", self.home, "queue", "add", "--goal", "What is 6 * 7?"])

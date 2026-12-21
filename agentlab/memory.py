@@ -118,3 +118,6 @@ class Memory:
 
     def repair_strategy_stats(self) -> list[dict[str, Any]]:
         return self.store.repair_strategy_stats()
+
+    def repair_signature_stats(self) -> list[dict[str, Any]]:
+        return self.store.repair_signature_stats()

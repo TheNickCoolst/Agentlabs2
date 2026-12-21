@@ -1,12 +1,13 @@
 import json
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
 
 from agentlab.agents import Worker
 from agentlab.budget import RunGuard
-from agentlab.engine import Engine
+from agentlab.engine import Engine, ParallelismController
 from agentlab.memory import Memory, error_signature
 from agentlab.models import ModelResponse, OfflineBackend
 from agentlab.planner import plan_hash, plan_structured, validate_plan
@@ -28,6 +29,12 @@ THREE_PART_ANSWER = (
     "part1=65 | part2=word_count=5; sentence_count=1; longest_word=Agents | "
     "part3=total=30; mean=7.5; range=6"
 )
+EIGHT_PART_GOAL = (
+    "Complete all parts. Report as "
+    + " | ".join(f"part{i}=<answer>" for i in range(1, 9))
+    + ".\n"
+    + "\n".join(f"({i}) Calculate: {i} * 3 + 1." for i in range(1, 9))
+)
 
 
 def offline_profile():
@@ -36,7 +43,8 @@ def offline_profile():
 
 
 class EngineHarness:
-    def __init__(self, backend=None, profile=None, policy=None, planner="auto", seed=0):
+    def __init__(self, backend=None, profile=None, policy=None, planner="auto", seed=0,
+                 dynamic_parallel=False, slow_batch_ms=500.0):
         self.tmp = tempfile.TemporaryDirectory()
         self.store = Store(Path(self.tmp.name) / "agentlab.db")
         self.memory = Memory(self.store)
@@ -48,7 +56,8 @@ class EngineHarness:
         else:
             self.router.add(profile or ModelProfile("test-model", quality=0.8), backend)
         self.engine = Engine(self.router, self.store, self.memory, self.prompts,
-                             self.policy, seed=seed, planner=planner)
+                             self.policy, seed=seed, planner=planner,
+                             dynamic_parallel=dynamic_parallel, slow_batch_ms=slow_batch_ms)
 
     def close(self):
         self.store.close()
@@ -758,6 +767,9 @@ class LlmPlannerTests(unittest.TestCase):
                                 if a["subtask_id"] == "planner"]
             self.assertEqual(len(planner_attempts), 1)
             self.assertTrue(bool(planner_attempts[0]["verified"]))
+            self.assertEqual(planner_attempts[0]["seed_origin"],
+                             f"task_seed=0;task_id={task['id']};role=planner")
+            self.assertTrue(planner_attempts[0]["seed_origin"])
             events = {e["type"]: e for e in h.store.list_events(task["id"])}
             self.assertTrue(events["planner_result"]["data"]["ok"])
             # The planner request must carry the strict JSON schema instruction.
@@ -799,6 +811,156 @@ class LlmPlannerTests(unittest.TestCase):
             self.assertNotIn("shell", str(task["plan"]))
         finally:
             h.close()
+
+
+class PartialResultCacheTests(unittest.TestCase):
+    def test_partial_result_cache_saves_tokens_on_repeat(self):
+        backend = RecordingStructuredBackend()
+        h = EngineHarness(backend=backend,
+                          profile=ModelProfile("recorder", quality=0.8, general_purpose=False),
+                          policy=Policy(explore={}))
+        try:
+            first = h.engine.run(THREE_PART_GOAL, budget=Budget(max_parallel=2))
+            self.assertEqual(first["status"], "completed", first.get("error"))
+            first_tokens = first["usage"]["prompt_tokens"] + first["usage"]["completion_tokens"]
+            self.assertGreater(first_tokens, 0)
+            self.assertEqual(first["usage"]["model_calls"], 3)
+            self.assertEqual(len(backend.requests), 3)
+            second = h.engine.run(THREE_PART_GOAL, budget=Budget(max_parallel=2))
+            self.assertEqual(second["status"], "completed", second.get("error"))
+            self.assertEqual(second["answer"], THREE_PART_ANSWER)
+            self.assertEqual(second["usage"]["model_calls"], 0)
+            self.assertEqual(second["usage"]["prompt_tokens"], 0)
+            self.assertEqual(second["usage"]["completion_tokens"], 0)
+            self.assertEqual(len(backend.requests), 3)
+            hits = [e for e in h.store.list_events(second["id"])
+                    if e["type"] == "cache_hit"]
+            self.assertEqual(len(hits), 3)
+            self.assertEqual(sum(e["data"]["saved_tokens"] for e in hits), first_tokens)
+            cached_rows = [r for r in h.store.list_subtasks(second["id"])
+                           if r["spec"]["kind"] != "synthesize"]
+            self.assertTrue(all((r["result"] or {}).get("cached") for r in cached_rows))
+            other = h.engine.run("Calculate: 5 * 5.", budget=Budget(max_parallel=2))
+            self.assertEqual(other["status"], "completed")
+            self.assertEqual(other["usage"]["model_calls"], 1)
+        finally:
+            h.close()
+
+
+class ScriptedLatencyBackend:
+    def __init__(self, slow_calls=4, slow_seconds=0.08):
+        self.offline = OfflineBackend()
+        self.slow_calls = slow_calls
+        self.slow_seconds = slow_seconds
+        self.calls = 0
+        self.lock = threading.Lock()
+
+    def complete(self, request):
+        with self.lock:
+            self.calls += 1
+            index = self.calls
+        if index <= self.slow_calls:
+            time.sleep(self.slow_seconds)
+        return self.offline.complete(request)
+
+
+class DynamicParallelismTests(unittest.TestCase):
+    def test_controller_shrinks_on_failure_and_slow_latency_and_recovers(self):
+        controller = ParallelismController(4, slow_ms=100.0)
+        failure = controller.observe(dispatched=4, failed=1, latencies_ms=[10.0])
+        self.assertEqual((failure["width"], failure["reason"]), (2, "failure"))
+        second = controller.observe(dispatched=2, failed=1, latencies_ms=[])
+        self.assertEqual(second["width"], 1)
+        slow = ParallelismController(4, slow_ms=100.0)
+        slow.observe(dispatched=4, failed=0, latencies_ms=[250.0])
+        self.assertEqual(slow.width, 3)
+        recovered = slow.observe(dispatched=3, failed=0, latencies_ms=[10.0])
+        self.assertEqual((recovered["width"], recovered["reason"]), (4, "recover"))
+        with self.assertRaises(ValueError):
+            ParallelismController(0)
+        with self.assertRaises(ValueError):
+            ParallelismController(2, slow_ms=0)
+
+    def test_dynamic_parallelism_controlled_comparison_shrinks_on_latency_and_recovers(self):
+        profile = ModelProfile("latency-profile", quality=0.8, general_purpose=False)
+        static_backend = ScriptedLatencyBackend()
+        static = EngineHarness(backend=static_backend, profile=profile,
+                               policy=Policy(explore={}), dynamic_parallel=False)
+        try:
+            static_task = static.engine.run(
+                EIGHT_PART_GOAL, budget=Budget(max_parallel=4, max_agents=32))
+            self.assertEqual(static_task["status"], "completed", static_task.get("error"))
+            self.assertEqual(static_task["usage"]["model_calls"], 8)
+            static_events = [e for e in static.store.list_events(static_task["id"])
+                             if e["type"] == "parallel_width"]
+            self.assertEqual(static_events, [])
+        finally:
+            static.close()
+        dynamic_backend = ScriptedLatencyBackend()
+        dynamic = EngineHarness(backend=dynamic_backend, profile=profile,
+                                policy=Policy(explore={}), dynamic_parallel=True,
+                                slow_batch_ms=30.0)
+        try:
+            dynamic_task = dynamic.engine.run(
+                EIGHT_PART_GOAL, budget=Budget(max_parallel=4, max_agents=32))
+            self.assertEqual(dynamic_task["status"], "completed", dynamic_task.get("error"))
+            self.assertEqual(dynamic_task["usage"]["model_calls"], 8)
+            self.assertEqual(dynamic_backend.calls, 8)
+            events = [e["data"] for e in dynamic.store.list_events(dynamic_task["id"])
+                      if e["type"] == "parallel_width"]
+            self.assertEqual([e["dispatched"] for e in events], [4, 3, 1, 1])
+            self.assertEqual([e["previous"] for e in events], [4, 3, 4, 4])
+            self.assertEqual([e["width"] for e in events], [3, 4, 4, 4])
+            self.assertEqual([e["reason"] for e in events],
+                             ["slow", "recover", "stable", "stable"])
+        finally:
+            dynamic.close()
+
+
+class SeedEchoBackend:
+    def __init__(self):
+        self.seeds = []
+
+    def complete(self, request):
+        self.seeds.append(request.seed)
+        return ModelResponse(f"seed-{request.seed}", prompt_tokens=5, completion_tokens=2,
+                             latency_ms=1.0)
+
+
+class SeedProvenanceTests(unittest.TestCase):
+    def _run_seed_probe(self, seed, task_id="seed-fixed"):
+        backend = SeedEchoBackend()
+        h = EngineHarness(backend=backend,
+                          profile=ModelProfile("seed-echo", quality=0.8, general_purpose=True),
+                          policy=Policy(explore={}), planner="structured", seed=seed)
+        try:
+            task = h.engine.run("Return a deterministic token.", task_id=task_id,
+                                budget=Budget(max_attempts=1))
+            self.assertEqual(task["status"], "completed", task.get("error"))
+            attempts = h.store.list_attempts(task["id"])
+            self.assertEqual(len(attempts), 1)
+            return task["answer"], attempts[0], backend.seeds
+        finally:
+            h.close()
+
+    def test_identical_seed_reproduces_answer_and_logs_origin(self):
+        from agentlab.agents import seed_for
+        expected_seed = seed_for(42, "seed-fixed", "step_1")
+        answer_a, attempt_a, seeds_a = self._run_seed_probe(42)
+        answer_b, attempt_b, seeds_b = self._run_seed_probe(42)
+        self.assertEqual(answer_a, f"seed-{expected_seed}")
+        self.assertEqual(answer_a, answer_b)
+        self.assertEqual(seeds_a, [expected_seed])
+        self.assertEqual(seeds_b, [expected_seed])
+        self.assertEqual(attempt_a["seed"], expected_seed)
+        self.assertEqual(attempt_b["seed"], expected_seed)
+        self.assertEqual(attempt_a["seed_origin"],
+                         "task_seed=42;task_id=seed-fixed;subtask_id=step_1;retry=0;candidate=0")
+        self.assertEqual(attempt_a["seed_origin"], attempt_b["seed_origin"])
+        other_answer, attempt_c, _ = self._run_seed_probe(43)
+        self.assertEqual(attempt_c["seed"], seed_for(43, "seed-fixed", "step_1"))
+        self.assertNotEqual(answer_a, other_answer)
+        self.assertNotEqual(attempt_a["seed"], attempt_c["seed"])
 
 
 if __name__ == "__main__":

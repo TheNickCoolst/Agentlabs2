@@ -309,7 +309,7 @@ class StoreTests(unittest.TestCase):
             self.store.claim_next_job("w1", lease_seconds=0)
 
     def test_schema_version_and_old_jobs_migration(self):
-        self.assertEqual(self.store.schema_version(), 4)
+        self.assertEqual(self.store.schema_version(), 5)
         import sqlite3
         old_path = Path(self.tmp.name) / "old.db"
         conn = sqlite3.connect(str(old_path))
@@ -324,7 +324,7 @@ class StoreTests(unittest.TestCase):
             conn.close()
         migrated = Store(old_path)
         try:
-            self.assertEqual(migrated.schema_version(), 4)
+            self.assertEqual(migrated.schema_version(), 5)
             job_id = migrated.enqueue_job("run", {"goal": "after migration"}, label="migrated")
             claimed = migrated.claim_next_job("w1", lease_seconds=10.0)
             self.assertEqual(claimed["id"], job_id)
@@ -361,15 +361,20 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0]["estimator_version"], "legacy-v0")
             self.assertEqual(rows[0]["prompt_chars"], 0)
+            self.assertEqual(rows[0]["seed"], 0)
+            self.assertEqual(rows[0]["seed_origin"], "legacy")
             migrated.add_attempt(
                 task_id="new", subtask_id="s1", role="r", model="m", prompt_variant="base",
                 attempt_no=1, prompt_tokens=10, completion_tokens=5, cost_usd=0.0,
                 latency_ms=1.0, verified=True, reward=1.0, prompt_chars=40,
                 completion_chars=20, estimator_version="provider-usage",
+                seed=123456, seed_origin="task_seed=1;task_id=new;subtask_id=s1",
             )
             new_row = migrated.list_attempts("new")[0]
             self.assertEqual(new_row["estimator_version"], "provider-usage")
             self.assertEqual((new_row["prompt_chars"], new_row["completion_chars"]), (40, 20))
+            self.assertEqual(new_row["seed"], 123456)
+            self.assertEqual(new_row["seed_origin"], "task_seed=1;task_id=new;subtask_id=s1")
         finally:
             migrated.close()
 

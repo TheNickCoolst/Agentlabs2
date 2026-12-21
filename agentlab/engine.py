@@ -1,6 +1,7 @@
 """Durable DAG orchestrator: parallel execution, pause/resume and final integration."""
 from __future__ import annotations
 
+import hashlib
 import json
 import random
 import secrets
@@ -10,7 +11,7 @@ from typing import Any, Callable
 
 from .agents import AgentFactory, Worker, seed_for
 from .budget import RunGuard
-from .memory import Memory
+from .memory import Memory, error_signature
 from .models import estimate_tokens
 from .planner import (
     build_planner_request_parts, parse_plan_response, plan_hash, plan_structured, repair_plan,
@@ -23,6 +24,57 @@ from .types import (
     Budget, BudgetPaused, ModelError, ModelRequest, Plan, PlanValidationError, Policy, Subtask,
     SubtaskResult, TaskStatus, Usage,
 )
+
+
+class ParallelismController:
+    """Adaptive worker width: shrink on failures or slow batches, recover on success."""
+
+    def __init__(self, max_width: int, slow_ms: float = 500.0):
+        if int(max_width) < 1:
+            raise ValueError("max_width must be >= 1")
+        if float(slow_ms) <= 0:
+            raise ValueError("slow_ms must be > 0")
+        self.max_width = int(max_width)
+        self.width = int(max_width)
+        self.slow_ms = float(slow_ms)
+
+    def observe(self, *, dispatched: int, failed: int,
+                latencies_ms: list[float]) -> dict[str, Any]:
+        previous = self.width
+        max_latency = max(latencies_ms) if latencies_ms else 0.0
+        if failed > 0:
+            self.width = max(1, self.width // 2)
+            reason = "failure"
+        elif self.width > 1 and max_latency > self.slow_ms:
+            self.width = max(1, self.width - 1)
+            reason = "slow"
+        elif self.width < self.max_width:
+            self.width = min(self.max_width, self.width + 1)
+            reason = "recover"
+        else:
+            reason = "stable"
+        return {
+            "previous": previous, "width": self.width, "reason": reason,
+            "dispatched": int(dispatched), "failed": int(failed),
+            "max_latency_ms": round(float(max_latency), 3),
+            "slow_threshold_ms": self.slow_ms,
+        }
+
+
+def result_cache_key(subtask: Subtask, dep_results: dict[str, dict[str, Any]]) -> str:
+    """Stable hash over a subtask definition and its resolved dependency answers."""
+    payload = {
+        "kind": subtask.kind,
+        "instruction": subtask.instruction,
+        "inputs": subtask.inputs,
+        "verifier": subtask.verifier,
+        "depends": [
+            {"id": dep, "answer": str((dep_results.get(dep) or {}).get("answer", ""))}
+            for dep in subtask.depends_on
+        ],
+    }
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def estimate_plan(plan: Plan, budget: Budget, *, planner_requested: str = "auto",
@@ -74,7 +126,8 @@ class Engine:
 
     def __init__(self, router: ModelRouter, store: Store, memory: Memory,
                  prompts: PromptRegistry, policy: Policy, seed: int = 0,
-                 planner: str = "auto", max_plan_subtasks: int = 12):
+                 planner: str = "auto", max_plan_subtasks: int = 12,
+                 dynamic_parallel: bool = False, slow_batch_ms: float = 500.0):
         if planner not in ("auto", "structured", "llm"):
             raise ValueError("planner must be auto, structured or llm")
         self.router = router
@@ -85,13 +138,18 @@ class Engine:
         self.seed = int(seed)
         self.planner = planner
         self.max_plan_subtasks = max_plan_subtasks
+        self.dynamic_parallel = bool(dynamic_parallel)
+        self.slow_batch_ms = float(slow_batch_ms)
+        if self.slow_batch_ms <= 0:
+            raise ValueError("slow_batch_ms must be > 0")
         self.factory = AgentFactory()
         self._cancel_check: Callable[[], bool] | None = None
 
     # ------------------------------------------------------------------ API
     def run(self, goal: str, budget: Budget | None = None,
             policy: Policy | None = None, task_id: str | None = None,
-            cancel_check: Callable[[], bool] | None = None) -> dict[str, Any]:
+            cancel_check: Callable[[], bool] | None = None,
+            tags: Any = None) -> dict[str, Any]:
         goal = (goal or "").strip()
         if not goal:
             raise ValueError("goal must not be empty")
@@ -108,8 +166,10 @@ class Engine:
             "budget": budget.to_dict(), "policy": run_policy.to_dict(),
             "seed": self.seed, "planner": self.planner,
             "planner_pending": bool(planner_pause),
+            "dynamic_parallel": self.dynamic_parallel,
+            "slow_batch_ms": self.slow_batch_ms,
         }
-        self.store.create_task(task_id, goal, plan, config, plan_usage)
+        self.store.create_task(task_id, goal, plan, config, plan_usage, tags=tags)
         self.store.add_event(task_id, "plan_created", {
             "planner": plan.planner, "root_id": plan.root_id,
             "subtasks": [{"id": s.id, "kind": s.kind, "depends_on": s.depends_on,
@@ -213,13 +273,15 @@ class Engine:
                 "reason": "no general-purpose model backend is configured",
             })
             return structured, Usage(), None
-        rng = random.Random(seed_for(self.seed, task_id, "planner"))
+        planner_seed = seed_for(self.seed, task_id, "planner")
+        planner_origin = f"task_seed={self.seed};task_id={task_id};role=planner"
+        rng = random.Random(planner_seed)
         variant = self.prompts.choose("Planner", rng)
         system, user = build_planner_request_parts(goal, self.max_plan_subtasks)
         request = ModelRequest(
             role="Planner", kind="plan", instruction="Create a validated task plan.",
             system_prompt=system, user_prompt=user, goal=goal, inputs={"goal": goal},
-            prompt_variant=variant, seed=seed_for(self.seed, task_id, "planner"),
+            prompt_variant=variant, seed=planner_seed,
             temperature=0.0, max_output_tokens=1400, requires_general=True,
         )
         plan_usage = Usage()
@@ -277,6 +339,7 @@ class Engine:
             prompt_chars=len(system) + 1 + len(user),
             completion_chars=len(response.text or ""),
             estimator_version=response.estimator_version,
+            seed=int(planner_seed), seed_origin=planner_origin,
         )
         self.prompts.update("Planner", variant, parsed_ok, 1.0 if parsed_ok else 0.0)
         self.store.record_model_trial(response.model, "Planner", parsed_ok,
@@ -311,6 +374,11 @@ class Engine:
         self.store.add_event(task_id, "run_started", {"usage": guard.snapshot().to_dict()})
         max_steps = budget.max_steps if max_steps_override is None else max_steps_override
         steps_done = 0
+        controller = None
+        if bool(config.get("dynamic_parallel", self.dynamic_parallel)):
+            controller = ParallelismController(
+                budget.max_parallel,
+                slow_ms=float(config.get("slow_batch_ms", self.slow_batch_ms)))
         replans_used = sum(1 for event in self.store.list_events(task_id, limit=100000)
                            if event["type"] == "plan_repaired")
         while True:
@@ -332,17 +400,28 @@ class Engine:
                         if event["type"] == "plan_repaired"
                         and event["data"].get("subtask_id") == first["subtask_id"]
                     }
+                    failed_kind = next(
+                        (s.kind for s in plan.subtasks if s.id == first["subtask_id"]),
+                        "general")
                     repair = repair_plan(plan, first["subtask_id"], tried,
                                          allow_general=self.router.has_general_backend())
                     if repair is not None:
                         plan, info = repair
                         replans_used += 1
+                        failed_result = first.get("result") or {}
+                        failure_signature = str(failed_result.get("signature") or "")
+                        if not failure_signature:
+                            failure_signature = error_signature(
+                                failed_kind, str(failed_result.get("error_type") or "verification"),
+                                detail)
                         self.store.sync_plan(task_id, plan, reset_ids=[first["subtask_id"]])
                         self.store.add_event(task_id, "plan_repaired", {
                             "round": replans_used, "subtask_id": first["subtask_id"],
                             "strategy": info.get("strategy"), "detail": info.get("detail"),
                             "old_kind": info.get("old_kind"), "new_kind": info.get("new_kind"),
                             "new_subtasks": info.get("new_subtasks", []),
+                            "signature": failure_signature,
+                            "error_type": str(failed_result.get("error_type") or "verification"),
                         })
                         continue
                 return self._fail(task_id, first["subtask_id"], detail, guard)
@@ -366,7 +445,8 @@ class Engine:
             if agent_slots <= 0:
                 return self._pause(task_id, f"agent budget reached ({budget.max_agents}); resume with a larger --max-agents",
                                    guard)
-            batch = ready[:min(len(ready), remaining_steps, agent_slots)]
+            width_limit = controller.width if controller is not None else budget.max_parallel
+            batch = ready[:min(len(ready), remaining_steps, agent_slots, width_limit)]
             guard.add_agents(len(batch))
             self._emit_budget_warning(task_id, guard)
             self.store.save_task_usage(task_id, guard.snapshot())
@@ -376,7 +456,9 @@ class Engine:
             }
             paused_reason = ""
             failed_sid = ""
-            with ThreadPoolExecutor(max_workers=min(budget.max_parallel, len(batch))) as pool:
+            batch_failures = 0
+            batch_latencies: list[float] = []
+            with ThreadPoolExecutor(max_workers=min(width_limit, len(batch))) as pool:
                 future_map = {
                     pool.submit(self._run_subtask, task_id, task["goal"], plan, row["spec"],
                                 completed_results, guard, policy, seed): row
@@ -398,6 +480,7 @@ class Engine:
                         )
                     payload = result.to_dict()
                     steps_done += 1
+                    batch_latencies.append(float(result.latency_ms))
                     if result.verified:
                         self.store.update_subtask(task_id, sid, "done", result=payload)
                         self.store.add_event(task_id, "subtask_completed", {
@@ -406,6 +489,7 @@ class Engine:
                             "detail": result.detail,
                         })
                     else:
+                        batch_failures += 1
                         failed_sid = failed_sid or sid
                         self.store.update_subtask(task_id, sid, "failed", result=payload,
                                                   error=result.detail[:1000])
@@ -415,6 +499,12 @@ class Engine:
                         })
                     self.store.save_task_usage(task_id, guard.snapshot())
             self.store.save_task_usage(task_id, guard.snapshot())
+            if controller is not None:
+                width_info = controller.observe(
+                    dispatched=len(batch), failed=batch_failures,
+                    latencies_ms=batch_latencies)
+                width_info["subtask_ids"] = [row["subtask_id"] for row in batch]
+                self.store.add_event(task_id, "parallel_width", width_info)
             if paused_reason:
                 return self._pause(task_id, paused_reason, guard)
             # A failed subtask is handled at the top of the loop: either repaired by the
@@ -432,6 +522,27 @@ class Engine:
         spec = self.factory.create(subtask)
         dep_results = {dep: completed_results[dep] for dep in subtask.depends_on
                        if dep in completed_results}
+        cache_key: str | None = None
+        if subtask.kind != "synthesize":
+            cache_key = result_cache_key(subtask, dep_results)
+            cached = self.store.get_cached_result(cache_key)
+            if cached is not None:
+                saved_prompt = int(cached.get("prompt_tokens") or 0)
+                saved_completion = int(cached.get("completion_tokens") or 0)
+                self.store.add_event(task_id, "cache_hit", {
+                    "subtask_id": subtask.id, "cache_key": cache_key[:16],
+                    "saved_prompt_tokens": saved_prompt,
+                    "saved_completion_tokens": saved_completion,
+                    "saved_tokens": saved_prompt + saved_completion,
+                })
+                return SubtaskResult(
+                    subtask_id=subtask.id, answer=str(cached.get("answer") or ""),
+                    verified=True,
+                    detail=str(cached.get("detail") or "cached verified result"),
+                    agent=str(cached.get("agent") or spec.role),
+                    model="cache", prompt_variant=str(cached.get("prompt_variant") or "cache"),
+                    attempts=0, cached=True,
+                )
         dep_context = []
         for item in plan.subtasks:
             if item.id in dep_results:
@@ -454,8 +565,18 @@ class Engine:
             router=self.router, prompts=self.prompts, memory=self.memory, store=self.store,
             policy=policy, guard=guard, seed=seed_for(seed, task_id, subtask.id),
             prompt_goal=prompt_goal,
+            seed_origin=f"task_seed={seed};task_id={task_id};subtask_id={subtask.id}",
         )
-        return worker.run(dep_results, dep_context)
+        result = worker.run(dep_results, dep_context)
+        if result.verified and cache_key is not None:
+            self.store.put_cached_result(
+                cache_key, subtask_kind=subtask.kind, answer=result.answer,
+                detail=result.detail, agent=result.agent, model=result.model,
+                prompt_variant=result.prompt_variant,
+                prompt_tokens=result.prompt_tokens,
+                completion_tokens=result.completion_tokens,
+            )
+        return result
 
     # ------------------------------------------------------------- terminal
     def _finalize(self, task_id: str, plan: Plan, states: dict[str, dict[str, Any]],

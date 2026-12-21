@@ -50,15 +50,15 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 
 | Befehl | Zweck |
 |---|---|
-| `agentlab run "<ziel>" [--dry-run] [--max-steps N --max-tokens N --max-parallel N ...]` | Aufgabe ausführen; Exit 0 = fertig, 2 = pausiert, 1 = Fehler; `--dry-run` zeigt Plan und Schätzung ohne Modellaufruf |
+| `agentlab run "<ziel>" [--dry-run] [--tag TAG ...] [--dynamic-parallel] [--max-steps N --max-tokens N --max-parallel N ...]` | Aufgabe ausführen; Exit 0 = fertig, 2 = pausiert, 1 = Fehler; `--dry-run` zeigt Plan und Schätzung ohne Modellaufruf; `--tag` setzt Task-Tags; `--dynamic-parallel` passt die Breite an Fehler/Latenz an; verifizierte Teilschritte werden per Hash aus dem Cache bedient |
 | `agentlab plan show <task_id> [--json]` | Plan als ASCII-DAG mit Status, Abhängigkeiten und topologischer Reihenfolge anzeigen |
 | `agentlab resume <task_id> [--max-tokens ... --max-steps ...]` | pausierte, unterbrochene oder fehlgeschlagene Aufgabe fortsetzen |
-| `agentlab status [task_id] [--status X] [--search TEXT] [--json]` | Aufgabenliste (filterbar) oder Checkpoint mit Teilschritten |
-| `agentlab trace <task_id> [--event-type T] [--subtask ID] [--json]` | Ereignis- und Modellversuchsprotokoll, filterbar; Retry-Events nennen erwartet/erhalten |
+| `agentlab status [task_id] [--status X] [--search TEXT] [--tag TAG] [--json]` | Aufgabenliste (filterbar inkl. exaktem Tag-Filter) oder Checkpoint mit Teilschritten |
+| `agentlab trace <task_id> [--event-type T] [--subtask ID] [--json]` | Ereignis- und Modellversuchsprotokoll, filterbar; Retry-Events nennen erwartet/erhalten, Attempts zeigen Seed und Herkunft |
 | `agentlab usage [--days N] [--cost-per-day] [--json]` | Versuche, Tokens und Kosten gesamt, je Tag und je Modell; `--cost-per-day` als ASCII-Tabelle |
 | `agentlab knowledge add/list/search ...` | dauerhaftes Wissen verwalten; `--tag` filtert nach Tags, `list --min-confidence X` filtert nach Konfidenz |
 | `agentlab knowledge conflicts [--kind K]` / `delete <kind> <key> --reason TEXT` / `audit` | Wissenskonflikte bei abweichendem Inhalt anzeigen, Löschung mit Grund protokollieren und Audit-Liste lesen |
-| `agentlab memory errors\|reflections\|lessons [--sort decayed\|raw] [--query TEXT]\|prompts\|models [--role R]\|repairs` | Fehlermuster, Reflexionen, Lehren (mit Abwertung, roh oder lexikalischer Suche), Statistiken inkl. Bootstrap-CI je Modell/Rolle und Reparaturstrategie-Häufigkeiten |
+| `agentlab memory errors\|reflections\|lessons [--sort decayed\|raw] [--query TEXT]\|prompts\|models [--role R]\|repairs [--by-signature]` | Fehlermuster, Reflexionen, Lehren (mit Abwertung, roh oder lexikalischer Suche), Statistiken inkl. Bootstrap-CI je Modell/Rolle und Reparaturstrategie-Häufigkeiten inkl. Quote je Fehler-Signatur |
 | `agentlab models check [--json]` | kurzer Healthcheck pro Modellprofil mit Latenz; Fehler werden gemeldet statt abzubrechen |
 | `agentlab memory export\|import <datei>` | Fehlermuster und Lehren als versioniertes JSON sichern und idempotent importieren |
 | `agentlab queue add --goal "<ziel>"` / `--goal-file <datei|->` / `--resume-task <id>` `[--label L]` | dauerhafte Job-Queue mit optionalem Label |

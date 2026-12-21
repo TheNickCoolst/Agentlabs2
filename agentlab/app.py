@@ -129,7 +129,8 @@ class AgentLab:
                  seed: int = 0, policy_override: Policy | None = None,
                  budget_default: Budget | None = None, planner: str = "auto",
                  router: ModelRouter | None = None, offline_only: bool = False,
-                 include_offline: bool = True):
+                 include_offline: bool = True, dynamic_parallel: bool = False,
+                 slow_batch_ms: float = 500.0):
         self.home = Path(home).expanduser() if home is not None else default_home()
         self.home.mkdir(parents=True, exist_ok=True)
         self.store = Store(self.home / "agentlab.db")
@@ -143,15 +144,17 @@ class AgentLab:
         self.seed = int(seed)
         self.engine = Engine(
             self.router, self.store, self.memory, self.prompts, self.active_policy,
-            seed=self.seed, planner=planner,
+            seed=self.seed, planner=planner, dynamic_parallel=dynamic_parallel,
+            slow_batch_ms=slow_batch_ms,
         )
 
     def run(self, goal: str, budget: Budget | None = None, policy: Policy | None = None,
-            task_id: str | None = None, cancel_check: Any = None) -> dict[str, Any]:
+            task_id: str | None = None, cancel_check: Any = None,
+            tags: Any = None) -> dict[str, Any]:
         chosen_policy = (policy or self.active_policy).validate()
         return self.engine.run(goal, budget=budget or self.budget_default,
                                policy=chosen_policy, task_id=task_id,
-                               cancel_check=cancel_check)
+                               cancel_check=cancel_check, tags=tags)
 
     def dry_run(self, goal: str, budget: Budget | None = None) -> dict[str, Any]:
         """Return the deterministic plan and estimate without any model call."""

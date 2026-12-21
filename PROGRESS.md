@@ -369,11 +369,23 @@
 - **Offen:** 25 Ideen aus `IDEAS_100_NEXT.md` (Rest Block H, I und J) und 72 aus `IDEAS_100.md`.
 - **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
 
+### Iteration 30 — Batch 19: Block H Teil 2 (N-74, N-75, N-78, N-79, N-80)
+
+- **Umgesetzt:**
+  - N-74: Teilergebnis-Cache in `result_cache` (Schema-Version 5); Hash aus Art, Anweisung, Eingaben, Verifier und Abhängigkeitsantworten; nur verifizierte Ergebnisse werden gespeichert, Cache-Hits schreiben `cache_hit`-Events mit eingesparten Tokens und erzeugen keine Modellaufrufe. Test: zweiter identischer Lauf hat 0 Modellaufrufe und 0 Tokens, die Summe der gesparten Tokens entspricht dem ersten Lauf; andere Aufgabe bleibt ein Cache-Miss.
+  - N-75: `ParallelismController` und `run --dynamic-parallel`: Start bei maximaler Breite, Halbierung bei Fehlern im Batch, Verkleinerung um 1 bei langsamen Batches über `slow_batch_ms` (Standard 500 ms), Erholung um 1 nach gesunden Batches; `parallel_width`-Events protokollieren vorherige/nachherige Breite, Grund und Latenz. Kontrollierter Vergleichstest: statisch Breite 4 bleibt unverändert, dynamisch sinkt nach langsamem ersten Batch auf 3 und erholt sich auf 4 (8 Teile, gleiche 8 Modellaufrufe).
+  - N-78: `plan_repaired`-Events enthalten die Fehler-`signatur` und `error_type`; `repair_signature_stats()` zählt Reparaturen und Erfolge je Signatur und Strategie; `memory repairs` zeigt zusätzlich die Quote je Signatur, `--by-signature --json` liefert die Zeilen maschinenlesbar. Tests für Replan-Event und CLI-Ausgabe.
+  - N-79: `attempts` haben `seed` und `seed_origin` (Migration mit Defaults `0`/`legacy`); Worker und Planer protokollieren den tatsächlichen Request-Seed und die Herkunft (`task_seed`, `task_id`, `subtask_id`/`role`, `retry`, `candidate`); `trace` zeigt Seed und Herkunft. Test: gleicher Seed, gleiche Task-ID und gleiches Ziel reproduzieren dieselbe Antwort und denselben Seed; anderer Seed ändert Seed und Antwort.
+  - N-80: `tasks.tags` als JSON-Spalte (Migration mit Default `[]`); `run --tag` (wiederholbar) speichert normalisierte Tags, `status --tag` filtert exakt (Groß-/Kleinschreibung egal, kein Präfix-Treffer), JSON enthält `tags`, Textausgabe zeigt sie. Test mit `physics` gegen `physics-extra`.
+- **Tests:** 5 neue Testmethoden in `tests/test_engine.py` und `tests/test_cli.py`, erweiterte Tests in `tests/test_store.py`, `tests/test_replan.py` und `tests/test_cli.py`; **248/248 Projekttests bestanden** (284/284 lokal inkl. Harness-Tests, 3 übersprungen). Slop-Guard: 0 Fehler, 0 Warnungen. Reproduzierbarkeitsmanifest erneuert und geprüft.
+- **Offen:** 20 Ideen aus `IDEAS_100_NEXT.md` (Block I und J) und 72 aus `IDEAS_100.md`. Block H (N-71 bis N-80) ist damit vollständig.
+- **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
+
 ## Was verifiziert wurde
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m unittest discover -s tests` | 243 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 279) |
+| `python3 -m unittest discover -s tests` | 248 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 284) |
 | Online-Evaluation mit echtem lokalen LLM (Qwen2.5-1.5B-Instruct, 30 Aufgaben, 1 Wiederholung) | abgeschlossen, 60 Records, echte Usage-Tokens, JSON + `BENCHMARKS_ONLINE.md`, 0 USD API-Kosten |
 | vollständiger Offline-Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI; Iteration 10 mit aktiver Namespace+Seccomp-Sandbox: Erfolg/Qualität/Tokens für `single`, `agentlab`, `agentlab_serial` unverändert (95,25 / 301,90 / 301,90), `agentlab_v0` 393,52 (UCB-Schwankung); Latenz `agentlab` 18,31 / 3,65 ms, Code 79,83 ms |
 | Namespace-Sandbox (Escape-Suite, Fallback, Strict-Modus, Timeout) | Tests bestanden: Namespace-Schicht allein (`seccomp=False`) mit read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), 8-MiB-tmpfs `/tmp`, UID 0 / PID 1, Prozessgruppen-Kill, Fallback und `strict`-Verweigerung |
