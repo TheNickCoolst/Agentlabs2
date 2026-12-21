@@ -129,6 +129,10 @@ class OfflineEngineTests(unittest.TestCase):
         task = self.h.engine.run("What is 17 * 6 + 45 / 9?")
         self.assertEqual((task["status"], task["answer"]), ("completed", "107"))
         self.assertEqual(task["usage"]["agents"], 1)
+        attempt = self.h.store.list_attempts(task["id"])[0]
+        self.assertEqual(attempt["estimator_version"], "chars4-v1")
+        self.assertGreater(attempt["prompt_chars"], 0)
+        self.assertGreater(attempt["completion_chars"], 0)
         code_goal = (
             "Write a Python function `def slugify(text):` that makes a lowercase ASCII slug.\n"
             "Checks:\n"

@@ -234,6 +234,8 @@ class Worker:
                 model=model_name, prompt_variant=variant, attempt_no=attempt_no,
                 prompt_tokens=0, completion_tokens=0, cost_usd=0.0, latency_ms=0.0,
                 verified=False, reward=0.0, error=str(exc), output_text=None,
+                prompt_chars=len(system_prompt) + 1 + len(user_prompt),
+                completion_chars=0, estimator_version="error",
             )
             self.prompts.update(self.spec.role, variant, False, 0.0)
             self.store.record_model_trial(model_name, self.spec.role, False, 0.0, 0.0)
@@ -268,6 +270,9 @@ class Worker:
             verified=verification.passed, reward=verification.score,
             error=None if verification.passed else verification.message,
             output_text=response.text,
+            prompt_chars=len(system_prompt) + 1 + len(user_prompt),
+            completion_chars=len(response.text or ""),
+            estimator_version=response.estimator_version,
         )
         self.prompts.update(self.spec.role, variant, verification.passed, verification.score)
         self.store.record_model_trial(response.model, self.spec.role, verification.passed,

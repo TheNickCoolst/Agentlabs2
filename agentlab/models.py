@@ -18,6 +18,10 @@ from .types import (
 )
 
 
+ESTIMATOR_CHARS4_V1 = "chars4-v1"
+ESTIMATOR_PROVIDER_USAGE = "provider-usage"
+
+
 def estimate_tokens(text: str) -> int:
     """Cheap deterministic token estimate (about four characters per token)."""
     return max(1, (len(text or "") + 3) // 4)
@@ -120,6 +124,9 @@ class OfflineBackend:
             cost_usd=0.0,
             latency_ms=0.0,
             model=self.name,
+            prompt_chars=len(prompt_text),
+            completion_chars=len(text),
+            estimator_version=ESTIMATOR_CHARS4_V1,
         )
 
 
@@ -266,11 +273,16 @@ class OpenAICompatibleBackend:
                 and isinstance(usage.get("completion_tokens"), int):
             prompt_tokens = usage["prompt_tokens"]
             completion_tokens = usage["completion_tokens"]
+            estimator_version = ESTIMATOR_PROVIDER_USAGE
         else:
             prompt_tokens = estimate_tokens(request.system_prompt + request.user_prompt)
             completion_tokens = estimate_tokens(content)
+            estimator_version = ESTIMATOR_CHARS4_V1
         return ModelResponse(
             text=content.strip(), prompt_tokens=prompt_tokens,
             completion_tokens=completion_tokens, cost_usd=0.0, latency_ms=0.0,
             model=self.model,
+            prompt_chars=len(system_content) + 1 + len(request.user_prompt or ""),
+            completion_chars=len(content),
+            estimator_version=estimator_version,
         )

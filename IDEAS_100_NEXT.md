@@ -60,14 +60,14 @@ Verifikation, keine Behauptung ohne Messung. Status: `[x]` umgesetzt und geteste
 
 - [x] **N-41 `usage --cost-per-day`:** Kostenverlauf als ASCII-Tabelle. Metrik: stimmt mit `usage --json` überein.
 - [x] **N-42 Budgetwarnung bei 80 %:** Ereignis `budget_warning` ohne Abbruch. Metrik: nur einmal pro Task.
-- [ ] **N-43 Modell-Fallback-Kette:** bei nicht-wiederholbarem Fehler nächstes Profil versuchen. Metrik: ein Test mit zwei Fake-Backends.
-- [ ] **N-44 Modell-Healthcheck `models check`:** kurzer Aufruf pro Profil mit Latenz. Metrik: Fehler ohne Absturz.
-- [ ] **N-45 Preisprofile aus Env:** Konfiguration mehrerer Preisstufen. Metrik: Kostenschranke nutzt richtiges Profil.
-- [ ] **N-46 Tokenkalibrierung aus Online-Lauf:** Zeichenlängen in Online-Records speichern. Metrik: `calibrate_tokens.py` liefert `status: ok`.
-- [ ] **N-47 Schätzer-Version im Attempt:** Art der Tokenzählung protokollieren. Metrik: historische Records bleiben lesbar.
+- [x] **N-43 Modell-Fallback-Kette:** bei nicht-wiederholbarem Fehler nächstes Profil versuchen. Metrik: ein Test mit zwei Fake-Backends.
+- [x] **N-44 Modell-Healthcheck `models check`:** kurzer Aufruf pro Profil mit Latenz. Metrik: Fehler ohne Absturz.
+- [x] **N-45 Preisprofile aus Env:** Konfiguration mehrerer Preisstufen. Metrik: Kostenschranke nutzt richtiges Profil.
+- [x] **N-46 Tokenkalibrierung aus Online-Lauf:** Zeichenlängen in Online-Records speichern. Metrik: `calibrate_tokens.py` liefert `status: ok`.
+- [x] **N-47 Schätzer-Version im Attempt:** Art der Tokenzählung protokollieren. Metrik: historische Records bleiben lesbar.
 - [x] **N-48 Timeout-Fehler mit Dauer:** `TimeoutError` nennt Limit und vergangene Zeit. Metrik: Retry-Entscheidung ableitbar.
 - [x] **N-49 Retry-Backoff:** kleine deterministische Wartezeit bei temporären Fehlern. Metrik: Test mit injizierter Uhr.
-- [ ] **N-50 Modellstatistiken mit CI:** Bootstrap-Intervall je Modell/Rolle. Metrik: Bericht zeigt Untergrenze/Obergrenze.
+- [x] **N-50 Modellstatistiken mit CI:** Bootstrap-Intervall je Modell/Rolle. Metrik: Bericht zeigt Untergrenze/Obergrenze.
 
 ## F — Evaluation und Statistik (N-51 bis N-60)
 

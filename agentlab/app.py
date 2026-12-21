@@ -35,6 +35,34 @@ def build_online_backend(env: Mapping[str, str] | None = None,
     )
 
 
+def parse_price_profiles(env: Mapping[str, str]) -> dict[str, tuple[float, float]]:
+    """Parse named price tiers from ``name=prompt,completion;...`` (USD per 1k tokens)."""
+    raw = str(env.get("AGENTLAB_PRICE_PROFILES", "")).strip()
+    profiles: dict[str, tuple[float, float]] = {}
+    if not raw:
+        return profiles
+    for item in raw.split(";"):
+        item = item.strip()
+        if not item:
+            continue
+        if "=" not in item:
+            raise ValueError(f"price profile entry must be name=prompt,completion: {item!r}")
+        name, values = item.split("=", 1)
+        name = name.strip()
+        pieces = values.split(",")
+        if not name or len(pieces) != 2:
+            raise ValueError(f"price profile entry must be name=prompt,completion: {item!r}")
+        try:
+            prompt_cost = float(pieces[0])
+            completion_cost = float(pieces[1])
+        except ValueError as exc:
+            raise ValueError(f"price profile values must be numbers: {item!r}") from exc
+        if prompt_cost < 0 or completion_cost < 0:
+            raise ValueError(f"price profile values must not be negative: {item!r}")
+        profiles[name] = (prompt_cost, completion_cost)
+    return profiles
+
+
 def build_router(store: Store, env: Mapping[str, str] | None = None,
                  offline_only: bool = False, include_offline: bool = True) -> ModelRouter:
     env = os.environ if env is None else env
@@ -57,8 +85,18 @@ def build_router(store: Store, env: Mapping[str, str] | None = None,
     if base_url and model_id:
         try:
             quality = max(0.0, min(1.0, float(env.get("AGENTLAB_MODEL_QUALITY", "0.82"))))
-            prompt_cost = max(0.0, float(env.get("AGENTLAB_PROMPT_COST_PER_1K", "0")))
-            completion_cost = max(0.0, float(env.get("AGENTLAB_COMPLETION_COST_PER_1K", "0")))
+            price_profiles = parse_price_profiles(env)
+            selected_tier = str(env.get("AGENTLAB_PRICE_PROFILE", "")).strip()
+            if selected_tier:
+                if selected_tier not in price_profiles:
+                    raise ValueError(
+                        f"unknown AGENTLAB_PRICE_PROFILE {selected_tier!r}; "
+                        f"configure it in AGENTLAB_PRICE_PROFILES"
+                    )
+                prompt_cost, completion_cost = price_profiles[selected_tier]
+            else:
+                prompt_cost = max(0.0, float(env.get("AGENTLAB_PROMPT_COST_PER_1K", "0")))
+                completion_cost = max(0.0, float(env.get("AGENTLAB_COMPLETION_COST_PER_1K", "0")))
             latency_ms = max(0.0, float(env.get("AGENTLAB_MODEL_LATENCY_MS", "500")))
             timeout_s = max(1.0, float(env.get("AGENTLAB_MODEL_TIMEOUT_S", "60")))
             local = str(env.get("AGENTLAB_LOCAL", "1")).strip().lower() not in ("0", "false", "no")

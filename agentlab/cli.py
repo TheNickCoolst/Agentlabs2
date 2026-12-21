@@ -21,6 +21,7 @@ from .benchmarks import (
 from .evolve import run_evolution
 from .online_eval import run_online_benchmark
 from .planner import plan_structured
+from .router import check_models
 from .store import Store
 from .types import KINDS, AgentLabError, Budget, Policy, Subtask
 from .verification import verify_subtask
@@ -390,7 +391,9 @@ def cmd_memory(args: argparse.Namespace) -> int:
             rows = app.store.get_model_stats(args.role)
             _print_json(rows) if args.json else [print(
                 f"{r['model']:<18} {r['role']:<24} trials={r['trials']:<4} "
-                f"successes={r['successes']:<4} cost={r['total_cost']:.6f}") for r in rows]
+                f"successes={r['successes']:<4} rate={r['success_rate']:.3f} "
+                f"ci95=[{r['ci95_low']:.3f}, {r['ci95_high']:.3f}] "
+                f"cost={r['total_cost']:.6f}") for r in rows]
         elif args.memory_command == "repairs":
             rows = app.memory.repair_strategy_stats()
             if args.json:
@@ -989,6 +992,26 @@ def cmd_version(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_models(args: argparse.Namespace) -> int:
+    app = AgentLab(args.home)
+    try:
+        results = check_models(app.router)
+    finally:
+        app.close()
+    ok = all(item["ok"] for item in results)
+    if args.json:
+        _print_json({"ok": ok, "models": results})
+    else:
+        for item in results:
+            status = "ok" if item["ok"] else "FAIL"
+            line = f"[{status}] {item['profile']} latency_ms={item['latency_ms']:.3f}"
+            if not item["ok"]:
+                line += f" error={item['error']}"
+            print(line)
+        print(f"Models check: {'ok' if ok else 'problems found'}")
+    return 0 if ok else 1
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     checks: list[dict[str, Any]] = []
 
@@ -1285,6 +1308,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--answer", required=True, help="candidate answer to verify")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_verify)
+
+    p = sub.add_parser("models", help="model profiles and health checks")
+    msub = p.add_subparsers(dest="models_command", required=True)
+    q = msub.add_parser("check", help="short probe per model profile with latency")
+    q.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_models)
 
     p = sub.add_parser("doctor", help="check Python, home, database, backend and sandbox")
     p.add_argument("--json", action="store_true")

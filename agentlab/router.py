@@ -147,14 +147,20 @@ class ModelRouter:
                 if exc.model is None:
                     exc.model = entry.profile.name
                 last_error = exc
-                if not exc.retryable:
-                    raise
                 if index < len(ordered) - 1:
-                    self.backoff.wait(index)
-                continue
+                    if exc.retryable:
+                        self.backoff.wait(index)
+                    continue
+                raise
             except Exception as exc:  # backend bugs must not silently look like success
-                raise ModelError(f"backend {entry.profile.name} failed: {exc}", retryable=False,
-                                 model=entry.profile.name) from exc
+                wrapped = ModelError(
+                    f"backend {entry.profile.name} failed: {exc}", retryable=False,
+                    model=entry.profile.name,
+                )
+                last_error = wrapped
+                if index < len(ordered) - 1:
+                    continue
+                raise wrapped from exc
             latency_ms = (time.perf_counter() - started) * 1000.0
             computed_cost = (
                 raw.prompt_tokens * entry.profile.prompt_cost_per_1k / 1000.0
@@ -165,5 +171,42 @@ class ModelRouter:
                 text=raw.text, prompt_tokens=int(raw.prompt_tokens),
                 completion_tokens=int(raw.completion_tokens), cost_usd=cost,
                 latency_ms=latency_ms, model=entry.profile.name,
+                prompt_chars=int(getattr(raw, "prompt_chars", 0) or 0),
+                completion_chars=int(getattr(raw, "completion_chars", 0) or 0),
+                estimator_version=str(getattr(raw, "estimator_version", "chars4-v1") or ""),
             )
         raise last_error or ModelError("all model backends failed", retryable=True)
+
+
+def check_models(router: ModelRouter, *, clock: Callable[[], float] = time.perf_counter
+                 ) -> list[dict[str, object]]:
+    """Probe every registered backend once with a short request and report latency.
+
+    Any backend error is captured in the result instead of crashing the health check.
+    """
+    results: list[dict[str, object]] = []
+    for entry in router.entries:
+        request = ModelRequest(
+            role="Healthcheck", kind="calculate", instruction="Calculate: 1 + 1.",
+            system_prompt="Healthcheck probe. Return only the result.",
+            user_prompt="Calculate: 1 + 1.", goal="Calculate: 1 + 1.",
+            inputs={"expression": "1 + 1"}, prompt_variant="healthcheck",
+            max_output_tokens=16, requires_general=False,
+        )
+        started = clock()
+        ok = False
+        error = ""
+        try:
+            response = entry.backend.complete(request)
+            ok = bool(str(response.text or "").strip())
+        except Exception as exc:  # healthcheck must report failures, not crash
+            error = f"{type(exc).__name__}: {exc}"[:200]
+        latency_ms = max(0.0, (clock() - started) * 1000.0)
+        results.append({
+            "profile": entry.profile.name,
+            "provider": entry.profile.provider,
+            "ok": ok,
+            "latency_ms": round(latency_ms, 3),
+            "error": error,
+        })
+    return results

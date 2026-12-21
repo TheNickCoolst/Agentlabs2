@@ -44,7 +44,8 @@ Priorisierung nach erwartetem Nutzen und Risiko. Jede Änderung braucht eine vor
 - [x] Batch 10 (Iteration 21): N-31, N-32, N-33, N-36: `memory lessons --sort decayed|raw`, `memory export|import <json>` mit Formatvalidierung und idempotentem Doppel-Import, hartes 500-Zeichen-Budget für injizierte Lehren im Prompt; `SECRET_PATTERNS` in `slop_guard.py` in `HARDCODED_LITERAL_PATTERNS` umbenannt; 197/197 Projekttests.
 - [x] Batch 11 (Iteration 22): N-34, N-35, N-37 bis N-40: Wissens-Tags inkl. Export/Import, Konfliktliste bei abweichendem Inhalt, lexikalische Lehrensuche mit Bonus im Store und Worker, Episoden hart auf 300 Zeichen, Reparaturstrategie-Statistik und Wissens-Löschung mit Audit-Event; 201/201 Projekttests. Block D (N-31 bis N-40) vollständig.
 - [x] Batch 12 (Iteration 23): N-41, N-42, N-48, N-49: `usage --cost-per-day` als ASCII-Tabelle, einmalige `budget_warning` ab 80 % ohne Abbruch, Timeout-Fehler mit Limit und vergangener Zeit, deterministisches Retry-Backoff mit injizierbarer Uhr; 208/208 Projekttests.
-- [ ] Nächste Batches nach `IDEAS_100_NEXT.md` (N-43 bis N-100) und `IDEAS_100.md`: zuerst Rest von Block E (N-43 bis N-47, N-50), danach Block F und I-39/I-40/I-41, I-60/I-62/I-67.
+- [x] Batch 13 (Iteration 24): N-43, N-44, N-45, N-46, N-47, N-50: Modell-Fallback-Kette auch bei nicht-wiederholbaren Fehlern, `models check`-Healthcheck mit Latenz, Env-Preisprofile (`AGENTLAB_PRICE_PROFILES`/`AGENTLAB_PRICE_PROFILE`) für die Kostenschranke, `estimator_version` und Zeichenlängen in `attempts` (Schema-Version 4) plus Online-Records für `calibrate_tokens.py` (`status: ok`), Bootstrap-CI je Modell/Rolle in `memory models`; 212/212 Projekttests. Block E (N-41 bis N-50) vollständig.
+- [ ] Nächste Batches nach `IDEAS_100_NEXT.md` (N-51 bis N-100) und `IDEAS_100.md`: zuerst Block F (Evaluation/Statistik), danach Block G bis J und I-39/I-40/I-41, I-60/I-62/I-67.
 
 ## P0 — Als Nächstes (hoher Nutzen, klare Metrik)
 

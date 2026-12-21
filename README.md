@@ -57,7 +57,8 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab usage [--days N] [--cost-per-day] [--json]` | Versuche, Tokens und Kosten gesamt, je Tag und je Modell; `--cost-per-day` als ASCII-Tabelle |
 | `agentlab knowledge add/list/search ...` | dauerhaftes Wissen verwalten; `--tag` filtert nach Tags, `list --min-confidence X` filtert nach Konfidenz |
 | `agentlab knowledge conflicts [--kind K]` / `delete <kind> <key> --reason TEXT` / `audit` | Wissenskonflikte bei abweichendem Inhalt anzeigen, Löschung mit Grund protokollieren und Audit-Liste lesen |
-| `agentlab memory errors\|reflections\|lessons [--sort decayed\|raw] [--query TEXT]\|prompts\|models [--role R]\|repairs` | Fehlermuster, Reflexionen, Lehren (mit Abwertung, roh oder lexikalischer Suche), Statistiken und Reparaturstrategie-Häufigkeiten |
+| `agentlab memory errors\|reflections\|lessons [--sort decayed\|raw] [--query TEXT]\|prompts\|models [--role R]\|repairs` | Fehlermuster, Reflexionen, Lehren (mit Abwertung, roh oder lexikalischer Suche), Statistiken inkl. Bootstrap-CI je Modell/Rolle und Reparaturstrategie-Häufigkeiten |
+| `agentlab models check [--json]` | kurzer Healthcheck pro Modellprofil mit Latenz; Fehler werden gemeldet statt abzubrechen |
 | `agentlab memory export\|import <datei>` | Fehlermuster und Lehren als versioniertes JSON sichern und idempotent importieren |
 | `agentlab queue add --goal "<ziel>"` / `--goal-file <datei|->` / `--resume-task <id>` `[--label L]` | dauerhafte Job-Queue mit optionalem Label |
 | `agentlab queue work --limit N [--max-steps 1] [--idle-sleep S]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht; Idle-Sleep wartet ohne Busy-Loop |
@@ -104,6 +105,9 @@ export AGENTLAB_LOCAL=1                                # 1 = kostenlos/lokal
 # Kostenpflichtige Endpunkte: Preise pro 1k Tokens setzen und Budget erlauben:
 # export AGENTLAB_PROMPT_COST_PER_1K=...
 # export AGENTLAB_COMPLETION_COST_PER_1K=...
+# Oder benannte Preisstufen (USD pro 1k Tokens) und eine auswählen:
+# export AGENTLAB_PRICE_PROFILES="cheap=0.01,0.02;premium=1.5,2.5"
+# export AGENTLAB_PRICE_PROFILE="premium"
 # python3 -m agentlab run --max-cost-usd 0.50 "..."
 ```
 

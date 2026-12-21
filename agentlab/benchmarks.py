@@ -131,6 +131,8 @@ class SingleAgentRunner:
                 "status": "failed", "answer": "", "error": str(exc), "usage": usage.to_dict(),
                 "wall_ms": elapsed_ms,
                 "cpu_ms": (time.process_time() - cpu_started) * 1000,
+                "prompt_chars": len(system_prompt) + 1 + len(user_prompt),
+                "completion_chars": 0,
             }
         elapsed_ms = (time.perf_counter() - started) * 1000
         usage = Usage(
@@ -144,6 +146,10 @@ class SingleAgentRunner:
             "usage": usage.to_dict(),
             "wall_ms": elapsed_ms,
             "cpu_ms": (time.process_time() - cpu_started) * 1000,
+            "prompt_chars": int(getattr(response, "prompt_chars", 0)
+                                or len(system_prompt) + 1 + len(user_prompt)),
+            "completion_chars": int(getattr(response, "completion_chars", 0)
+                                    or len(response.text or "")),
         }
 
 
@@ -201,9 +207,13 @@ def evaluate_system(system: SystemSpec, tasks: list[BenchmarkTask], *, seed: int
                             app.store.list_events(task_row["id"], limit=10000)  # type: ignore[union-attr]
                             if event["type"] == "plan_repaired"
                         ]
+                        attempts = app.store.list_attempts(task_row["id"])  # type: ignore[union-attr]
                         raw = {
                             "status": task_row["status"], "answer": task_row.get("answer") or "",
                             "error": task_row.get("error") or "", "usage": task_row["usage"],
+                            "prompt_chars": sum(int(a.get("prompt_chars", 0)) for a in attempts),
+                            "completion_chars": sum(int(a.get("completion_chars", 0))
+                                                    for a in attempts),
                         }
                 except Exception as exc:  # benchmark must record failures, not hide them
                     raw = {"status": "failed", "answer": "", "error": f"runner error: {type(exc).__name__}: {exc}",
@@ -219,6 +229,8 @@ def evaluate_system(system: SystemSpec, tasks: list[BenchmarkTask], *, seed: int
                     "detail": grade["detail"], "tokens": usage["prompt_tokens"] + usage["completion_tokens"],
                     "prompt_tokens": usage["prompt_tokens"],
                     "completion_tokens": usage["completion_tokens"],
+                    "prompt_chars": int(raw.get("prompt_chars", 0)),
+                    "completion_chars": int(raw.get("completion_chars", 0)),
                     "model_calls": usage["model_calls"], "tool_calls": usage["tool_calls"],
                     "agents": usage["agents"], "cost_usd": usage["cost_usd"],
                     "backend_latency_ms": usage["latency_ms"],
