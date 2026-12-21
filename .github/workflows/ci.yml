@@ -39,6 +39,26 @@ jobs:
           python -m agentlab --home "$RUNNER_TEMP/agentlab" status --json
           python -m agentlab --home "$RUNNER_TEMP/agentlab" run "What is (13 + 7) * 5 - 12 / 4?"
 
+  python-compat:
+    name: python-compat
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - name: Checkout (read-only)
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run test suite on Python ${{ matrix.python-version }}
+        run: python -m unittest discover -s tests -v
+
   dependency-review:
     name: dependency review
     if: github.event_name == 'pull_request'

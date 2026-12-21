@@ -12,6 +12,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
+from agentlab import config as config_module
 from agentlab.cli import AgentLab, build_parser, main
 from agentlab.planner import plan_hash, plan_structured, validate_plan
 from agentlab.store import Store
@@ -589,6 +590,7 @@ class ProductWorkflowTests(unittest.TestCase):
         _, listed, _ = invoke(["--home", self.home, "status", "--json"])
         self.assertEqual(json.loads(listed), [])
 
+    @unittest.skipUnless(config_module.tomllib is not None, "tomllib requires Python 3.11+")
     def test_agentlab_toml_config_and_cli_flag_override(self):
         config = self.root / "agentlab.toml"
         config.write_text(
