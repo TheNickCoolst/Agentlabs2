@@ -1059,6 +1059,184 @@ class ProductWorkflowTests(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertIn("No AGENTLAB_* variables are set.", out)
 
+    def test_accessible_text_output_and_json_control_char_sanitizing(self):
+        code, out, err = invoke(["--home", self.home, "queue", "add",
+                                 "--goal", "What is 2 + 2?", "--label",
+                                 "Pr\u00fcfung \x1b[31mrot\x07", "--json"])
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        self.assertNotIn("\x1b", out)
+        self.assertNotIn("\x07", out)
+        self.assertEqual(data["job_id"], 1)
+        code, out, err = invoke(["--home", self.home, "queue", "list", "--json"])
+        self.assertEqual(code, 0, err)
+        jobs = json.loads(out)
+        self.assertEqual(jobs[0]["label"], "Pr\u00fcfung rot")
+        with patch.dict(os.environ, {"NO_COLOR": "1", "COLUMNS": "80"}, clear=False):
+            code, out, err = invoke(["--home", self.home, "queue", "list"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Pruefung rot", out)
+        self.assertNotIn("\u00fc", out)
+        self.assertTrue(out.isascii())
+        with patch.dict(os.environ, {"COLUMNS": "24", "NO_COLOR": "1"}, clear=False):
+            code, out, err = invoke(["--home", self.home, "queue", "list"])
+        self.assertEqual(code, 0, err)
+        self.assertTrue(out.isascii())
+        self.assertTrue(all(len(line) <= 24 for line in out.splitlines()))
+
+    def test_job_priority_order_and_fifo_within_priority(self):
+        store = Store(Path(self.home) / "agentlab.db")
+        try:
+            low = store.enqueue_job("run", {"goal": "low"}, priority=0)
+            high1 = store.enqueue_job("run", {"goal": "high1"}, priority=5)
+            high2 = store.enqueue_job("run", {"goal": "high2"}, priority=5)
+            neg = store.enqueue_job("run", {"goal": "neg"}, priority=-2)
+            with self.assertRaises(ValueError):
+                store.enqueue_job("run", {"goal": "bad"}, priority=True)
+            first = store.claim_next_job("w1", lease_seconds=30.0)
+            self.assertEqual(first["id"], high1)
+            self.assertEqual(first["priority"], 5)
+            self.assertEqual(store.claim_next_job("w1", lease_seconds=30.0)["id"], high2)
+            self.assertEqual(store.claim_next_job("w1", lease_seconds=30.0)["id"], low)
+            self.assertEqual(store.claim_next_job("w1", lease_seconds=30.0)["id"], neg)
+            self.assertIsNone(store.claim_next_job("w1", lease_seconds=30.0))
+            self.assertEqual([e["event_type"] for e in store.list_job_events(high1)],
+                             ["enqueued", "claimed"])
+            self.assertEqual(store.list_job_events(high1)[1]["data"]["priority"], 5)
+        finally:
+            store.close()
+        code, out, err = invoke(["--home", self.home, "queue", "add", "--goal",
+                                 "What is 2 + 2?", "--priority", "7", "--json"])
+        self.assertEqual(code, 0, err)
+        job_id = json.loads(out)["job_id"]
+        code, out, err = invoke(["--home", self.home, "queue", "list", "--json"])
+        self.assertEqual(code, 0, err)
+        job = [item for item in json.loads(out) if item["id"] == job_id][0]
+        self.assertEqual(job["priority"], 7)
+        batch = self.root / "priority.jsonl"
+        batch.write_text('{"goal": "What is 3 + 3?", "priority": 4}\n', encoding="utf-8")
+        code, out, err = invoke(["--home", self.home, "queue", "add", "--batch",
+                                 str(batch), "--json"])
+        self.assertEqual(code, 0, err)
+        store = Store(Path(self.home) / "agentlab.db")
+        try:
+            batch_job = store.list_jobs()[0]
+            self.assertEqual(batch_job["priority"], 4)
+        finally:
+            store.close()
+
+    def test_heartbeat_failures_warn_after_three_without_losing_job(self):
+        store = Store(Path(self.home) / "agentlab.db")
+        try:
+            job_id = store.enqueue_job("run", {"goal": "heartbeat"})
+            claimed = store.claim_next_job("w1", lease_seconds=30.0, now=100.0)
+            self.assertEqual(claimed["id"], job_id)
+            for index in range(1, 3):
+                result = store.record_heartbeat_failure(job_id, "w1", "timeout")
+                self.assertTrue(result["ok"])
+                self.assertFalse(result["warning"])
+                self.assertFalse(result["lost"])
+                self.assertEqual(result["heartbeat_failures"], index)
+            third = store.record_heartbeat_failure(job_id, "w1", "timeout")
+            self.assertTrue(third["warning"])
+            self.assertFalse(third["lost"])
+            job = store.get_job(job_id)
+            self.assertEqual(job["status"], "running")
+            self.assertEqual(job["lease_owner"], "w1")
+            self.assertEqual(job["heartbeat_failures"], 3)
+            events = store.list_job_events(job_id)
+            self.assertEqual([e["event_type"] for e in events].count("heartbeat_failed"), 3)
+            self.assertEqual([e["event_type"] for e in events].count("heartbeat_warning"), 1)
+            warning = [e for e in events if e["event_type"] == "heartbeat_warning"][0]
+            self.assertFalse(warning["data"]["job_lost"])
+            self.assertEqual(warning["data"]["threshold"], 3)
+            # A successful heartbeat resets the counter and the owner can still finish.
+            self.assertTrue(store.heartbeat_job(job_id, "w1", lease_seconds=30.0, now=101.0))
+            self.assertEqual(store.get_job(job_id)["heartbeat_failures"], 0)
+            self.assertTrue(store.update_job(job_id, "done", owner="w1"))
+            self.assertEqual(store.get_job(job_id)["status"], "done")
+        finally:
+            store.close()
+
+    def test_dead_letter_after_failures_requires_manual_retry(self):
+        store = Store(Path(self.home) / "agentlab.db")
+        try:
+            job_id = store.enqueue_job("run", {"goal": "will fail"})
+            self.assertEqual(store.claim_next_job("w1", lease_seconds=30.0)["id"], job_id)
+            self.assertTrue(store.update_job(job_id, "failed", owner="w1",
+                                             error="boom 1", dead_letter_after=2))
+            first = store.get_job(job_id)
+            self.assertEqual((first["status"], first["failures"], first["dead_letter"]),
+                             ("failed", 1, 0))
+            self.assertEqual(store.claim_next_job("w1", lease_seconds=30.0), None)
+            self.assertTrue(store.update_job(job_id, "queued", error=None))
+            self.assertEqual(store.claim_next_job("w1", lease_seconds=30.0)["id"], job_id)
+            self.assertTrue(store.update_job(job_id, "failed", owner="w1",
+                                             error="boom 2", dead_letter_after=2))
+            dead = store.get_job(job_id)
+            self.assertEqual((dead["status"], dead["failures"], dead["dead_letter"], dead["error"]),
+                             ("failed", 2, 1, "boom 2"))
+            # Dead-letter jobs are not replayed automatically.
+            self.assertIsNone(store.claim_next_job("w1", lease_seconds=30.0))
+            self.assertEqual(store.recover_expired_jobs(now=time.time() + 1000), 0)
+            self.assertEqual(store.get_job(job_id)["status"], "failed")
+            event_types = [e["event_type"] for e in store.list_job_events(job_id)]
+            self.assertEqual(event_types.count("dead_letter"), 1)
+            retried = store.retry_job(job_id)
+            self.assertEqual((retried["status"], retried["failures"],
+                              retried["dead_letter"], retried["error"]),
+                             ("queued", 0, 0, None))
+            self.assertEqual(store.claim_next_job("w1", lease_seconds=30.0)["id"], job_id)
+        finally:
+            store.close()
+        code, out, err = invoke(["--home", self.home, "queue", "work",
+                                 "--dead-letter-after", "0"])
+        self.assertEqual(code, 1)
+        self.assertIn("dead_letter_after must be a positive integer", err)
+
+    def test_job_events_cover_claim_heartbeat_reclaim_and_finish(self):
+        store = Store(Path(self.home) / "agentlab.db")
+        try:
+            job_id = store.enqueue_job("run", {"goal": "forensics"})
+            claimed = store.claim_next_job("victim", lease_seconds=1.0, now=100.0)
+            self.assertEqual(claimed["id"], job_id)
+            self.assertTrue(store.heartbeat_job(job_id, "victim", lease_seconds=1.0, now=100.5))
+            events = store.list_job_events(job_id)
+            self.assertEqual([e["event_type"] for e in events],
+                             ["enqueued", "claimed", "heartbeat"])
+            self.assertEqual(events[1]["data"]["owner"], "victim")
+            self.assertEqual(events[1]["data"]["attempt"], 1)
+            self.assertEqual(events[2]["data"]["owner"], "victim")
+            # Lease expires (stale owner) and a rescuer reclaims the job.
+            self.assertEqual(store.recover_expired_jobs(now=200.0), 1)
+            reclaimed = store.list_job_events(job_id)[-1]
+            self.assertEqual(reclaimed["event_type"], "reclaimed")
+            self.assertEqual(reclaimed["data"]["previous_owner"], "victim")
+            self.assertEqual(reclaimed["data"]["outcome"], "queued")
+            self.assertIsNone(reclaimed["data"]["reclaimed_by"])
+            rescuer = store.claim_next_job("rescuer", lease_seconds=30.0, now=200.0)
+            self.assertEqual(rescuer["id"], job_id)
+            self.assertEqual(rescuer["attempts"], 2)
+            self.assertFalse(store.update_job(job_id, "done", owner="victim"))
+            self.assertTrue(store.update_job(job_id, "done", owner="rescuer",
+                                             result_task_id="task-x"))
+            events = store.list_job_events(job_id)
+            types = [e["event_type"] for e in events]
+            self.assertEqual(types, ["enqueued", "claimed", "heartbeat", "reclaimed",
+                                     "claimed", "finished"])
+            self.assertEqual(events[-1]["data"]["status"], "done")
+            self.assertEqual(events[-1]["data"]["owner"], "rescuer")
+            self.assertEqual(events[-1]["data"]["result_task_id"], "task-x")
+            self.assertEqual(events[-1]["data"]["attempts"], 2)
+            self.assertFalse(events[-1]["data"]["dead_letter"])
+        finally:
+            store.close()
+        code, out, err = invoke(["--home", self.home, "queue", "events", "1", "--json"])
+        self.assertEqual(code, 0, err)
+        payload = json.loads(out)
+        self.assertEqual(payload["job_id"], 1)
+        self.assertEqual(payload["events"][-1]["event_type"], "finished")
+
 
 if __name__ == "__main__":
     unittest.main()

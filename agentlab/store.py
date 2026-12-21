@@ -203,8 +203,20 @@ CREATE TABLE IF NOT EXISTS jobs (
     lease_expires_at REAL,
     attempts INTEGER NOT NULL DEFAULT 0,
     cancel_requested INTEGER NOT NULL DEFAULT 0,
-    scheduled_at REAL
+    scheduled_at REAL,
+    priority INTEGER NOT NULL DEFAULT 0,
+    failures INTEGER NOT NULL DEFAULT 0,
+    dead_letter INTEGER NOT NULL DEFAULT 0,
+    heartbeat_failures INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS job_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    job_id INTEGER NOT NULL,
+    event_type TEXT NOT NULL,
+    data_json TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_job_events_job ON job_events(job_id);
 CREATE TABLE IF NOT EXISTS templates (
     name TEXT PRIMARY KEY,
     template TEXT NOT NULL,
@@ -213,8 +225,11 @@ CREATE TABLE IF NOT EXISTS templates (
 );
 """
 DEFAULT_JOB_LEASE_SECONDS = 120.0
-SCHEMA_VERSION = 7
-EXPORT_TABLES = ("tasks", "subtasks", "attempts", "events", "jobs", "result_cache", "templates")
+DEFAULT_DEAD_LETTER_AFTER = 3
+HEARTBEAT_WARNING_THRESHOLD = 3
+SCHEMA_VERSION = 8
+EXPORT_TABLES = ("tasks", "subtasks", "attempts", "events", "jobs", "result_cache", "templates",
+                 "job_events")
 
 
 def utcnow() -> str:
@@ -273,6 +288,10 @@ class Store:
             ("cancel_requested", "INTEGER NOT NULL DEFAULT 0"),
             ("label", "TEXT"),
             ("scheduled_at", "REAL"),
+            ("priority", "INTEGER NOT NULL DEFAULT 0"),
+            ("failures", "INTEGER NOT NULL DEFAULT 0"),
+            ("dead_letter", "INTEGER NOT NULL DEFAULT 0"),
+            ("heartbeat_failures", "INTEGER NOT NULL DEFAULT 0"),
         )
         for name, ddl in additions:
             if name not in columns:
@@ -1375,11 +1394,46 @@ class Store:
             return int(cur.lastrowid)
 
     # ------------------------------------------------------------ job queue
+    @staticmethod
+    def _clean_priority(priority: Any) -> int:
+        if isinstance(priority, bool) or not isinstance(priority, int):
+            raise ValueError("priority must be an integer")
+        if not -10000 <= priority <= 10000:
+            raise ValueError("priority must be between -10000 and 10000")
+        return int(priority)
+
+    def _add_job_event_locked(self, job_id: int, event_type: str,
+                              data: dict[str, Any] | None = None) -> None:
+        self._conn.execute(
+            "INSERT INTO job_events(job_id,event_type,data_json,created_at) "
+            "VALUES(?,?,?,?)",
+            (int(job_id), event_type, json.dumps(data or {}, sort_keys=True), utcnow()))
+
+    def add_job_event(self, job_id: int, event_type: str,
+                      data: dict[str, Any] | None = None) -> None:
+        """Append one forensic event to a job timeline."""
+        with self._lock, self._conn:
+            self._add_job_event_locked(job_id, event_type, data)
+
+    def list_job_events(self, job_id: int, limit: int = 500) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM job_events WHERE job_id=? ORDER BY id LIMIT ?",
+                (int(job_id), int(limit))).fetchall()
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            item = dict(row)
+            item["data"] = json.loads(item.pop("data_json"))
+            out.append(item)
+        return out
+
     def enqueue_job(self, kind: str, payload: dict[str, Any], *, dedupe: bool = False,
-                    label: str | None = None, scheduled_at: float | None = None) -> int:
+                    label: str | None = None, scheduled_at: float | None = None,
+                    priority: int = 0) -> int:
         if kind not in ("run", "resume"):
             raise ValueError("job kind must be 'run' or 'resume'")
         clean_schedule = self._clean_schedule(scheduled_at)
+        clean_priority = self._clean_priority(priority)
         now = utcnow()
         payload_json = json.dumps(payload, sort_keys=True)
         clean_label = (str(label).strip()[:100] or None) if label is not None else None
@@ -1388,9 +1442,15 @@ class Store:
                 with self._conn:
                     cur = self._conn.execute(
                         "INSERT INTO jobs(kind,payload_json,status,label,created_at,updated_at,"
-                        "scheduled_at) VALUES(?,?,'queued',?,?,?,?)",
-                        (kind, payload_json, clean_label, now, now, clean_schedule))
-                    return int(cur.lastrowid)
+                        "scheduled_at,priority) VALUES(?,?,'queued',?,?,?,?,?)",
+                        (kind, payload_json, clean_label, now, now, clean_schedule,
+                         clean_priority))
+                    job_id = int(cur.lastrowid)
+                    self._add_job_event_locked(job_id, "enqueued", {
+                        "kind": kind, "priority": clean_priority,
+                        "scheduled_at": clean_schedule, "label": clean_label,
+                    })
+                    return job_id
             self._conn.execute("BEGIN IMMEDIATE")
             try:
                 row = self._conn.execute(
@@ -1402,10 +1462,16 @@ class Store:
                     return int(row["id"])
                 cur = self._conn.execute(
                     "INSERT INTO jobs(kind,payload_json,status,label,created_at,updated_at,"
-                    "scheduled_at) VALUES(?,?,'queued',?,?,?,?)",
-                    (kind, payload_json, clean_label, now, now, clean_schedule))
+                    "scheduled_at,priority) VALUES(?,?,'queued',?,?,?,?,?)",
+                    (kind, payload_json, clean_label, now, now, clean_schedule,
+                     clean_priority))
+                job_id = int(cur.lastrowid)
+                self._add_job_event_locked(job_id, "enqueued", {
+                    "kind": kind, "priority": clean_priority,
+                    "scheduled_at": clean_schedule, "label": clean_label,
+                })
                 self._conn.commit()
-                return int(cur.lastrowid)
+                return job_id
             except BaseException:
                 self._conn.rollback()
                 raise
@@ -1420,9 +1486,11 @@ class Store:
         return value
 
     def enqueue_batch(self, items: list[dict[str, Any]], *,
-                      scheduled_at: float | None = None) -> dict[str, Any]:
+                      scheduled_at: float | None = None,
+                      priority: int = 0) -> dict[str, Any]:
         """Enqueue run jobs with active-duplicate deduplication; one result id per item."""
         clean_schedule = self._clean_schedule(scheduled_at)
+        default_priority = self._clean_priority(priority)
         job_ids: list[int] = []
         created = 0
         deduped = 0
@@ -1432,6 +1500,7 @@ class Store:
                 raise ValueError("batch item needs a non-empty goal")
             label = item.get("label")
             clean_label = (str(label).strip()[:100] or None) if label is not None else None
+            item_priority = self._clean_priority(item.get("priority", default_priority))
             payload = {"goal": goal}
             payload_json = json.dumps(payload, sort_keys=True)
             now = utcnow()
@@ -1448,9 +1517,14 @@ class Store:
                     else:
                         cur = self._conn.execute(
                             "INSERT INTO jobs(kind,payload_json,status,label,created_at,updated_at,"
-                            "scheduled_at) VALUES('run',?,'queued',?,?,?,?)",
-                            (payload_json, clean_label, now, now, clean_schedule))
+                            "scheduled_at,priority) VALUES('run',?,'queued',?,?,?,?,?)",
+                            (payload_json, clean_label, now, now, clean_schedule,
+                             item_priority))
                         job_id = int(cur.lastrowid)
+                        self._add_job_event_locked(job_id, "enqueued", {
+                            "kind": "run", "priority": item_priority,
+                            "scheduled_at": clean_schedule, "label": clean_label,
+                        })
                         created += 1
                     self._conn.commit()
                 except BaseException:
@@ -1524,13 +1598,49 @@ class Store:
         with self._lock:
             row = self._conn.execute(
                 "SELECT * FROM jobs WHERE status='queued' "
-                "AND (scheduled_at IS NULL OR scheduled_at <= ?) ORDER BY id LIMIT 1",
+                "AND (scheduled_at IS NULL OR scheduled_at <= ?) "
+                "ORDER BY priority DESC, id ASC LIMIT 1",
                 (now_epoch,)).fetchone()
         return self._job_row(row) if row else None
 
+    def _reclaim_expired_locked(self, now_epoch: float, stamp: str,
+                                reclaimed_by: str | None) -> tuple[int, int]:
+        """Move expired running jobs back to queued/cancelled and log reclaim events."""
+        expired = self._conn.execute(
+            "SELECT * FROM jobs WHERE status='running' AND (lease_expires_at IS NULL "
+            "OR lease_expires_at < ?)", (now_epoch,)).fetchall()
+        requeued = 0
+        cancelled = 0
+        for row in expired:
+            outcome = "cancelled" if row["cancel_requested"] else "queued"
+            if outcome == "cancelled":
+                cancelled += 1
+            else:
+                requeued += 1
+            self._add_job_event_locked(row["id"], "reclaimed", {
+                "previous_owner": row["lease_owner"],
+                "lease_expires_at": row["lease_expires_at"],
+                "attempts": row["attempts"],
+                "outcome": outcome,
+                "reclaimed_by": reclaimed_by,
+                "reason": "expired lease",
+            })
+        if cancelled:
+            self._conn.execute(
+                "UPDATE jobs SET status='cancelled', error='cancelled by user', "
+                "lease_owner=NULL, lease_expires_at=NULL, cancel_requested=0, updated_at=? "
+                "WHERE status='running' AND cancel_requested=1 AND "
+                "(lease_expires_at IS NULL OR lease_expires_at < ?)", (stamp, now_epoch))
+        if requeued:
+            self._conn.execute(
+                "UPDATE jobs SET status='queued', lease_owner=NULL, lease_expires_at=NULL, "
+                "updated_at=? WHERE status='running' AND (lease_expires_at IS NULL "
+                "OR lease_expires_at < ?)", (stamp, now_epoch))
+        return requeued, cancelled
+
     def claim_next_job(self, owner: str, lease_seconds: float = DEFAULT_JOB_LEASE_SECONDS,
                        now: float | None = None) -> dict[str, Any] | None:
-        """Atomically reclaim expired leases and claim the next queued job.
+        """Atomically reclaim expired leases and claim the highest-priority FIFO job.
 
         The lease is a time-based ownership token: only the worker holding the current
         ``lease_owner`` may heartbeat or finish the job. A worker that dies without
@@ -1546,18 +1656,11 @@ class Store:
         with self._lock:
             self._conn.execute("BEGIN IMMEDIATE")
             try:
-                self._conn.execute(
-                    "UPDATE jobs SET status='cancelled', error='cancelled by user', "
-                    "lease_owner=NULL, lease_expires_at=NULL, cancel_requested=0, updated_at=? "
-                    "WHERE status='running' AND cancel_requested=1 AND "
-                    "(lease_expires_at IS NULL OR lease_expires_at < ?)", (stamp, now_epoch))
-                self._conn.execute(
-                    "UPDATE jobs SET status='queued', lease_owner=NULL, lease_expires_at=NULL, "
-                    "updated_at=? WHERE status='running' AND (lease_expires_at IS NULL "
-                    "OR lease_expires_at < ?)", (stamp, now_epoch))
+                self._reclaim_expired_locked(now_epoch, stamp, reclaimed_by=owner)
                 row = self._conn.execute(
                     "SELECT * FROM jobs WHERE status='queued' "
-                    "AND (scheduled_at IS NULL OR scheduled_at <= ?) ORDER BY id LIMIT 1",
+                    "AND (scheduled_at IS NULL OR scheduled_at <= ?) "
+                    "ORDER BY priority DESC, id ASC LIMIT 1",
                     (now_epoch,)).fetchone()
                 if row is None:
                     self._conn.commit()
@@ -1565,12 +1668,18 @@ class Store:
                 expires = now_epoch + float(lease_seconds)
                 cur = self._conn.execute(
                     "UPDATE jobs SET status='running', lease_owner=?, lease_expires_at=?, "
-                    "attempts=attempts+1, cancel_requested=0, updated_at=? "
-                    "WHERE id=? AND status='queued'",
+                    "attempts=attempts+1, cancel_requested=0, heartbeat_failures=0, "
+                    "updated_at=? WHERE id=? AND status='queued'",
                     (owner, expires, stamp, row["id"]))
                 if cur.rowcount != 1:
                     self._conn.rollback()
                     return None
+                self._add_job_event_locked(int(row["id"]), "claimed", {
+                    "owner": owner,
+                    "attempt": int(row["attempts"]) + 1,
+                    "lease_expires_at": expires,
+                    "priority": int(row["priority"]),
+                })
                 claimed = self._conn.execute(
                     "SELECT * FROM jobs WHERE id=?", (row["id"],)).fetchone()
                 self._conn.commit()
@@ -1586,28 +1695,55 @@ class Store:
         if float(lease_seconds) <= 0:
             raise ValueError("lease_seconds must be positive")
         now_epoch = time.time() if now is None else float(now)
+        expires = now_epoch + float(lease_seconds)
         with self._lock, self._conn:
             cur = self._conn.execute(
-                "UPDATE jobs SET lease_expires_at=?, updated_at=? WHERE id=? AND "
-                "status='running' AND lease_owner=?",
-                (now_epoch + float(lease_seconds), utcnow(), int(job_id), owner))
-            return cur.rowcount == 1
+                "UPDATE jobs SET lease_expires_at=?, heartbeat_failures=0, updated_at=? "
+                "WHERE id=? AND status='running' AND lease_owner=?",
+                (expires, utcnow(), int(job_id), owner))
+            if cur.rowcount == 1:
+                self._add_job_event_locked(int(job_id), "heartbeat", {
+                    "owner": owner, "lease_expires_at": expires,
+                })
+                return True
+            return False
+
+    def record_heartbeat_failure(self, job_id: int, owner: str,
+                                 error: str | None = None) -> dict[str, Any]:
+        """Count a heartbeat failure without reclaiming or losing the job."""
+        with self._lock, self._conn:
+            row = self._conn.execute(
+                "SELECT status, lease_owner, heartbeat_failures FROM jobs WHERE id=?",
+                (int(job_id),)).fetchone()
+            if row is None or row["status"] != "running" or row["lease_owner"] != owner:
+                return {"ok": False, "lost": True, "heartbeat_failures": 0,
+                        "warning": False}
+            count = int(row["heartbeat_failures"]) + 1
+            self._conn.execute(
+                "UPDATE jobs SET heartbeat_failures=?, updated_at=? WHERE id=?",
+                (count, utcnow(), int(job_id)))
+            self._add_job_event_locked(int(job_id), "heartbeat_failed", {
+                "owner": owner, "heartbeat_failures": count,
+                "error": str(error or "")[:300],
+            })
+            warning = False
+            if count % HEARTBEAT_WARNING_THRESHOLD == 0:
+                warning = True
+                self._add_job_event_locked(int(job_id), "heartbeat_warning", {
+                    "owner": owner, "heartbeat_failures": count,
+                    "threshold": HEARTBEAT_WARNING_THRESHOLD,
+                    "job_lost": False,
+                })
+            return {"ok": True, "lost": False, "heartbeat_failures": count,
+                    "warning": warning}
 
     def recover_expired_jobs(self, now: float | None = None) -> int:
         """Requeue running jobs whose lease expired (for example after a crash)."""
         now_epoch = time.time() if now is None else float(now)
         stamp = utcnow()
         with self._lock, self._conn:
-            self._conn.execute(
-                "UPDATE jobs SET status='cancelled', error='cancelled by user', "
-                "lease_owner=NULL, lease_expires_at=NULL, cancel_requested=0, updated_at=? "
-                "WHERE status='running' AND cancel_requested=1 AND "
-                "(lease_expires_at IS NULL OR lease_expires_at < ?)", (stamp, now_epoch))
-            cur = self._conn.execute(
-                "UPDATE jobs SET status='queued', lease_owner=NULL, lease_expires_at=NULL, "
-                "updated_at=? WHERE status='running' AND (lease_expires_at IS NULL "
-                "OR lease_expires_at < ?)", (stamp, now_epoch))
-            return int(cur.rowcount)
+            requeued, _cancelled = self._reclaim_expired_locked(now_epoch, stamp, None)
+            return requeued
 
     def get_job(self, job_id: int) -> dict[str, Any] | None:
         with self._lock:
@@ -1615,11 +1751,22 @@ class Store:
         return self._job_row(row) if row else None
 
     def update_job(self, job_id: int, status: str, *, result_task_id: str | None = None,
-                   error: str | None = None, owner: str | None = None) -> bool:
-        """Update a job; when ``owner`` is given only the current lease holder may write."""
+                   error: str | None = None, owner: str | None = None,
+                   dead_letter_after: int = DEFAULT_DEAD_LETTER_AFTER) -> bool:
+        """Update a job; when ``owner`` is given only the current lease holder may write.
+
+        Failed updates increment ``failures`` and mark the job dead-letter once the
+        configured threshold is reached. Manual retry resets the counters.
+        """
+        if isinstance(dead_letter_after, bool) or not isinstance(dead_letter_after, int) \
+                or dead_letter_after < 1:
+            raise ValueError("dead_letter_after must be a positive integer")
+        fail_inc = 1 if status == "failed" else 0
         sql = ("UPDATE jobs SET status=?, result_task_id=COALESCE(?, result_task_id), "
-               "error=?, updated_at=?")
-        params: list[Any] = [status, result_task_id, (error or "")[:1000] or None, utcnow()]
+               "error=?, updated_at=?, failures=failures+?, "
+               "dead_letter=CASE WHEN ?=1 AND failures+1>=? THEN 1 ELSE dead_letter END")
+        params: list[Any] = [status, result_task_id, (error or "")[:1000] or None, utcnow(),
+                             fail_inc, fail_inc, int(dead_letter_after)]
         if status != "running":
             sql += ", lease_owner=NULL, lease_expires_at=NULL, cancel_requested=0"
         sql += " WHERE id=?"
@@ -1629,31 +1776,61 @@ class Store:
             params.append(owner)
         with self._lock, self._conn:
             cur = self._conn.execute(sql, params)
-            return cur.rowcount == 1
+            if cur.rowcount != 1:
+                return False
+            row = self._conn.execute(
+                "SELECT * FROM jobs WHERE id=?", (int(job_id),)).fetchone()
+            if row is not None and status in ("done", "failed", "cancelled", "paused"):
+                data = {
+                    "status": status,
+                    "error": row["error"],
+                    "result_task_id": row["result_task_id"],
+                    "attempts": int(row["attempts"]),
+                    "failures": int(row["failures"]),
+                    "dead_letter": bool(row["dead_letter"]),
+                }
+                if owner is not None:
+                    data["owner"] = owner
+                self._add_job_event_locked(int(job_id), "finished", data)
+                if status == "failed" and int(row["dead_letter"]) == 1:
+                    self._add_job_event_locked(int(job_id), "dead_letter", data)
+            return True
 
     def retry_job(self, job_id: int) -> dict[str, Any]:
-        """Requeue a failed, paused or cancelled job; returns the updated job."""
+        """Manually requeue a failed/dead-letter, paused or cancelled job."""
         job = self.get_job(job_id)
         if job is None:
             raise ValueError(f"unknown job: {job_id}")
         if job["status"] not in ("failed", "paused", "cancelled"):
             raise ValueError(
                 f"job {job_id} has status {job['status']!r}; only failed, paused or cancelled jobs can be retried")
-        self.update_job(job_id, "queued", error=None)
+        with self._lock, self._conn:
+            self._conn.execute(
+                "UPDATE jobs SET status='queued', error=NULL, lease_owner=NULL, "
+                "lease_expires_at=NULL, cancel_requested=0, failures=0, dead_letter=0, "
+                "heartbeat_failures=0, updated_at=? WHERE id=?",
+                (utcnow(), int(job_id)))
+            self._add_job_event_locked(int(job_id), "retried", {
+                "manual": True, "previous_status": job["status"],
+            })
         return self.get_job(job_id) or job
 
     def retry_failed_jobs(self, *, dry_run: bool = False) -> int:
-        """Requeue all failed jobs; with dry_run only return how many would be requeued."""
+        """Manually requeue all failed jobs (incl. dead-letter); resets counters."""
         with self._lock:
+            rows = self._conn.execute(
+                "SELECT id FROM jobs WHERE status='failed' ORDER BY id").fetchall()
             if dry_run:
-                row = self._conn.execute(
-                    "SELECT COUNT(*) AS count FROM jobs WHERE status='failed'").fetchone()
-                return int(row["count"])
+                return len(rows)
             with self._conn:
                 cur = self._conn.execute(
                     "UPDATE jobs SET status='queued', error=NULL, lease_owner=NULL, "
-                    "lease_expires_at=NULL, cancel_requested=0, updated_at=? "
-                    "WHERE status='failed'", (utcnow(),))
+                    "lease_expires_at=NULL, cancel_requested=0, failures=0, dead_letter=0, "
+                    "heartbeat_failures=0, updated_at=? WHERE status='failed'", (utcnow(),))
+                for row in rows:
+                    self._add_job_event_locked(int(row["id"]), "retried", {
+                        "manual": True, "previous_status": "failed", "bulk": True,
+                    })
                 return int(cur.rowcount)
 
     def cancel_queued_jobs(self) -> int:
@@ -1923,6 +2100,7 @@ class Store:
             "id": "id DESC",
             "updated": "updated_at DESC, id DESC",
             "attempts": "attempts DESC, id DESC",
+            "priority": "priority DESC, id DESC",
         }.get(sort)
         if order is None:
             raise ValueError("sort must be id, updated or attempts")

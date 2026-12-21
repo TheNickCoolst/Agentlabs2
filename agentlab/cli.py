@@ -6,13 +6,16 @@ import io
 import json
 import os
 import random
+import re
 import secrets
+import shutil
 import signal
 import socket
 import sqlite3
 import sys
 import threading
 import time
+import unicodedata
 from contextlib import redirect_stdout
 from pathlib import Path
 from typing import Any
@@ -101,8 +104,80 @@ def _is_json_output(args: argparse.Namespace) -> bool:
     return bool(getattr(args, "json", False)) or getattr(args, "format", None) == "jsonl"
 
 
+ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+ASCII_REPLACEMENTS = {
+    "ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue",
+    "ß": "ss", "–": "-", "—": "-", "→": "->", "←": "<-", "…": "...",
+    "✓": "ok", "✗": "x", "•": "-", "×": "x", "µ": "u", "€": "EUR",
+    "„": '"', "“": '"', "”": '"', "’": "'", "‘": "'",
+}
+
+
+def _terminal_width() -> int:
+    raw = os.environ.get("COLUMNS", "").strip()
+    try:
+        width = int(raw) if raw else shutil.get_terminal_size((80, 24)).columns
+    except (ValueError, OSError):
+        width = 80
+    return max(20, min(200, width))
+
+
+def _to_ascii(text: str) -> str:
+    out = "".join(ASCII_REPLACEMENTS.get(ch, ch) for ch in text)
+    normalized = unicodedata.normalize("NFKD", out)
+    return normalized.encode("ascii", "replace").decode("ascii")
+
+
+def _strip_control_chars(text: str, *, ascii_fallback: bool = False,
+                         keep_newlines: bool = False) -> str:
+    """Remove ANSI escapes and control characters from a user-facing string."""
+    cleaned = ANSI_ESCAPE_RE.sub("", str(text))
+    out: list[str] = []
+    for ch in cleaned:
+        code = ord(ch)
+        if code == 10 and keep_newlines:
+            out.append("\n")
+        elif code in (9, 10, 13):
+            out.append(" ")
+        elif code < 32 or 127 <= code <= 159:
+            continue
+        else:
+            out.append(ch)
+    result = "".join(out)
+    return _to_ascii(result) if ascii_fallback else result
+
+
+def _sanitize_json_value(value: Any) -> Any:
+    if isinstance(value, str):
+        return _strip_control_chars(value)
+    if isinstance(value, dict):
+        return {str(key): _sanitize_json_value(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_sanitize_json_value(item) for item in value]
+    return value
+
+
+def _format_text_output(text: str) -> str:
+    """Apply ASCII fallback for NO_COLOR/narrow terminals and clip long lines."""
+    width = _terminal_width()
+    no_color = os.environ.get("NO_COLOR", "") not in ("", "0")
+    ascii_fallback = no_color or os.environ.get("AGENTLAB_ASCII") == "1" or width < 60
+    cleaned = _strip_control_chars(text, ascii_fallback=ascii_fallback,
+                                   keep_newlines=True)
+    if width >= 80:
+        return cleaned
+    lines: list[str] = []
+    for line in cleaned.splitlines(keepends=True):
+        newline = "\n" if line.endswith("\n") else ""
+        body = line[:-1] if newline else line
+        if len(body) > width:
+            body = body[:max(0, width - 3)] + "..."
+        lines.append(body + newline)
+    return "".join(lines)
+
+
 def _print_json(data: Any) -> None:
-    print(json.dumps(data, indent=2, ensure_ascii=False))
+    print(json.dumps(_sanitize_json_value(data), indent=2, ensure_ascii=False))
 
 
 def _confirm(args: argparse.Namespace, question: str) -> None:
@@ -451,7 +526,7 @@ def cmd_trace(args: argparse.Namespace) -> int:
             _print_json({"events": events, "attempts": attempts})
         elif getattr(args, "format", "text") == "jsonl":
             for event in events:
-                print(json.dumps(event, ensure_ascii=False))
+                print(json.dumps(_sanitize_json_value(event), ensure_ascii=False))
         else:
             for event in events:
                 data = event["data"]
@@ -725,6 +800,8 @@ class _JobLease:
         self.owner = owner
         self.lease_seconds = max(0.05, float(lease_seconds))
         self.lost = False
+        self.heartbeat_failures = 0
+        self.heartbeat_warning = False
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, daemon=True)
 
@@ -739,13 +816,26 @@ class _JobLease:
     def _run(self) -> None:
         interval = _lease_interval(self.lease_seconds)
         while not self._stop.wait(interval):
+            error = ""
             try:
-                if not self.store.heartbeat_job(self.job_id, self.owner, self.lease_seconds):
-                    self.lost = True
-                    return
+                ok = self.store.heartbeat_job(self.job_id, self.owner, self.lease_seconds)
+                if not ok:
+                    error = "heartbeat rejected (lease owner or status changed)"
+            except Exception as exc:  # transient store errors must not lose the job
+                ok = False
+                error = f"{type(exc).__name__}: {exc}"
+            if ok:
+                self.heartbeat_failures = 0
+                continue
+            try:
+                result = self.store.record_heartbeat_failure(self.job_id, self.owner, error)
             except Exception:
-                self.lost = True
-                return
+                self.heartbeat_failures += 1
+                continue
+            self.heartbeat_failures = int(result.get("heartbeat_failures",
+                                                     self.heartbeat_failures + 1))
+            if result.get("warning"):
+                self.heartbeat_warning = True
 
 
 def _wait_for_idle_job(store: Store, owner: str, lease_seconds: float,
@@ -823,10 +913,15 @@ def cmd_queue(args: argparse.Namespace) -> int:
                     item_label = item.get("label", args.label)
                     if item_label is not None and not isinstance(item_label, str):
                         raise ValueError(f"batch line {lineno}: label must be a string")
-                    items.append({"goal": item_goal.strip(), "label": item_label})
+                    item_priority = item.get("priority", args.priority)
+                    if isinstance(item_priority, bool) or not isinstance(item_priority, int):
+                        raise ValueError(f"batch line {lineno}: priority must be an integer")
+                    items.append({"goal": item_goal.strip(), "label": item_label,
+                                  "priority": item_priority})
                 if not items:
                     raise ValueError("batch file is empty")
-                result = store.enqueue_batch(items, scheduled_at=scheduled_at)
+                result = store.enqueue_batch(items, scheduled_at=scheduled_at,
+                                             priority=args.priority)
                 if args.json:
                     _print_json(result)
                 else:
@@ -844,15 +939,21 @@ def cmd_queue(args: argparse.Namespace) -> int:
                 else:
                     goal = args.goal
                 job_id = store.enqueue_job("run", {"goal": goal}, dedupe=True,
-                                           label=args.label, scheduled_at=scheduled_at)
+                                           label=args.label, scheduled_at=scheduled_at,
+                                           priority=args.priority)
             else:
                 if store.get_task(args.resume_task) is None:
                     _error(f"Unknown task: {args.resume_task}")
                     return EXIT_ERROR
                 job_id = store.enqueue_job("resume", {"task_id": args.resume_task},
                                            dedupe=True, label=args.label,
-                                           scheduled_at=scheduled_at)
-            print(f"Queued job {job_id}")
+                                           scheduled_at=scheduled_at,
+                                           priority=args.priority)
+            if args.json:
+                _print_json({"job_id": job_id, "status": "queued",
+                             "priority": args.priority})
+            else:
+                print(f"Queued job {job_id}")
         finally:
             store.close()
         return 0
@@ -878,9 +979,11 @@ def cmd_queue(args: argparse.Namespace) -> int:
             else:
                 now_epoch = time.time()
                 for job in jobs:
+                    dead = " dead=1" if job.get("dead_letter") else ""
                     print(f"#{job['id']} {job['kind']:<6} {job['status']:<9} "
+                          f"priority={job.get('priority', 0)} "
                           f"attempts={job['attempts']} label={job.get('label') or '-'} "
-                          f"task={job['result_task_id'] or '-'} "
+                          f"task={job['result_task_id'] or '-'}{dead} "
                           f"error={(job['error'] or '')[:70]}")
                     if args.verbose:
                         expires = job.get("lease_expires_at")
@@ -893,6 +996,9 @@ def cmd_queue(args: argparse.Namespace) -> int:
                             lease_state = "expired" if expired else "active"
                         print(f"    lease_owner={owner} lease_expires_at={expires_text} "
                               f"lease_state={lease_state}")
+                        print(f"    failures={job.get('failures', 0)} "
+                              f"dead_letter={bool(job.get('dead_letter'))} "
+                              f"heartbeat_failures={job.get('heartbeat_failures', 0)}")
                         if job.get("scheduled_at") is not None:
                             print(f"    scheduled_at={format_schedule_time(job['scheduled_at'])}")
         finally:
@@ -919,6 +1025,22 @@ def cmd_queue(args: argparse.Namespace) -> int:
                         print(f"  {row['day']}  jobs={row['count']}")
         finally:
             store.close()
+        return 0
+    if args.queue_command == "events":
+        store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
+        try:
+            if store.get_job(args.job_id) is None:
+                _error(f"unknown job: {args.job_id}")
+                return EXIT_ERROR
+            events = store.list_job_events(args.job_id, limit=args.limit)
+        finally:
+            store.close()
+        if args.json:
+            _print_json({"job_id": args.job_id, "events": events})
+        else:
+            for event in events:
+                data = event["data"]
+                print(f"{event['created_at']}  {event['event_type']:<18} {data}")
         return 0
     if args.queue_command in ("retry", "cancel"):
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
@@ -987,6 +1109,9 @@ def cmd_queue(args: argparse.Namespace) -> int:
     time_limit = float(getattr(args, "time_limit", 0.0))
     if time_limit < 0:
         raise ValueError("time_limit must not be negative")
+    dead_letter_after = int(getattr(args, "dead_letter_after", 3))
+    if dead_letter_after < 1:
+        raise ValueError("dead_letter_after must be a positive integer")
     started_at = time.monotonic()
     deadline = started_at + time_limit if time_limit > 0 else None
     stop_state, previous_handlers = _install_sigterm_handler()
@@ -1022,7 +1147,8 @@ def cmd_queue(args: argparse.Namespace) -> int:
                     return app.store.is_cancel_requested(current_job_id)
 
                 def finish(status: str, **extra: Any) -> bool:
-                    ok = app.store.update_job(job_id, status, owner=owner, **extra)
+                    ok = app.store.update_job(job_id, status, owner=owner,
+                                              dead_letter_after=dead_letter_after, **extra)
                     if not ok:
                         lease_state["lost"] = True
                         print(f"job {job_id}: lease lost, result not recorded", file=sys.stderr)
@@ -1071,7 +1197,9 @@ def cmd_queue(args: argparse.Namespace) -> int:
                 except (AgentLabError, ValueError) as exc:
                     any_failed = True
                     if finish("failed", error=str(exc)):
-                        print(f"job {job_id} failed: {exc}")
+                        current = app.store.get_job(job_id) or {}
+                        dead = " [dead-letter]" if current.get("dead_letter") else ""
+                        print(f"job {job_id} failed: {exc}{dead}")
                     continue
                 task_id = row["id"]
                 status = row["status"]
@@ -1097,7 +1225,10 @@ def cmd_queue(args: argparse.Namespace) -> int:
                     any_failed = True
                     if finish("failed", result_task_id=task_id,
                               error=row.get("error") or "task failed"):
-                        print(f"job {job_id} failed: task {task_id}: {(row.get('error') or '')[:120]}")
+                        current = app.store.get_job(job_id) or {}
+                        dead = " [dead-letter]" if current.get("dead_letter") else ""
+                        print(f"job {job_id} failed: task {task_id}: "
+                              f"{(row.get('error') or '')[:120]}{dead}")
                 if lease.lost:
                     any_failed = True
                     lease_state["lost"] = True
@@ -2144,6 +2275,8 @@ def build_parser() -> argparse.ArgumentParser:
                        help="JSONL file with one {goal,label?} object per line, or '-' for stdin")
     group.add_argument("--resume-task")
     q.add_argument("--label", default=None, help="optional job label for grouping/filtering")
+    q.add_argument("--priority", type=int, default=0,
+                   help="integer priority; higher starts first, FIFO within a priority")
     q.add_argument("--at", default=None,
                    help="do not claim before this ISO-8601 UTC time or epoch seconds")
     q.add_argument("--json", action="store_true")
@@ -2157,13 +2290,17 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--status", default=None,
                    help="filter by status (queued, running, paused, done, failed, cancelled)")
     q.add_argument("--kind", default=None, help="filter by kind (run, resume)")
-    q.add_argument("--sort", choices=("id", "updated", "attempts"), default="id")
+    q.add_argument("--sort", choices=("id", "updated", "attempts", "priority"), default="id")
     q.add_argument("--has-error", action="store_true", help="show only jobs with an error text")
     q.add_argument("--label", default=None, help="filter by exact job label")
     q.add_argument("--verbose", action="store_true", help="show lease owner/expiry details")
     q.add_argument("--json", action="store_true")
     q = qsub.add_parser("stats")
     q.add_argument("--by-day", action="store_true", help="print jobs grouped by creation day")
+    q.add_argument("--json", action="store_true")
+    q = qsub.add_parser("events", help="show the forensic event timeline for one job")
+    q.add_argument("job_id", type=int)
+    q.add_argument("--limit", type=int, default=500)
     q.add_argument("--json", action="store_true")
     q = qsub.add_parser("retry")
     q.add_argument("job_id", type=int, nargs="?")
@@ -2191,6 +2328,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="work until no claimable job remains (ignores --limit)")
     q.add_argument("--time-limit", type=float, default=0.0,
                    help="stop claiming new jobs after this many seconds (0=unlimited)")
+    q.add_argument("--dead-letter-after", type=int, default=3,
+                   help="move a job to failed/dead-letter after this many failures")
     q.add_argument("--webhook-url", default=None,
                    help="POST a job_finished JSON event here (default AGENTLAB_WEBHOOK_URL)")
     q.add_argument("--offline-only", action="store_true")
@@ -2406,13 +2545,17 @@ def main(argv: list[str] | None = None) -> int:
     verbose = bool(getattr(args, "verbose_global", False)) and not quiet
     json_output = _is_json_output(args)
     try:
-        if quiet and not json_output:
-            with redirect_stdout(io.StringIO()):
-                code = int(args.func(args))
+        if json_output:
+            return int(args.func(args))
+        buffer = io.StringIO()
+        with redirect_stdout(buffer):
+            code = int(args.func(args))
+        if quiet:
             return code
-        code = int(args.func(args))
-        if verbose and not json_output:
-            print(f"[verbose] command: {args.command} exit={code}")
+        text = buffer.getvalue()
+        if verbose:
+            text += f"[verbose] command: {args.command} exit={code}\n"
+        sys.stdout.write(_format_text_output(text))
         return code
     except BudgetPaused as exc:
         message = redact_text(str(exc))

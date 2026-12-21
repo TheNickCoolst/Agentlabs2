@@ -129,6 +129,17 @@ class MultiprocessQueueTests(unittest.TestCase):
             self.assertFalse(store.update_job(job_id, "done", owner="victim"))
             self.assertTrue(store.update_job(job_id, "done", owner="rescuer"))
             self.assertEqual(store.get_job(job_id)["status"], "done")
+            events = store.list_job_events(job_id)
+            self.assertEqual([event["event_type"] for event in events],
+                             ["enqueued", "claimed", "reclaimed", "claimed", "finished"])
+            self.assertEqual(events[1]["data"]["owner"], "victim")
+            self.assertEqual(events[2]["data"]["previous_owner"], "victim")
+            self.assertEqual(events[2]["data"]["outcome"], "queued")
+            self.assertEqual(events[2]["data"]["reclaimed_by"], None)
+            self.assertEqual(events[3]["data"]["owner"], "rescuer")
+            self.assertEqual(events[3]["data"]["attempt"], 2)
+            self.assertEqual(events[-1]["data"]["status"], "done")
+            self.assertEqual(events[-1]["data"]["owner"], "rescuer")
         finally:
             store.close()
 

@@ -25,7 +25,7 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 - [x] **I-17 `trace --format jsonl`:** eine Zeile pro Ereignis für Log-Pipelines. Metrik: gültiges JSONL, gleiche Ereigniszahl.
 - [x] **I-18 `config show`:** zeigt effektive Budgets, Policy und Router-Profile. Metrik: reproduzierbar aus Argumenten + DB.
 - [x] **I-19 Fehlermeldungs-Hilfe:** jeder CLI-Fehler nennt den nächsten sinnvollen Befehl. Metrik: Tests prüfen Hinweis bei Pause/Budget/Lease.
-- [ ] **I-20 Barrierefreie Ausgabe:** ASCII-Fallback bei `NO_COLOR=1` und schmalen Terminals. Metrik: keine Steuerzeichen in `--json`.
+- [x] **I-20 Barrierefreie Ausgabe:** ASCII-Fallback bei `NO_COLOR=1` und schmalen Terminals. Metrik: keine Steuerzeichen in `--json`.
 
 ## B — Queue, Persistenz, Betriebssicherheit (21–35)
 
@@ -35,10 +35,10 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 - [x] **I-24 Jobs zeigen `attempts` in `queue list`:** macht Wiederholungen sichtbar. Metrik: Spalte in Text und JSON.
 - [x] **I-25 Lease-Verlängerung mit Jitter:** verhindert Herzschlag-Synchronität vieler Worker. Metrik: Intervall liegt zwischen 0,8 und 1,2 der Basis (`lease/3`), 50 Seeds getestet.
 - [x] **I-26 Kooperatives Abbruchsignal:** `cancel` setzt bei laufenden Jobs `cancel_requested`; Engine prüft zwischen Teilschritten und pausiert mit `cancelled by user`; Worker markiert den Job `cancelled`; abgelaufene laufende Jobs mit Flag werden terminal `cancelled` statt neu eingereiht. Metrik: Test mit sofortigem Flag (0 Modellaufrufe) und Resume.
-- [ ] **I-27 Job-Prioritäten:** `--priority` und stabile FIFO-Reihenfolge je Priorität. Metrik: höhere Priorität startet zuerst.
-- [ ] **I-28 Sichtbarkeits-Timeout getrennt von Lease:** Heartbeat-Fehler zählt hoch, Warnung nach 3 Fehlern. Metrik: Warnereignis ohne Job-Verlust.
-- [ ] **I-29 Dead-Letter-Queue:** Jobs nach N Fehlschlägen in `failed` mit Grund und manuellem Retry archivieren. Metrik: kein automatisches Endlos-Replay.
-- [ ] **I-30 Job-Ereignisse:** `job_events`-Tabelle für Claim, Heartbeat, Reclaim, Abschluss. Metrik: Forensik eines SIGKILL-Falls vollständig.
+- [x] **I-27 Job-Prioritäten:** `--priority` und stabile FIFO-Reihenfolge je Priorität. Metrik: höhere Priorität startet zuerst.
+- [x] **I-28 Sichtbarkeits-Timeout getrennt von Lease:** Heartbeat-Fehler zählt hoch, Warnung nach 3 Fehlern. Metrik: Warnereignis ohne Job-Verlust.
+- [x] **I-29 Dead-Letter-Queue:** Jobs nach N Fehlschlägen in `failed` mit Grund und manuellem Retry archivieren. Metrik: kein automatisches Endlos-Replay.
+- [x] **I-30 Job-Ereignisse:** `job_events`-Tabelle für Claim, Heartbeat, Reclaim, Abschluss. Metrik: Forensik eines SIGKILL-Falls vollständig.
 - [x] **I-31 `queue list --status/--kind`:** Filter für Betrieb und Tests. Metrik: SQL-`WHERE`, Tests prüfen gefilterte IDs.
 - [ ] **I-32 Aufgaben-Archiv:** alte `completed`-Aufgaben in separate Tabelle/Datei verschieben, Suche bleibt. Metrik: DB-Größe sinkt, Liste konsistent.
 - [ ] **I-33 DB-Wachstum begrenzen:** Retention für `attempts`, `events`, `knowledge` mit konfigurierbaren Grenzen. Metrik: VACUUM-freundlich, keine laufenden Daten gelöscht.
