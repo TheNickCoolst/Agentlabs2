@@ -23,6 +23,18 @@ from .types import (
 )
 from .verification import verify_subtask
 
+def retry_expectation(detail: str) -> tuple[str, str]:
+    """Split a verifier failure into expected and received parts for trace events."""
+    text = " ".join(str(detail or "").split())
+    match = re.search(
+        r"expected\s+(?P<expected>.+?)(?:,)?\s+(?:got|received)\s+(?P<received>.+)$",
+        text, flags=re.I,
+    )
+    if match is None:
+        return "", ""
+    return match.group("expected").strip(), match.group("received").strip()
+
+
 def compact_feedback(error_type: str, detail: str, limit: int = 160) -> str:
     """Build a one-line retry hint; keep only the key expected/received message."""
     text = " ".join(str(detail or "unknown failure").split())
@@ -150,8 +162,26 @@ class Worker:
                                               query=last_detail))
             lesson_keys = [key for key, _ in bounded_lessons]
             lessons = [text for _, text in bounded_lessons]
-            if all(not outcome.get("retryable", False) for outcome in outcomes):
+            expected, received = retry_expectation(last_detail)
+            retry_reason = {
+                "subtask_id": self.subtask.id, "attempt": attempts_done,
+                "error_type": last_error_type, "reason": last_detail[:300],
+                "expected": expected, "received": received,
+            }
+            if not any(outcome.get("retryable", False) for outcome in outcomes):
+                self.store.add_event(self.task_id, "retry_skipped", {
+                    **retry_reason, "skip_reason": "non-retryable",
+                })
                 break
+            if retry_round + 1 >= max_attempts:
+                self.store.add_event(self.task_id, "retry_skipped", {
+                    **retry_reason, "skip_reason": "attempts-exhausted",
+                })
+                break
+            self.store.add_event(self.task_id, "retry_scheduled", {
+                **retry_reason, "retry": retry_round + 1,
+                "next_attempt": attempts_done + 1,
+            })
             if any(outcome.get("error") and outcome.get("retryable") for outcome in outcomes):
                 self.router.backoff.wait(retry_round)
         return SubtaskResult(

@@ -1,6 +1,7 @@
 """Task analysis, structured decomposition and untrusted LLM-plan validation."""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from typing import Any
@@ -8,6 +9,68 @@ from typing import Any
 from .types import KINDS, Plan, PlanValidationError, Subtask
 
 _WORKER_KINDS = set(KINDS) - {"synthesize"}
+
+
+def plan_hash(plan: Plan | dict[str, Any]) -> str:
+    """Canonical SHA-256 over the persisted plan, stable across JSON round-trips."""
+    data = plan.to_dict() if isinstance(plan, Plan) else plan
+    canonical = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def plan_topology(plan: Plan) -> list[str]:
+    """Return subtask ids in deterministic topological order (dependencies first)."""
+    validate_plan(plan)
+    by_id = {sub.id: sub for sub in plan.subtasks}
+
+    def order_key(sid: str) -> tuple[int, str]:
+        return (int(by_id[sid].ordinal), sid)
+
+    indegree: dict[str, int] = {}
+    children: dict[str, list[str]] = {sub.id: [] for sub in plan.subtasks}
+    for sub in plan.subtasks:
+        deps = list(dict.fromkeys(sub.depends_on))
+        indegree[sub.id] = len(deps)
+        for dep in deps:
+            children[dep].append(sub.id)
+    for child_list in children.values():
+        child_list.sort(key=order_key)
+    ready = sorted((sid for sid, degree in indegree.items() if degree == 0), key=order_key)
+    order: list[str] = []
+    while ready:
+        sid = ready.pop(0)
+        order.append(sid)
+        for child in children[sid]:
+            indegree[child] -= 1
+            if indegree[child] == 0:
+                ready.append(child)
+                ready.sort(key=order_key)
+    return order
+
+
+def render_plan_dag(plan: Plan, subtask_rows: list[dict[str, Any]]) -> str:
+    """Render a deterministic topological ASCII DAG with node statuses and edges."""
+    validate_plan(plan)
+    states = {row["subtask_id"]: row for row in subtask_rows}
+    by_id = {sub.id: sub for sub in plan.subtasks}
+    order = plan_topology(plan)
+    children: dict[str, list[str]] = {sub.id: [] for sub in plan.subtasks}
+    for sub in plan.subtasks:
+        for dep in dict.fromkeys(sub.depends_on):
+            children[dep].append(sub.id)
+    order_key = lambda sid: (int(by_id[sid].ordinal), sid)
+    for child_list in children.values():
+        child_list.sort(key=order_key)
+    lines: list[str] = []
+    for sid in order:
+        sub = by_id[sid]
+        status = str((states.get(sid) or {}).get("status", "pending"))
+        deps = ",".join(sub.depends_on) if sub.depends_on else "-"
+        root = " root" if sid == plan.root_id else ""
+        lines.append(f"{sid} [{sub.kind}] status={status} deps={deps}{root}")
+        for child in children[sid]:
+            lines.append(f"  +--> {child}")
+    return "\n".join(lines)
 
 
 def _clean(text: str) -> str:

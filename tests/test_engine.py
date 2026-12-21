@@ -9,11 +9,13 @@ from agentlab.budget import RunGuard
 from agentlab.engine import Engine
 from agentlab.memory import Memory, error_signature
 from agentlab.models import ModelResponse, OfflineBackend
+from agentlab.planner import plan_hash, plan_structured, validate_plan
 from agentlab.prompts import MAX_LESSON_CHARS, PromptRegistry
 from agentlab.router import ModelRouter
 from agentlab.store import Store
 from agentlab.types import (
-    Budget, BudgetPaused, ModelError, ModelProfile, Policy, UnsupportedError, Usage,
+    Budget, BudgetPaused, ModelError, ModelProfile, Plan, Policy, Subtask, UnsupportedError,
+    Usage,
 )
 
 THREE_PART_GOAL = (
@@ -174,6 +176,68 @@ class OfflineEngineTests(unittest.TestCase):
         plan = Plan.from_dict(self.h.engine.store.get_task(
             self.h.engine.run("What is 2 + 2?")["id"])["plan"])
         validate_plan(plan)
+
+
+class DryRunTests(unittest.TestCase):
+    def test_dry_run_makes_no_model_calls_and_estimates(self):
+        backend = RecordingStructuredBackend()
+        h = EngineHarness(backend=backend,
+                          profile=ModelProfile("recorder", quality=0.8, general_purpose=True),
+                          policy=Policy(explore={"code": 2}), planner="llm")
+        try:
+            preview = h.engine.dry_run(THREE_PART_GOAL,
+                                       Budget(max_tokens=5000, max_attempts=2, max_parallel=2))
+            self.assertTrue(preview["dry_run"])
+            self.assertEqual(backend.requests, [])
+            self.assertEqual(preview["model_calls"], 0)
+            self.assertEqual(preview["planner"], "structured")
+            self.assertEqual(preview["planner_requested"], "llm")
+            self.assertEqual(preview["subtasks"], 4)
+            self.assertEqual(preview["workers"], 3)
+            self.assertEqual(preview["estimated_first_round_calls"], 3)
+            self.assertEqual(preview["max_model_calls"], 6)
+            self.assertGreater(preview["estimated_prompt_tokens"], 0)
+            self.assertGreaterEqual(preview["worst_case_tokens"],
+                                    preview["estimated_prompt_tokens"])
+            self.assertEqual(preview["plan_hash"], plan_hash(preview["plan"]))
+            validate_plan(Plan.from_dict(preview["plan"]))
+            self.assertEqual(h.store.list_tasks(), [])
+        finally:
+            h.close()
+
+    def test_dry_run_exploration_policy_raises_estimate(self):
+        h = EngineHarness(policy=Policy(explore={"calculate": 3}))
+        try:
+            preview = h.engine.dry_run("Calculate: 6 * 7.", Budget(max_attempts=3))
+            self.assertEqual(preview["estimated_first_round_calls"], 3)
+            self.assertEqual(preview["max_model_calls"], 5)
+            self.assertTrue(preview["plan_hash"])
+        finally:
+            h.close()
+
+
+class DryRunPlanFromDictTests(unittest.TestCase):
+    def test_plan_from_dict_import_roundtrip_hash(self):
+        plan = plan_structured("What is 6 * 7?")
+        self.assertEqual(plan_hash(Plan.from_dict(json.loads(json.dumps(plan.to_dict())))),
+                         plan_hash(plan))
+
+    def test_plan_topology_orders_dependencies_before_dependents(self):
+        from agentlab.planner import plan_topology, render_plan_dag
+        plan = Plan(goal="g", subtasks=[
+            Subtask(id="c", title="c", kind="general", instruction="c",
+                    depends_on=["b"], ordinal=0),
+            Subtask(id="b", title="b", kind="general", instruction="b",
+                    depends_on=["a"], ordinal=1),
+            Subtask(id="a", title="a", kind="general", instruction="a", ordinal=2),
+        ], root_id="c")
+        self.assertEqual(plan_topology(plan), ["a", "b", "c"])
+        rows = [{"subtask_id": sid, "status": "pending"} for sid in ("c", "b", "a")]
+        dag = render_plan_dag(plan, rows)
+        self.assertLess(dag.index("a [general]"), dag.index("b [general]"))
+        self.assertLess(dag.index("b [general]"), dag.index("c [general]"))
+        self.assertIn("+--> b", dag)
+        self.assertIn("+--> c", dag)
 
 
 class TokenHeavyBackend:
@@ -364,6 +428,39 @@ class PauseResumeTests(unittest.TestCase):
     def test_resume_unknown_task(self):
         with self.assertRaises(ValueError):
             self.h.engine.resume("does-not-exist")
+
+    def test_resume_rejects_modified_plan_hash(self):
+        task = self.h.engine.run(THREE_PART_GOAL, budget=Budget(max_steps=1, max_parallel=1))
+        tid = task["id"]
+        self.assertEqual(task["config"]["plan_hash"], plan_hash(task["plan"]))
+        tampered = json.loads(json.dumps(task["plan"]))
+        tampered["subtasks"][0]["instruction"] = "Calculate: 1 + 1."
+        self.h.store.update_task(tid, plan_json=json.dumps(tampered))
+        with self.assertRaises(ValueError) as ctx:
+            self.h.engine.resume(tid, max_steps=10)
+        self.assertIn("plan hash mismatch", str(ctx.exception))
+        self.assertEqual(self.h.store.get_task(tid)["status"], "paused")
+
+    def test_resume_rejects_missing_plan_hash(self):
+        task = self.h.engine.run(THREE_PART_GOAL, budget=Budget(max_steps=1, max_parallel=1))
+        tid = task["id"]
+        config = dict(task["config"])
+        config.pop("plan_hash", None)
+        self.h.store.update_task(tid, config_json=json.dumps(config))
+        with self.assertRaises(ValueError) as ctx:
+            self.h.engine.resume(tid, max_steps=10)
+        self.assertIn("no plan hash", str(ctx.exception))
+
+    def test_sync_plan_refreshes_checkpoint_hash(self):
+        task = self.h.engine.run(THREE_PART_GOAL, budget=Budget(max_steps=1, max_parallel=1))
+        tid = task["id"]
+        replacement = plan_structured("What is 9 * 9?")
+        self.h.store.sync_plan(tid, replacement)
+        updated = self.h.store.get_task(tid)
+        self.assertEqual(updated["config"]["plan_hash"], plan_hash(replacement))
+        resumed = self.h.engine.resume(tid)
+        self.assertEqual(resumed["status"], "completed", resumed.get("error"))
+        self.assertEqual(resumed["answer"], "81")
 
     def test_crash_recovery_resets_stale_running_subtask_without_repeating_done(self):
         task = self.h.engine.run(THREE_PART_GOAL, budget=Budget(max_steps=1, max_parallel=1))
@@ -587,10 +684,35 @@ class ReflectionAndPromptLearningTests(unittest.TestCase):
         backend = FatalBackend()
         h = EngineHarness(backend=backend, profile=ModelProfile("fatal", quality=0.5))
         try:
-            task = h.engine.run("Calculate: 2 + 2.", budget=Budget(max_attempts=3))
+            task = h.engine.run("Calculate: 2 + 2.", budget=Budget(max_attempts=4))
             self.assertEqual(task["status"], "failed")
             self.assertEqual(backend.calls, 1)
             self.assertEqual(len(h.store.list_attempts(task["id"])), 1)
+            skipped = [e for e in h.store.list_events(task["id"])
+                       if e["type"] == "retry_skipped"]
+            self.assertEqual(len(skipped), 1)
+            self.assertEqual(skipped[0]["data"]["skip_reason"], "non-retryable")
+            self.assertEqual(skipped[0]["data"]["attempt"], 1)
+        finally:
+            h.close()
+
+    def test_retry_reason_event_contains_expected_and_received(self):
+        backend = FlakyBackend(fail_calls=1)
+        h = EngineHarness(backend=backend,
+                          profile=ModelProfile("flaky", quality=0.8, general_purpose=False))
+        try:
+            task = h.engine.run("Calculate: 4 * 4.", budget=Budget(max_attempts=3))
+            self.assertEqual(task["status"], "completed", task.get("error"))
+            events = [e for e in h.store.list_events(task["id"])
+                      if e["type"] == "retry_scheduled"]
+            self.assertEqual(len(events), 1)
+            data = events[0]["data"]
+            self.assertEqual(data["subtask_id"], "step_1")
+            self.assertEqual(data["attempt"], 1)
+            self.assertEqual(data["next_attempt"], 2)
+            self.assertEqual(data["expected"], "16")
+            self.assertEqual(data["received"], "0")
+            self.assertIn("expected 16", data["reason"])
         finally:
             h.close()
 

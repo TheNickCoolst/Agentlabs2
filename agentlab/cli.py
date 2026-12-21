@@ -21,11 +21,11 @@ from .benchmarks import (
 from .evolve import run_evolution
 from .online_eval import run_online_benchmark
 from .paths import read_json_file, validate_io_path
-from .planner import plan_structured
+from .planner import plan_structured, plan_topology, render_plan_dag
 from .redact import redact_text
 from .router import check_models
 from .store import MAX_KNOWLEDGE_CONTENT_CHARS, Store
-from .types import KINDS, AgentLabError, Budget, Policy, Subtask
+from .types import KINDS, AgentLabError, Budget, Plan, Policy, Subtask
 from .verification import verify_subtask
 
 
@@ -109,6 +109,25 @@ def cmd_run(args: argparse.Namespace) -> int:
     app = AgentLab(args.home, seed=args.seed, planner=args.planner,
                    offline_only=args.offline_only)
     try:
+        if getattr(args, "dry_run", False):
+            preview = app.dry_run(goal, budget=_budget_from_args(args))
+            if args.json:
+                _print_json(preview)
+            else:
+                print("Dry run: no model call was made.")
+                print(f"Planner: {preview['planner']} (requested {preview['planner_requested']})")
+                print(f"Plan hash: {preview['plan_hash']}")
+                plan = Plan.from_dict(preview["plan"])
+                rows = [{"subtask_id": sub.id, "status": "planned"} for sub in plan.subtasks]
+                print(render_plan_dag(plan, rows))
+                print(f"Workers: {preview['workers']} of {preview['subtasks']} subtasks")
+                print(f"Model calls: {preview['model_calls']} (first round ~"
+                      f"{preview['estimated_first_round_calls']}, max {preview['max_model_calls']})")
+                print(f"Prompt tokens estimate: {preview['estimated_prompt_tokens']}")
+                print(f"Worst-case tokens: {preview['worst_case_tokens']} / "
+                      f"budget {preview['budget_max_tokens']} "
+                      f"(fits={preview['fits_token_budget']})")
+            return 0
         task = app.run(goal, budget=_budget_from_args(args))
     finally:
         app.close()
@@ -162,6 +181,39 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_plan(args: argparse.Namespace) -> int:
+    app = AgentLab(args.home, offline_only=True)
+    try:
+        task = app.store.get_task(args.task_id)
+        if task is None:
+            print(f"Unknown task: {args.task_id}", file=sys.stderr)
+            return 1
+        plan = Plan.from_dict(task["plan"])
+        subtasks = app.store.list_subtasks(args.task_id)
+        dag = render_plan_dag(plan, subtasks)
+        if args.json:
+            _print_json({
+                "task_id": args.task_id, "status": task["status"],
+                "planner": plan.planner, "root_id": plan.root_id,
+                "plan_hash": task["config"].get("plan_hash"),
+                "topology": plan_topology(plan),
+                "subtasks": [
+                    {"id": row["subtask_id"], "kind": row["spec"]["kind"],
+                     "status": row["status"], "depends_on": row["spec"].get("depends_on", []),
+                     "part_label": row["spec"].get("part_label")}
+                    for row in subtasks
+                ],
+                "dag": dag,
+            })
+        else:
+            print(f"Plan for {args.task_id} ({task['status']}): planner={plan.planner} "
+                  f"root={plan.root_id}")
+            print(dag)
+    finally:
+        app.close()
+    return 0
+
+
 def cmd_trace(args: argparse.Namespace) -> int:
     app = AgentLab(args.home, offline_only=True)
     try:
@@ -186,7 +238,13 @@ def cmd_trace(args: argparse.Namespace) -> int:
             for event in events:
                 data = event["data"]
                 detail = data.get("subtask_id") or data.get("planner") or ""
-                extra = data.get("detail") or data.get("reason") or data.get("error") or ""
+                if event["type"] in ("retry_scheduled", "retry_skipped"):
+                    extra = (f"expected={data.get('expected', '')} "
+                             f"received={data.get('received', '')} "
+                             f"reason={data.get('reason', '')}")
+                else:
+                    extra = (data.get("detail") or data.get("reason")
+                             or data.get("error") or "")
                 print(f"{event['created_at']}  {event['type']:<18} {detail:<14} {str(extra)[:110]}")
             print(f"\nModel attempts: {len(attempts)}")
             for row in attempts:
@@ -1108,6 +1166,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--planner", choices=("auto", "structured", "llm"), default="auto")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--offline-only", action="store_true")
+    p.add_argument("--dry-run", action="store_true",
+                   help="show the deterministic plan and estimate without any model call")
     p.add_argument("--json", action="store_true")
     _add_budget_args(p)
     p.set_defaults(func=cmd_run)
@@ -1129,6 +1189,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--search", default=None, help="case-insensitive text search in goals")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_status)
+
+    p = sub.add_parser("plan", help="inspect a task plan as an ASCII DAG")
+    psub = p.add_subparsers(dest="plan_command", required=True)
+    q = psub.add_parser("show", help="show subtasks, statuses and dependencies")
+    q.add_argument("task_id")
+    q.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_plan)
 
     p = sub.add_parser("trace", help="show persisted event and attempt timeline")
     p.add_argument("task_id")
