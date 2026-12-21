@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from .planner import plan_hash
+from .templates import MAX_TEMPLATE_CHARS, validate_template_name
 from .types import Plan, Policy, Usage
 
 MAX_KNOWLEDGE_CONTENT_CHARS = 6000
@@ -201,10 +202,16 @@ CREATE TABLE IF NOT EXISTS jobs (
     attempts INTEGER NOT NULL DEFAULT 0,
     cancel_requested INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS templates (
+    name TEXT PRIMARY KEY,
+    template TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 """
 DEFAULT_JOB_LEASE_SECONDS = 120.0
-SCHEMA_VERSION = 5
-EXPORT_TABLES = ("tasks", "subtasks", "attempts", "events", "jobs", "result_cache")
+SCHEMA_VERSION = 6
+EXPORT_TABLES = ("tasks", "subtasks", "attempts", "events", "jobs", "result_cache", "templates")
 
 
 def utcnow() -> str:
@@ -1268,6 +1275,82 @@ class Store:
             except BaseException:
                 self._conn.rollback()
                 raise
+
+    def enqueue_batch(self, items: list[dict[str, Any]]) -> dict[str, Any]:
+        """Enqueue run jobs with active-duplicate deduplication; one result id per item."""
+        job_ids: list[int] = []
+        created = 0
+        deduped = 0
+        for item in items:
+            goal = str(item.get("goal", "")).strip()
+            if not goal:
+                raise ValueError("batch item needs a non-empty goal")
+            label = item.get("label")
+            clean_label = (str(label).strip()[:100] or None) if label is not None else None
+            payload = {"goal": goal}
+            payload_json = json.dumps(payload, sort_keys=True)
+            now = utcnow()
+            with self._lock:
+                self._conn.execute("BEGIN IMMEDIATE")
+                try:
+                    row = self._conn.execute(
+                        "SELECT id FROM jobs WHERE kind='run' AND payload_json=? "
+                        "AND status IN ('queued','running') ORDER BY id LIMIT 1",
+                        (payload_json,)).fetchone()
+                    if row is not None:
+                        job_id = int(row["id"])
+                        deduped += 1
+                    else:
+                        cur = self._conn.execute(
+                            "INSERT INTO jobs(kind,payload_json,status,label,created_at,updated_at) "
+                            "VALUES('run',?,'queued',?,?,?)",
+                            (payload_json, clean_label, now, now))
+                        job_id = int(cur.lastrowid)
+                        created += 1
+                    self._conn.commit()
+                except BaseException:
+                    self._conn.rollback()
+                    raise
+            job_ids.append(job_id)
+        return {"job_ids": job_ids, "created": created, "deduped": deduped}
+
+    def save_template(self, name: str, template: str) -> dict[str, Any]:
+        """Create or replace a named prompt template and return the stored row."""
+        clean_name = validate_template_name(name)
+        if not isinstance(template, str) or not template.strip():
+            raise ValueError("template must not be empty")
+        if len(template) > MAX_TEMPLATE_CHARS:
+            raise ValueError(f"template exceeds {MAX_TEMPLATE_CHARS} characters")
+        now = utcnow()
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO templates(name,template,created_at,updated_at) VALUES(?,?,?,?) "
+                "ON CONFLICT(name) DO UPDATE SET template=excluded.template, "
+                "updated_at=excluded.updated_at",
+                (clean_name, template, now, now))
+        row = self.get_template(clean_name)
+        if row is None:
+            raise RuntimeError(f"template was not stored: {clean_name}")
+        return row
+
+    def get_template(self, name: str) -> dict[str, Any] | None:
+        clean_name = validate_template_name(name)
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT * FROM templates WHERE name=?", (clean_name,)).fetchone()
+        return dict(row) if row is not None else None
+
+    def list_templates(self) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM templates ORDER BY name").fetchall()
+        return [dict(row) for row in rows]
+
+    def delete_template(self, name: str) -> bool:
+        clean_name = validate_template_name(name)
+        with self._lock, self._conn:
+            cur = self._conn.execute("DELETE FROM templates WHERE name=?", (clean_name,))
+            return cur.rowcount == 1
 
     def _job_row(self, row: sqlite3.Row) -> dict[str, Any]:
         item = dict(row)

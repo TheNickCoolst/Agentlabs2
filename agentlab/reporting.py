@@ -1,6 +1,8 @@
 """Markdown rendering for reproducible benchmark artifacts (no hand-entered numbers)."""
 from __future__ import annotations
 
+import difflib
+import json
 from collections import Counter
 from typing import Any
 
@@ -596,5 +598,188 @@ def render_online_benchmark_markdown(result: dict[str, Any]) -> str:
                  "ist handgeschrieben und die Rubrics sind vor der Messung festgelegt.")
     lines.append("- Der Bericht ersetzt keine statistische Signifikanzprüfung; die "
                  "Konfidenzintervalle sind Bootstrap-Intervalle über Aufgaben.")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def _code_fence(text: str, language: str = "text") -> list[str]:
+    lines = text.splitlines() or [""]
+    longest = 0
+    for line in lines:
+        run = 0
+        for ch in line:
+            run = run + 1 if ch == "`" else 0
+            longest = max(longest, run)
+    fence = "`" * max(3, longest + 1)
+    return [fence + language, *lines, fence]
+
+
+def render_task_markdown(task: dict[str, Any], subtasks: list[dict[str, Any]],
+                         attempts: list[dict[str, Any]], events: list[dict[str, Any]]) -> str:
+    """Render one persisted task, answer, verification and trace as a portable report."""
+    lines = [
+        "# Task report", "",
+        f"- Task: `{task.get('id', '')}`",
+        f"- Status: {task.get('status', '')}",
+        f"- Created: {task.get('created_at', '')}",
+        f"- Updated: {task.get('updated_at', '')}",
+    ]
+    tags = task.get("tags") or []
+    if tags:
+        lines.append(f"- Tags: {', '.join(str(tag) for tag in tags)}")
+    lines.extend(["", "## Goal", "", str(task.get("goal") or ""), "", "## Answer", ""])
+    answer = task.get("answer")
+    if answer is None or str(answer) == "":
+        lines.append("No answer was produced.")
+    else:
+        lines.extend(_code_fence(str(answer)))
+    if task.get("error"):
+        lines.extend(["", "## Error", "", str(task["error"])])
+    lines.extend([
+        "", "## Verification", "",
+        "| Subtask | Kind | Status | Verified | Attempts | Error |",
+        "|---|---|---|---:|---:|---|",
+    ])
+    for sub in subtasks:
+        spec = sub.get("spec") or {}
+        result = sub.get("result") or {}
+        lines.append(
+            f"| `{_cell(sub.get('subtask_id', ''))}` | {_cell(spec.get('kind', ''))} | "
+            f"{_cell(sub.get('status', ''))} | {bool(result.get('verified'))} | "
+            f"{_cell(result.get('attempts', 0))} | {_cell(sub.get('error') or '')} |")
+    lines.extend(["", "## Trace", ""])
+    if not events:
+        lines.append("No events recorded.")
+    for event in events:
+        payload = json.dumps(event.get("data") or {}, ensure_ascii=False, sort_keys=True)
+        lines.append(f"- `{event.get('created_at', '')}` **{event.get('type', '')}** {payload}")
+    lines.extend([
+        "", "## Attempts", "",
+        "| Subtask | Role | Model | Attempt | Verified | Tokens | Error |",
+        "|---|---|---|---:|---|---:|---|",
+    ])
+    if not attempts:
+        lines.append("| - | - | - | 0 | False | 0 | - |")
+    for row in attempts:
+        tokens = int(row.get("prompt_tokens") or 0) + int(row.get("completion_tokens") or 0)
+        lines.append(
+            f"| `{_cell(row.get('subtask_id', ''))}` | {_cell(row.get('role', ''))} | "
+            f"{_cell(row.get('model', ''))} | {_cell(row.get('attempt_no', 0))} | "
+            f"{bool(row.get('verified'))} | {tokens} | {_cell(row.get('error') or '')} |")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def _token_summary(task: dict[str, Any]) -> dict[str, Any]:
+    usage = task.get("usage") or {}
+    prompt = int(usage.get("prompt_tokens", 0) or 0)
+    completion = int(usage.get("completion_tokens", 0) or 0)
+    return {
+        "prompt_tokens": prompt,
+        "completion_tokens": completion,
+        "total_tokens": prompt + completion,
+        "model_calls": int(usage.get("model_calls", 0) or 0),
+        "tool_calls": int(usage.get("tool_calls", 0) or 0),
+        "agents": int(usage.get("agents", 0) or 0),
+        "cost_usd": round(float(usage.get("cost_usd", 0.0) or 0.0), 8),
+    }
+
+
+def _verification_row(sub: dict[str, Any] | None) -> dict[str, Any]:
+    if sub is None:
+        return {"kind": "", "status": "missing", "verified": False, "attempts": 0,
+                "answer": "", "error": ""}
+    spec = sub.get("spec") or {}
+    result = sub.get("result") or {}
+    return {
+        "kind": str(spec.get("kind") or ""),
+        "status": str(sub.get("status") or ""),
+        "verified": bool(result.get("verified")),
+        "attempts": int(result.get("attempts", 0) or 0),
+        "answer": str(result.get("answer") or ""),
+        "error": str(sub.get("error") or result.get("error") or ""),
+    }
+
+
+def build_task_comparison(first_id: str, second_id: str,
+                          first_task: dict[str, Any], second_task: dict[str, Any],
+                          first_subtasks: list[dict[str, Any]],
+                          second_subtasks: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compare two tasks: answer diff, token deltas and verification changes."""
+    first_answer = str(first_task.get("answer") or "")
+    second_answer = str(second_task.get("answer") or "")
+    answer_diff = list(difflib.unified_diff(
+        first_answer.splitlines(), second_answer.splitlines(),
+        fromfile=f"{first_id}:answer", tofile=f"{second_id}:answer", lineterm=""))
+    first_tokens = _token_summary(first_task)
+    second_tokens = _token_summary(second_task)
+    delta: dict[str, Any] = {}
+    for key, value in first_tokens.items():
+        diff_value = second_tokens[key] - value
+        delta[key] = round(diff_value, 8) if key == "cost_usd" else int(diff_value)
+    first_by_id = {str(s.get("subtask_id")): s for s in first_subtasks}
+    second_by_id = {str(s.get("subtask_id")): s for s in second_subtasks}
+    order = list(first_by_id) + [sid for sid in second_by_id if sid not in first_by_id]
+    verification_rows: list[dict[str, Any]] = []
+    changes: list[dict[str, Any]] = []
+    for sid in order:
+        first_row = _verification_row(first_by_id.get(sid))
+        second_row = _verification_row(second_by_id.get(sid))
+        changed = first_row != second_row
+        row = {"subtask_id": sid, "first": first_row, "second": second_row,
+               "changed": changed}
+        verification_rows.append(row)
+        if changed:
+            changes.append(row)
+    return {
+        "first_id": first_id, "second_id": second_id,
+        "statuses": {"first": str(first_task.get("status") or ""),
+                     "second": str(second_task.get("status") or "")},
+        "answers_equal": first_answer == second_answer,
+        "answer_diff": answer_diff,
+        "tokens": {"first": first_tokens, "second": second_tokens, "delta": delta},
+        "verification": {"rows": verification_rows, "changes": changes,
+                         "changed": bool(changes)},
+    }
+
+
+def render_task_comparison(comparison: dict[str, Any]) -> str:
+    """Render the task comparison as readable text with explicit differences."""
+    first_id = comparison["first_id"]
+    second_id = comparison["second_id"]
+    statuses = comparison["statuses"]
+    lines = [
+        "# Task comparison", "",
+        f"- First: `{first_id}` (status={statuses['first']})",
+        f"- Second: `{second_id}` (status={statuses['second']})",
+        "", "## Answer diff", "",
+    ]
+    if comparison["answers_equal"]:
+        lines.append("Answers are identical.")
+    else:
+        lines.extend(_code_fence("\n".join(comparison["answer_diff"]), "diff"))
+    lines.extend([
+        "", "## Tokens", "",
+        "| Metric | First | Second | Delta |",
+        "|---|---:|---:|---:|",
+    ])
+    first = comparison["tokens"]["first"]
+    second = comparison["tokens"]["second"]
+    for key in ("prompt_tokens", "completion_tokens", "total_tokens", "model_calls",
+                "tool_calls", "agents", "cost_usd"):
+        lines.append(f"| {key} | {first[key]} | {second[key]} | "
+                     f"{comparison['tokens']['delta'][key]} |")
+    lines.extend([
+        "", "## Verification", "",
+        "| Subtask | First status/verified | Second status/verified | Changed |",
+        "|---|---|---|---|",
+    ])
+    for row in comparison["verification"]["rows"]:
+        left = f"{row['first']['status']}/{row['first']['verified']}"
+        right = f"{row['second']['status']}/{row['second']['verified']}"
+        lines.append(f"| `{_cell(row['subtask_id'])}` | {_cell(left)} | "
+                     f"{_cell(right)} | {row['changed']} |")
+    if not comparison["verification"]["changed"]:
+        lines.extend(["", "Verification results are identical."])
     lines.append("")
     return "\n".join(lines)
