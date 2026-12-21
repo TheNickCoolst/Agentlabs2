@@ -443,6 +443,27 @@ def summarize_records(records: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def cost_calibration(records: list[dict[str, Any]], *,
+                     prompt_cost_per_1k: float = 0.0,
+                     completion_cost_per_1k: float = 0.0) -> dict[str, Any]:
+    """Compare configured token prices against recorded usage costs."""
+    observed = sum(float(r.get("cost_usd", 0.0)) for r in records)
+    estimated = sum(
+        (int(r.get("prompt_tokens", 0)) * float(prompt_cost_per_1k)
+         + int(r.get("completion_tokens", 0)) * float(completion_cost_per_1k)) / 1000.0
+        for r in records
+    )
+    deviation = observed - estimated
+    relative = (deviation / estimated) if estimated else 0.0
+    return {
+        "records": len(records),
+        "observed_cost_usd": round(observed, 8),
+        "estimated_cost_usd": round(estimated, 8),
+        "deviation_usd": round(deviation, 8),
+        "relative_deviation": round(relative, 6),
+    }
+
+
 def intervals_overlap(first: list[float], second: list[float]) -> bool:
     """Return True when two closed [low, high] intervals share at least one point."""
     if len(first) != 2 or len(second) != 2:
