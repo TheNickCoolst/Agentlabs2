@@ -3,10 +3,10 @@
 ## Aktueller Stand
 
 - **Datum:** 2026-12-21 (UTC)
-- **Version:** 0.1.0, Iteration 24; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
+- **Version:** 0.1.0, Iteration 36; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
 - **Branch:** `main`
 - **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4, `1773473` Iteration 5 (Plan-Reparatur, Lehren-Nützlichkeit, Planerbudget, Bootstrap-Intervalle), `5a5744b` Iteration 6 (R-01 Online-Evaluation mit echtem lokalen LLM), `3f7a518` Iteration 7 (R-02 Namespace-Sandbox), `3ae6c2c` Iteration 8 (`print`-Abfang, E-23), `bad77b2` Iteration 9 (R-02 Seccomp-BPF), `90d0934` Iteration 10 (Review Seccomp, Offline-Benchmark mit Sandbox), `1371156` Iteration 11 (R-08 Multi-Prozess-Queue mit Leases und Idempotenz), `7c86dda` Iteration 12 (Ideenliste `IDEAS_100.md` + Batch 1: `doctor`, `backup`, Queue-Statistik/Retry/Cancel, Wissens-Export/Import), `03bab64` Iteration 13 (Batch 2: `version`, Lease-Jitter, Queue-Filter, Schema-Version, Korpus-Ground-Truth-Test, Latenz-Perzentile), `c95a785` Iteration 14 (Batch 3: Benchmark-Vergleich, 20 Freitextaufgaben, Queue-Purge, kooperativer Abbruch, Lückenmarkierung), `e8a976d` Iteration 15 (Batch 4: Einheiten-/Datums-/Prozent-Verifier, Tageskostenlimit, Token-Kalibrierung, Korpus 100 Aufgaben, Multi-Seed-Benchmark, Lehren-Abwertung und Transfertest), `c9db053` Iteration 16 (neue Ideenliste `IDEAS_100_NEXT.md` + Batch 1: Status-/Trace-/Wissensfilter, `usage`, Queue-Sortierung, `--goal-file`).
-- **Tests:** 212/212 Projekttests bestanden (lokal inkl. nicht versionierter Harness-Tests: 248/248, 3 übersprungen; `python3 -m unittest discover -s tests`)
+- **Tests:** 281/281 Projekttests bestanden (lokal inkl. nicht versionierter Harness-Tests: 317/317, 3 übersprungen; `python3 -m unittest discover -s tests`)
 - **Benchmark:** Offline-Referenz `benchmarks/results/benchmark.json` / `BENCHMARKS.md` (Iteration 15, 80 Testaufgaben, 3 Wiederholungen: `single` 65,0 % / 76,47 Tokens, `agentlab_v0` 100 % / 306,03, `agentlab` 100 % / 226,06; Latenz VM-abhängig); Multi-Seed `benchmarks/results/benchmark_multiseed.json` / `BENCHMARKS_MULTISEED.md` (5 Seeds, `agentlab` 226,06 ± 0,00, 95-%-CI [226,06; 226,06]; `agentlab_v0` 305,99 ± 0,37); echte lokale LLM-Evaluation `benchmarks/results/benchmark_online.json` / `BENCHMARKS_ONLINE.md` (historisch Iteration 6, 30 Aufgaben, 60 Records); Lehren-Experiment `benchmarks/results/iteration15_lessons_transfer.json`; Token-Kalibrierung `benchmarks/results/token_calibration.json`; T-C3-Recheck `benchmarks/results/t_c3_recheck.json`; Sandbox-Messungen `sandbox_overhead.json`, `sandbox_overhead_iteration9.json`, `sandbox_overhead_iteration7.json`; `iteration11_multiprocess.json`.
 - **Resumierbarkeit:** keine laufenden Hintergrundprozesse, keine offenen Jobs im Projekt-Home; alle Benchmarks liefen in temporären Verzeichnissen. Lokaler Modellserver und Modell liegen ignoriert unter `.llm/` und sind nach einem Neustart manuell zu starten.
 
@@ -439,6 +439,18 @@
   - I-12: `doctor --env [--json]` listet nur gesetzte `AGENTLAB_*`-Variablen; Namen mit Schlüssel-/Token-/Secret-Bestandteilen werden als `***` maskiert, URLs mit Zugangsdaten ebenfalls maskiert.
 - **Tests:** 5 neue Testmethoden in `tests/test_product_workflows.py` (Doctor-Fix inklusive alter jobs-Tabelle und WAL-ID-Pfad, Until-Done/Zeitlimit/SIGTERM-Lease, Dry-Run-Kosten ohne Modellaufruf, From-File-Planvergleich, Doctor-Env-Maskierung); **276/276 Projekttests bestanden** (312/312 lokal inkl. Harness-Tests, 3 übersprungen, 17,8 s). Slop-Guard: 0 Fehler, 0 Warnungen. Reproduzierbarkeitsmanifest erneuert und geprüft (35 Code-Dateien, 100 Korpus-Aufgaben, 2 Ergebnisdateien; `doc links: ok`, 64 relative Links in 16 Dateien).
 - **Offen:** 67 Ideen aus `IDEAS_100.md` und 0 aus `IDEAS_100_NEXT.md`.
+- **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
+
+### Iteration 36 — Batch 25: IDEAS_100-Grundlagen (I-09, I-10, I-11, I-17, I-18)
+
+- **Umgesetzt:**
+  - I-09: `task rename <task_id> [NEW_ID] [--goal TEXT]` benennt eine Task-ID und/oder das Ziel um und zieht Subtasks, Attempts, Events, Reflexionen sowie `jobs.result_task_id` konsistent mit; `task delete <task_id>` löscht Task, Subtasks, Attempts und Events erst nach Bestätigung (oder `--yes`) und lässt Queue-Jobs ohne Ergebnis-Verweis bestehen.
+  - I-10: `init` lässt ein bestehendes Home samt DB unverändert (nur Hinweis); `init --force` ersetzt die Datenbank erst nach Bestätigung, ohne `--yes` bleibt die DB byte-gleich.
+  - I-11: `agentlab/config.py` liest `agentlab.toml` (global `--config PATH` oder `./agentlab.toml`) nur mit stdlib `tomllib`: `[budget]`, `[policy]` und `[backend]`; unbekannte Sektionen/Schlüssel und ungültige Werte werden abgelehnt; CLI-Flags überschreiben die Datei, `AGENTLAB_*`-Umgebung überschreibt `[backend]`.
+  - I-17: `trace --format jsonl` schreibt ein gültiges JSON-Objekt je Ereigniszeile mit derselben Ereigniszahl wie `trace --json`; `--json` und `--format jsonl` zusammen sind ein Fehler.
+  - I-18: `config show [--json]` zeigt effektive Budgets (Defaults < Datei < Profil < CLI), Policy, Backend (Secrets maskiert) und Router-Profile reproduzierbar aus Argumenten, Datei und DB.
+- **Tests:** 5 neue Testmethoden in `tests/test_product_workflows.py`; **281/281 Projekttests bestanden** (lokal inkl. Harness-Tests 317/317, 3 übersprungen, 18,0 s). Slop-Guard: 0 Fehler, 0 Warnungen. Reproduzierbarkeitsmanifest erneuert und geprüft (`doc links: ok`).
+- **Offen:** 62 Ideen aus `IDEAS_100.md` und 0 aus `IDEAS_100_NEXT.md`.
 - **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
 
 ## Was verifiziert wurde

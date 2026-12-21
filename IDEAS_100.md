@@ -14,16 +14,16 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 - [x] **I-06 `queue purge --status done --older-than 7`:** löscht alte Jobs nach Status/Zeitfenster; Aufgaben bleiben unberührt. Metrik: Dry-Run zählt ohne Löschen, Tests prüfen nur passende Status.
 - [x] **I-07 `run --dry-run`:** zeigt Plan und Kosten-/Token-Schätzung, ohne Modellaufruf. Metrik: 0 Modellaufrufe, Plan valide.
 - [x] **I-08 `run --from-file <datei>`:** liest lange Ziele aus Datei oder `-` für stdin. Metrik: identischer Plan wie direkte Eingabe.
-- [ ] **I-09 `task rename`/`task delete`:** verwaltet Aufgaben-Metadaten getrennt von der Queue. Metrik: referenzielle Integrität der Subtasks.
-- [ ] **I-10 `init --force` mit Bestätigung:** initialisiert neue Homes sicher und überschreibt nie ohne `--force`. Metrik: bestehende DB bleibt ohne Flag unverändert.
-- [ ] **I-11 Konfigurationsdatei `agentlab.toml`:** Budgets, Policy und Backend-URLs deklarativ lesbar (nur stdlib `tomllib`). Metrik: CLI-Flags überschreiben Datei; Test mit Beispielkonfiguration.
+- [x] **I-09 `task rename`/`task delete`:** verwaltet Aufgaben-Metadaten getrennt von der Queue. Metrik: referenzielle Integrität der Subtasks.
+- [x] **I-10 `init --force` mit Bestätigung:** initialisiert neue Homes sicher und überschreibt nie ohne `--force`. Metrik: bestehende DB bleibt ohne Flag unverändert.
+- [x] **I-11 Konfigurationsdatei `agentlab.toml`:** Budgets, Policy und Backend-URLs deklarativ lesbar (nur stdlib `tomllib`). Metrik: CLI-Flags überschreiben Datei; Test mit Beispielkonfiguration.
 - [x] **I-12 Umgebungsvariablen-Übersicht `doctor --env`:** zeigt gesetzte `AGENTLAB_*`-Variablen mit maskierten Secrets. Metrik: keine Klartext-Keys in Ausgabe.
 - [ ] **I-13 Einheitliche Exit-Codes:** 0 Erfolg, 1 Fehler, 2 Pause, 3 Budget, 4 Lease-Verlust. Metrik: dokumentiert und in Tests geprüft.
 - [ ] **I-14 `--quiet`/`--verbose` global:** steuert Ausgabemenge ohne JSON zu verändern. Metrik: JSON bleibt byte-gleich.
 - [ ] **I-15 Shell-Completion-Export:** `agentlab completion bash|zsh` erzeugt statische Vervollständigung. Metrik: Parser-Befehle und Optionen vollständig.
 - [ ] **I-16 `status --follow`:** verfolgt Aufgabenstatus per Polling bis Ende. Metrik: bricht bei Strg+C sauber ab.
-- [ ] **I-17 `trace --format jsonl`:** eine Zeile pro Ereignis für Log-Pipelines. Metrik: gültiges JSONL, gleiche Ereigniszahl.
-- [ ] **I-18 `config show`:** zeigt effektive Budgets, Policy und Router-Profile. Metrik: reproduzierbar aus Argumenten + DB.
+- [x] **I-17 `trace --format jsonl`:** eine Zeile pro Ereignis für Log-Pipelines. Metrik: gültiges JSONL, gleiche Ereigniszahl.
+- [x] **I-18 `config show`:** zeigt effektive Budgets, Policy und Router-Profile. Metrik: reproduzierbar aus Argumenten + DB.
 - [ ] **I-19 Fehlermeldungs-Hilfe:** jeder CLI-Fehler nennt den nächsten sinnvollen Befehl. Metrik: Tests prüfen Hinweis bei Pause/Budget/Lease.
 - [ ] **I-20 Barrierefreie Ausgabe:** ASCII-Fallback bei `NO_COLOR=1` und schmalen Terminals. Metrik: keine Steuerzeichen in `--json`.
 
