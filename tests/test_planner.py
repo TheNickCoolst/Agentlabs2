@@ -3,7 +3,7 @@ import unittest
 
 from agentlab.planner import (
     compose_answer, extract_checks, parse_instruction, parse_plan_response, plan_structured,
-    split_numbered_parts, validate_plan,
+    repair_plan, split_numbered_parts, validate_plan,
 )
 from agentlab.types import Plan, PlanValidationError, Subtask
 
@@ -172,6 +172,45 @@ class LlmPlanParsingTests(unittest.TestCase):
         plan = plan_structured(goal)
         deps = {"s1": {"answer": "2"}, "s2": {"answer": "4"}}
         self.assertEqual(compose_answer(plan, deps), "part1=2 | part2=4")
+
+    def test_validate_plan_errors(self):
+        from agentlab.types import PlanValidationError
+        plan = Plan(goal="g", subtasks=[Subtask(id="s1", title="t", kind="calculate",
+                                                instruction="x", inputs="bad", depends_on=[])],
+                    root_id="s1")
+        with self.assertRaises(PlanValidationError):
+            validate_plan(plan)
+        plan2 = Plan(goal="g", subtasks=[Subtask(id="s1", title="t", kind="calculate",
+                                                 instruction="", inputs={}, depends_on=[])],
+                     root_id="s1")
+        with self.assertRaises(PlanValidationError):
+            validate_plan(plan2)
+        plan3 = Plan(goal="g", subtasks=[Subtask(id="s1", title="t", kind="calculate",
+                                                 instruction="x", inputs={}, part_label="bad label",
+                                                 depends_on=[])], root_id="s1")
+        with self.assertRaises(PlanValidationError):
+            validate_plan(plan3)
+
+    def test_repair_plan_unknown_returns_none(self):
+        plan = plan_structured("What is 2 + 2?")
+        self.assertIsNone(repair_plan(plan, "missing"))
+
+    def test_compose_answer_non_synthesize_root(self):
+        plan = Plan(goal="g", subtasks=[Subtask(id="s1", title="t", kind="calculate",
+                                                instruction="x", inputs={}, depends_on=[])],
+                    root_id="s1")
+        result = compose_answer(plan, {"s1": {"answer": "42"}})
+        self.assertEqual(result, "42")
+
+    def test_parse_plan_response_errors(self):
+        from agentlab.types import PlanValidationError
+        with self.assertRaises(PlanValidationError):
+            parse_plan_response("not json", "g")
+        with self.assertRaises(PlanValidationError):
+            parse_plan_response('{"subtasks": [42]}', "g")
+        with self.assertRaises(PlanValidationError):
+            parse_plan_response('{"subtasks": [{"id":"s1","kind":"calculate","instruction":"x"}, {"id":"s2","kind":"calculate","instruction":"y"}]}',
+                                "g", max_subtasks=1)
 
 
 if __name__ == "__main__":

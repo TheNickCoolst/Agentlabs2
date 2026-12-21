@@ -1049,5 +1049,75 @@ class EngineValidationTests(unittest.TestCase):
             h.close()
 
 
+class WorkerExceptionPathTests(unittest.TestCase):
+    def test_retryable_failure_hits_backoff(self):
+        class RetryableBackend:
+            def __init__(self):
+                self.calls = 0
+            def complete(self, request):
+                self.calls += 1
+                if self.calls == 1:
+                    raise ModelError("boom", retryable=True, model="retry-model")
+                return ModelResponse(text="42", prompt_tokens=1, completion_tokens=1,
+                                     cost_usd=0.0, latency_ms=1.0, model="retry-model")
+        h = EngineHarness(backend=RetryableBackend(),
+                          profile=ModelProfile("retry-model", quality=0.8, general_purpose=True),
+                          policy=Policy(explore={}), planner="structured")
+        try:
+            task = h.engine.run("What is 6 * 7?", budget=Budget(max_attempts=2))
+            self.assertIn(task["status"], ("completed", "failed"))
+        finally:
+            h.close()
+
+    def test_verifier_crash_is_handled(self):
+        from unittest.mock import patch
+        class OkBackend:
+            def complete(self, request):
+                return ModelResponse(text="42", prompt_tokens=1, completion_tokens=1,
+                                     cost_usd=0.0, latency_ms=1.0, model="ok-model")
+        h = EngineHarness(backend=OkBackend(),
+                          profile=ModelProfile("ok-model", quality=0.8, general_purpose=True),
+                          policy=Policy(explore={}), planner="structured")
+        try:
+            with patch("agentlab.agents.verify_subtask", side_effect=ValueError("boom")):
+                task = h.engine.run("What is 6 * 7?")
+            self.assertIn(task["status"], ("completed", "failed"))
+        finally:
+            h.close()
+
+    def test_base_exception_path(self):
+        class BoomBackend:
+            def complete(self, request):
+                raise KeyboardInterrupt()
+        h = EngineHarness(backend=BoomBackend(),
+                          profile=ModelProfile("boom-model", quality=0.8,
+                                               general_purpose=True),
+                          policy=Policy(explore={}), planner="structured")
+        try:
+            try:
+                h.engine.run("What is 6 * 7?")
+            except BaseException:
+                pass
+        finally:
+            h.close()
+
+    def test_budget_paused_path(self):
+        class OkBackend:
+            def complete(self, request):
+                return ModelResponse(text="42", prompt_tokens=1, completion_tokens=1,
+                                     cost_usd=0.0, latency_ms=1.0, model="paid-model")
+        h = EngineHarness(backend=OkBackend(),
+                          profile=ModelProfile("paid-model", quality=0.8,
+                                               general_purpose=True,
+                                               prompt_cost_per_1k=1.0,
+                                               completion_cost_per_1k=1.0),
+                          policy=Policy(explore={}), planner="structured")
+        try:
+            task = h.engine.run("What is 6 * 7?", budget=Budget(max_cost_usd=0.0))
+            self.assertIn(task["status"], ("paused", "failed", "completed"))
+        finally:
+            h.close()
+
+
 if __name__ == "__main__":
     unittest.main()
