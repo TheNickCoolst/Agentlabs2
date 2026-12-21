@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import os
 import random
@@ -12,6 +13,7 @@ import sqlite3
 import sys
 import threading
 import time
+from contextlib import redirect_stdout
 from pathlib import Path
 from typing import Any
 
@@ -35,10 +37,68 @@ from .scheduling import format_schedule_time, parse_schedule_time
 from .store import MAX_KNOWLEDGE_CONTENT_CHARS, Store
 from .templates import parse_variables as parse_template_variables
 from .templates import render_template
-from .types import KINDS, AgentLabError, Budget, Plan, Policy, Subtask
+from .types import KINDS, AgentLabError, Budget, BudgetPaused, Plan, Policy, Subtask
 from .verification import verify_subtask
 from .watch import watch_goal_file
 from .webhook import post_job_event
+
+
+EXIT_SUCCESS = 0
+EXIT_ERROR = 1
+EXIT_PAUSED = 2
+EXIT_BUDGET = 3
+EXIT_LEASE_LOST = 4
+
+
+def _next_step_hint(message: str) -> str:
+    """Return a concrete next command for a user-facing CLI error."""
+    lower = str(message).lower()
+    if "budget" in lower or "cost limit" in lower:
+        return ("agentlab resume <task_id> --max-tokens 40000 "
+                "(or raise the matching --max-* limit)")
+    if "lease" in lower:
+        return "agentlab doctor, then agentlab queue work --until-done"
+    if "paused" in lower:
+        return "agentlab resume <task_id>"
+    if "unknown task" in lower:
+        return "agentlab status (lists task ids)"
+    if "unknown job" in lower:
+        return "agentlab queue list (lists job ids)"
+    if "unknown profile" in lower:
+        return "agentlab profile list"
+    if "unknown template" in lower:
+        return "agentlab template list"
+    if "config file" in lower or "config" in lower and "toml" in lower:
+        return "agentlab config show --json"
+    if "profile name" in lower:
+        return "agentlab profile set <name> --max-tokens 9000"
+    if "aborted" in lower:
+        return "repeat the command with --yes to confirm"
+    return "agentlab --help or agentlab doctor for diagnostics"
+
+
+def _error(message: str) -> None:
+    """Print a CLI error plus the next useful command to stderr."""
+    print(message, file=sys.stderr)
+    print(f"Next: {_next_step_hint(message)}", file=sys.stderr)
+
+
+def _is_budget_text(text: str | None) -> bool:
+    lower = str(text or "").lower()
+    return any(part in lower for part in ("budget", "cost limit", "daily cost"))
+
+
+def _task_exit_code(task: dict[str, Any]) -> int:
+    status = task.get("status")
+    if status == "completed":
+        return EXIT_SUCCESS
+    if status == "paused":
+        return EXIT_BUDGET if _is_budget_text(task.get("error")) else EXIT_PAUSED
+    return EXIT_ERROR
+
+
+def _is_json_output(args: argparse.Namespace) -> bool:
+    return bool(getattr(args, "json", False)) or getattr(args, "format", None) == "jsonl"
 
 
 def _print_json(data: Any) -> None:
@@ -150,7 +210,8 @@ def _add_budget_args(parser: argparse.ArgumentParser) -> None:
                         help="deterministic plan repairs per task 0..8 (default 2)")
 
 
-def _print_task(task: dict[str, Any], as_json: bool = False) -> int:
+def _print_task(task: dict[str, Any], as_json: bool = False, *,
+                quiet: bool = False, verbose: bool = False) -> int:
     if as_json:
         _print_json(task)
     else:
@@ -161,19 +222,29 @@ def _print_task(task: dict[str, Any], as_json: bool = False) -> int:
             print(f"Answer: {task.get('answer')}")
         if task.get("error"):
             print(f"Detail: {task.get('error')}")
-        print(
-            "Usage:  tokens={}/{} (prompt/completion), model_calls={}, tool_calls={}, "
-            "agents={}, cost_usd={}, backend_ms={}".format(
-                usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0),
-                usage.get("model_calls", 0), usage.get("tool_calls", 0),
-                usage.get("agents", 0), usage.get("cost_usd", 0.0),
-                round(float(usage.get("latency_ms", 0.0)), 2),
+        if not quiet:
+            print(
+                "Usage:  tokens={}/{} (prompt/completion), model_calls={}, tool_calls={}, "
+                "agents={}, cost_usd={}, backend_ms={}".format(
+                    usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0),
+                    usage.get("model_calls", 0), usage.get("tool_calls", 0),
+                    usage.get("agents", 0), usage.get("cost_usd", 0.0),
+                    round(float(usage.get("latency_ms", 0.0)), 2),
+                )
             )
-        )
         if task.get("status") == "paused":
             print(f"Resume: agentlab resume {task.get('id')}")
-    status = task.get("status")
-    return 0 if status == "completed" else (2 if status == "paused" else 1)
+            if _is_budget_text(task.get("error")):
+                print(f"Next: agentlab resume {task.get('id')} --max-tokens 40000 "
+                      "(or raise the matching --max-* limit)")
+            else:
+                print(f"Next: agentlab resume {task.get('id')}")
+        if verbose and not quiet:
+            tags = task.get("tags") or []
+            print(f"Tags: {','.join(tags) if tags else '-'}")
+            print(f"Plan hash: {task.get('config', {}).get('plan_hash', '-')}")
+            print(f"Updated: {task.get('updated_at', '-')}")
+    return _task_exit_code(task)
 
 
 def cmd_run(args: argparse.Namespace) -> int:
@@ -243,7 +314,8 @@ def cmd_run(args: argparse.Namespace) -> int:
             tags=getattr(args, "tag", None))
     finally:
         app.close()
-    return _print_task(task, args.json)
+    return _print_task(task, args.json, quiet=getattr(args, "quiet", False),
+                       verbose=getattr(args, "verbose_global", False))
 
 
 def cmd_resume(args: argparse.Namespace) -> int:
@@ -254,23 +326,49 @@ def cmd_resume(args: argparse.Namespace) -> int:
         task = app.resume(args.task_id, **overrides)
     finally:
         app.close()
-    return _print_task(task, args.json)
+    return _print_task(task, args.json, quiet=getattr(args, "quiet", False),
+                       verbose=getattr(args, "verbose_global", False))
 
 
 def cmd_status(args: argparse.Namespace) -> int:
     app = AgentLab(args.home, offline_only=True)
     try:
+        if getattr(args, "follow", False) and not args.task_id:
+            raise ValueError("status --follow needs a task_id")
+        if getattr(args, "follow", False) and args.task_id:
+            interval = float(getattr(args, "poll_interval", 0.5))
+            if interval < 0:
+                raise ValueError("poll_interval must not be negative")
+            last_status = None
+            while True:
+                current = app.store.get_task(args.task_id)
+                if current is None:
+                    _error(f"Unknown task: {args.task_id}")
+                    return EXIT_ERROR
+                status = current["status"]
+                if not args.json and status != last_status:
+                    print(f"{current['id']} status={status}", flush=True)
+                last_status = status
+                if status not in ("pending", "running"):
+                    break
+                try:
+                    time.sleep(interval)
+                except KeyboardInterrupt:
+                    print(f"Interrupted while following {args.task_id}. "
+                          f"Next: agentlab status {args.task_id}", file=sys.stderr)
+                    return 130
         if args.task_id:
             task = app.store.get_task(args.task_id)
             if task is None:
-                print(f"Unknown task: {args.task_id}", file=sys.stderr)
-                return 1
+                _error(f"Unknown task: {args.task_id}")
+                return EXIT_ERROR
             subtasks = app.store.list_subtasks(args.task_id)
             attempts = app.store.list_attempts(args.task_id)
             if args.json:
                 _print_json({"task": task, "subtasks": subtasks, "attempts": attempts})
             else:
-                _print_task(task)
+                _print_task(task, quiet=getattr(args, "quiet", False),
+                            verbose=getattr(args, "verbose_global", False))
                 print("Subtasks:")
                 for row in subtasks:
                     result = row.get("result") or {}
@@ -301,8 +399,8 @@ def cmd_plan(args: argparse.Namespace) -> int:
     try:
         task = app.store.get_task(args.task_id)
         if task is None:
-            print(f"Unknown task: {args.task_id}", file=sys.stderr)
-            return 1
+            _error(f"Unknown task: {args.task_id}")
+            return EXIT_ERROR
         plan = Plan.from_dict(task["plan"])
         subtasks = app.store.list_subtasks(args.task_id)
         dag = render_plan_dag(plan, subtasks)
@@ -335,8 +433,8 @@ def cmd_trace(args: argparse.Namespace) -> int:
     app = AgentLab(args.home, offline_only=True)
     try:
         if app.store.get_task(args.task_id) is None:
-            print(f"Unknown task: {args.task_id}", file=sys.stderr)
-            return 1
+            _error(f"Unknown task: {args.task_id}")
+            return EXIT_ERROR
         events = app.store.list_events(args.task_id, limit=args.limit)
         if args.event_type or args.subtask:
             events = app.store.list_events(args.task_id, limit=100000)
@@ -749,8 +847,8 @@ def cmd_queue(args: argparse.Namespace) -> int:
                                            label=args.label, scheduled_at=scheduled_at)
             else:
                 if store.get_task(args.resume_task) is None:
-                    print(f"Unknown task: {args.resume_task}", file=sys.stderr)
-                    return 1
+                    _error(f"Unknown task: {args.resume_task}")
+                    return EXIT_ERROR
                 job_id = store.enqueue_job("resume", {"task_id": args.resume_task},
                                            dedupe=True, label=args.label,
                                            scheduled_at=scheduled_at)
@@ -894,6 +992,7 @@ def cmd_queue(args: argparse.Namespace) -> int:
     stop_state, previous_handlers = _install_sigterm_handler()
     processed = 0
     any_failed = False
+    lease_state = {"lost": False}
     try:
         profile = _selected_profile(args, app.store)
         while True:
@@ -925,7 +1024,10 @@ def cmd_queue(args: argparse.Namespace) -> int:
                 def finish(status: str, **extra: Any) -> bool:
                     ok = app.store.update_job(job_id, status, owner=owner, **extra)
                     if not ok:
+                        lease_state["lost"] = True
                         print(f"job {job_id}: lease lost, result not recorded", file=sys.stderr)
+                        print("Next: agentlab queue list --verbose, then agentlab queue work "
+                              "--until-done", file=sys.stderr)
                     elif webhook_url:
                         current = app.store.get_job(job_id) or job
                         delivery = post_job_event(
@@ -989,6 +1091,8 @@ def cmd_queue(args: argparse.Namespace) -> int:
                         app.store.enqueue_job("resume", {"task_id": task_id}, dedupe=True)
                     print(f"job {job_id} paused: task {task_id} ({error})"
                           + (" [requeued]" if requeue else ""))
+                    if not requeue:
+                        print(f"Next: {_next_step_hint(error)}")
                 else:
                     any_failed = True
                     if finish("failed", result_task_id=task_id,
@@ -996,10 +1100,13 @@ def cmd_queue(args: argparse.Namespace) -> int:
                         print(f"job {job_id} failed: task {task_id}: {(row.get('error') or '')[:120]}")
                 if lease.lost:
                     any_failed = True
+                    lease_state["lost"] = True
     finally:
         _restore_signal_handlers(previous_handlers)
         app.close()
-    return 1 if any_failed else 0
+    if lease_state["lost"]:
+        return EXIT_LEASE_LOST
+    return EXIT_ERROR if any_failed else EXIT_SUCCESS
 
 
 def cmd_evolve(args: argparse.Namespace) -> int:
@@ -1175,8 +1282,8 @@ def cmd_stress(args: argparse.Namespace) -> int:
         parts = tuple(int(x) for x in args.parts.split(",") if x.strip())
         widths = tuple(int(x) for x in args.parallel.split(",") if x.strip())
     except ValueError:
-        print("parts and parallel must be comma-separated integers", file=sys.stderr)
-        return 1
+        _error("parts and parallel must be comma-separated integers")
+        return EXIT_ERROR
     result = run_scalability(parts=parts, parallel=widths, repeats=args.repeats, seed=args.seed)
     if args.out:
         path = Path(args.out)
@@ -1378,8 +1485,8 @@ def cmd_profile(args: argparse.Namespace) -> int:
         elif args.profile_command == "show":
             row = store.get_profile(args.name)
             if row is None:
-                print(f"Unknown profile: {args.name}", file=sys.stderr)
-                return 1
+                _error(f"Unknown profile: {args.name}")
+                return EXIT_ERROR
             if args.json:
                 _print_json(row)
             else:
@@ -1388,8 +1495,8 @@ def cmd_profile(args: argparse.Namespace) -> int:
                 print(f"Policy: {row['policy']}")
         elif args.profile_command == "delete":
             if not store.delete_profile(args.name):
-                print(f"Unknown profile: {args.name}", file=sys.stderr)
-                return 1
+                _error(f"Unknown profile: {args.name}")
+                return EXIT_ERROR
             print(f"Deleted profile {args.name}")
     finally:
         store.close()
@@ -1636,16 +1743,16 @@ def cmd_template(args: argparse.Namespace) -> int:
         elif args.template_command == "show":
             row = app.store.get_template(args.name)
             if row is None:
-                print(f"Unknown template: {args.name}", file=sys.stderr)
-                return 1
+                _error(f"Unknown template: {args.name}")
+                return EXIT_ERROR
             if args.json:
                 _print_json(row)
             else:
                 sys.stdout.write(row["template"] + ("" if row["template"].endswith("\n") else "\n"))
         elif args.template_command == "delete":
             if not app.store.delete_template(args.name):
-                print(f"Unknown template: {args.name}", file=sys.stderr)
-                return 1
+                _error(f"Unknown template: {args.name}")
+                return EXIT_ERROR
             print(f"Deleted template {args.name}")
     finally:
         app.close()
@@ -1657,8 +1764,8 @@ def cmd_export(args: argparse.Namespace) -> int:
     try:
         task = app.store.get_task(args.task_id)
         if task is None:
-            print(f"Unknown task: {args.task_id}", file=sys.stderr)
-            return 1
+            _error(f"Unknown task: {args.task_id}")
+            return EXIT_ERROR
         subtasks = app.store.list_subtasks(args.task_id)
         attempts = app.store.list_attempts(args.task_id)
         events = app.store.list_events(args.task_id, limit=10000)
@@ -1681,11 +1788,11 @@ def cmd_compare(args: argparse.Namespace) -> int:
         first = app.store.get_task(args.first_task)
         second = app.store.get_task(args.second_task)
         if first is None:
-            print(f"Unknown task: {args.first_task}", file=sys.stderr)
-            return 1
+            _error(f"Unknown task: {args.first_task}")
+            return EXIT_ERROR
         if second is None:
-            print(f"Unknown task: {args.second_task}", file=sys.stderr)
-            return 1
+            _error(f"Unknown task: {args.second_task}")
+            return EXIT_ERROR
         comparison = build_task_comparison(
             args.first_task, args.second_task, first, second,
             app.store.list_subtasks(args.first_task),
@@ -1706,8 +1813,8 @@ def cmd_task(args: argparse.Namespace) -> int:
             task = app.store.rename_task(
                 args.task_id, getattr(args, "new_id", None), goal=getattr(args, "goal", None))
             if task is None:
-                print(f"Unknown task: {args.task_id}", file=sys.stderr)
-                return 1
+                _error(f"Unknown task: {args.task_id}")
+                return EXIT_ERROR
             subtasks = app.store.list_subtasks(task["id"])
             if args.json:
                 _print_json({"task": task, "subtasks": len(subtasks)})
@@ -1718,13 +1825,13 @@ def cmd_task(args: argparse.Namespace) -> int:
             return 0
         existing = app.store.get_task(args.task_id)
         if existing is None:
-            print(f"Unknown task: {args.task_id}", file=sys.stderr)
-            return 1
+            _error(f"Unknown task: {args.task_id}")
+            return EXIT_ERROR
         _confirm(args, f"Delete task {args.task_id} with subtasks, attempts and events?")
         counts = app.store.delete_task(args.task_id)
         if counts is None:
-            print(f"Unknown task: {args.task_id}", file=sys.stderr)
-            return 1
+            _error(f"Unknown task: {args.task_id}")
+            return EXIT_ERROR
         if args.json:
             _print_json(counts)
         else:
@@ -1778,6 +1885,59 @@ def cmd_config(args: argparse.Namespace) -> int:
     return 0
 
 
+def _collect_completion_data(parser: argparse.ArgumentParser
+                             ) -> tuple[list[str], list[str], list[str]]:
+    """Collect every parser command path, command word and option string."""
+    commands: list[str] = []
+    options: set[str] = set()
+
+    def visit(current: argparse.ArgumentParser, path: list[str]) -> None:
+        for action in current._actions:
+            for opt in action.option_strings:
+                options.add(opt)
+            if isinstance(action, argparse._SubParsersAction):
+                for name, child in action.choices.items():
+                    child_path = path + [name]
+                    commands.append(" ".join(child_path))
+                    visit(child, child_path)
+
+    visit(parser, [])
+    words: set[str] = set()
+    for path in commands:
+        words.update(path.split())
+    return sorted(dict.fromkeys(commands)), sorted(words), sorted(options)
+
+
+def _completion_script(shell: str) -> str:
+    commands, words, options = _collect_completion_data(build_parser())
+    candidates = " ".join(sorted(set(words) | set(options)))
+    heading = "\n".join(f"# command: {path}" for path in commands)
+    if shell == "bash":
+        return ("# static bash completion for agentlab\n"
+                f"{heading}\n"
+                "_agentlab_completion() {\n"
+                "    local cur\n"
+                "    cur=\"${COMP_WORDS[COMP_CWORD]}\"\n"
+                f"    local candidates=\"{candidates}\"\n"
+                "    COMPREPLY=( $(compgen -W \"${candidates}\" -- \"${cur}\") )\n"
+                "}\n"
+                "complete -F _agentlab_completion agentlab\n")
+    quoted = " ".join(f"'{item}'" for item in sorted(set(words) | set(options)))
+    return ("#compdef agentlab\n"
+            f"{heading}\n"
+            "_agentlab_completion() {\n"
+            "    local -a candidates\n"
+            f"    candidates=({quoted})\n"
+            "    _describe 'agentlab command or option' candidates\n"
+            "}\n"
+            "compdef _agentlab_completion agentlab\n")
+
+
+def cmd_completion(args: argparse.Namespace) -> int:
+    sys.stdout.write(_completion_script(args.shell))
+    return EXIT_SUCCESS
+
+
 def cmd_watch(args: argparse.Namespace) -> int:
     store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
     try:
@@ -1795,9 +1955,19 @@ def cmd_watch(args: argparse.Namespace) -> int:
     return 0
 
 
+class _CliArgumentParser(argparse.ArgumentParser):
+    """Argument parser that reports usage errors with exit code 1 and a hint."""
+
+    def error(self, message: str) -> None:
+        self.print_usage(sys.stderr)
+        _error(f"{self.prog}: error: {message}")
+        raise SystemExit(EXIT_ERROR)
+
+
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="agentlab", description="AgentLab: reliable, resumable multi-agent orchestration")
+    parser = _CliArgumentParser(
+        prog="agentlab", description="AgentLab: reliable, resumable multi-agent orchestration",
+        epilog="Exit codes: 0 success, 1 error, 2 paused, 3 budget pause, 4 lease lost.")
     parser.add_argument("--home", default=None, help="AgentLab data directory (default ~/.agentlab)")
     parser.add_argument("--profile", default=None,
                         help="named budget/policy profile in this home (default AGENTLAB_PROFILE)")
@@ -1806,6 +1976,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"agentlab {__version__}")
     parser.add_argument("--yes", action="store_true",
                         help="skip confirmation prompts for destructive commands")
+    output_mode = parser.add_mutually_exclusive_group()
+    output_mode.add_argument("--quiet", action="store_true",
+                             help="suppress normal text output (JSON stays unchanged)")
+    output_mode.add_argument("--verbose", dest="verbose_global", action="store_true",
+                             help="add diagnostic detail to text output (JSON unchanged)")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("run", help="run a task")
@@ -1845,6 +2020,10 @@ def build_parser() -> argparse.ArgumentParser:
                    default=None, help="filter task list by status")
     p.add_argument("--search", default=None, help="case-insensitive text search in goals")
     p.add_argument("--tag", default=None, help="filter tasks by exact (case-insensitive) tag")
+    p.add_argument("--follow", action="store_true",
+                   help="poll a task until it leaves pending/running (Ctrl+C stops cleanly)")
+    p.add_argument("--poll-interval", type=float, default=0.5,
+                   help="seconds between status --follow polls")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_status)
 
@@ -2208,19 +2387,47 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("quickstart", help="set up the home and show a first offline run")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_quickstart)
+
+    p = sub.add_parser("completion", help="print a static bash or zsh completion script")
+    p.add_argument("shell", choices=("bash", "zsh"))
+    p.set_defaults(func=cmd_completion)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
-    args = parser.parse_args(argv)
     try:
-        return int(args.func(args))
+        args = parser.parse_args(argv)
+    except SystemExit as exc:
+        if exc.code in (0, None):
+            raise
+        return EXIT_ERROR
+    quiet = bool(getattr(args, "quiet", False))
+    verbose = bool(getattr(args, "verbose_global", False)) and not quiet
+    json_output = _is_json_output(args)
+    try:
+        if quiet and not json_output:
+            with redirect_stdout(io.StringIO()):
+                code = int(args.func(args))
+            return code
+        code = int(args.func(args))
+        if verbose and not json_output:
+            print(f"[verbose] command: {args.command} exit={code}")
+        return code
+    except BudgetPaused as exc:
+        message = redact_text(str(exc))
+        print(f"Error: {message}", file=sys.stderr)
+        print("Next: agentlab resume <task_id> --max-tokens 40000 "
+              "(or raise the matching --max-* limit)", file=sys.stderr)
+        return EXIT_BUDGET
     except (AgentLabError, ValueError) as exc:
-        print(f"Error: {redact_text(str(exc))}", file=sys.stderr)
-        return 1
+        message = redact_text(str(exc))
+        print(f"Error: {message}", file=sys.stderr)
+        print(f"Next: {_next_step_hint(str(message))}", file=sys.stderr)
+        return EXIT_ERROR
     except KeyboardInterrupt:
-        print("Interrupted. Paused tasks can be resumed with 'agentlab resume <task_id>'.", file=sys.stderr)
+        print("Interrupted. Next: agentlab status (then 'agentlab resume <task_id>' "
+              "for paused tasks).", file=sys.stderr)
         return 130
 
 
