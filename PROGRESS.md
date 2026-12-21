@@ -417,11 +417,23 @@
 - **Offen:** 5 Ideen aus `IDEAS_100_NEXT.md` (Rest Block J: N-96 bis N-100) und 72 aus `IDEAS_100.md`.
 - **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
 
+### Iteration 34 — Batch 23: Block J Teil 2 (N-96, N-97, N-98, N-99, N-100)
+
+- **Umgesetzt:**
+  - N-96: `agentlab queue schedule <job_id> --at <ISO-8601|epoch>` und `queue add --at` setzen `jobs.scheduled_at` (Schema-Version 7 mit Migration); `claim_next_job`/`next_queued_job` überspringen Jobs bis zu dieser Zeit, der Job bleibt solange `queued`.
+  - N-97: `queue work --webhook-url URL` (oder `AGENTLAB_WEBHOOK_URL`) sendet nach jedem Job-Ende einen `job_finished`-POST mit Job-ID, Status, Label und Task-ID; HTTP-Fehler und ungültige URLs werden nur als Warnung gemeldet und blockieren den Worker nicht.
+  - N-98: `agentlab archive export <datei.jsonl> [--older-than-days N] [--status S]` und `archive import <datei.jsonl>` archivieren Tasks mit Teilschritten, Attempts und Events; der Import erhält Task-, Subtask-, Attempt- und Event-IDs und ist per `INSERT OR REPLACE` wiederholbar; ungültige Zeilen werden mit Zeilennummer abgelehnt.
+  - N-99: benannte Budget-/Policy-Profile pro Home (`profile set/list/show/delete`) über `meta`-Einträge; globales `--profile NAME` oder `AGENTLAB_PROFILE` liefert Vorgaben für `run` und neue `queue work`-Tasks, explizite CLI-Budgets haben Vorrang; Profile bleiben gegenseitig isoliert.
+  - N-100: `agentlab quickstart` erstellt Home/DB offline und führt den deterministischen Demo-Task `quickstart_demo` einmal aus; weitere Aufrufe zeigen denselben Zustand ohne neue Tasks oder Jobs.
+- **Tests:** 5 neue Testmethoden in `tests/test_product_workflows.py` (inkl. lokalem HTTP-Testserver, Archiv-Roundtrip mit ID-Vergleich, Profil-Isolation, Quickstart-Idempotenz), Schema-Version-Erwartung in `tests/test_store.py` auf 7 aktualisiert; **271/271 Projekttests bestanden** (307/307 lokal inkl. Harness-Tests, 3 übersprungen, 21,4 s). Slop-Guard: 0 Fehler, 0 Warnungen. Reproduzierbarkeitsmanifest erneuert und geprüft (35 Code-Dateien, 100 Korpus-Aufgaben, 2 Ergebnisdateien; `doc links: ok`, 64 relative Links in 16 Dateien).
+- **Offen:** 0 Ideen aus `IDEAS_100_NEXT.md`; Block J (N-91 bis N-100) ist damit vollständig. 72 Ideen aus `IDEAS_100.md` bleiben offen.
+- **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
+
 ## Was verifiziert wurde
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m unittest discover -s tests` | 266 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 302) |
+| `python3 -m unittest discover -s tests` | 271 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 307) |
 | Online-Evaluation mit echtem lokalen LLM (Qwen2.5-1.5B-Instruct, 30 Aufgaben, 1 Wiederholung) | abgeschlossen, 60 Records, echte Usage-Tokens, JSON + `BENCHMARKS_ONLINE.md`, 0 USD API-Kosten |
 | vollständiger Offline-Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI; Iteration 10 mit aktiver Namespace+Seccomp-Sandbox: Erfolg/Qualität/Tokens für `single`, `agentlab`, `agentlab_serial` unverändert (95,25 / 301,90 / 301,90), `agentlab_v0` 393,52 (UCB-Schwankung); Latenz `agentlab` 18,31 / 3,65 ms, Code 79,83 ms |
 | Namespace-Sandbox (Escape-Suite, Fallback, Strict-Modus, Timeout) | Tests bestanden: Namespace-Schicht allein (`seccomp=False`) mit read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), 8-MiB-tmpfs `/tmp`, UID 0 / PID 1, Prozessgruppen-Kill, Fallback und `strict`-Verweigerung |

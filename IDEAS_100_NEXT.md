@@ -128,8 +128,8 @@ Verifikation, keine Behauptung ohne Messung. Status: `[x]` umgesetzt und geteste
 - [x] **N-93 Export als Markdown-Bericht:** Task mit Trace und Antwort als Datei. Metrik: Bericht enthält Antwort und Status.
 - [x] **N-94 Vergleich zweier Tasks:** Diff von Antworten, Tokens und Verifikation. Metrik: Ausgabe zeigt Unterschiede.
 - [x] **N-95 Watch-Modus für Ziele:** beobachtet Datei und reiht Änderungen ein. Metrik: eine Änderung erzeugt einen Job.
-- [ ] **N-96 Zeitplaner:** `queue schedule --at` verschiebt Ausführung. Metrik: Job bleibt bis zur Zeit `queued`.
-- [ ] **N-97 Webhook-Benachrichtigung:** optionaler POST bei Job-Ende. Metrik: Fake-Server erhält ein Ereignis, Fehler blockieren nicht.
-- [ ] **N-98 Aufgaben-Archiv-Export:** alte Tasks als JSONL archivieren. Metrik: Roundtrip-Import erhält IDs.
-- [ ] **N-99 Projekt-Profile:** mehrere Budget-/Policy-Profile pro Home. Metrik: Profile isolieren Werte.
-- [ ] **N-100 Schnellstart-Assistent:** `agentlab quickstart` richtet Home ein und zeigt ersten Lauf. Metrik: idempotent und offline lauffähig.
+- [x] **N-96 Zeitplaner:** `queue schedule --at` verschiebt Ausführung. Metrik: Job bleibt bis zur Zeit `queued`.
+- [x] **N-97 Webhook-Benachrichtigung:** optionaler POST bei Job-Ende. Metrik: Fake-Server erhält ein Ereignis, Fehler blockieren nicht.
+- [x] **N-98 Aufgaben-Archiv-Export:** alte Tasks als JSONL archivieren. Metrik: Roundtrip-Import erhält IDs.
+- [x] **N-99 Projekt-Profile:** mehrere Budget-/Policy-Profile pro Home. Metrik: Profile isolieren Werte.
+- [x] **N-100 Schnellstart-Assistent:** `agentlab quickstart` richtet Home ein und zeigt ersten Lauf. Metrik: idempotent und offline lauffähig.
