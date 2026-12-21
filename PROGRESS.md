@@ -3,7 +3,7 @@
 ## Aktueller Stand
 
 - **Datum:** 2026-12-21 (UTC)
-- **Version:** 0.1.0, Iteration 19; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
+- **Version:** 0.1.0, Iteration 20; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
 - **Branch:** `main`
 - **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4, `1773473` Iteration 5 (Plan-Reparatur, Lehren-Nützlichkeit, Planerbudget, Bootstrap-Intervalle), `5a5744b` Iteration 6 (R-01 Online-Evaluation mit echtem lokalen LLM), `3f7a518` Iteration 7 (R-02 Namespace-Sandbox), `3ae6c2c` Iteration 8 (`print`-Abfang, E-23), `bad77b2` Iteration 9 (R-02 Seccomp-BPF), `90d0934` Iteration 10 (Review Seccomp, Offline-Benchmark mit Sandbox), `1371156` Iteration 11 (R-08 Multi-Prozess-Queue mit Leases und Idempotenz), `7c86dda` Iteration 12 (Ideenliste `IDEAS_100.md` + Batch 1: `doctor`, `backup`, Queue-Statistik/Retry/Cancel, Wissens-Export/Import), `03bab64` Iteration 13 (Batch 2: `version`, Lease-Jitter, Queue-Filter, Schema-Version, Korpus-Ground-Truth-Test, Latenz-Perzentile), `c95a785` Iteration 14 (Batch 3: Benchmark-Vergleich, 20 Freitextaufgaben, Queue-Purge, kooperativer Abbruch, Lückenmarkierung), `e8a976d` Iteration 15 (Batch 4: Einheiten-/Datums-/Prozent-Verifier, Tageskostenlimit, Token-Kalibrierung, Korpus 100 Aufgaben, Multi-Seed-Benchmark, Lehren-Abwertung und Transfertest), `c9db053` Iteration 16 (neue Ideenliste `IDEAS_100_NEXT.md` + Batch 1: Status-/Trace-/Wissensfilter, `usage`, Queue-Sortierung, `--goal-file`).
 - **Tests:** 178/178 Projekttests bestanden (lokal inkl. nicht versionierter Harness-Tests: 214/214, 3 übersprungen; `python3 -m unittest discover -s tests`)
@@ -248,11 +248,25 @@
 - **Offen:** 75 Ideen aus `IDEAS_100_NEXT.md` (N-24 bis N-28, N-31 bis N-100) und 72 aus `IDEAS_100.md`.
 - **Doku:** nur knapp ergänzt; `SOURCE_CODE.md` nicht neu erzeugt.
 
+### Iteration 20 — Batch 9: Block C komplett (N-24 bis N-28)
+
+- **Umgesetzt:**
+  - N-24 Einheiten: Präfixe `us`/`ms`/`s`/`min`/`h`/`d` (inkl. `µs`/`μs`-Alias) und dezimale Datengrößen `B`/`KB`/`MB`/`GB`/`TB`; Ausgabe behält bei Datengrößen die Schreibweise `MB`/`GB`. Kompatibel mit bestehenden Einheiten.
+  - N-25 Datum/Zeitzone: Modus `tz_offset_difference` vergleicht ISO-8601-Datetimes mit Offset (`Z` oder `+HH:MM`), liefert die Offsetsdifferenz in Stunden (Sommer/Winter getestet); fehlender Offset gibt eine klare Fehlermeldung.
+  - N-26 Zinseszins: `compound_interest` mit Jahreszins `principal * (1 + rate/100) ** years`; Planner-Muster `Interest: principal 1000 at 5% for 3 years (compound).` (bisheriges `(simple)` bleibt).
+  - N-27 Hash-Verifier: `hash_text` für SHA-256 (64 Hex) und CRC32 (8 Hex, zero-padded) gegen bekannte Testvektoren (`""`, `"abc"`, `"123456789"`); Textlimit 10.000 Zeichen; Verifier akzeptiert Groß-/Kleinschreibung.
+  - N-28 Sortier-/Median-Verifier: `sort_median` mit aufsteigender Liste und Median; Duplikate und negative Werte bleiben erhalten; `Sort: 3, -1, 2, 2. Compute: sorted, median.`
+  - `verify`-CLI deckt alle neuen Kinds über `--goal` und `--kind`/`--inputs` ab; Planner und Offline-Backend kennen `hash` und `sort`.
+  - Randfälle N-21/N-22 dokumentiert und getestet: leere Statistik-Liste und CSV ohne Datenzeile scheitern mit `ToolError`; ein Statistikwert ergibt Varianz/Stddev 0, eine CSV-Datenzeile ist gültig (`rows=1`).
+- **Tests:** 7 neue Testmethoden (Tool-, Verifier-/Planner-, CLI-Tests); **193/193 Projekttests bestanden** (229/229 lokal inkl. Harness-Tests, 3 übersprungen; 10,2 s).
+- **Offen:** 70 Ideen aus `IDEAS_100_NEXT.md` (N-31 bis N-100) und 72 aus `IDEAS_100.md`. Block C (N-21 bis N-30) ist damit vollständig.
+- **Doku:** knapp ergänzt; `SOURCE_CODE.md` wieder nicht neu erzeugt.
+
 ## Was verifiziert wurde
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m unittest discover -s tests` | 186 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 222) |
+| `python3 -m unittest discover -s tests` | 193 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 229) |
 | Online-Evaluation mit echtem lokalen LLM (Qwen2.5-1.5B-Instruct, 30 Aufgaben, 1 Wiederholung) | abgeschlossen, 60 Records, echte Usage-Tokens, JSON + `BENCHMARKS_ONLINE.md`, 0 USD API-Kosten |
 | vollständiger Offline-Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI; Iteration 10 mit aktiver Namespace+Seccomp-Sandbox: Erfolg/Qualität/Tokens für `single`, `agentlab`, `agentlab_serial` unverändert (95,25 / 301,90 / 301,90), `agentlab_v0` 393,52 (UCB-Schwankung); Latenz `agentlab` 18,31 / 3,65 ms, Code 79,83 ms |
 | Namespace-Sandbox (Escape-Suite, Fallback, Strict-Modus, Timeout) | Tests bestanden: Namespace-Schicht allein (`seccomp=False`) mit read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), 8-MiB-tmpfs `/tmp`, UID 0 / PID 1, Prozessgruppen-Kill, Fallback und `strict`-Verweigerung |

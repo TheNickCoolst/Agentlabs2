@@ -96,7 +96,7 @@ def parse_instruction(text: str, step_id: str, ordinal: int = 0,
             "values": match.group(1), "metrics": _clean(match.group(2)),
         })
     match = re.match(
-        r"^Convert:\s*([-+]?\d+(?:\.\d+)?)\s+([A-Za-z]+)\s+to\s+([A-Za-z]+)\.?\s*$",
+        r"^Convert:\s*([-+]?\d+(?:\.\d+)?)\s+([A-Za-zµμ]+)\s+to\s+([A-Za-zµμ]+)\.?\s*$",
         flat, flags=re.I)
     if match:
         return make("units", "Convert units", {
@@ -119,11 +119,14 @@ def parse_instruction(text: str, step_id: str, ordinal: int = 0,
         })
     match = re.match(
         r"^Interest:\s*principal\s+([-+]?\d+(?:\.\d+)?)\s+at\s+"
-        r"([-+]?\d+(?:\.\d+)?)\s*%\s+for\s+([-+]?\d+(?:\.\d+)?)\s+years?\s+\(simple\)\.?\s*$",
-        flat, flags=re.I)
+        r"([-+]?\d+(?:\.\d+)?)\s*%\s+for\s+([-+]?\d+(?:\.\d+)?)\s+years?\s+"
+        r"\((simple|compound)\)\.?\s*$", flat, flags=re.I)
     if match:
-        return make("percent", "Compute simple interest", {
-            "mode": "simple_interest", "principal": match.group(1),
+        kind = match.group(4).lower()
+        mode = "simple_interest" if kind == "simple" else "compound_interest"
+        title = "Compute simple interest" if kind == "simple" else "Compute compound interest"
+        return make("percent", title, {
+            "mode": mode, "principal": match.group(1),
             "rate": match.group(2), "years": match.group(3),
         })
     match = re.match(
@@ -145,6 +148,13 @@ def parse_instruction(text: str, step_id: str, ordinal: int = 0,
     if match:
         return make("datetime", "Find weekday", {
             "mode": "weekday", "date": match.group(1),
+        })
+    match = re.match(
+        r"^(?:Timezone|Date):\s*Offset difference between\s+(\S+)\s+and\s+(\S+?)\.?\s*$",
+        flat, flags=re.I)
+    if match:
+        return make("datetime", "Compute timezone offset difference", {
+            "mode": "tz_offset_difference", "start": match.group(1), "end": match.group(2),
         })
     match = re.match(
         r"^(?:Logic:\s*)?Next number in the sequence:\s*(.+?)\s*$", flat, flags=re.I)
@@ -186,6 +196,17 @@ def parse_instruction(text: str, step_id: str, ordinal: int = 0,
         return make("regex", "Regex search", {
             "mode": match.group(1).lower(), "pattern": match.group(3),
             "text": match.group(5),
+        })
+    match = re.match(
+        r"^Hash:\s*([A-Za-z0-9_-]+)\s+of\s+([\"'])(.*)\2\.?\s*$", raw, flags=re.S | re.I)
+    if match:
+        return make("hash", "Compute text hash", {
+            "mode": match.group(1).lower(), "text": match.group(3),
+        })
+    match = re.match(r"^Sort:\s*(.+?)\.\s*Compute:\s*(.+?)\s*$", flat, flags=re.I)
+    if match:
+        return make("sort", "Sort values and compute median", {
+            "values": match.group(1), "metrics": _clean(match.group(2)),
         })
     return make("general", "Solve subtask", {}, instruction=raw)
 
@@ -392,7 +413,7 @@ with this exact shape:
 {"subtasks":[{"id":"s1","title":"...","kind":"general","instruction":"...",
 "depends_on":[],"part_label":"part1"}]}
 Rules:
-- Allowed kinds: calculate, text_stats, text_transform, dataset, logic, units, datetime, percent, statistics, csv, regex, code, general.
+- Allowed kinds: calculate, text_stats, text_transform, dataset, logic, units, datetime, percent, statistics, csv, regex, hash, sort, code, general.
 - Use general for open-ended work. Do not add synthesize; AgentLab adds integration itself.
 - Subtasks must be self-contained, minimal, and form an acyclic dependency graph.
 - Every leaf subtask that contributes to the final answer needs a unique part_label

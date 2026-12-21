@@ -357,6 +357,37 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("--inputs must be valid JSON", err)
 
+    def test_verify_extended_kinds(self):
+        sha_abc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        goals = [
+            ("Convert: 2 GB to MB.", "2000 MB"),
+            ("Convert: 2 ms to µs.", "2000 us"),
+            ("Timezone: Offset difference between 2026-01-01T12:00:00+01:00 and "
+             "2026-07-01T12:00:00+02:00.", "1"),
+            ("Interest: principal 1000 at 5% for 3 years (compound).", "1157.625"),
+            ('Hash: SHA-256 of "abc".', sha_abc),
+            ('Hash: crc32 of "123456789".', "cbf43926"),
+            ("Sort: 3, -1, 2, 2. Compute: sorted, median.", "sorted=-1, 2, 2, 3; median=2"),
+        ]
+        for goal, answer in goals:
+            with self.subTest(goal=goal):
+                code, out, err = invoke(["--home", self.home, "verify", "--goal", goal,
+                                         "--answer", answer, "--json"])
+                self.assertEqual(code, 0, f"{out} {err}")
+                self.assertTrue(json.loads(out)["passed"])
+        code, out, err = invoke([
+            "--home", self.home, "verify", "--kind", "hash", "--inputs",
+            json.dumps({"mode": "sha256", "text": ""}), "--answer",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ])
+        self.assertEqual(code, 0, err)
+        self.assertIn("PASS", out)
+        code, _, _ = invoke([
+            "--home", self.home, "verify", "--goal", "Sort: 3, -1, 2, 2. Compute: sorted, median.",
+            "--answer", "sorted=-1, 2, 3, 3; median=2",
+        ])
+        self.assertEqual(code, 1)
+
     def test_benchmark_compare_reports_regression_and_missing_file(self):
         previous = Path(self.tmp.name) / "previous.json"
         previous.write_text(json.dumps({"summaries": {

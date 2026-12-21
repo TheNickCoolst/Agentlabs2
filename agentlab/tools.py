@@ -5,6 +5,7 @@ import ast
 import csv
 import errno
 import functools
+import hashlib
 import io
 import json
 import math
@@ -18,6 +19,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zlib
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -359,19 +361,36 @@ def logic_solve(mode: str, spec: str, assignments: str = "") -> str:
 
 
 # ------------------------------------------------------- units, dates, percent
+# Decimal SI prefixes for data sizes and time units (us/ms/s/min/h/d).
 _UNIT_TABLE: dict[str, tuple[str, float]] = {
     "mm": ("length", 0.001), "cm": ("length", 0.01), "m": ("length", 1.0),
     "km": ("length", 1000.0),
     "mg": ("mass", 1e-6), "g": ("mass", 1e-3), "kg": ("mass", 1.0),
-    "s": ("time", 1.0), "min": ("time", 60.0), "h": ("time", 3600.0),
+    "us": ("time", 1e-6), "ms": ("time", 1e-3), "s": ("time", 1.0),
+    "min": ("time", 60.0), "h": ("time", 3600.0), "d": ("time", 86400.0),
     "ml": ("volume", 0.001), "l": ("volume", 1.0),
+    "b": ("data", 1.0), "kb": ("data", 1e3), "mb": ("data", 1e6),
+    "gb": ("data", 1e9), "tb": ("data", 1e12),
+}
+_UNIT_ALIASES: dict[str, str] = {
+    "µs": "us", "μs": "us", "microsecond": "us", "microseconds": "us",
+    "millisecond": "ms", "milliseconds": "ms",
+    "sec": "s", "second": "s", "seconds": "s",
+    "minute": "min", "minutes": "min", "mins": "min",
+    "hour": "h", "hours": "h", "hr": "h", "hrs": "h",
+    "day": "d", "days": "d",
+    "byte": "b", "bytes": "b",
+    "kilobyte": "kb", "kilobytes": "kb", "megabyte": "mb", "megabytes": "mb",
+    "gigabyte": "gb", "gigabytes": "gb", "terabyte": "tb", "terabytes": "tb",
 }
 
 
 def convert_units(value: Any, from_unit: str, to_unit: str) -> str:
-    """Convert a value between linear units of the same physical dimension."""
+    """Convert a value between linear units of the same dimension (decimal prefixes)."""
     source = str(from_unit).strip().lower()
     target = str(to_unit).strip().lower()
+    source = _UNIT_ALIASES.get(source, source)
+    target = _UNIT_ALIASES.get(target, target)
     if source not in _UNIT_TABLE:
         raise ToolError(f"unknown source unit: {from_unit}")
     if target not in _UNIT_TABLE:
@@ -388,11 +407,12 @@ def convert_units(value: Any, from_unit: str, to_unit: str) -> str:
     if not math.isfinite(number) or abs(number) > 1e12:
         raise ToolError("unit conversion value is out of range")
     result = number * src_factor / dst_factor
-    return f"{format_number(result)} {target}"
+    display = {"b": "B", "kb": "KB", "mb": "MB", "gb": "GB", "tb": "TB"}.get(target, target)
+    return f"{format_number(result)} {display}"
 
 
 def percent_solve(mode: str, values: dict[str, Any]) -> str:
-    """Structured percent, discount and simple-interest arithmetic."""
+    """Structured percent, discount, simple and annual compound interest arithmetic."""
     def num(key: str) -> float:
         try:
             value = float(str(values[key]).strip())
@@ -414,14 +434,26 @@ def percent_solve(mode: str, values: dict[str, Any]) -> str:
         if years < 0:
             raise ToolError("years must not be negative")
         result = num("principal") * num("rate") * years / 100.0
+    elif mode == "compound_interest":
+        years = num("years")
+        rate = num("rate")
+        if years < 0:
+            raise ToolError("years must not be negative")
+        if rate <= -100:
+            raise ToolError("compound rate must be greater than -100")
+        if years > 200:
+            raise ToolError("compound years are out of range (max 200)")
+        result = num("principal") * (1.0 + rate / 100.0) ** years
+        if not math.isfinite(result) or abs(result) > 1e12:
+            raise ToolError("compound interest result is out of range")
     else:
         raise ToolError(f"unsupported percent mode: {mode}")
     return format_number(result)
 
 
 def date_solve(mode: str, values: dict[str, Any]) -> str:
-    """ISO date difference, day shift and weekday calculation (1900..2100)."""
-    from datetime import date, timedelta
+    """ISO date difference, day shift, weekday and timezone-offset difference (1900..2100)."""
+    from datetime import date, datetime, timedelta
 
     def parse(key: str) -> date:
         raw = str(values.get(key, "")).strip()
@@ -448,6 +480,28 @@ def date_solve(mode: str, values: dict[str, Any]) -> str:
         return result.isoformat()
     if mode == "weekday":
         return parse("date").strftime("%A")
+    if mode == "tz_offset_difference":
+        def parse_aware(key: str) -> datetime:
+            original = str(values.get(key, "")).strip()
+            raw = original
+            if raw.endswith(("Z", "z")):
+                raw = raw[:-1] + "+00:00"
+            try:
+                parsed = datetime.fromisoformat(raw)
+            except ValueError as exc:
+                raise ToolError(f"invalid ISO datetime for {key}: {original!r}") from exc
+            if parsed.tzinfo is None or parsed.utcoffset() is None:
+                raise ToolError(
+                    f"datetime for {key} must include a UTC offset (for example +02:00 or Z)")
+            if not 1900 <= parsed.year <= 2100:
+                raise ToolError("datetime year must be between 1900 and 2100")
+            return parsed
+
+        start = parse_aware("start")
+        end = parse_aware("end")
+        start_offset = start.utcoffset() or timedelta(0)
+        end_offset = end.utcoffset() or timedelta(0)
+        return format_number((end_offset - start_offset).total_seconds() / 3600.0)
     raise ToolError(f"unsupported date mode: {mode}")
 
 
@@ -482,7 +536,10 @@ def parse_stat_metrics(spec: str) -> list[str]:
 
 
 def statistics_metrics(values_spec: Any, metrics_spec: str) -> str:
-    """Population variance/stddev and linearly interpolated percentiles (p0..p100)."""
+    """Population variance/stddev and linearly interpolated percentiles (p0..p100).
+
+    An empty dataset raises ToolError; a single value has variance 0 and stddev 0.
+    """
     if isinstance(values_spec, list):
         tokens = [str(item).strip() for item in values_spec]
     else:
@@ -527,6 +584,73 @@ def statistics_metrics(values_spec: Any, metrics_spec: str) -> str:
     return "; ".join(f"{metric}={format_number(results[metric])}" for metric in metrics)
 
 
+def hash_text(mode: str, text: str) -> str:
+    """Return lowercase SHA-256 hex or zero-padded CRC32 hex for UTF-8 text."""
+    if not isinstance(text, str):
+        raise ToolError("hash text must be a string")
+    if len(text) > 10000:
+        raise ToolError("hash text is too long (max 10000 characters)")
+    key = str(mode).strip().lower().replace("-", "").replace("_", "")
+    data = text.encode("utf-8")
+    if key in ("sha256", "sha"):
+        return hashlib.sha256(data).hexdigest()
+    if key == "crc32":
+        return f"{zlib.crc32(data) & 0xffffffff:08x}"
+    raise ToolError(f"unsupported hash mode: {mode}")
+
+
+def _parse_sort_metrics(spec: str) -> list[str]:
+    cleaned = str(spec).strip().rstrip(".").lower()
+    pieces = re.split(r"\s*(?:,|;|\band\b)\s*", cleaned)
+    aliases = {"sorted": "sorted", "sort": "sorted", "ascending": "sorted",
+               "median": "median"}
+    metrics: list[str] = []
+    for piece in pieces:
+        piece = piece.strip()
+        if not piece:
+            continue
+        if piece not in aliases:
+            raise ToolError(f"unsupported sort metric: {piece}")
+        key = aliases[piece]
+        if key not in metrics:
+            metrics.append(key)
+    if not metrics:
+        raise ToolError("no sort metric given")
+    return metrics
+
+
+def sort_median(values_spec: Any, metrics_spec: str) -> str:
+    """Sorted ascending list and median; keeps duplicates and negative values."""
+    if isinstance(values_spec, list):
+        tokens = [str(item).strip() for item in values_spec]
+    else:
+        tokens = [piece for piece in re.split(r"[,;\s]+", str(values_spec).strip()) if piece]
+    values: list[float] = []
+    for token in tokens:
+        if not token:
+            continue
+        try:
+            number = float(token)
+        except ValueError as exc:
+            raise ToolError(f"invalid sort value: {token!r}") from exc
+        if not math.isfinite(number) or abs(number) > 1e12:
+            raise ToolError(f"sort value is out of range: {token!r}")
+        values.append(number)
+        if len(values) > 500:
+            raise ToolError("sort dataset has too many values (max 500)")
+    if not values:
+        raise ToolError("sort dataset contains no numeric values")
+    ordered = sorted(values)
+    metrics = _parse_sort_metrics(metrics_spec)
+    pieces: list[str] = []
+    for metric in metrics:
+        if metric == "sorted":
+            pieces.append("sorted=" + ", ".join(format_number(value) for value in ordered))
+        else:
+            pieces.append(f"median={format_number(statistics.median(ordered))}")
+    return "; ".join(pieces)
+
+
 def _split_csv_metrics(spec: str) -> list[str]:
     parts: list[str] = []
     current: list[str] = []
@@ -553,7 +677,10 @@ def _split_csv_metrics(spec: str) -> list[str]:
 
 
 def csv_table(csv_text: str, metrics_spec: str) -> str:
-    """Compute bounded metrics over a CSV table with one unique header row."""
+    """Compute bounded metrics over a CSV table with one unique header row.
+
+    Empty text or a missing data row raises ToolError; one data row is valid.
+    """
     if not isinstance(csv_text, str) or not csv_text.strip():
         raise ToolError("CSV text is empty")
     if len(csv_text) > 20000:

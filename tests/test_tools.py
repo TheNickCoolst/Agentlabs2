@@ -2,9 +2,9 @@ import time
 import unittest
 
 from agentlab.tools import (
-    csv_table, dataset_metrics, logic_solve, offline_synthesize_code, regex_solve,
-    run_code_tests, safe_calc, statistics_metrics, text_stats, transform_text,
-    validate_python_code,
+    convert_units, csv_table, dataset_metrics, date_solve, hash_text, logic_solve,
+    offline_synthesize_code, percent_solve, regex_solve, run_code_tests, safe_calc,
+    sort_median, statistics_metrics, text_stats, transform_text, validate_python_code,
 )
 from agentlab.types import ToolError
 
@@ -107,6 +107,89 @@ class BlockCToolsTests(unittest.TestCase):
             statistics_metrics("1, 2", "variance, p101")
         with self.assertRaises(ToolError):
             statistics_metrics("", "variance")
+
+    def test_statistics_and_csv_edge_cases(self):
+        with self.assertRaises(ToolError) as ctx:
+            statistics_metrics([], "variance")
+        self.assertIn("no numeric values", str(ctx.exception))
+        self.assertEqual(statistics_metrics("5", "variance, stddev, p0, p50, p100"),
+                         "variance=0; stddev=0; p0=5; p50=5; p100=5")
+        self.assertEqual(statistics_metrics([1, 2, 3], "p50"), "p50=2")
+        with self.assertRaises(ToolError) as ctx:
+            csv_table("a,b", "rows")
+        self.assertIn("at least one data row", str(ctx.exception))
+        self.assertEqual(csv_table("a,b\n1,2", "rows, columns, sum(a)"),
+                         "rows=1; columns=2; sum_a=1")
+
+    def test_extended_units_and_compound_interest(self):
+        self.assertEqual(convert_units("2", "ms", "us"), "2000 us")
+        self.assertEqual(convert_units("2", "ms", "µs"), "2000 us")
+        self.assertEqual(convert_units("1", "µs", "ms"), "0.001 ms")
+        self.assertEqual(convert_units("500", "ms", "s"), "0.5 s")
+        self.assertEqual(convert_units("1", "h", "min"), "60 min")
+        self.assertEqual(convert_units("1", "d", "h"), "24 h")
+        self.assertEqual(convert_units("2", "GB", "MB"), "2000 MB")
+        self.assertEqual(convert_units("1", "TB", "GB"), "1000 GB")
+        self.assertEqual(convert_units("1024", "KB", "MB"), "1.024 MB")
+        with self.assertRaises(ToolError):
+            convert_units("1", "ms", "m")
+        self.assertEqual(percent_solve("compound_interest",
+                                      {"principal": "1000", "rate": "5", "years": "3"}),
+                         "1157.625")
+        self.assertEqual(percent_solve("compound_interest",
+                                      {"principal": "500", "rate": "10", "years": "2"}),
+                         "605")
+        self.assertEqual(percent_solve("compound_interest",
+                                      {"principal": "100", "rate": "0", "years": "10"}),
+                         "100")
+        with self.assertRaises(ToolError):
+            percent_solve("compound_interest",
+                          {"principal": "100", "rate": "5", "years": "-1"})
+        with self.assertRaises(ToolError):
+            percent_solve("compound_interest",
+                          {"principal": "100", "rate": "-100", "years": "1"})
+
+    def test_timezone_offset_difference(self):
+        self.assertEqual(date_solve("tz_offset_difference", {
+            "start": "2026-01-01T12:00:00+01:00", "end": "2026-07-01T12:00:00+02:00"}), "1")
+        self.assertEqual(date_solve("tz_offset_difference", {
+            "start": "2026-07-01T12:00:00Z", "end": "2026-07-01T14:00:00+02:00"}), "2")
+        self.assertEqual(date_solve("tz_offset_difference", {
+            "start": "2026-07-01T12:00:00+02:00", "end": "2026-07-01T14:00:00+02:00"}), "0")
+        with self.assertRaises(ToolError) as ctx:
+            date_solve("tz_offset_difference", {
+                "start": "2026-01-01T12:00:00", "end": "2026-01-01T12:00:00Z"})
+        self.assertIn("UTC offset", str(ctx.exception))
+        with self.assertRaises(ToolError):
+            date_solve("tz_offset_difference", {
+                "start": "not-a-date+01:00", "end": "2026-01-01T12:00:00Z"})
+
+    def test_hash_known_vectors(self):
+        sha_empty = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        sha_abc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        self.assertEqual(hash_text("sha256", ""), sha_empty)
+        self.assertEqual(hash_text("SHA-256", "abc"), sha_abc)
+        self.assertEqual(hash_text("crc32", "123456789"), "cbf43926")
+        self.assertEqual(hash_text("CRC32", ""), "00000000")
+        with self.assertRaises(ToolError):
+            hash_text("md5", "abc")
+        with self.assertRaises(ToolError):
+            hash_text("sha256", "a" * 10001)
+
+    def test_sort_median_duplicates_and_negatives(self):
+        self.assertEqual(sort_median("3, -1, 2, 2", "sorted, median"),
+                         "sorted=-1, 2, 2, 3; median=2")
+        self.assertEqual(sort_median([4, -1, 2, 2], "sorted, median"),
+                         "sorted=-1, 2, 2, 4; median=2")
+        self.assertEqual(sort_median("5, -5, 0, 2.5", "sorted, median"),
+                         "sorted=-5, 0, 2.5, 5; median=1.25")
+        self.assertEqual(sort_median("7", "sorted, median"), "sorted=7; median=7")
+        with self.assertRaises(ToolError):
+            sort_median("", "median")
+        with self.assertRaises(ToolError):
+            sort_median("1, x", "sorted")
+        with self.assertRaises(ToolError):
+            sort_median("1, 2", "mean")
 
     def test_csv_table_metrics_and_errors(self):
         table = "name,score\nAnn,10\nBob,20\nCid,30"
