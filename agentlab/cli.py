@@ -6,7 +6,9 @@ import json
 import os
 import random
 import secrets
+import signal
 import socket
+import sqlite3
 import sys
 import threading
 import time
@@ -23,7 +25,7 @@ from .evolve import run_evolution
 from .online_eval import run_online_benchmark
 from .paths import read_json_file, validate_io_path
 from .planner import plan_structured, plan_topology, render_plan_dag
-from .redact import redact_text
+from .redact import redact_env_value, redact_text
 from .reporting import (
     build_task_comparison, render_task_comparison, render_task_markdown,
 )
@@ -143,7 +145,21 @@ def cmd_run(args: argparse.Namespace) -> int:
         profile = _selected_profile(args, app.store)
         profile_budget = profile["budget"] if profile else None
         template_name = getattr(args, "template", None)
-        if template_name:
+        from_file = getattr(args, "from_file", None)
+        if from_file is not None:
+            if goal or template_name:
+                raise ValueError("run accepts goal text, --template or --from-file, not a combination")
+            try:
+                if from_file == "-":
+                    raw_goal = sys.stdin.read()
+                else:
+                    raw_goal = Path(from_file).expanduser().read_text(encoding="utf-8")
+            except OSError as exc:
+                raise ValueError(f"cannot read goal file: {exc}") from exc
+            goal = raw_goal.strip()
+            if not goal:
+                raise ValueError("goal file is empty")
+        elif template_name:
             if goal:
                 raise ValueError("run accepts goal text or --template, not both")
             template = app.store.get_template(template_name)
@@ -154,7 +170,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             if not goal:
                 raise ValueError("template rendered an empty goal")
         elif not goal:
-            raise ValueError("run needs goal text or --template")
+            raise ValueError("run needs goal text, --template or --from-file")
         if getattr(args, "dry_run", False):
             preview = app.dry_run(
                 goal, budget=_budget_from_args(args, profile_budget=profile_budget))
@@ -174,6 +190,11 @@ def cmd_run(args: argparse.Namespace) -> int:
                 print(f"Worst-case tokens: {preview['worst_case_tokens']} / "
                       f"budget {preview['budget_max_tokens']} "
                       f"(fits={preview['fits_token_budget']})")
+                print(f"Cost estimate: first round ${preview['estimated_first_round_cost_usd']:.6f}, "
+                      f"worst case ${preview['worst_case_cost_usd']:.6f} "
+                      f"(model={preview['cost_model']}, "
+                      f"budget {preview['budget_max_cost_usd']}, "
+                      f"fits={preview['fits_cost_budget']})")
             return 0
         task = app.run(
             goal, budget=_budget_from_args(args, profile_budget=profile_budget),
@@ -584,19 +605,48 @@ class _JobLease:
 
 
 def _wait_for_idle_job(store: Store, owner: str, lease_seconds: float,
-                       idle_sleep: float, idle_timeout: float) -> dict[str, Any] | None:
+                       idle_sleep: float, idle_timeout: float,
+                       should_stop: Any = None) -> dict[str, Any] | None:
     """Poll an empty queue with a fixed sleep instead of a busy loop."""
     deadline = time.monotonic() + max(0.0, float(idle_timeout))
     while True:
+        if should_stop is not None and should_stop():
+            return None
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             return None
         time.sleep(min(float(idle_sleep), remaining))
+        if should_stop is not None and should_stop():
+            return None
         job = store.claim_next_job(owner, lease_seconds=lease_seconds)
         if job is not None:
             return job
         if time.monotonic() >= deadline:
             return None
+
+
+def _install_sigterm_handler() -> tuple[dict[str, bool], dict[int, Any]]:
+    """Treat SIGTERM as a cooperative stop request instead of abrupt exit."""
+    state = {"requested": False}
+    previous: dict[int, Any] = {}
+    if threading.current_thread() is threading.main_thread():
+        def handle_termination(_signum: int, _frame: Any) -> None:
+            state["requested"] = True
+
+        try:
+            previous[signal.SIGTERM] = signal.getsignal(signal.SIGTERM)
+            signal.signal(signal.SIGTERM, handle_termination)
+        except (ValueError, OSError):
+            previous.pop(signal.SIGTERM, None)
+    return state, previous
+
+
+def _restore_signal_handlers(previous: dict[int, Any]) -> None:
+    for sig, handler in previous.items():
+        try:
+            signal.signal(sig, handler)
+        except (ValueError, OSError):
+            continue
 
 
 def cmd_queue(args: argparse.Namespace) -> int:
@@ -787,23 +837,41 @@ def cmd_queue(args: argparse.Namespace) -> int:
         raise ValueError("idle_timeout must not be negative")
     webhook_url = (getattr(args, "webhook_url", None)
                    or os.environ.get("AGENTLAB_WEBHOOK_URL", "").strip() or None)
+    until_done = bool(getattr(args, "until_done", False))
+    time_limit = float(getattr(args, "time_limit", 0.0))
+    if time_limit < 0:
+        raise ValueError("time_limit must not be negative")
+    started_at = time.monotonic()
+    deadline = started_at + time_limit if time_limit > 0 else None
+    stop_state, previous_handlers = _install_sigterm_handler()
     processed = 0
     any_failed = False
     try:
         profile = _selected_profile(args, app.store)
-        while processed < args.limit:
+        while True:
+            if stop_state["requested"]:
+                break
+            if not until_done and processed >= args.limit:
+                break
+            if deadline is not None and time.monotonic() >= deadline:
+                break
             job = app.store.claim_next_job(owner, lease_seconds=lease_seconds)
             if job is None:
+                if until_done:
+                    break
                 if idle_sleep <= 0:
                     break
-                job = _wait_for_idle_job(app.store, owner, lease_seconds,
-                                         idle_sleep, idle_timeout)
+                job = _wait_for_idle_job(
+                    app.store, owner, lease_seconds, idle_sleep, idle_timeout,
+                    should_stop=lambda: stop_state["requested"])
                 if job is None:
                     break
             processed += 1
             job_id = job["id"]
             with _JobLease(app.store, job_id, owner, lease_seconds) as lease:
                 def cancel_check(current_job_id: int = job_id) -> bool:
+                    if stop_state["requested"]:
+                        return True
                     return app.store.is_cancel_requested(current_job_id)
 
                 def finish(status: str, **extra: Any) -> bool:
@@ -882,6 +950,7 @@ def cmd_queue(args: argparse.Namespace) -> int:
                 if lease.lost:
                     any_failed = True
     finally:
+        _restore_signal_handlers(previous_handlers)
         app.close()
     return 1 if any_failed else 0
 
@@ -1368,7 +1437,61 @@ def cmd_models(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+def _doctor_fix(home: Path) -> list[str]:
+    """Repair missing home, old jobs columns and WAL sidecars without deleting data."""
+    actions: list[str] = []
+    if not home.exists():
+        home.mkdir(parents=True, exist_ok=True)
+        actions.append(f"created home directory: {home}")
+    db_path = home / "agentlab.db"
+    missing: list[str] = []
+    if db_path.exists():
+        try:
+            conn = sqlite3.connect(str(db_path))
+            try:
+                columns = {row[1] for row in conn.execute("PRAGMA table_info(jobs)")}
+            finally:
+                conn.close()
+        except sqlite3.Error as exc:
+            raise ValueError(f"cannot inspect database: {exc}") from exc
+        required = ("lease_owner", "lease_expires_at", "attempts", "cancel_requested",
+                    "label", "scheduled_at")
+        missing = [name for name in required if name not in columns]
+    wal_path = Path(str(db_path) + "-wal")
+    had_wal = wal_path.exists() and wal_path.stat().st_size > 0
+    store = Store(db_path)
+    try:
+        store.checkpoint_wal()
+        if missing:
+            actions.append("added missing jobs columns: " + ", ".join(missing))
+        if had_wal:
+            actions.append("checkpointed WAL sidecar")
+        integrity = store.integrity_check()
+        if integrity != "ok":
+            raise ValueError(f"database integrity check failed: {integrity}")
+    finally:
+        store.close()
+    return actions
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
+    if getattr(args, "env", False):
+        entries = [
+            {"name": name, "value": redact_env_value(name, os.environ[name])}
+            for name in sorted(os.environ) if name.startswith("AGENTLAB_")
+        ]
+        if args.json:
+            _print_json({"env": entries})
+        elif not entries:
+            print("No AGENTLAB_* variables are set.")
+        else:
+            for item in entries:
+                print(f"{item['name']}={item['value']}")
+        return 0
+    home = Path(args.home).expanduser() if args.home else default_home()
+    fix_actions: list[str] | None = None
+    if getattr(args, "fix", False):
+        fix_actions = _doctor_fix(home)
     checks: list[dict[str, Any]] = []
 
     def add(name: str, ok: bool, detail: str) -> None:
@@ -1376,7 +1499,6 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 
     add("python", sys.version_info >= (3, 10),
         f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro} (requires >= 3.10)")
-    home = Path(args.home).expanduser() if args.home else default_home()
     try:
         home.mkdir(parents=True, exist_ok=True)
         probe = home / f".write-probe-{os.getpid()}"
@@ -1410,8 +1532,17 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         add("sandbox", False, f"probe failed: {exc}")
     ok = all(item["ok"] for item in checks)
     if args.json:
-        _print_json({"ok": ok, "checks": checks})
+        payload: dict[str, Any] = {"ok": ok, "checks": checks}
+        if fix_actions is not None:
+            payload["fix"] = fix_actions
+        _print_json(payload)
     else:
+        if fix_actions is not None:
+            if fix_actions:
+                for action in fix_actions:
+                    print(f"Fixed: {action}")
+            else:
+                print("Fix: nothing to repair")
         for item in checks:
             print(f"[{'ok' if item['ok'] else 'FAIL'}] {item['name']}: {item['detail']}")
         print(f"Doctor: {'ok' if ok else 'problems found'}")
@@ -1539,6 +1670,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("run", help="run a task")
     p.add_argument("goal", nargs="*")
+    p.add_argument("--from-file", default=None,
+                   help="read the goal from a file, or '-' for stdin")
     p.add_argument("--template", default=None,
                    help="render a stored prompt template as the goal")
     p.add_argument("--var", action="append", default=[],
@@ -1714,6 +1847,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="seconds to wait when the queue is empty (0=exit immediately)")
     q.add_argument("--idle-timeout", type=float, default=60.0,
                    help="maximum total idle wait with --idle-sleep")
+    q.add_argument("--until-done", action="store_true",
+                   help="work until no claimable job remains (ignores --limit)")
+    q.add_argument("--time-limit", type=float, default=0.0,
+                   help="stop claiming new jobs after this many seconds (0=unlimited)")
     q.add_argument("--webhook-url", default=None,
                    help="POST a job_finished JSON event here (default AGENTLAB_WEBHOOK_URL)")
     q.add_argument("--offline-only", action="store_true")
@@ -1822,6 +1959,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_models)
 
     p = sub.add_parser("doctor", help="check Python, home, database, backend and sandbox")
+    p.add_argument("--fix", action="store_true",
+                   help="repair missing home, old job columns and WAL files")
+    p.add_argument("--env", action="store_true",
+                   help="list set AGENTLAB_* variables with secrets masked")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_doctor)
 

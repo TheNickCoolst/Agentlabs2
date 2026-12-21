@@ -9,15 +9,15 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 - [x] **I-01 `doctor`-Befehl:** prüft Python-Version, Home-Schreibbarkeit, SQLite-`quick_check`, Offline-Backend, Queue-Leases, Policy und Sandbox-Modus; Exit 1 bei Problemen. Metrik: erkennt alle Fehlerklassen, JSON-Ausgabe.
 - [x] **I-02 `backup <pfad>`:** konsistenter Online-Backup per `sqlite3.Connection.backup`. Metrik: Backup öffnet sich, `integrity_check()=="ok"`.
 - [x] **I-03 `version`-Befehl + `--version`:** gibt `agentlab.__version__` und Python/SQLite-Version aus. Metrik: ein Aufruf, JSON optional.
-- [ ] **I-04 `doctor --fix`:** repariert fehlende Home-Ordner, alte Job-Spalten und WAL-Dateien ohne Datenverlust. Metrik: idempotenter Lauf.
-- [ ] **I-05 `queue work --until-done`:** arbeitet, bis die Queue leer ist, mit Zeitlimit und sauberem Signal-Handling. Metrik: kein verwaister Lease nach SIGTERM.
+- [x] **I-04 `doctor --fix`:** repariert fehlende Home-Ordner, alte Job-Spalten und WAL-Dateien ohne Datenverlust. Metrik: idempotenter Lauf.
+- [x] **I-05 `queue work --until-done`:** arbeitet, bis die Queue leer ist, mit Zeitlimit und sauberem Signal-Handling. Metrik: kein verwaister Lease nach SIGTERM.
 - [x] **I-06 `queue purge --status done --older-than 7`:** löscht alte Jobs nach Status/Zeitfenster; Aufgaben bleiben unberührt. Metrik: Dry-Run zählt ohne Löschen, Tests prüfen nur passende Status.
-- [ ] **I-07 `run --dry-run`:** zeigt Plan und Kosten-/Token-Schätzung, ohne Modellaufruf. Metrik: 0 Modellaufrufe, Plan valide.
-- [ ] **I-08 `run --from-file <datei>`:** liest lange Ziele aus Datei oder `-` für stdin. Metrik: identischer Plan wie direkte Eingabe.
+- [x] **I-07 `run --dry-run`:** zeigt Plan und Kosten-/Token-Schätzung, ohne Modellaufruf. Metrik: 0 Modellaufrufe, Plan valide.
+- [x] **I-08 `run --from-file <datei>`:** liest lange Ziele aus Datei oder `-` für stdin. Metrik: identischer Plan wie direkte Eingabe.
 - [ ] **I-09 `task rename`/`task delete`:** verwaltet Aufgaben-Metadaten getrennt von der Queue. Metrik: referenzielle Integrität der Subtasks.
 - [ ] **I-10 `init --force` mit Bestätigung:** initialisiert neue Homes sicher und überschreibt nie ohne `--force`. Metrik: bestehende DB bleibt ohne Flag unverändert.
 - [ ] **I-11 Konfigurationsdatei `agentlab.toml`:** Budgets, Policy und Backend-URLs deklarativ lesbar (nur stdlib `tomllib`). Metrik: CLI-Flags überschreiben Datei; Test mit Beispielkonfiguration.
-- [ ] **I-12 Umgebungsvariablen-Übersicht `doctor --env`:** zeigt gesetzte `AGENTLAB_*`-Variablen mit maskierten Secrets. Metrik: keine Klartext-Keys in Ausgabe.
+- [x] **I-12 Umgebungsvariablen-Übersicht `doctor --env`:** zeigt gesetzte `AGENTLAB_*`-Variablen mit maskierten Secrets. Metrik: keine Klartext-Keys in Ausgabe.
 - [ ] **I-13 Einheitliche Exit-Codes:** 0 Erfolg, 1 Fehler, 2 Pause, 3 Budget, 4 Lease-Verlust. Metrik: dokumentiert und in Tests geprüft.
 - [ ] **I-14 `--quiet`/`--verbose` global:** steuert Ausgabemenge ohne JSON zu verändern. Metrik: JSON bleibt byte-gleich.
 - [ ] **I-15 Shell-Completion-Export:** `agentlab completion bash|zsh` erzeugt statische Vervollständigung. Metrik: Parser-Befehle und Optionen vollständig.

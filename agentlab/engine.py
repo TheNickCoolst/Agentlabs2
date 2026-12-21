@@ -78,8 +78,10 @@ def result_cache_key(subtask: Subtask, dep_results: dict[str, dict[str, Any]]) -
 
 
 def estimate_plan(plan: Plan, budget: Budget, *, planner_requested: str = "auto",
-                  policy: Policy | None = None) -> dict[str, Any]:
-    """Deterministic dry-run estimate: plan, call counts and token bounds, no model call."""
+                  policy: Policy | None = None, prompt_cost_per_1k: float = 0.0,
+                  completion_cost_per_1k: float = 0.0,
+                  cost_model: str = "offline-v1") -> dict[str, Any]:
+    """Deterministic dry-run estimate: plan, call counts, tokens and cost, no model call."""
     run_policy = policy or Policy()
     workers = [sub for sub in plan.subtasks if sub.kind != "synthesize"]
     first_calls = 0
@@ -99,6 +101,13 @@ def estimate_plan(plan: Plan, budget: Budget, *, planner_requested: str = "auto"
         worst_prompt_tokens += prompt_estimate * calls
         worst_completion_tokens += completion_max * calls
     worst_case_tokens = worst_prompt_tokens + worst_completion_tokens
+    first_round_cost = first_prompt_tokens * float(prompt_cost_per_1k) / 1000.0
+    worst_case_cost = (
+        worst_prompt_tokens * float(prompt_cost_per_1k) / 1000.0
+        + worst_completion_tokens * float(completion_cost_per_1k) / 1000.0
+    )
+    max_cost = float(budget.max_cost_usd)
+    fits_cost = True if max_cost <= 0 else worst_case_cost <= max_cost + 1e-12
     return {
         "dry_run": True,
         "goal": plan.goal,
@@ -117,6 +126,11 @@ def estimate_plan(plan: Plan, budget: Budget, *, planner_requested: str = "auto"
         "max_attempts": budget.max_attempts,
         "budget_max_tokens": budget.max_tokens,
         "fits_token_budget": worst_case_tokens <= budget.max_tokens,
+        "cost_model": cost_model,
+        "estimated_first_round_cost_usd": round(first_round_cost, 8),
+        "worst_case_cost_usd": round(worst_case_cost, 8),
+        "budget_max_cost_usd": max_cost,
+        "fits_cost_budget": fits_cost,
         "note": "no model call is made during dry-run; the deterministic planner is used",
     }
 
@@ -198,8 +212,21 @@ class Engine:
             raise ValueError("goal is too long (maximum 50000 characters)")
         run_budget = budget or Budget()
         plan = plan_structured(goal)
-        return estimate_plan(plan, run_budget, planner_requested=self.planner,
-                             policy=self.policy)
+        entries = self.router.entries
+        cost_entry = None
+        if entries:
+            cost_entry = max(
+                entries,
+                key=lambda entry: (entry.profile.prompt_cost_per_1k
+                                   + entry.profile.completion_cost_per_1k,
+                                   entry.profile.name))
+        prompt_cost = cost_entry.profile.prompt_cost_per_1k if cost_entry else 0.0
+        completion_cost = cost_entry.profile.completion_cost_per_1k if cost_entry else 0.0
+        cost_model = cost_entry.profile.name if cost_entry else "none"
+        return estimate_plan(
+            plan, run_budget, planner_requested=self.planner, policy=self.policy,
+            prompt_cost_per_1k=prompt_cost, completion_cost_per_1k=completion_cost,
+            cost_model=cost_model)
 
     def resume(self, task_id: str, cancel_check: Callable[[], bool] | None = None,
                **overrides: Any) -> dict[str, Any]:

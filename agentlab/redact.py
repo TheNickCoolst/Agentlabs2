@@ -12,6 +12,10 @@ REDACTION_PATTERNS = (
 )
 
 
+SENSITIVE_ENV_NAME_PARTS = ("KEY", "TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL", "AUTH")
+URL_USERINFO_PATTERN = re.compile(r"(?i)(https?://)[^/@\s]+@")
+
+
 def redact_text(text: str | None) -> str | None:
     """Replace common key/token shapes in text with a fixed mask."""
     if text is None:
@@ -20,3 +24,13 @@ def redact_text(text: str | None) -> str | None:
     for pattern, replacement in REDACTION_PATTERNS:
         masked = pattern.sub(replacement, masked)
     return masked
+
+
+def redact_env_value(name: str, value: str | None) -> str:
+    """Mask environment values whose variable names look sensitive."""
+    text = "" if value is None else str(value)
+    upper = str(name).upper()
+    if any(part in upper for part in SENSITIVE_ENV_NAME_PARTS):
+        return "***" if text else ""
+    masked = redact_text(text) or ""
+    return URL_USERINFO_PATTERN.sub(r"\1***@", masked)

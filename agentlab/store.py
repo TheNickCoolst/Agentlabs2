@@ -1705,6 +1705,16 @@ class Store:
             raise ValueError(f"backup quick_check failed: {integrity}")
         return dest
 
+    def checkpoint_wal(self) -> dict[str, int]:
+        """Flush and truncate the WAL sidecar without changing committed data."""
+        with self._lock:
+            row = self._conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+        return {
+            "busy": int(row[0]) if row else 0,
+            "log": int(row[1]) if row else 0,
+            "checkpointed": int(row[2]) if row else 0,
+        }
+
     def vacuum(self) -> dict[str, Any]:
         """Compact the SQLite file and report size before/after plus integrity."""
         with self._lock:

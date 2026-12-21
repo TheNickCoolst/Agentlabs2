@@ -429,11 +429,23 @@
 - **Offen:** 0 Ideen aus `IDEAS_100_NEXT.md`; Block J (N-91 bis N-100) ist damit vollständig. 72 Ideen aus `IDEAS_100.md` bleiben offen.
 - **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
 
+### Iteration 35 — Batch 24: IDEAS_100-Grundlagen (I-04, I-05, I-07, I-08, I-12)
+
+- **Umgesetzt:**
+  - I-04: `doctor --fix` legt ein fehlendes Home an, ergänzt fehlende Job-Spalten in alten Datenbanken über die Store-Migration und führt `PRAGMA wal_checkpoint(TRUNCATE)` für vorhandene WAL-Dateien aus; Daten bleiben erhalten, der zweite Lauf meldet keine Aktionen und `--json` liefert `fix`.
+  - I-05: `queue work --until-done` arbeitet ohne `--limit`-Deckel bis kein abrufbarer Job mehr da ist; `--time-limit S` stoppt neue Abrufe nach S Sekunden; ein SIGTERM-Handler setzt einen kooperativen Stopp, der laufende Job wird sauber beendet und der Lease freigegeben (kein verwaister Lease).
+  - I-07: `run --dry-run` existiert seit N-72; die Schätzung enthält jetzt zusätzlich `cost_model`, `estimated_first_round_cost_usd`, `worst_case_cost_usd`, `budget_max_cost_usd` und `fits_cost_budget` (aus dem teuersten konfigurierten Router-Profil) und zeigt die Kostenschätzung auch in der Textausgabe.
+  - I-08: `run --from-file <datei|->` liest ein Ziel aus Datei oder stdin (getrimmt), lehnt leere Dateien und Kombinationen mit Zieltext/`--template` ab und erzeugt denselben Plan wie die direkte Eingabe.
+  - I-12: `doctor --env [--json]` listet nur gesetzte `AGENTLAB_*`-Variablen; Namen mit Schlüssel-/Token-/Secret-Bestandteilen werden als `***` maskiert, URLs mit Zugangsdaten ebenfalls maskiert.
+- **Tests:** 5 neue Testmethoden in `tests/test_product_workflows.py` (Doctor-Fix inklusive alter jobs-Tabelle und WAL-ID-Pfad, Until-Done/Zeitlimit/SIGTERM-Lease, Dry-Run-Kosten ohne Modellaufruf, From-File-Planvergleich, Doctor-Env-Maskierung); **276/276 Projekttests bestanden** (312/312 lokal inkl. Harness-Tests, 3 übersprungen, 17,8 s). Slop-Guard: 0 Fehler, 0 Warnungen. Reproduzierbarkeitsmanifest erneuert und geprüft (35 Code-Dateien, 100 Korpus-Aufgaben, 2 Ergebnisdateien; `doc links: ok`, 64 relative Links in 16 Dateien).
+- **Offen:** 67 Ideen aus `IDEAS_100.md` und 0 aus `IDEAS_100_NEXT.md`.
+- **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
+
 ## Was verifiziert wurde
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m unittest discover -s tests` | 271 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 307) |
+| `python3 -m unittest discover -s tests` | 276 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 312) |
 | Online-Evaluation mit echtem lokalen LLM (Qwen2.5-1.5B-Instruct, 30 Aufgaben, 1 Wiederholung) | abgeschlossen, 60 Records, echte Usage-Tokens, JSON + `BENCHMARKS_ONLINE.md`, 0 USD API-Kosten |
 | vollständiger Offline-Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI; Iteration 10 mit aktiver Namespace+Seccomp-Sandbox: Erfolg/Qualität/Tokens für `single`, `agentlab`, `agentlab_serial` unverändert (95,25 / 301,90 / 301,90), `agentlab_v0` 393,52 (UCB-Schwankung); Latenz `agentlab` 18,31 / 3,65 ms, Code 79,83 ms |
 | Namespace-Sandbox (Escape-Suite, Fallback, Strict-Modus, Timeout) | Tests bestanden: Namespace-Schicht allein (`seccomp=False`) mit read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), 8-MiB-tmpfs `/tmp`, UID 0 / PID 1, Prozessgruppen-Kill, Fallback und `strict`-Verweigerung |
