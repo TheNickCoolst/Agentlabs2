@@ -381,11 +381,23 @@
 - **Offen:** 20 Ideen aus `IDEAS_100_NEXT.md` (Block I und J) und 72 aus `IDEAS_100.md`. Block H (N-71 bis N-80) ist damit vollständig.
 - **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
 
+### Iteration 31 — Batch 20: Block I Teil 1 (N-81, N-82, N-83, N-88, N-90)
+
+- **Umgesetzt:**
+  - N-81: Property-Test mit 1000 Zufallsausdrücken (`+ - * /`, Vorzeichen, Klammern, Dezimalzahlen, Tiefe 3) gegen eine unabhängige Python-/Fraction-Referenz; keine Abweichung außerhalb der Toleranz.
+  - N-82: Planner-Fuzz mit 200 Zufallstexten, 160 zufälligen JSON-Payloads und tiefen/überlangen Nummerierungen; `split_numbered_parts` lehnt Zahlen mit mehr als 9 Stellen sicher ab, `extract_json_object` fängt tiefe Rekursion/ungültiges JSON als `PlanValidationError`, `parse_plan_response` lehnt Nicht-String-`kind` als `PlanValidationError` ab; nur `PlanValidationError`/Erfolg.
+  - N-83: `profile_verifiers()` misst CPU (`time.process_time`) und Peak-RSS (`resource.getrusage(RUSAGE_SELF).ru_maxrss`) je deterministischem Verifier in einem isolierten Kindprozess und schreibt `verifier_profile` mit Methode, Wiederholungen und allen 14 Verifier-Kinds ins Offline-Benchmark-JSON.
+  - N-88: `scripts/check_doc_links.py` prüft alle relativen Markdown-Links (ohne Codeblöcke, externe URLs und Anker) auf existierende Ziele; Test lässt einen toten Link scheitern und prüft die CLI mit Exit 1.
+  - N-90: `validate_benchmark_result()` validiert Top-Level-Schlüssel, Meta, Summary, Permutationstests, Records, Skalierbarkeit und Verifier-Profil nach Schlüssel und Typ; Benchmark-Test prüft gültigen Lauf und lehnt fehlende/typfalsche Schlüssel ab.
+- **Tests:** 7 neue Testmethoden in `tests/test_fuzz_robustness.py`, `tests/test_docs_links.py` und `tests/test_benchmarks.py`; **255/255 Projekttests bestanden** (291/291 lokal inkl. Harness-Tests, 3 übersprungen, 16,6 s). Slop-Guard: 0 Fehler, 0 Warnungen. Reproduzierbarkeitsmanifest erneuert und geprüft (`doc links: ok`, 63 relative Links in 15 Dateien).
+- **Offen:** 15 Ideen aus `IDEAS_100_NEXT.md` (Rest Block I und Block J) und 72 aus `IDEAS_100.md`.
+- **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
+
 ## Was verifiziert wurde
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m unittest discover -s tests` | 248 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 284) |
+| `python3 -m unittest discover -s tests` | 255 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 291) |
 | Online-Evaluation mit echtem lokalen LLM (Qwen2.5-1.5B-Instruct, 30 Aufgaben, 1 Wiederholung) | abgeschlossen, 60 Records, echte Usage-Tokens, JSON + `BENCHMARKS_ONLINE.md`, 0 USD API-Kosten |
 | vollständiger Offline-Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI; Iteration 10 mit aktiver Namespace+Seccomp-Sandbox: Erfolg/Qualität/Tokens für `single`, `agentlab`, `agentlab_serial` unverändert (95,25 / 301,90 / 301,90), `agentlab_v0` 393,52 (UCB-Schwankung); Latenz `agentlab` 18,31 / 3,65 ms, Code 79,83 ms |
 | Namespace-Sandbox (Escape-Suite, Fallback, Strict-Modus, Timeout) | Tests bestanden: Namespace-Schicht allein (`seccomp=False`) mit read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), 8-MiB-tmpfs `/tmp`, UID 0 / PID 1, Prozessgruppen-Kill, Fallback und `strict`-Verweigerung |
