@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from agentlab.reproducibility import build_manifest, check_manifest, sha256_bytes
+from agentlab.reproducibility import build_manifest, check_manifest, corpus_hash, sha256_bytes
 
 
 class ReproducibilityTests(unittest.TestCase):
@@ -30,7 +30,7 @@ class ReproducibilityTests(unittest.TestCase):
             manifest = {
                 "version": 1,
                 "code": {"agentlab/missing.py": "deadbeef"},
-                "corpus": {"sha256": __import__("agentlab.reproducibility", fromlist=["corpus_hash"]).corpus_hash(), "tasks": 1},
+                "corpus": {"sha256": corpus_hash(), "tasks": 1},
                 "results": {"missing.json": "deadbeef"},
             }
             checked = check_manifest(manifest, root)
