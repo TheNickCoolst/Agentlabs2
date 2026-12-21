@@ -10,6 +10,12 @@ from agentlab.types import ToolError
 
 
 class CalculatorTests(unittest.TestCase):
+    def test_floor_and_modulo_by_zero(self):
+        for expression in ["1 // 0", "5 % 0"]:
+            with self.subTest(expression=expression):
+                with self.assertRaises(ToolError):
+                    safe_calc(expression)
+
     def test_exact_arithmetic(self):
         self.assertEqual(safe_calc("(18 + 6) * 3 - 14 / 2"), "65")
         self.assertEqual(safe_calc("2 ** 5 + 9 % 4"), "33")

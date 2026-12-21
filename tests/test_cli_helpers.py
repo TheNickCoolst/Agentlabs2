@@ -43,6 +43,24 @@ class CliHelpersTests(unittest.TestCase):
         self.assertIn("| A |", table)
         self.assertIn("| x |", table)
 
+import argparse
+
+from agentlab.cli import _budget_from_args, _budget_kwargs
+
+
+class CliBudgetBranchTests(unittest.TestCase):
+    def test_budget_kwargs_resume_skips_defaults(self):
+        args = argparse.Namespace(max_tokens=10, max_cost_usd=None)
+        result = _budget_kwargs(args, resume=True)
+        self.assertEqual(result, {"max_tokens": 10})
+
+    def test_budget_from_args_profile(self):
+        args = argparse.Namespace(max_tokens=5, max_cost_usd=None, max_daily_cost_usd=None,
+                                 max_seconds=None, max_agents=None, max_parallel=None,
+                                 max_attempts=None, max_steps=None, max_replans=None)
+        result = _budget_from_args(args, profile_budget={"max_tokens": 100})
+        self.assertEqual(result.max_tokens, 5)
+
 
 if __name__ == "__main__":
     unittest.main()

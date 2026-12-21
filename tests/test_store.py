@@ -572,6 +572,14 @@ class StoreTests(unittest.TestCase):
             finally:
                 store.close()
 
+    def test_store_busy_timeout_override(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Store(Path(tmp) / "agentlab.db", busy_timeout_ms=1000)
+            try:
+                self.assertEqual(store.busy_timeout_ms, 1000)
+            finally:
+                store.close()
+
 
 if __name__ == "__main__":
     unittest.main()
