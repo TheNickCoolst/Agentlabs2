@@ -41,7 +41,7 @@ from .store import MAX_KNOWLEDGE_CONTENT_CHARS, Store
 from .templates import parse_variables as parse_template_variables
 from .templates import render_template
 from .types import KINDS, AgentLabError, Budget, BudgetPaused, Plan, Policy, Subtask
-from .verification import verify_subtask
+from .verification import registered_verifiers, verify_subtask
 from .watch import watch_goal_file
 from .webhook import post_job_event
 
@@ -1541,15 +1541,19 @@ def cmd_backup(args: argparse.Namespace) -> int:
 
 
 def cmd_verify(args: argparse.Namespace) -> int:
-    if args.goal and args.kind:
-        raise ValueError("verify accepts --goal or --kind, not both")
-    if args.goal:
-        plan = plan_structured(args.goal)
+    example = getattr(args, "example", None)
+    goal_text = args.goal or example
+    if goal_text and args.kind:
+        raise ValueError("verify accepts --goal/example or --kind, not both")
+    if args.goal and example:
+        raise ValueError("verify accepts a positional example or --goal, not both")
+    if goal_text:
+        plan = plan_structured(goal_text)
         if len(plan.subtasks) != 1 or plan.subtasks[0].kind == "synthesize":
             raise ValueError("goal produced multiple subtasks; use --kind and --inputs for one check")
         subtask = plan.subtasks[0]
     elif args.kind:
-        if args.kind not in KINDS or args.kind == "synthesize":
+        if args.kind not in registered_verifiers() or args.kind == "synthesize":
             raise ValueError(f"unknown verifier kind: {args.kind}")
         if args.inputs:
             try:
@@ -1561,10 +1565,18 @@ def cmd_verify(args: argparse.Namespace) -> int:
         if not isinstance(inputs, dict):
             raise ValueError("--inputs must be a JSON object")
         subtask = Subtask(id="check", title="Verifier check", kind=args.kind,
-                          instruction=args.goal or args.kind, inputs=inputs)
+                          instruction=goal_text or args.kind, inputs=inputs)
     else:
-        raise ValueError("verify needs --goal or --kind")
-    result = verify_subtask(subtask, args.answer)
+        raise ValueError("verify needs --goal or --kind (or a positional example)")
+    answer = args.answer
+    if answer is None:
+        try:
+            answer = input("Answer: ")
+        except EOFError:
+            answer = ""
+        if not answer.strip():
+            raise ValueError("answer is required; pass --answer or type it interactively")
+    result = verify_subtask(subtask, answer)
     if args.json:
         _print_json({"kind": subtask.kind, "passed": result.passed,
                      "score": result.score, "message": result.message})
@@ -2519,10 +2531,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_db)
 
     p = sub.add_parser("verify", help="run one deterministic verifier check")
+    p.add_argument("example", nargs="?", default=None,
+                   help="example goal to check (prompts for the answer interactively)")
     p.add_argument("--goal", default=None, help="structured goal parsed as exactly one subtask")
     p.add_argument("--kind", default=None, help="explicit verifier kind (skips planning)")
     p.add_argument("--inputs", default=None, help="JSON object with parsed inputs for --kind")
-    p.add_argument("--answer", required=True, help="candidate answer to verify")
+    p.add_argument("--answer", default=None, help="candidate answer to verify")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_verify)
 

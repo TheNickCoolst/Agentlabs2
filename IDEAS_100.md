@@ -58,15 +58,15 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 - [ ] **I-44 Sandbox-Statistik:** `doctor --sandbox-probe` gibt aktiven Modus und Fehlergrund aus. Metrik: klar unterscheidbar `process`/`namespace`/`strict`.
 - [ ] **I-45 Output-Schema-Prüfung:** optionales JSON-Schema pro Aufgabenart für strukturierte Antworten. Metrik: falsches Format wird vor Retry erkannt.
 - [ ] **I-46 Retry-Feedback verdichten:** nur relevante Fehlerzeile + erwartetes Format injizieren. Metrik: weniger Prompt-Tokens bei gleicher Erfolgsquote.
-- [ ] **I-47 Verifier-Registry:** Verifier über Namen/Dekorator registrieren statt if-Kette. Metrik: ein neuer Kind-Test ohne Änderung an `verify_subtask`.
+- [x] **I-47 Verifier-Registry:** Verifier über Namen/Dekorator registrieren statt if-Kette. Metrik: ein neuer Kind-Test ohne Änderung an `verify_subtask`.
 - [ ] **I-48 Property-Tests für Rechenparser:** zufällige gültige Ausdrücke mit unabhängigem Python-Ausdruck vergleichen. Metrik: 1000 Seeds ohne Abweichung.
 - [ ] **I-49 Fuzz-Test für Planner:** zufällige Freitexte, leere Eingaben, tiefe Nummerierungen. Metrik: keine Ausnahme außer `PlanValidationError`.
 - [ ] **I-50 Ressourcenprofil pro Verifier:** misst CPU/Peak-RSS je Aufgabentyp. Metrik: Bericht in Benchmark-JSON.
-- [ ] **I-51 Timeout-Fehler unterscheidbar:** `TimeoutError` mit verbrauchter Zeit statt allgemeinem Fehlertext. Metrik: Retry-Entscheidung klar.
-- [ ] **I-52 Sandbox-Ausgabe maskieren:** Modellcode soll keine Host-Pfade in Fehlermeldungen leaken. Metrik: Regex-Test auf Pfadmaskierung.
-- [ ] **I-53 AST-Allowlist härten:** `match`, Comprehensions, Walrus gezielt prüfen/erlauben. Metrik: sichere Beispiele bestehen, Exploits scheitern.
-- [ ] **I-54 Deterministische Zufallsquelle im Sandbox-Code:** seeded `random` erlauben ohne globale Wirkung. Metrik: reproduzierbare Code-Checks.
-- [ ] **I-55 Verifier-Diagnose `agentlab verify "<beispiel>"`:** führt einen Einzelcheck interaktiv aus. Metrik: ein Befehl, Exit-Code wie Test.
+- [x] **I-51 Timeout-Fehler unterscheidbar:** `TimeoutError` mit verbrauchter Zeit statt allgemeinem Fehlertext. Metrik: Retry-Entscheidung klar.
+- [x] **I-52 Sandbox-Ausgabe maskieren:** Modellcode soll keine Host-Pfade in Fehlermeldungen leaken. Metrik: Regex-Test auf Pfadmaskierung.
+- [x] **I-53 AST-Allowlist härten:** `match`, Comprehensions, Walrus gezielt prüfen/erlauben. Metrik: sichere Beispiele bestehen, Exploits scheitern.
+- [x] **I-54 Deterministische Zufallsquelle im Sandbox-Code:** seeded `random` erlauben ohne globale Wirkung. Metrik: reproduzierbare Code-Checks.
+- [x] **I-55 Verifier-Diagnose `agentlab verify "<beispiel>"`:** führt einen Einzelcheck interaktiv aus. Metrik: ein Befehl, Exit-Code wie Test.
 
 ## D — Gedächtnis und Lernen (56–70)
 

@@ -1033,6 +1033,24 @@ def _validate_comprehension(comp: ast.AST) -> None:
                 raise ToolError("comprehension target must be a plain name")
 
 
+def _validate_match(match_node: ast.Match) -> None:
+    """Allow literal/sequence/mapping/or patterns and reject class/private captures."""
+    def check_capture(name: str | None) -> None:
+        if name and (name.startswith("_") or name in _BANNED_NAMES):
+            raise ToolError(f"match capture name not allowed: {name}")
+
+    for case in match_node.cases:
+        for node in ast.walk(case.pattern):
+            if isinstance(node, ast.MatchClass):
+                raise ToolError("class patterns are not allowed in match statements")
+            if isinstance(node, ast.MatchAs):
+                check_capture(node.name)
+            elif isinstance(node, ast.MatchStar):
+                check_capture(node.name)
+            elif isinstance(node, ast.MatchMapping):
+                check_capture(node.rest)
+
+
 def validate_python_code(code: str, *, test_expression: bool = False) -> None:
     """Static allowlist check. Process isolation is applied in addition, not instead."""
     if not isinstance(code, str) or not code.strip():
@@ -1049,7 +1067,16 @@ def validate_python_code(code: str, *, test_expression: bool = False) -> None:
     for node in ast.walk(tree):
         if isinstance(node, _COMPREHENSION_NODES):
             _validate_comprehension(node)
-        if isinstance(node, ast.Import):
+        elif isinstance(node, ast.Match):
+            _validate_match(node)
+        elif isinstance(node, ast.NamedExpr):
+            target = node.target
+            if (not isinstance(target, ast.Name)
+                    or target.id.startswith("_")
+                    or target.id in _BANNED_NAMES):
+                name = getattr(target, "id", type(target).__name__)
+                raise ToolError(f"assignment target not allowed: {name}")
+        elif isinstance(node, ast.Import):
             for alias in node.names:
                 top = alias.name.split(".")[0]
                 if test_expression or top not in _ALLOWED_IMPORTS:
@@ -1369,9 +1396,9 @@ def mask_host_paths(text: str) -> str:
     masked = str(text)
     roots = []
     for raw_path, label in (
-        (os.getcwd(), "<cwd>"),
-        (str(Path.home()), "<home>"),
         (str(Path(__file__).resolve().parent.parent), "<repo>"),
+        (str(Path.home()), "<home>"),
+        (os.getcwd(), "<cwd>"),
         (tempfile.gettempdir(), "<tmp>"),
         (str(Path(tempfile.gettempdir()).resolve()), "<tmp>"),
     ):
@@ -1502,9 +1529,10 @@ def run_code_tests(code: str, tests: list[str], timeout_s: float = 3.0) -> Sandb
     try:
         proc = _run_harness(harness, timeout_s, isolate=(mode == "namespace"))
     except subprocess.TimeoutExpired:
+        elapsed = time.perf_counter() - started
         return SandboxResult(False, 0, len(tests), [False] * len(tests),
-                             error=f"sandbox timeout after {timeout_s:g}s",
-                             duration_ms=(time.perf_counter() - started) * 1000)
+                             error=f"sandbox timeout: {timeout_message(timeout_s, elapsed, 'execution')}",
+                             duration_ms=elapsed * 1000)
     except OSError as exc:
         return SandboxResult(False, 0, len(tests), [False] * len(tests),
                              error=f"sandbox start failed: {mask_host_paths(str(exc))}",
