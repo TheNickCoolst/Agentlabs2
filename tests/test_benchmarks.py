@@ -1,14 +1,17 @@
+import json
 import tempfile
+import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from agentlab.benchmarks import (
     SingleAgentRunner, SystemSpec, aggregate_seed_summaries, canonical_compare,
-    compare_summaries, evaluate_system, grade_task, percentile, run_scalability,
-    summarize_records,
+    compare_summaries, evaluate_system, grade_task, intervals_overlap, percentile,
+    run_full_benchmark, run_scalability, summarize_records,
 )
-from agentlab.corpus import CORPUS, BenchmarkTask, tasks_for_split
-from agentlab.types import Policy
+from agentlab.corpus import CORPUS, BenchmarkTask, select_tasks, tasks_for_split
+from agentlab.types import Policy, Usage
 from agentlab.verification import parse_part_answers
 
 
@@ -239,6 +242,86 @@ class RunnerTests(unittest.TestCase):
         self.assertLessEqual(first[0], mean)
         self.assertGreaterEqual(first[1], mean)
         self.assertEqual(bootstrap_ci([]), [0.0, 0.0])
+
+    def test_only_selection_and_jsonl_partial_report(self):
+        selected = select_tasks("test", ["T-S1", "T-M1"])
+        self.assertEqual([t.id for t in selected], ["T-S1", "T-M1"])
+        with self.assertRaises(ValueError):
+            select_tasks("test", ["NOPE"])
+        with tempfile.TemporaryDirectory() as tmp:
+            jsonl = Path(tmp) / "records.jsonl"
+            fake_evolution = {"active_policy": Policy().to_dict()}
+            with patch("agentlab.evolve.run_evolution", return_value=fake_evolution):
+                result = run_full_benchmark(only=["T-S1"], repeats=1, include_scalability=False,
+                                            jsonl_path=jsonl)
+            self.assertEqual(result["meta"]["task_count"], 1)
+            self.assertEqual(result["meta"]["only"], ["T-S1"])
+            self.assertEqual({r["task_id"] for r in result["records"]}, {"T-S1"})
+            lines = [line for line in jsonl.read_text(encoding="utf-8").splitlines()
+                     if line.strip()]
+            self.assertEqual(len(lines), len(result["records"]))
+            decoded = [json.loads(line) for line in lines]
+            self.assertEqual([row["task_id"] for row in decoded],
+                             [row["task_id"] for row in result["records"]])
+
+    def test_category_bootstrap_ci_and_overlap(self):
+        def rec(task_id, category, success):
+            return {"system": "s", "task_id": task_id, "category": category,
+                    "repeat": 0, "status": "completed" if success else "failed",
+                    "success": success, "score": 1.0 if success else 0.0, "tokens": 10,
+                    "prompt_tokens": 10, "completion_tokens": 0, "model_calls": 1,
+                    "tool_calls": 0, "agents": 1, "cost_usd": 0.0,
+                    "backend_latency_ms": 0.0, "wall_ms": 10.0, "cpu_ms": 1.0,
+                    "detail": "", "answer_preview": "", "error": ""}
+        records = [rec("a", "code", True), rec("b", "code", False),
+                   rec("c", "code", True), rec("d", "units", True)]
+        summary = summarize_records(records)
+        ci = summary["categories"]["code"]["ci95"]
+        self.assertIn("bootstrap", ci["method"])
+        mean = 2 / 3
+        self.assertLessEqual(ci["success_rate"][0], mean + 1e-9)
+        self.assertGreaterEqual(ci["success_rate"][1], mean - 1e-9)
+        self.assertIn("ci95", summary["categories"]["units"])
+        self.assertTrue(intervals_overlap([0.1, 0.5], [0.4, 0.8]))
+        self.assertFalse(intervals_overlap([0.1, 0.5], [0.6, 0.8]))
+
+    def test_task_and_total_timeout_abort_under_two_seconds(self):
+        task = BenchmarkTask("slow", "single_part", "test", "What is 1 + 1?", "scalar", "2")
+        task2 = BenchmarkTask("slow2", "single_part", "test", "What is 2 + 2?", "scalar", "4")
+
+        def slow_run(runner, goal):
+            time.sleep(3.0)
+            return {"status": "completed", "answer": "2", "error": "",
+                    "usage": Usage().to_dict()}
+
+        started = time.perf_counter()
+        with patch.object(SingleAgentRunner, "run", slow_run):
+            records = evaluate_system(SystemSpec("single", "single", None), [task], seed=1,
+                                      repeats=1, task_timeout_s=0.1)
+        self.assertLess(time.perf_counter() - started, 2.0)
+        self.assertEqual(records[0]["status"], "timeout")
+        self.assertFalse(records[0]["success"])
+        self.assertIn("timeout after", records[0]["error"])
+        started = time.perf_counter()
+        with patch.object(SingleAgentRunner, "run", slow_run):
+            records = evaluate_system(SystemSpec("single", "single", None), [task, task2],
+                                      seed=1, repeats=1, total_timeout_s=0.1)
+        self.assertLess(time.perf_counter() - started, 2.0)
+        self.assertEqual([row["status"] for row in records], ["timeout", "timeout"])
+        self.assertIn("total benchmark timeout", records[1]["error"])
+
+    def test_freetext_leakage_check_fails_on_leak(self):
+        from agentlab.freetext import check_freetext_leakage, validate_no_leakage
+        rubric = ({"name": "exact_answer", "type": "fullmatch", "pattern": r"42[.!]?"},)
+        leaky = BenchmarkTask("leaky", "freetext", "online", "What is 42? Answer with the number.",
+                              "rubric", rubric=rubric)
+        clean = BenchmarkTask("clean", "freetext", "online", "What is 6 multiplied by 7?",
+                              "rubric", rubric=rubric)
+        self.assertTrue(check_freetext_leakage(leaky)["leaked"])
+        self.assertFalse(check_freetext_leakage(clean)["leaked"])
+        with self.assertRaises(ValueError):
+            validate_no_leakage([leaky])
+        self.assertEqual(validate_no_leakage([clean]), ["clean"])
 
     def test_small_scalability_run(self):
         result = run_scalability(parts=(2, 4), parallel=(1, 4), repeats=1, seed=1)

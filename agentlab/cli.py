@@ -722,9 +722,21 @@ def _parse_seeds(raw: str) -> list[int]:
     return list(dict.fromkeys(seeds))
 
 
+def _parse_task_ids(raw: str | None) -> list[str] | None:
+    if raw is None:
+        return None
+    ids = list(dict.fromkeys(piece.strip() for piece in str(raw).split(",") if piece.strip()))
+    if not ids:
+        raise ValueError("--only needs at least one task id")
+    return ids
+
+
 def cmd_benchmark(args: argparse.Namespace) -> int:
     if args.seeds and args.compare:
         raise ValueError("--compare cannot be combined with --seeds")
+    if args.seeds and args.jsonl:
+        raise ValueError("--jsonl cannot be combined with --seeds")
+    only = _parse_task_ids(getattr(args, "only", None))
     if args.seeds:
         seeds = _parse_seeds(args.seeds)
         out_path = args.out
@@ -733,6 +745,7 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
         result = run_multi_seed_benchmark(
             seeds=seeds, repeats=args.repeats, split=args.split,
             evolution_candidates=args.candidates, out_path=out_path, md_path=args.md,
+            only=only, task_timeout_s=args.task_timeout, total_timeout_s=args.total_timeout,
         )
         if args.json:
             _print_json(result)
@@ -753,6 +766,8 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
         repeats=args.repeats, seed=args.seed, split=args.split,
         include_scalability=not args.skip_scalability, out_path=args.out,
         md_path=args.md, evolution_candidates=args.candidates,
+        only=only, task_timeout_s=args.task_timeout, total_timeout_s=args.total_timeout,
+        jsonl_path=args.jsonl,
     )
     comparison = None
     if args.compare:
@@ -792,6 +807,8 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
             print(f"JSON written: {args.out}")
         if args.md:
             print(f"Markdown written: {args.md}")
+        if args.jsonl:
+            print(f"JSONL records written: {args.jsonl}")
     return 1 if comparison is not None and not comparison["ok"] else 0
 
 
@@ -1243,6 +1260,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", default="benchmarks/results/benchmark.json")
     p.add_argument("--md", default=None)
     p.add_argument("--skip-scalability", action="store_true")
+    p.add_argument("--only", default=None,
+                   help="comma-separated task ids to run instead of the whole split")
+    p.add_argument("--task-timeout", type=float, default=None,
+                   help="seconds per benchmark task before it is recorded as timeout")
+    p.add_argument("--total-timeout", type=float, default=None,
+                   help="seconds for the whole benchmark run before remaining tasks time out")
+    p.add_argument("--jsonl", default=None,
+                   help="write one JSON record per line to this path")
     p.add_argument("--compare", default=None,
                    help="compare against an earlier benchmark JSON; exit 1 on regression")
     p.add_argument("--json", action="store_true")

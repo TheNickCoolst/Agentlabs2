@@ -1,6 +1,7 @@
 """New free-text evaluation tasks with deterministic rubric grading (R-01)."""
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from .corpus import BenchmarkTask, tasks_for_split
@@ -157,3 +158,53 @@ def online_tasks(include_freetext: bool = True) -> list[BenchmarkTask]:
     if include_freetext:
         tasks = tasks + list(FREETEXT_TASKS)
     return tasks
+
+
+def check_freetext_leakage(task: BenchmarkTask) -> dict[str, Any]:
+    """Flag rubric checks whose expected answer already appears in the task goal."""
+    matches: list[dict[str, str]] = []
+    goal = task.goal or ""
+    for index, check in enumerate(task.rubric):
+        name = str(check.get("name", f"check{index + 1}"))
+        kind = str(check.get("type", ""))
+        if kind == "fullmatch":
+            pattern = str(check.get("pattern", ""))
+            if not pattern:
+                continue
+            try:
+                if re.search(pattern, goal, flags=re.I) is not None:
+                    matches.append({"check": name, "pattern": pattern})
+            except re.error:
+                continue
+        elif kind == "equals":
+            value = str(check.get("value", "")).strip().lower()
+            if value and value in goal.lower():
+                matches.append({"check": name, "value": value})
+    return {"task_id": task.id, "leaked": bool(matches), "matches": matches}
+
+
+def validate_no_leakage(tasks: list[BenchmarkTask]) -> list[str]:
+    """Raise when a rubric task leaks its expected answer into the goal."""
+    leaks = []
+    for task in tasks:
+        report = check_freetext_leakage(task)
+        if report["leaked"]:
+            checks = ", ".join(str(item["check"]) for item in report["matches"])
+            leaks.append(f"{task.id} ({checks})")
+    if leaks:
+        raise ValueError("freetext leakage in task statement: " + "; ".join(leaks))
+    return [task.id for task in tasks]
+
+
+def leakage_report(tasks: list[BenchmarkTask]) -> dict[str, Any]:
+    """Summarize rubric leakage for a task list."""
+    flagged = []
+    checked = 0
+    for task in tasks:
+        if task.grading != "rubric":
+            continue
+        checked += 1
+        report = check_freetext_leakage(task)
+        if report["leaked"]:
+            flagged.append(report)
+    return {"checked": checked, "leaked": len(flagged), "tasks": flagged}

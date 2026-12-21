@@ -1,17 +1,19 @@
 """Objective grading, single-agent baseline, benchmark runner and scalability tests."""
 from __future__ import annotations
 
+import json
 import os
 import random
 import re
 import statistics
 import tempfile
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .corpus import BenchmarkTask, tasks_for_split
+from .corpus import BenchmarkTask, select_tasks
 from .models import ModelBackend, OfflineBackend, estimate_tokens
 from .prompts import ROLE_PROMPTS
 from .tools import extract_python_code, run_code_tests
@@ -167,8 +169,14 @@ class SystemSpec:
 
 
 def evaluate_system(system: SystemSpec, tasks: list[BenchmarkTask], *, seed: int,
-                    repeats: int, env: dict[str, str] | None = None) -> list[dict[str, Any]]:
-    """Run every task `repeats` times, with a fresh home directory per repeat."""
+                    repeats: int, env: dict[str, str] | None = None,
+                    task_timeout_s: float | None = None,
+                    total_timeout_s: float | None = None) -> list[dict[str, Any]]:
+    """Run every task `repeats` times, with a fresh home directory per repeat.
+
+    A task timeout or total timeout records the unfinished task as `timeout`
+    instead of waiting for a hung backend.
+    """
     from .app import AgentLab, build_online_backend
 
     run_env = dict(os.environ if env is None else env)
@@ -193,31 +201,75 @@ def evaluate_system(system: SystemSpec, tasks: list[BenchmarkTask], *, seed: int
             )
             runner = None
         try:
+            total_started = time.perf_counter()
             for task in tasks:
                 wall_started = time.perf_counter()
                 cpu_started = time.process_time()
                 plan_repairs: list[dict[str, Any]] = []
-                try:
-                    if system.kind == "single":
-                        raw = runner.run(task.goal)  # type: ignore[union-attr]
-                    else:
-                        task_row = app.run(task.goal)  # type: ignore[union-attr]
-                        plan_repairs = [
-                            event["data"] for event in
-                            app.store.list_events(task_row["id"], limit=10000)  # type: ignore[union-attr]
-                            if event["type"] == "plan_repaired"
-                        ]
-                        attempts = app.store.list_attempts(task_row["id"])  # type: ignore[union-attr]
-                        raw = {
-                            "status": task_row["status"], "answer": task_row.get("answer") or "",
-                            "error": task_row.get("error") or "", "usage": task_row["usage"],
-                            "prompt_chars": sum(int(a.get("prompt_chars", 0)) for a in attempts),
-                            "completion_chars": sum(int(a.get("completion_chars", 0))
-                                                    for a in attempts),
+
+                def _run_one(task_obj: BenchmarkTask = task) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+                    repairs: list[dict[str, Any]] = []
+                    try:
+                        if system.kind == "single":
+                            raw_result = runner.run(task_obj.goal)  # type: ignore[union-attr]
+                        else:
+                            task_row = app.run(task_obj.goal)  # type: ignore[union-attr]
+                            repairs = [
+                                event["data"] for event in
+                                app.store.list_events(task_row["id"], limit=10000)  # type: ignore[union-attr]
+                                if event["type"] == "plan_repaired"
+                            ]
+                            attempts = app.store.list_attempts(task_row["id"])  # type: ignore[union-attr]
+                            raw_result = {
+                                "status": task_row["status"],
+                                "answer": task_row.get("answer") or "",
+                                "error": task_row.get("error") or "",
+                                "usage": task_row["usage"],
+                                "prompt_chars": sum(int(a.get("prompt_chars", 0)) for a in attempts),
+                                "completion_chars": sum(int(a.get("completion_chars", 0))
+                                                        for a in attempts),
+                            }
+                    except Exception as exc:  # benchmark must record failures, not hide them
+                        raw_result = {
+                            "status": "failed", "answer": "",
+                            "error": f"runner error: {type(exc).__name__}: {exc}",
+                            "usage": Usage().to_dict(),
                         }
-                except Exception as exc:  # benchmark must record failures, not hide them
-                    raw = {"status": "failed", "answer": "", "error": f"runner error: {type(exc).__name__}: {exc}",
+                    return raw_result, repairs
+
+                remaining_total = None
+                if total_timeout_s is not None:
+                    remaining_total = total_timeout_s - (time.perf_counter() - total_started)
+                if remaining_total is not None and remaining_total <= 0:
+                    raw = {"status": "timeout", "answer": "",
+                           "error": f"total benchmark timeout after {total_timeout_s:.3f}s",
                            "usage": Usage().to_dict()}
+                else:
+                    limit = task_timeout_s
+                    if remaining_total is not None:
+                        limit = remaining_total if limit is None else min(limit, remaining_total)
+                    if limit is None:
+                        raw, plan_repairs = _run_one()
+                    else:
+                        outcome: dict[str, Any] = {}
+                        worker = threading.Thread(
+                            target=lambda: outcome.update({"value": _run_one()}), daemon=True)
+                        worker.start()
+                        worker.join(max(0.0, limit))
+                        if worker.is_alive():
+                            task_limited = (task_timeout_s is not None
+                                            and (remaining_total is None
+                                                 or task_timeout_s <= remaining_total))
+                            label = "task" if task_limited else "total benchmark"
+                            raw = {"status": "timeout", "answer": "",
+                                   "error": f"{label} timeout after {limit:.3f}s",
+                                   "usage": Usage().to_dict()}
+                        elif "value" in outcome:
+                            raw, plan_repairs = outcome["value"]
+                        else:
+                            raw = {"status": "failed", "answer": "",
+                                   "error": "runner returned no result",
+                                   "usage": Usage().to_dict()}
                 wall_ms = (time.perf_counter() - wall_started) * 1000.0
                 cpu_ms = (time.process_time() - cpu_started) * 1000.0
                 grade = grade_task(task, raw["answer"], raw["status"], raw.get("error", ""))
@@ -296,12 +348,28 @@ def summarize_records(records: list[dict[str, Any]]) -> dict[str, Any]:
     categories: dict[str, dict[str, Any]] = {}
     for cat in sorted({r["category"] for r in records}):
         subset = [r for r in records if r["category"] == cat]
+        cat_groups: dict[str, list[dict[str, Any]]] = {}
+        for rec in subset:
+            cat_groups.setdefault(rec["task_id"], []).append(rec)
+        cat_ids = sorted(cat_groups)
+        cat_success = [sum(1 for r in cat_groups[t] if r["success"]) / len(cat_groups[t])
+                       for t in cat_ids]
+        cat_tokens = [sum(int(r["tokens"]) for r in cat_groups[t]) / len(cat_groups[t])
+                      for t in cat_ids]
+        cat_quality = [sum(float(r["score"]) for r in cat_groups[t]) / len(cat_groups[t])
+                       for t in cat_ids]
         categories[cat] = {
             "runs": len(subset),
             "success_rate": round(sum(1 for r in subset if r["success"]) / len(subset), 4),
             "mean_quality": round(sum(float(r["score"]) for r in subset) / len(subset), 4),
             "mean_tokens": round(sum(int(r["tokens"]) for r in subset) / len(subset), 2),
             "mean_wall_ms": round(sum(float(r["wall_ms"]) for r in subset) / len(subset), 3),
+            "ci95": {
+                "method": "percentile bootstrap over category tasks (cluster = task_id), 1000 resamples",
+                "success_rate": bootstrap_ci(cat_success),
+                "mean_tokens": bootstrap_ci(cat_tokens),
+                "mean_quality": bootstrap_ci(cat_quality),
+            },
         }
     task_ids = sorted(groups)
     task_success = [sum(1 for r in groups[t] if r["success"]) / len(groups[t]) for t in task_ids]
@@ -353,6 +421,22 @@ def summarize_records(records: list[dict[str, Any]]) -> dict[str, Any]:
             sum(1 for group in groups.values() if len({r["success"] for r in group}) == 1) / len(groups), 4),
         "categories": categories,
     }
+
+
+def intervals_overlap(first: list[float], second: list[float]) -> bool:
+    """Return True when two closed [low, high] intervals share at least one point."""
+    if len(first) != 2 or len(second) != 2:
+        return False
+    return min(float(first[1]), float(second[1])) >= max(float(first[0]), float(second[0]))
+
+
+def write_records_jsonl(records: list[dict[str, Any]], path: str | Path) -> int:
+    """Write one compact JSON object per record and return the line count."""
+    dest = Path(path)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    lines = [json.dumps(record, ensure_ascii=False, sort_keys=True) for record in records]
+    dest.write_text("".join(line + "\n" for line in lines), encoding="utf-8")
+    return len(lines)
 
 
 # --------------------------------------------------------------- scalability
@@ -441,10 +525,14 @@ def default_systems(evolved_policy: Policy) -> list[SystemSpec]:
 def run_full_benchmark(*, repeats: int = 3, seed: int = 20261218, split: str = "test",
                        include_scalability: bool = True, out_path: str | Path | None = None,
                        md_path: str | Path | None = None,
-                       evolution_candidates: int | None = None) -> dict[str, Any]:
+                       evolution_candidates: int | None = None,
+                       only: list[str] | None = None,
+                       task_timeout_s: float | None = None,
+                       total_timeout_s: float | None = None,
+                       jsonl_path: str | Path | None = None) -> dict[str, Any]:
     from .evolve import run_evolution
 
-    tasks = tasks_for_split(split)
+    tasks = select_tasks(split, only)
     with tempfile.TemporaryDirectory(prefix="agentlab-evolution-home-") as evo_home:
         evolution = run_evolution(Path(evo_home), seed=seed, split="dev",
                                   max_candidates=evolution_candidates)
@@ -453,7 +541,9 @@ def run_full_benchmark(*, repeats: int = 3, seed: int = 20261218, split: str = "
     all_records: list[dict[str, Any]] = []
     summaries: dict[str, Any] = {}
     for system in systems:
-        records = evaluate_system(system, tasks, seed=seed, repeats=repeats)
+        records = evaluate_system(system, tasks, seed=seed, repeats=repeats,
+                                  task_timeout_s=task_timeout_s,
+                                  total_timeout_s=total_timeout_s)
         all_records.extend(records)
         summaries[system.name] = summarize_records(records)
     scalability = None
@@ -464,6 +554,8 @@ def run_full_benchmark(*, repeats: int = 3, seed: int = 20261218, split: str = "
             "benchmark": "AgentLab reproducible test-split benchmark",
             "backend": "offline-v1 deterministic reference model (free, local, no network)",
             "split": split, "task_count": len(tasks), "repeats": repeats, "seed": seed,
+            "only": list(only) if only else None,
+            "task_timeout_s": task_timeout_s, "total_timeout_s": total_timeout_s,
             "systems": [{"name": s.name, "kind": s.kind, "parallel": s.parallel,
                          "policy": s.policy.to_dict() if s.policy else None,
                          "description": s.description} for s in systems],
@@ -483,8 +575,10 @@ def run_full_benchmark(*, repeats: int = 3, seed: int = 20261218, split: str = "
         from .reporting import render_benchmark_markdown
         Path(md_path).write_text(render_benchmark_markdown(result), encoding="utf-8")
         result["meta"]["markdown_report"] = str(md_path)
+    if jsonl_path:
+        write_records_jsonl(all_records, jsonl_path)
+        result["meta"]["jsonl_report"] = str(jsonl_path)
     if out_path:
-        import json
         path = Path(out_path)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -555,7 +649,10 @@ def render_multiseed_markdown(result: dict[str, Any]) -> str:
 def run_multi_seed_benchmark(*, seeds: list[int], repeats: int = 1, split: str = "test",
                              evolution_candidates: int | None = None,
                              out_path: str | Path | None = None,
-                             md_path: str | Path | None = None) -> dict[str, Any]:
+                             md_path: str | Path | None = None,
+                             only: list[str] | None = None,
+                             task_timeout_s: float | None = None,
+                             total_timeout_s: float | None = None) -> dict[str, Any]:
     """Run the full benchmark across several seeds and aggregate variance."""
     if not seeds:
         raise ValueError("seeds must not be empty")
@@ -565,6 +662,7 @@ def run_multi_seed_benchmark(*, seeds: list[int], repeats: int = 1, split: str =
         result = run_full_benchmark(
             repeats=repeats, seed=int(seed), split=split, include_scalability=False,
             out_path=None, md_path=None, evolution_candidates=evolution_candidates,
+            only=only, task_timeout_s=task_timeout_s, total_timeout_s=total_timeout_s,
         )
         if not systems_meta:
             systems_meta = list(result["meta"].get("systems", []))
@@ -589,7 +687,6 @@ def run_multi_seed_benchmark(*, seeds: list[int], repeats: int = 1, split: str =
         path.write_text(render_multiseed_markdown(result), encoding="utf-8")
         result["meta"]["markdown_report"] = str(path)
     if out_path:
-        import json
         path = Path(out_path)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
