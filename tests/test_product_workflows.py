@@ -489,6 +489,213 @@ class ProductWorkflowTests(unittest.TestCase):
         _, listed, _ = invoke(["--home", self.home, "status", "--json"])
         self.assertEqual(len(json.loads(listed)), 1)
 
+    def test_task_rename_and_delete_keep_subtask_references_consistent(self):
+        code, out, err = invoke(["--home", self.home, "queue", "add", "--goal", "What is 6 * 7?",
+                                 "--json"])
+        self.assertEqual(code, 0, err)
+        code, _, err = invoke(["--home", self.home, "queue", "work", "--limit", "1"])
+        self.assertEqual(code, 0, err)
+        _, listed, _ = invoke(["--home", self.home, "queue", "list", "--json"])
+        job = json.loads(listed)[0]
+        old_id = job["result_task_id"]
+        store = Store(Path(self.home) / "agentlab.db")
+        try:
+            self.assertGreater(len(store.list_subtasks(old_id)), 0)
+            self.assertGreater(len(store.list_attempts(old_id)), 0)
+            self.assertGreater(len(store.list_events(old_id)), 0)
+        finally:
+            store.close()
+        code, out, err = invoke(["--home", self.home, "task", "rename", old_id,
+                                 "renamed-task", "--json"])
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        self.assertEqual(data["task"]["id"], "renamed-task")
+        self.assertEqual(data["subtasks"], 1)
+        code, out, err = invoke(["--home", self.home, "status", "renamed-task", "--json"])
+        self.assertEqual(code, 0, err)
+        status_data = json.loads(out)
+        self.assertEqual(status_data["task"]["id"], "renamed-task")
+        self.assertTrue(all(row["task_id"] == "renamed-task"
+                            for row in status_data["subtasks"]))
+        self.assertTrue(all(row["task_id"] == "renamed-task"
+                            for row in status_data["attempts"]))
+        _, listed, _ = invoke(["--home", self.home, "queue", "list", "--json"])
+        self.assertEqual(json.loads(listed)[0]["result_task_id"], "renamed-task")
+        code, _, err = invoke(["--home", self.home, "status", old_id])
+        self.assertEqual(code, 1)
+        code, out, err = invoke(["--home", self.home, "task", "rename", "renamed-task",
+                                 "--goal", "What is 7 * 7?", "--json"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out)["task"]["goal"], "What is 7 * 7?")
+        code, _, err = invoke(["--home", self.home, "task", "rename", "renamed-task",
+                               "renamed-task"])
+        self.assertEqual(code, 1)
+        self.assertIn("unchanged", err)
+        invoke(["--home", self.home, "run", "What is 2 + 2?", "--json"])
+        _, listed, _ = invoke(["--home", self.home, "status", "--json"])
+        other_id = next(row["id"] for row in json.loads(listed) if row["id"] != "renamed-task")
+        code, _, err = invoke(["--home", self.home, "task", "rename", other_id,
+                               "renamed-task"])
+        self.assertEqual(code, 1)
+        self.assertIn("already exists", err)
+        with patch("builtins.input", return_value="n"):
+            code, _, err = invoke(["--home", self.home, "task", "delete", "renamed-task"])
+        self.assertEqual(code, 1)
+        self.assertIn("aborted", err)
+        code, out, err = invoke(["--home", self.home, "--yes", "task", "delete",
+                                 "renamed-task", "--json"])
+        self.assertEqual(code, 0, err)
+        counts = json.loads(out)
+        self.assertEqual(counts["subtasks"], 1)
+        self.assertGreaterEqual(counts["attempts"], 1)
+        self.assertGreaterEqual(counts["events"], 1)
+        code, _, err = invoke(["--home", self.home, "status", "renamed-task"])
+        self.assertEqual(code, 1)
+        store = Store(Path(self.home) / "agentlab.db")
+        try:
+            self.assertEqual(store.list_subtasks("renamed-task"), [])
+            self.assertEqual(store.list_attempts("renamed-task"), [])
+            self.assertEqual(store.list_events("renamed-task"), [])
+            self.assertEqual(len(store.list_jobs()), 1)
+            self.assertIsNone(store.list_jobs()[0]["result_task_id"])
+        finally:
+            store.close()
+        code, _, err = invoke(["--home", self.home, "task", "delete", "missing"])
+        self.assertEqual(code, 1)
+        self.assertIn("Unknown task", err)
+
+    def test_init_force_requires_confirmation_and_keeps_existing_db(self):
+        code, out, err = invoke(["--home", self.home, "init"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("offline-v1", out)
+        invoke(["--home", self.home, "run", "What is 6 * 7?", "--json"])
+        db_path = Path(self.home) / "agentlab.db"
+        code, out, err = invoke(["--home", self.home, "init"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Already initialized", out)
+        _, listed, _ = invoke(["--home", self.home, "status", "--json"])
+        self.assertEqual(len(json.loads(listed)), 1)
+        before = db_path.read_bytes()
+        with patch("builtins.input", return_value="n"):
+            code, _, err = invoke(["--home", self.home, "init", "--force"])
+        self.assertEqual(code, 1)
+        self.assertIn("aborted", err)
+        self.assertEqual(db_path.read_bytes(), before)
+        _, listed, _ = invoke(["--home", self.home, "status", "--json"])
+        self.assertEqual(len(json.loads(listed)), 1)
+        code, up, err = invoke(["--home", self.home, "--yes", "init", "--force"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("offline-v1", up)
+        _, listed, _ = invoke(["--home", self.home, "status", "--json"])
+        self.assertEqual(json.loads(listed), [])
+
+    def test_agentlab_toml_config_and_cli_flag_override(self):
+        config = self.root / "agentlab.toml"
+        config.write_text(
+            "[budget]\nmax_tokens = 5000\nmax_parallel = 2\nmax_attempts = 2\n"
+            "[policy]\nprompt_strategy = \"fixed_base\"\n"
+            "[policy.explore]\ncode = 3\n"
+            "[backend]\nbase_url = \"http://127.0.0.1:9/v1\"\n"
+            "model = \"cfg-model\"\nmodel_quality = 0.77\n"
+            "api_key = \"local-dummy-key\"\n",
+            encoding="utf-8",
+        )
+        code, out, err = invoke(["--home", self.home, "--config", str(config),
+                                 "run", "What is 6 * 7?", "--offline-only", "--json"])
+        self.assertEqual(code, 0, err)
+        task = json.loads(out)
+        self.assertEqual(task["status"], "completed")
+        self.assertEqual(task["config"]["budget"]["max_tokens"], 5000)
+        self.assertEqual(task["config"]["budget"]["max_parallel"], 2)
+        self.assertEqual(task["config"]["policy"]["prompt_strategy"], "fixed_base")
+        self.assertEqual(task["config"]["policy"]["explore"], {"code": 3})
+        code, out, err = invoke(["--home", self.home, "--config", str(config),
+                                 "run", "What is 8 + 8?", "--offline-only",
+                                 "--max-tokens", "9000", "--max-parallel", "3", "--json"])
+        self.assertEqual(code, 0, err)
+        overridden = json.loads(out)["config"]["budget"]
+        self.assertEqual(overridden["max_tokens"], 9000)
+        self.assertEqual(overridden["max_parallel"], 3)
+        self.assertEqual(overridden["max_attempts"], 2)
+        code, out, err = invoke(["--home", self.home, "--config", str(config),
+                                 "config", "show", "--json"])
+        self.assertEqual(code, 0, err)
+        shown = json.loads(out)
+        self.assertEqual(shown["config_path"], str(config))
+        self.assertEqual(shown["budget"]["max_tokens"], 5000)
+        self.assertEqual(shown["policy"]["prompt_strategy"], "fixed_base")
+        self.assertEqual(shown["backend"]["api_key"], "***")
+        names = [row["name"] for row in shown["router"]]
+        self.assertIn("offline-v1", names)
+        self.assertIn("api:cfg-model", names)
+        bad = self.root / "bad.toml"
+        bad.write_text("[budget]\nmax_tokens = 0\n", encoding="utf-8")
+        code, _, err = invoke(["--home", self.home, "--config", str(bad),
+                               "config", "show"])
+        self.assertEqual(code, 1)
+        self.assertIn("invalid [budget]", err)
+        bad.write_text("[unknown]\nx = 1\n", encoding="utf-8")
+        code, _, err = invoke(["--home", self.home, "--config", str(bad),
+                               "config", "show"])
+        self.assertEqual(code, 1)
+        self.assertIn("unknown config section", err)
+        code, _, err = invoke(["--home", self.home, "--config", str(self.root / "none.toml"),
+                               "config", "show"])
+        self.assertEqual(code, 1)
+        self.assertIn("config file not found", err)
+
+    def test_trace_jsonl_matches_event_count(self):
+        code, out, err = invoke(["--home", self.home, "run", "What is 6 * 7?", "--json"])
+        self.assertEqual(code, 0, err)
+        task_id = json.loads(out)["id"]
+        code, out, err = invoke(["--home", self.home, "trace", task_id,
+                                 "--limit", "1000", "--json"])
+        self.assertEqual(code, 0, err)
+        events = json.loads(out)["events"]
+        self.assertGreater(len(events), 0)
+        code, out, err = invoke(["--home", self.home, "trace", task_id,
+                                 "--limit", "1000", "--format", "jsonl"])
+        self.assertEqual(code, 0, err)
+        lines = [line for line in out.splitlines() if line.strip()]
+        self.assertEqual(len(lines), len(events))
+        decoded = [json.loads(line) for line in lines]
+        self.assertEqual([row["id"] for row in decoded], [row["id"] for row in events])
+        self.assertEqual([row["type"] for row in decoded], [row["type"] for row in events])
+        self.assertTrue(all("data" in row for row in decoded))
+        code, out, err = invoke(["--home", self.home, "trace", task_id,
+                                 "--format", "jsonl", "--event-type", "subtask_completed"])
+        self.assertEqual(code, 0, err)
+        filtered = [json.loads(line) for line in out.splitlines() if line.strip()]
+        self.assertGreater(len(filtered), 0)
+        self.assertTrue(all(row["type"] == "subtask_completed" for row in filtered))
+        code, _, err = invoke(["--home", self.home, "trace", task_id,
+                               "--json", "--format", "jsonl"])
+        self.assertEqual(code, 1)
+        self.assertIn("--json", err)
+
+    def test_config_show_is_reproducible_from_args_and_db(self):
+        code, first, err = invoke(["--home", self.home, "config", "show", "--json"])
+        self.assertEqual(code, 0, err)
+        code, second, err = invoke(["--home", self.home, "config", "show", "--json"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(first, second)
+        data = json.loads(first)
+        self.assertIsNone(data["config_path"])
+        self.assertEqual(data["budget"]["max_tokens"], 20000)
+        self.assertEqual(data["policy"]["prompt_strategy"], "ucb")
+        self.assertIn("offline-v1", [row["name"] for row in data["router"]])
+        invoke(["--home", self.home, "profile", "set", "small", "--max-tokens", "555"])
+        code, out, err = invoke(["--home", self.home, "--profile", "small",
+                                 "config", "show", "--max-tokens", "7777", "--json"])
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        self.assertEqual(data["profile"], "small")
+        self.assertEqual(data["budget"]["max_tokens"], 7777)
+        code, out, err = invoke(["--home", self.home, "config", "show"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Router profiles:", out)
+        self.assertIn("offline-v1", out)
+
     def test_doctor_fix_repairs_home_old_jobs_columns_and_wal_idempotently(self):
         code, out, err = invoke(["--home", self.home, "doctor", "--fix", "--json"])
         self.assertEqual(code, 0, err)

@@ -18,6 +18,7 @@ from typing import Any
 from . import __version__
 from .app import AgentLab, default_home
 from .archive import export_task_archive, import_task_archive
+from .config import backend_env, load_config
 from .benchmarks import (
     compare_summaries, run_full_benchmark, run_multi_seed_benchmark, run_scalability,
 )
@@ -96,6 +97,45 @@ def _selected_profile(args: argparse.Namespace, store: Store) -> dict[str, Any] 
     return row
 
 
+def _load_cli_config(args: argparse.Namespace) -> dict[str, Any]:
+    return load_config(getattr(args, "config", None))
+
+
+def _effective_env(config: dict[str, Any]) -> dict[str, str]:
+    """Merge [backend] config values under explicit AGENTLAB_* environment values."""
+    env = dict(os.environ)
+    for key, value in backend_env(config).items():
+        env.setdefault(key, value)
+    return env
+
+
+def _effective_budget(args: argparse.Namespace, config: dict[str, Any],
+                      profile: dict[str, Any] | None = None) -> Budget:
+    """Budget precedence: defaults < config file < profile < explicit CLI flags."""
+    base = Budget().to_dict()
+    for key in _BUDGET_KEYS:
+        if key in config.get("budget", {}):
+            base[key] = config["budget"][key]
+    if profile is not None:
+        base.update(Budget.from_dict(profile["budget"]).to_dict())
+    for key in _BUDGET_KEYS:
+        value = getattr(args, key, None)
+        if value is not None:
+            base[key] = value
+    return Budget(**base)
+
+
+def _effective_policy(app: AgentLab, config: dict[str, Any],
+                      profile: dict[str, Any] | None = None) -> Policy:
+    """Policy precedence: stored active policy < config file < profile."""
+    base = app.active_policy.to_dict()
+    if config.get("policy"):
+        base = Policy.from_dict(config["policy"]).to_dict()
+    if profile is not None:
+        base = Policy.from_dict(profile["policy"]).to_dict()
+    return Policy.from_dict(base)
+
+
 def _add_budget_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--max-tokens", type=int, default=None, help="cumulative token budget")
     parser.add_argument("--max-cost-usd", type=float, default=None, help="cumulative cost limit")
@@ -138,12 +178,15 @@ def _print_task(task: dict[str, Any], as_json: bool = False) -> int:
 
 def cmd_run(args: argparse.Namespace) -> int:
     goal = " ".join(args.goal).strip()
+    config = _load_cli_config(args)
     app = AgentLab(args.home, seed=args.seed, planner=args.planner,
                    offline_only=args.offline_only,
+                   env=_effective_env(config),
                    dynamic_parallel=getattr(args, "dynamic_parallel", False))
     try:
         profile = _selected_profile(args, app.store)
-        profile_budget = profile["budget"] if profile else None
+        budget = _effective_budget(args, config, profile)
+        policy = _effective_policy(app, config, profile)
         template_name = getattr(args, "template", None)
         from_file = getattr(args, "from_file", None)
         if from_file is not None:
@@ -172,8 +215,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         elif not goal:
             raise ValueError("run needs goal text, --template or --from-file")
         if getattr(args, "dry_run", False):
-            preview = app.dry_run(
-                goal, budget=_budget_from_args(args, profile_budget=profile_budget))
+            preview = app.dry_run(goal, budget=budget)
             if args.json:
                 _print_json(preview)
             else:
@@ -197,8 +239,7 @@ def cmd_run(args: argparse.Namespace) -> int:
                       f"fits={preview['fits_cost_budget']})")
             return 0
         task = app.run(
-            goal, budget=_budget_from_args(args, profile_budget=profile_budget),
-            policy=Policy.from_dict(profile["policy"]) if profile else None,
+            goal, budget=budget, policy=policy,
             tags=getattr(args, "tag", None))
     finally:
         app.close()
@@ -289,6 +330,8 @@ def cmd_plan(args: argparse.Namespace) -> int:
 
 
 def cmd_trace(args: argparse.Namespace) -> int:
+    if args.json and getattr(args, "format", "text") == "jsonl":
+        raise ValueError("--json cannot be combined with --format jsonl")
     app = AgentLab(args.home, offline_only=True)
     try:
         if app.store.get_task(args.task_id) is None:
@@ -308,6 +351,9 @@ def cmd_trace(args: argparse.Namespace) -> int:
             attempts = [row for row in attempts if row["subtask_id"] == args.subtask]
         if args.json:
             _print_json({"events": events, "attempts": attempts})
+        elif getattr(args, "format", "text") == "jsonl":
+            for event in events:
+                print(json.dumps(event, ensure_ascii=False))
         else:
             for event in events:
                 data = event["data"]
@@ -826,7 +872,9 @@ def cmd_queue(args: argparse.Namespace) -> int:
             store.close()
         return 0
     # queue work
-    app = AgentLab(args.home, seed=args.seed, offline_only=args.offline_only)
+    config = _load_cli_config(args)
+    app = AgentLab(args.home, seed=args.seed, offline_only=args.offline_only,
+                   env=_effective_env(config))
     owner = f"{socket.gethostname()}:{os.getpid()}:{secrets.token_hex(4)}"
     lease_seconds = float(args.lease_seconds)
     idle_sleep = float(args.idle_sleep)
@@ -895,9 +943,8 @@ def cmd_queue(args: argparse.Namespace) -> int:
                         task_id = job.get("result_task_id") or f"job_{job_id}"
                         existing = app.store.get_task(task_id)
                         if existing is None:
-                            budget = _budget_from_args(
-                                args, profile_budget=profile["budget"] if profile else None)
-                            run_policy = Policy.from_dict(profile["policy"]) if profile else None
+                            budget = _effective_budget(args, config, profile)
+                            run_policy = _effective_policy(app, config, profile)
                             row = app.run(job["payload"]["goal"], budget=budget,
                                           policy=run_policy, task_id=task_id,
                                           cancel_check=cancel_check)
@@ -1184,8 +1231,20 @@ def cmd_policy(args: argparse.Namespace) -> int:
 
 
 def cmd_init(args: argparse.Namespace) -> int:
+    home = Path(args.home).expanduser() if args.home else default_home()
+    db_path = home / "agentlab.db"
+    existed = db_path.exists()
+    if existed and getattr(args, "force", False):
+        _confirm(args, f"Reinitialize AgentLab home {home}? Existing database is replaced.")
+        for suffix in ("", "-wal", "-shm"):
+            sidecar = Path(str(db_path) + suffix)
+            if sidecar.exists():
+                sidecar.unlink()
+        existed = False
     app = AgentLab(args.home, offline_only=True)
     try:
+        if existed:
+            print("Already initialized (pass --force to reinitialize; data kept).")
         print(f"AgentLab home: {app.home}")
         print(f"Database: {app.store.path}")
         print(f"Active policy: {app.active_policy.to_dict()}")
@@ -1640,6 +1699,85 @@ def cmd_compare(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_task(args: argparse.Namespace) -> int:
+    app = AgentLab(args.home, offline_only=True)
+    try:
+        if args.task_command == "rename":
+            task = app.store.rename_task(
+                args.task_id, getattr(args, "new_id", None), goal=getattr(args, "goal", None))
+            if task is None:
+                print(f"Unknown task: {args.task_id}", file=sys.stderr)
+                return 1
+            subtasks = app.store.list_subtasks(task["id"])
+            if args.json:
+                _print_json({"task": task, "subtasks": len(subtasks)})
+            else:
+                print(f"Renamed task {args.task_id} -> {task['id']}")
+                print(f"Goal: {task['goal']}")
+                print(f"Subtasks kept: {len(subtasks)}")
+            return 0
+        existing = app.store.get_task(args.task_id)
+        if existing is None:
+            print(f"Unknown task: {args.task_id}", file=sys.stderr)
+            return 1
+        _confirm(args, f"Delete task {args.task_id} with subtasks, attempts and events?")
+        counts = app.store.delete_task(args.task_id)
+        if counts is None:
+            print(f"Unknown task: {args.task_id}", file=sys.stderr)
+            return 1
+        if args.json:
+            _print_json(counts)
+        else:
+            print(f"Deleted task {args.task_id} "
+                  f"({counts['subtasks']} subtasks, {counts['attempts']} attempts, "
+                  f"{counts['events']} events)")
+    finally:
+        app.close()
+    return 0
+
+
+def cmd_config(args: argparse.Namespace) -> int:
+    config = _load_cli_config(args)
+    app = AgentLab(args.home, offline_only=False, env=_effective_env(config))
+    try:
+        profile = _selected_profile(args, app.store)
+        budget = _effective_budget(args, config, profile)
+        policy = _effective_policy(app, config, profile)
+        backend = {
+            key: redact_env_value(
+                "AGENTLAB_" + key.upper(),
+                "1" if value is True else ("0" if value is False else str(value)))
+            for key, value in sorted((config.get("backend") or {}).items())
+        }
+        data = {
+            "config_path": config["path"],
+            "home": str(app.home),
+            "profile": profile["name"] if profile else None,
+            "budget": budget.to_dict(),
+            "policy": policy.to_dict(),
+            "active_policy": app.active_policy.to_dict(),
+            "backend": backend,
+            "router": app.router.describe(),
+        }
+        if args.json:
+            _print_json(data)
+        else:
+            print(f"Config file: {data['config_path'] or '(none)'}")
+            print(f"Home: {data['home']}")
+            print(f"Profile: {data['profile'] or '(none)'}")
+            print(f"Budget: {data['budget']}")
+            print(f"Policy: {data['policy']}")
+            print(f"Backend: {data['backend'] or '(none)'}")
+            print("Router profiles:")
+            for row in data["router"]:
+                print(f"  - {row['name']}: quality={row['quality']} "
+                      f"cost/1k={row['prompt_cost_per_1k']}/{row['completion_cost_per_1k']} "
+                      f"general={row['general_purpose']} provider={row['provider']}")
+    finally:
+        app.close()
+    return 0
+
+
 def cmd_watch(args: argparse.Namespace) -> int:
     store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
     try:
@@ -1663,6 +1801,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--home", default=None, help="AgentLab data directory (default ~/.agentlab)")
     parser.add_argument("--profile", default=None,
                         help="named budget/policy profile in this home (default AGENTLAB_PROFILE)")
+    parser.add_argument("--config", default=None,
+                        help="path to agentlab.toml (default: ./agentlab.toml if present)")
     parser.add_argument("--version", action="version", version=f"agentlab {__version__}")
     parser.add_argument("--yes", action="store_true",
                         help="skip confirmation prompts for destructive commands")
@@ -1720,8 +1860,29 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--limit", type=int, default=300)
     p.add_argument("--event-type", default=None, help="show only events of this type")
     p.add_argument("--subtask", default=None, help="show only events/attempts of this subtask")
+    p.add_argument("--format", choices=("text", "jsonl"), default="text",
+                   help="text timeline (default) or one JSON event per line (jsonl)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_trace)
+
+    p = sub.add_parser("task", help="rename or delete task metadata (queue jobs stay)")
+    tsub = p.add_subparsers(dest="task_command", required=True)
+    q = tsub.add_parser("rename", help="change a task id and/or goal")
+    q.add_argument("task_id")
+    q.add_argument("new_id", nargs="?", default=None, help="new task id")
+    q.add_argument("--goal", default=None, help="new goal text")
+    q.add_argument("--json", action="store_true")
+    q = tsub.add_parser("delete", help="delete a task with its subtasks/attempts/events")
+    q.add_argument("task_id")
+    q.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_task)
+
+    p = sub.add_parser("config", help="show effective budgets, policy and router profiles")
+    csub = p.add_subparsers(dest="config_command", required=True)
+    q = csub.add_parser("show", help="show effective configuration from args, file and DB")
+    _add_budget_args(q)
+    q.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_config)
 
     p = sub.add_parser("usage", help="aggregate recorded attempts, tokens and costs")
     p.add_argument("--days", type=int, default=None, help="limit to the last N UTC days")
@@ -1927,7 +2088,9 @@ def build_parser() -> argparse.ArgumentParser:
         q.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_policy)
 
-    p = sub.add_parser("init", help="initialize the AgentLab home directory")
+    p = sub.add_parser("init", help="initialize the AgentLab home directory safely")
+    p.add_argument("--force", action="store_true",
+                   help="reinitialize an existing home after confirmation")
     p.set_defaults(func=cmd_init)
 
     p = sub.add_parser("backup", help="write a consistent SQLite backup copy")

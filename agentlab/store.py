@@ -510,6 +510,74 @@ class Store:
     def save_task_usage(self, task_id: str, usage: Usage) -> None:
         self.update_task(task_id, usage_json=json.dumps(usage.to_dict()))
 
+    def rename_task(self, task_id: str, new_id: str | None = None, *,
+                    goal: str | None = None) -> dict[str, Any] | None:
+        """Rename a task id and/or goal while keeping all child rows consistent."""
+        clean_id = new_id.strip() if new_id is not None else None
+        if clean_id is not None:
+            if not clean_id or any(ch.isspace() for ch in clean_id):
+                raise ValueError("task id must be non-empty without whitespace")
+            if len(clean_id) > 200:
+                raise ValueError("task id must be at most 200 characters")
+        clean_goal = goal.strip() if goal is not None else None
+        if clean_goal is not None and not clean_goal:
+            raise ValueError("task goal must not be empty")
+        if clean_id is None and clean_goal is None:
+            raise ValueError("task rename needs a new id or --goal")
+        with self._lock, self._conn:
+            row = self._conn.execute(
+                "SELECT id FROM tasks WHERE id=?", (task_id,)).fetchone()
+            if row is None:
+                return None
+            now = utcnow()
+            changed_id = clean_id is not None and clean_id != task_id
+            if changed_id and clean_id is not None:
+                exists = self._conn.execute(
+                    "SELECT 1 FROM tasks WHERE id=?", (clean_id,)).fetchone()
+                if exists is not None:
+                    raise ValueError(f"task already exists: {clean_id}")
+                self._conn.execute(
+                    "UPDATE tasks SET id=?, updated_at=? WHERE id=?",
+                    (clean_id, now, task_id))
+                for table in ("subtasks", "attempts", "events", "reflections"):
+                    self._conn.execute(
+                        f"UPDATE {table} SET task_id=? WHERE task_id=?",
+                        (clean_id, task_id))
+                self._conn.execute(
+                    "UPDATE jobs SET result_task_id=? WHERE result_task_id=?",
+                    (clean_id, task_id))
+            elif clean_id == task_id and clean_goal is None:
+                raise ValueError("task id is unchanged")
+            target = clean_id if clean_id is not None else task_id
+            if clean_goal is not None:
+                self._conn.execute(
+                    "UPDATE tasks SET goal=?, updated_at=? WHERE id=?",
+                    (clean_goal, now, target))
+            else:
+                self._conn.execute(
+                    "UPDATE tasks SET updated_at=? WHERE id=?", (now, target))
+        return self.get_task(target)
+
+    def delete_task(self, task_id: str) -> dict[str, Any] | None:
+        """Delete a task and its subtasks/attempts/events; queue jobs remain."""
+        with self._lock, self._conn:
+            row = self._conn.execute(
+                "SELECT id FROM tasks WHERE id=?", (task_id,)).fetchone()
+            if row is None:
+                return None
+            counts = {"task_id": task_id}
+            for table in ("subtasks", "attempts", "events", "reflections"):
+                cur = self._conn.execute(
+                    f"DELETE FROM {table} WHERE task_id=?", (task_id,))
+                counts[table] = cur.rowcount
+            self._conn.execute(
+                "UPDATE jobs SET result_task_id=NULL WHERE result_task_id=?",
+                (task_id,))
+            self._conn.execute("DELETE FROM tasks WHERE id=?", (task_id,))
+            counts["jobs_unlinked"] = self._conn.execute(
+                "SELECT changes() AS n").fetchone()["n"]
+        return counts
+
     def update_subtask(self, task_id: str, subtask_id: str, status: str,
                        result: dict[str, Any] | None = None,
                        error: str | None = None) -> None:
