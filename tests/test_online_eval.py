@@ -34,6 +34,7 @@ class _OnlineHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/props":
             self._send({"build_info": "fake-build", "total_slots": 1,
+                        "model_path": "/tmp/models/fake.gguf",
                         "default_generation_settings": {"n_ctx": 2048}})
         elif self.path == "/v1/models":
             self._send({"data": [{"id": "fake-model"}]})
@@ -222,6 +223,7 @@ class OnlineEvaluationTests(unittest.TestCase):
         self.assertEqual(result["meta"]["corpus_task_count"], 1)
         self.assertEqual(result["meta"]["freetext_task_count"], 0)
         self.assertEqual(result["meta"]["server"]["build_info"], "fake-build")
+        self.assertEqual(result["meta"]["server"]["model_path"], "fake.gguf")
         for name in ("single", "agentlab"):
             summary = result["summaries"][name]
             self.assertEqual(summary["success_rate"], 1.0)
@@ -296,6 +298,10 @@ class OnlineEvaluationTests(unittest.TestCase):
 
 
 class OnlineEvalHelperTests(unittest.TestCase):
+    def test_online_env_timeout(self):
+        env = online_env("http://example.com", "m", timeout_s=5)
+        self.assertEqual(env["AGENTLAB_MODEL_TIMEOUT_S"], "5.0")
+
     def test_cost_deviation_none(self):
         summary = {"total_prompt_tokens": 10, "total_completion_tokens": 5,
                     "total_cost_usd": 1.0}
