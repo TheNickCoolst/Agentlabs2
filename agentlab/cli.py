@@ -20,9 +20,11 @@ from .benchmarks import (
 )
 from .evolve import run_evolution
 from .online_eval import run_online_benchmark
+from .paths import read_json_file, validate_io_path
 from .planner import plan_structured
+from .redact import redact_text
 from .router import check_models
-from .store import Store
+from .store import MAX_KNOWLEDGE_CONTENT_CHARS, Store
 from .types import KINDS, AgentLabError, Budget, Policy, Subtask
 from .verification import verify_subtask
 
@@ -230,18 +232,18 @@ def cmd_knowledge(args: argparse.Namespace) -> int:
                  "tags": row.get("tags", [])}
                 for row in rows
             ]
-            dest = Path(args.path).expanduser()
+            dest = validate_io_path(args.path)
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_text(json.dumps({"version": 1, "items": items}, indent=2,
                                        ensure_ascii=False), encoding="utf-8")
             print(f"Exported {len(items)} knowledge items to {dest}")
         elif args.knowledge_command == "import":
-            src = Path(args.path).expanduser()
-            raw = json.loads(src.read_text(encoding="utf-8"))
+            src = validate_io_path(args.path)
+            raw = read_json_file(src, label="knowledge import")
             items = raw.get("items") if isinstance(raw, dict) else raw
             if not isinstance(items, list):
                 raise ValueError("knowledge import must be a JSON list or an object with an 'items' list")
-            imported = 0
+            pending: list[tuple[str, str, str, str, float, Any]] = []
             skipped = 0
             for item in items:
                 if not isinstance(item, dict):
@@ -264,9 +266,15 @@ def cmd_knowledge(args: argparse.Namespace) -> int:
                 if not kind or not key or not content:
                     skipped += 1
                     continue
+                if len(content) > MAX_KNOWLEDGE_CONTENT_CHARS:
+                    raise ValueError(
+                        f"knowledge content for {kind}:{key} exceeds "
+                        f"{MAX_KNOWLEDGE_CONTENT_CHARS} characters")
+                pending.append((kind, key, content, source, confidence, raw_tags))
+            for kind, key, content, source, confidence, raw_tags in pending:
                 app.memory.add_knowledge(kind, key, content, source=source,
                                          confidence=confidence, tags=raw_tags)
-                imported += 1
+            imported = len(pending)
             print(f"Imported {imported} knowledge items from {src}" + (f" ({skipped} skipped)" if skipped else ""))
         elif args.knowledge_command == "delete":
             if not app.memory.delete_knowledge(args.kind, args.key, args.reason):
@@ -364,19 +372,14 @@ def cmd_memory(args: argparse.Namespace) -> int:
             _print_json(lessons) if args.json else [print(f"- {item}") for item in lessons]
         elif args.memory_command == "export":
             snapshot = app.memory.export_memory()
-            dest = Path(args.path).expanduser()
+            dest = validate_io_path(args.path)
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_text(json.dumps(snapshot, indent=2, ensure_ascii=False), encoding="utf-8")
             print(f"Exported {len(snapshot['error_patterns'])} error patterns and "
                   f"{len(snapshot['reflections'])} lessons to {dest}")
         elif args.memory_command == "import":
-            src = Path(args.path).expanduser()
-            try:
-                raw = json.loads(src.read_text(encoding="utf-8"))
-            except OSError as exc:
-                raise ValueError(f"cannot read memory file: {exc}") from exc
-            except json.JSONDecodeError as exc:
-                raise ValueError(f"memory import must be valid JSON: {exc.msg}") from exc
+            src = validate_io_path(args.path)
+            raw = read_json_file(src, label="memory import")
             counts = app.memory.import_memory(raw)
             skipped = counts["skipped_error_patterns"] + counts["skipped_reflections"]
             print(f"Imported {counts['error_patterns']} error patterns and "
@@ -930,7 +933,7 @@ def cmd_backup(args: argparse.Namespace) -> int:
     home = Path(args.home).expanduser() if args.home else default_home()
     store = Store(home / "agentlab.db")
     try:
-        dest = store.backup(args.path)
+        dest = store.backup(validate_io_path(args.path))
         print(f"Backup written: {dest}")
     finally:
         store.close()
@@ -991,13 +994,13 @@ def cmd_db(args: argparse.Namespace) -> int:
             snapshot = store.export_snapshot()
         finally:
             store.close()
-        dest = Path(args.path).expanduser()
+        dest = validate_io_path(args.path)
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(json.dumps(snapshot, indent=2, ensure_ascii=False), encoding="utf-8")
         print(f"Exported {len(snapshot['tasks'])} tasks and {len(snapshot['jobs'])} jobs to {dest}")
         return 0
-    src = Path(args.path).expanduser()
-    raw = json.loads(src.read_text(encoding="utf-8"))
+    src = validate_io_path(args.path)
+    raw = read_json_file(src, label="snapshot import")
     store = Store(home / "agentlab.db")
     try:
         counts = store.import_snapshot(raw)
@@ -1368,7 +1371,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return int(args.func(args))
     except (AgentLabError, ValueError) as exc:
-        print(f"Error: {exc}", file=sys.stderr)
+        print(f"Error: {redact_text(str(exc))}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:
         print("Interrupted. Paused tasks can be resumed with 'agentlab resume <task_id>'.", file=sys.stderr)

@@ -84,16 +84,16 @@ Verifikation, keine Behauptung ohne Messung. Status: `[x]` umgesetzt und geteste
 
 ## G — Sicherheit und Robustheit (N-61 bis N-70)
 
-- [ ] **N-61 Pfadprüfung für Export/Import:** Zielpfade innerhalb erlaubter Grenzen? Metrik: `..`-Test klar dokumentiert.
-- [ ] **N-62 Secret-Maskierung in Fehlern:** API-Keys nie in Ausnahmen oder Logs. Metrik: Regex-Test mit Fake-Key.
+- [x] **N-61 Pfadprüfung für Export/Import:** Zielpfade innerhalb erlaubter Grenzen? Metrik: `..`-Test klar dokumentiert.
+- [x] **N-62 Secret-Maskierung in Fehlern:** API-Keys nie in Ausnahmen oder Logs. Metrik: Regex-Test mit Fake-Key.
 - [ ] **N-63 Sandbox-Test `O_TMPFILE`:** Escape-Muster mit temporären Dateien. Metrik: `EPERM` im Filtertest.
 - [ ] **N-64 Sandbox-Ausgabe ohne Host-Pfade:** Fehlermeldungen maskieren Pfade. Metrik: Regex-Test auf Maskierung.
 - [ ] **N-65 AST-Allowlist für Comprehensions:** sichere Beispiele erlauben, gefährliche sperren. Metrik: Exploit-Tests scheitern.
 - [ ] **N-66 Seeded `random` im Sandbox-Code:** reproduzierbare Zufallszahlen erlauben. Metrik: zwei Läufe gleiche Ausgabe.
-- [ ] **N-67 Maximale Wissensgröße:** Content-Länge hart begrenzen. Metrik: Import lehnt zu große Einträge ab.
-- [ ] **N-68 JSON-Import-Limit:** maximale Dateigröße für Importe. Metrik: zu große Datei scheitert schnell.
-- [ ] **N-69 SQLite-Lock-Timeout konfigurierbar:** Env-Wert für `busy_timeout`. Metrik: ungültiger Wert wird abgelehnt.
-- [ ] **N-70 Crash-Test für Backup:** Backup während laufender Transaktion. Metrik: Backup besteht `quick_check`.
+- [x] **N-67 Maximale Wissensgröße:** Content-Länge hart begrenzen. Metrik: Import lehnt zu große Einträge ab.
+- [x] **N-68 JSON-Import-Limit:** maximale Dateigröße für Importe. Metrik: zu große Datei scheitert schnell.
+- [x] **N-69 SQLite-Lock-Timeout konfigurierbar:** Env-Wert für `busy_timeout`. Metrik: ungültiger Wert wird abgelehnt.
+- [x] **N-70 Crash-Test für Backup:** Backup während laufender Transaktion. Metrik: Backup besteht `quick_check`.
 
 ## H — Planung und Engine (N-71 bis N-80)
 
