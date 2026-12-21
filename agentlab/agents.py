@@ -21,6 +21,15 @@ from .types import (
 )
 from .verification import verify_subtask
 
+def compact_feedback(error_type: str, detail: str, limit: int = 160) -> str:
+    """Build a one-line retry hint; keep only the key expected/received message."""
+    text = " ".join(str(detail or "unknown failure").split())
+    if len(text) > limit:
+        text = text[: limit - 3].rstrip() + "..."
+    return (f"Previous attempt failed ({error_type}): {text}\n"
+            "Correct the specific issue and satisfy verification before answering.")
+
+
 ROLE_BY_KIND = {
     "calculate": ("Quantitative Analyst", ["calculator"]),
     "text_stats": ("Text Analyst", ["text_stats"]),
@@ -126,10 +135,7 @@ class Worker:
             last_error_type = "backend" if first_failure.get("error") else "verification"
             last_signature = self.memory.record_failure(
                 self.task_id, self.subtask.kind, last_error_type, last_detail)
-            feedback = (
-                f"Previous attempt failed ({last_error_type}): {last_detail[:500]}\n"
-                "Correct the specific issue and satisfy verification before answering."
-            )
+            feedback = compact_feedback(last_error_type, last_detail)
             lessons_with_keys = self.memory.lessons_with_keys(self.subtask.kind, limit=3)
             lesson_keys = [key for key, _ in lessons_with_keys]
             lessons = [text for _, text in lessons_with_keys]

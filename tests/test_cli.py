@@ -239,12 +239,77 @@ class CliTests(unittest.TestCase):
         self.assertIn("Would purge 1 cancelled job", out)
         code, out, _ = invoke(["--home", self.home, "queue", "list", "--json"])
         self.assertEqual(len(json.loads(out)), 1)
-        code, out, _ = invoke(["--home", self.home, "queue", "purge", "--status", "cancelled",
-                               "--older-than-days", "0"])
+        code, out, err = invoke(["--home", self.home, "queue", "purge", "--status", "cancelled",
+                                 "--older-than-days", "0", "--dry-run", "--json"])
+        self.assertEqual(code, 0, err)
+        preview = json.loads(out)
+        self.assertTrue(preview["dry_run"])
+        self.assertEqual(preview["count"], 1)
+        code, out, _ = invoke(["--home", self.home, "--yes", "queue", "purge", "--status",
+                               "cancelled", "--older-than-days", "0"])
         self.assertEqual(code, 0)
         self.assertIn("Purged 1 cancelled job", out)
         code, out, _ = invoke(["--home", self.home, "queue", "list", "--json"])
         self.assertEqual(json.loads(out), [])
+
+    def test_global_yes_vacuum_export_import_and_purge_json(self):
+        code, _, err = invoke(["--home", self.home, "queue", "add", "--goal", "What is 2 + 2?"])
+        self.assertEqual(code, 0, err)
+        code, _, err = invoke(["--home", self.home, "queue", "cancel", "1"])
+        self.assertEqual(code, 0, err)
+        code, out, err = invoke(["--home", self.home, "queue", "purge", "--status", "cancelled",
+                                 "--older-than-days", "0", "--dry-run", "--json"])
+        self.assertEqual(code, 0, err)
+        preview = json.loads(out)
+        self.assertEqual(preview["count"], 1)
+        with patch("builtins.input", return_value="n"):
+            code, _, err = invoke(["--home", self.home, "queue", "purge", "--status", "cancelled",
+                                   "--older-than-days", "0"])
+        self.assertEqual(code, 1)
+        self.assertIn("aborted", err)
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--json"])
+        self.assertEqual(len(json.loads(out)), 1)
+        with patch("builtins.input", return_value="y"):
+            code, out, err = invoke(["--home", self.home, "queue", "purge", "--status", "cancelled",
+                                     "--older-than-days", "0"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Purged 1 cancelled job", out)
+
+        code, out, err = invoke(["--home", self.home, "--yes", "db", "vacuum", "--json"])
+        self.assertEqual(code, 0, err)
+        vacuum = json.loads(out)
+        self.assertEqual(vacuum["integrity"], "ok")
+        self.assertLessEqual(vacuum["size_after"], vacuum["size_before"])
+        with patch("builtins.input", return_value="n"):
+            code, _, err = invoke(["--home", self.home, "db", "vacuum"])
+        self.assertEqual(code, 1)
+        self.assertIn("aborted", err)
+
+        code, _, err = invoke(["--home", self.home, "run", "What is 6 * 7?"])
+        self.assertEqual(code, 0, err)
+        code, _, err = invoke(["--home", self.home, "queue", "add", "--goal", "What is 8 + 8?"])
+        self.assertEqual(code, 0, err)
+        export_path = Path(self.tmp.name) / "snapshot.json"
+        code, out, err = invoke(["--home", self.home, "db", "export", str(export_path)])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Exported 1 tasks and 1 jobs", out)
+        other_home = Path(self.tmp.name) / "export-home"
+        code, out, err = invoke(["--home", str(other_home), "db", "import", str(export_path)])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Imported 1 tasks and 1 jobs", out)
+        code, out, _ = invoke(["--home", str(other_home), "status", "--json"])
+        tasks = json.loads(out)
+        self.assertEqual(len(tasks), 1)
+        self.assertEqual(tasks[0]["status"], "completed")
+        code, out, _ = invoke(["--home", str(other_home), "queue", "list", "--json"])
+        jobs = json.loads(out)
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0]["payload"]["goal"], "What is 8 + 8?")
+        bad = Path(self.tmp.name) / "bad-snapshot.json"
+        bad.write_text(json.dumps({"version": 99}), encoding="utf-8")
+        code, _, err = invoke(["--home", str(other_home), "db", "import", str(bad)])
+        self.assertEqual(code, 1)
+        self.assertIn("version 1", err)
 
     def test_benchmark_compare_reports_regression_and_missing_file(self):
         previous = Path(self.tmp.name) / "previous.json"
@@ -411,7 +476,7 @@ class CliTests(unittest.TestCase):
         code, out, _ = invoke(["--home", self.home, "queue", "list", "--status", "failed",
                                "--json"])
         self.assertEqual(len(json.loads(out)), 2)
-        code, out, _ = invoke(["--home", self.home, "queue", "retry", "--all-failed"])
+        code, out, _ = invoke(["--home", self.home, "--yes", "queue", "retry", "--all-failed"])
         self.assertEqual(code, 0)
         self.assertIn("Requeued 2 failed job(s)", out)
         code, out, _ = invoke(["--home", self.home, "queue", "stats", "--by-day"])
@@ -420,7 +485,7 @@ class CliTests(unittest.TestCase):
         code, out, _ = invoke(["--home", self.home, "queue", "stats", "--json"])
         stats = json.loads(out)
         self.assertEqual(sum(row["count"] for row in stats["by_day"]), 3)
-        code, out, _ = invoke(["--home", self.home, "queue", "cancel", "--all-queued"])
+        code, out, _ = invoke(["--home", self.home, "--yes", "queue", "cancel", "--all-queued"])
         self.assertEqual(code, 0)
         self.assertIn("Cancelled 3 queued job(s)", out)
         code, out, _ = invoke(["--home", self.home, "queue", "list", "--status", "queued",

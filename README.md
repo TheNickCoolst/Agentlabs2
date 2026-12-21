@@ -61,7 +61,8 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab queue work --limit N [--max-steps 1] [--idle-sleep S]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht; Idle-Sleep wartet ohne Busy-Loop |
 | `agentlab queue list [--status X] [--has-error] [--label L] [--verbose]` | Jobs filtern, Label/Fehler/Lease-Status anzeigen |
 | `agentlab queue stats [--by-day]` | Queue-Zahlen inkl. Status, Art, Label und Erstellungstag |
-| `agentlab queue retry <id>\|--all-failed [--dry-run]\|cancel <id>\|--all-queued\|purge` | Einzel- oder Batch-Retry/-Cancel, laufende Jobs kooperativ abbrechen, alte Jobs löschen |
+| `agentlab queue retry <id>\|--all-failed [--dry-run]\|cancel <id>\|--all-queued\|purge [--dry-run] [--json]` | Einzel- oder Batch-Retry/-Cancel, laufende Jobs kooperativ abbrechen, alte Jobs löschen oder als JSON-Vorschau zählen |
+| `agentlab db vacuum [--json]` / `db export\|import <datei>` | SQLite nach Bestätigung kompaktieren; Tasks/Jobs als JSON-Snapshot sichern und wieder einlesen |
 | `agentlab knowledge export\|import <datei>` | dauerhaftes Wissen als JSON sichern und übertragen |
 | `agentlab backup <datei>` | konsistentes SQLite-Backup schreiben |
 | `agentlab doctor [--json]` | Python, Home, DB-Integrität, Backend, Queue und Sandbox prüfen |
@@ -73,7 +74,7 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab policy show\|reset` | aktive Policy und Modell-Statistiken |
 | `agentlab init` | Home-Verzeichnis und Datenbank initialisieren |
 
-Global gilt `--home <verzeichnis>` (vor dem Unterbefehl) oder `AGENTLAB_HOME`; Standard ist `~/.agentlab`. Datenbank: `<home>/agentlab.db`. Für die Code-Sandbox gilt `AGENTLAB_SANDBOX_ISOLATION=auto` (Standard: Namespace- und Seccomp-Isolation, wenn beides verfügbar ist, sonst Prozess-Sandbox), `strict` (verweigert Ausführung ohne Namespaces und Seccomp) oder `off` (nur Prozess-Sandbox).
+Global gelten `--home <verzeichnis>` (vor dem Unterbefehl) oder `AGENTLAB_HOME`; Standard ist `~/.agentlab`. Globales `--yes` überspringt Bestätigungen für destruktive Befehle (`queue purge`, `queue retry --all-failed`, `queue cancel --all-queued`, `db vacuum`); ohne Flag bleibt die Bestätigung aktiv. Datenbank: `<home>/agentlab.db`. Für die Code-Sandbox gilt `AGENTLAB_SANDBOX_ISOLATION=auto` (Standard: Namespace- und Seccomp-Isolation, wenn beides verfügbar ist, sonst Prozess-Sandbox), `strict` (verweigert Ausführung ohne Namespaces und Seccomp) oder `off` (nur Prozess-Sandbox).
 
 ### Langläufer und Fortsetzung
 
@@ -174,7 +175,7 @@ Test-Split, 80 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 ```bash
 python3 -m unittest discover -s tests
-# 178 Projekttests, ca. 11 s, alle bestanden
+# 180 Projekttests, ca. 12 s, alle bestanden
 ```
 
 Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Einheiten-/Datums-/Prozent-Verifier, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung, Abwertung und Nutzungsgewichtung, Tageskostenlimit, Token-Kalibrierung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Multi-Seed-Aggregation, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.

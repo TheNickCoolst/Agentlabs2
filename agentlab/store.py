@@ -151,6 +151,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 """
 DEFAULT_JOB_LEASE_SECONDS = 120.0
 SCHEMA_VERSION = 2
+EXPORT_TABLES = ("tasks", "subtasks", "attempts", "events", "jobs")
 
 
 def utcnow() -> str:
@@ -1073,6 +1074,51 @@ class Store:
             finally:
                 target.close()
         return dest
+
+    def vacuum(self) -> dict[str, Any]:
+        """Compact the SQLite file and report size before/after plus integrity."""
+        with self._lock:
+            before = self.path.stat().st_size if self.path.exists() else 0
+            self._conn.commit()
+            self._conn.execute("VACUUM")
+            self._conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            row = self._conn.execute("PRAGMA quick_check").fetchone()
+            integrity = str(row[0]) if row else "unknown"
+            after = self.path.stat().st_size if self.path.exists() else 0
+        return {"size_before": before, "size_after": after, "integrity": integrity}
+
+    def export_snapshot(self) -> dict[str, Any]:
+        """Return tasks, subtasks, attempts, events and jobs as one JSON-safe dict."""
+        data: dict[str, Any] = {"version": 1}
+        with self._lock:
+            for table in EXPORT_TABLES:
+                rows = self._conn.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall()
+                data[table] = [dict(row) for row in rows]
+        return data
+
+    def import_snapshot(self, data: dict[str, Any]) -> dict[str, int]:
+        """Restore a version-1 snapshot atomically; existing rows with the same key are replaced."""
+        if not isinstance(data, dict) or data.get("version") != 1:
+            raise ValueError("snapshot must be a JSON object with version 1")
+        counts: dict[str, int] = {}
+        with self._lock, self._conn:
+            for table in EXPORT_TABLES:
+                rows = data.get(table, [])
+                if not isinstance(rows, list):
+                    raise ValueError(f"snapshot table {table} must be a list")
+                columns = [row["name"] for row in self._conn.execute(f"PRAGMA table_info({table})")]
+                sql = (f"INSERT OR REPLACE INTO {table} ({','.join(columns)}) "
+                       f"VALUES ({','.join('?' for _ in columns)})")
+                for row in rows:
+                    if not isinstance(row, dict):
+                        raise ValueError(f"snapshot row in {table} must be an object")
+                    missing = [name for name in columns if name not in row]
+                    if missing:
+                        raise ValueError(
+                            f"snapshot row in {table} is missing columns: {missing}")
+                    self._conn.execute(sql, [row[name] for name in columns])
+                counts[table] = len(rows)
+        return counts
 
     def list_jobs(self, limit: int = 50, *, status: str | None = None,
                   kind: str | None = None, sort: str = "id", has_error: bool = False,

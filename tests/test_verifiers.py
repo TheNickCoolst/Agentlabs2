@@ -1,5 +1,6 @@
 import unittest
 
+from agentlab.agents import compact_feedback
 from agentlab.planner import plan_structured
 from agentlab.tools import convert_units, date_solve, percent_solve
 from agentlab.types import Budget, BudgetPaused, ToolError, Usage
@@ -53,6 +54,17 @@ class NewVerifierTests(unittest.TestCase):
         subtask = plan_structured("Discount: price 80 with discount 10%.").subtasks[0]
         self.assertTrue(verify_subtask(subtask, "72").passed)
         self.assertFalse(verify_subtask(subtask, "8").passed)
+
+    def test_compact_feedback_shrinks_retry_text(self):
+        detail = "passed 1/3 code checks; failed check numbers 2, 3\n" + "expected 16, got 15 " * 60
+        legacy = (f"Previous attempt failed (verification): {detail[:500]}\n"
+                  "Correct the specific issue and satisfy verification before answering.")
+        compact = compact_feedback("verification", detail)
+        self.assertLess(len(compact), len(legacy))
+        self.assertIn("Previous attempt failed (verification):", compact)
+        self.assertIn("expected 16, got 15", compact)
+        self.assertNotIn("\n", compact.splitlines()[0])
+        self.assertLessEqual(len(compact.splitlines()[0]), 200)
 
     def test_daily_cost_reservation_blocks_parallel_overshoot(self):
         guard = RunGuard(Usage(), Budget(max_cost_usd=1.0, max_daily_cost_usd=0.10),
