@@ -6,6 +6,8 @@ import os
 import random
 import re
 import statistics
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -590,6 +592,208 @@ def run_scalability(parts: tuple[int, ...] = (2, 4, 8, 16, 32),
     return {"records": records, "summary": summary}
 
 
+# ------------------------------------------------------ verifier resources
+VERIFIER_SAMPLES: dict[str, tuple[str, str]] = {
+    "calculate": ("What is 17 * 6 + 45 / 9?", "107"),
+    "text_stats": ('Analyze the text: "Agents plan, verify, and learn."',
+                   "word_count=5; sentence_count=1; longest_word=Agents"),
+    "text_transform": ('Transform the text: "Hello World" Operation: lower.', "hello world"),
+    "dataset": ("Data: 4, 9, 7, 10. Compute: total, mean, range.",
+                "total=30; mean=7.5; range=6"),
+    "logic": ("Logic: Next number in the sequence: 2, 4, 6, 8", "10"),
+    "units": ("Convert: 2.5 km to m.", "2500 m"),
+    "datetime": ("Date: Weekday of 2026-01-01.", "Thursday"),
+    "percent": ("Discount: price 80 with discount 10%.", "72"),
+    "statistics": ("Stats: 1, 2, 3, 4. Compute: variance, stddev, p50, p90.",
+                   "variance=1.25; stddev=1.118034; p50=2.5; p90=3.7"),
+    "csv": ("CSV: name,score\nAnn,10\nBob,20\nCid,30\nCompute: rows, columns, sum(score), count(score>15).",
+            "rows=3; columns=2; sum_score=60; count_score_gt_15=2"),
+    "regex": ('Regex: Count "\\d+" in "Order 12 and 345".', "2"),
+    "hash": ('Hash: SHA-256 of "abc".',
+             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
+    "sort": ("Sort: 3, -1, 2, 2. Compute: sorted, median.",
+             "sorted=-1, 2, 2, 3; median=2"),
+    "code": ("Write a Python function `def inc(x):` that adds one.\nChecks:\n- inc(1) == 2\n",
+             "def inc(x):\n    return x + 1"),
+}
+
+_VERIFIER_PROFILE_CHILD = '''\
+import json, resource, sys, time
+from agentlab.planner import plan_structured
+from agentlab.verification import verify_subtask
+goal, answer, repeats = sys.argv[1], sys.argv[2], int(sys.argv[3])
+sub = plan_structured(goal).subtasks[0]
+started = time.process_time()
+passed = True
+for _ in range(repeats):
+    passed = passed and verify_subtask(sub, answer).passed
+cpu_ms = (time.process_time() - started) * 1000.0
+peak_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+if sys.platform == "darwin":
+    peak_rss = peak_rss / 1024.0
+print(json.dumps({"kind": sub.kind, "ok": passed, "cpu_ms": round(cpu_ms, 3),
+                  "cpu_ms_per_call": round(cpu_ms / repeats, 3),
+                  "peak_rss_kb": round(float(peak_rss), 3)}))
+'''
+
+
+def profile_verifiers(repeats: int = 2) -> dict[str, Any]:
+    """Measure CPU time and peak RSS per deterministic verifier in a fresh child process."""
+    if repeats < 1:
+        raise ValueError("repeats must be at least 1")
+    repo_root = Path(__file__).resolve().parent.parent
+    env = dict(os.environ)
+    python_path = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = str(repo_root) + (os.pathsep + python_path if python_path else "")
+    verifiers: dict[str, Any] = {}
+    for expected_kind, (goal, answer) in VERIFIER_SAMPLES.items():
+        proc = subprocess.run(
+            [sys.executable, "-c", _VERIFIER_PROFILE_CHILD, goal, answer, str(repeats)],
+            capture_output=True, text=True, timeout=60, cwd=repo_root, env=env)
+        if proc.returncode != 0:
+            raise RuntimeError(f"verifier profile failed for {expected_kind}: "
+                               f"{proc.stderr.strip()[:200]}")
+        try:
+            measured = json.loads(proc.stdout.strip().splitlines()[-1])
+        except (json.JSONDecodeError, IndexError) as exc:
+            raise RuntimeError(f"verifier profile returned invalid data for {expected_kind}") from exc
+        if measured.get("kind") != expected_kind:
+            raise RuntimeError(f"verifier profile planned {measured.get('kind')!r} "
+                               f"instead of {expected_kind!r}")
+        measured["calls"] = repeats
+        verifiers[expected_kind] = measured
+    return {
+        "method": ("isolated child process per verifier kind: time.process_time for CPU, "
+                   "resource.getrusage(RUSAGE_SELF).ru_maxrss for peak RSS"),
+        "repeats": repeats,
+        "verifiers": verifiers,
+    }
+
+
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def validate_benchmark_result(data: Any) -> list[str]:
+    """Validate the offline benchmark JSON structure and return schema errors."""
+    errors: list[str] = []
+    if not isinstance(data, dict):
+        return ["root must be an object"]
+    required_top = {
+        "meta": dict, "evolution": dict, "summaries": dict,
+        "permutation_tests": dict, "scalability": (dict, type(None)),
+        "records": list, "verifier_profile": dict,
+    }
+    for key, expected_type in required_top.items():
+        if key not in data:
+            errors.append(f"missing top-level key: {key}")
+        elif not isinstance(data[key], expected_type):
+            errors.append(f"top-level key {key} has invalid type")
+    meta = data.get("meta") if isinstance(data.get("meta"), dict) else {}
+    for key, expected_type in {
+        "benchmark": str, "backend": str, "split": str, "task_count": int,
+        "repeats": int, "seed": int, "systems": list, "limitations": list,
+    }.items():
+        if key not in meta:
+            errors.append(f"meta missing key: {key}")
+        elif expected_type is int:
+            if not _is_int(meta[key]):
+                errors.append(f"meta.{key} must be an integer")
+        elif not isinstance(meta[key], expected_type):
+            errors.append(f"meta.{key} has invalid type")
+    evolution = data.get("evolution") if isinstance(data.get("evolution"), dict) else {}
+    if "active_policy" not in evolution or not isinstance(evolution.get("active_policy"), dict):
+        errors.append("evolution.active_policy must be an object")
+    summaries = data.get("summaries") if isinstance(data.get("summaries"), dict) else {}
+    if not summaries:
+        errors.append("summaries must not be empty")
+    for name, summary in summaries.items():
+        if not isinstance(summary, dict):
+            errors.append(f"summary {name} must be an object")
+            continue
+        for key in ("runs", "success_rate", "mean_quality", "mean_tokens_per_task"):
+            if key not in summary:
+                errors.append(f"summary {name} missing key: {key}")
+            elif key == "runs" and not _is_int(summary[key]):
+                errors.append(f"summary {name}.runs must be an integer")
+            elif key != "runs" and not _is_number(summary[key]):
+                errors.append(f"summary {name}.{key} must be a number")
+        if not isinstance(summary.get("ci95"), dict):
+            errors.append(f"summary {name}.ci95 must be an object")
+    perms = data.get("permutation_tests") if isinstance(data.get("permutation_tests"), dict) else {}
+    if not _is_int(perms.get("tests")):
+        errors.append("permutation_tests.tests must be an integer")
+    if not isinstance(perms.get("pairs"), list):
+        errors.append("permutation_tests.pairs must be a list")
+    if not _is_number(perms.get("corrected_alpha")):
+        errors.append("permutation_tests.corrected_alpha must be a number")
+    records = data.get("records") if isinstance(data.get("records"), list) else []
+    if isinstance(data.get("records"), list) and not records:
+        errors.append("records must not be empty")
+    record_types = {
+        "system": str, "task_id": str, "category": str, "split": str, "repeat": int,
+        "status": str, "success": bool, "score": float, "detail": str, "tokens": int,
+        "prompt_tokens": int, "completion_tokens": int, "prompt_chars": int,
+        "completion_chars": int, "model_calls": int, "tool_calls": int, "agents": int,
+        "cost_usd": (int, float), "backend_latency_ms": (int, float),
+        "wall_ms": (int, float), "cpu_ms": (int, float), "plan_repairs": int,
+        "plan_repair_strategies": list, "answer_preview": str, "error": str,
+    }
+    for index, record in enumerate(records):
+        if not isinstance(record, dict):
+            errors.append(f"records[{index}] must be an object")
+            continue
+        for key, expected_type in record_types.items():
+            if key not in record:
+                errors.append(f"records[{index}] missing key: {key}")
+                continue
+            value = record[key]
+            if expected_type is int and not _is_int(value):
+                errors.append(f"records[{index}].{key} must be an integer")
+            elif expected_type is float and not _is_number(value):
+                errors.append(f"records[{index}].{key} must be a number")
+            elif expected_type is bool and not isinstance(value, bool):
+                errors.append(f"records[{index}].{key} must be a boolean")
+            elif expected_type not in (int, float, bool) and not isinstance(value, expected_type):
+                errors.append(f"records[{index}].{key} has invalid type")
+    scalability = data.get("scalability")
+    if scalability is not None:
+        if not isinstance(scalability, dict):
+            errors.append("scalability must be an object or null")
+        else:
+            if not isinstance(scalability.get("records"), list):
+                errors.append("scalability.records must be a list")
+            if not isinstance(scalability.get("summary"), dict):
+                errors.append("scalability.summary must be an object")
+    profile = data.get("verifier_profile") if isinstance(data.get("verifier_profile"), dict) else {}
+    if not isinstance(profile.get("method"), str):
+        errors.append("verifier_profile.method must be a string")
+    if not _is_int(profile.get("repeats")):
+        errors.append("verifier_profile.repeats must be an integer")
+    profile_verifiers_map = profile.get("verifiers")
+    if not isinstance(profile_verifiers_map, dict):
+        errors.append("verifier_profile.verifiers must be an object")
+    else:
+        if set(profile_verifiers_map) != set(VERIFIER_SAMPLES):
+            errors.append("verifier_profile.verifiers must cover all verifier kinds")
+        for kind, entry in profile_verifiers_map.items():
+            if not isinstance(entry, dict):
+                errors.append(f"verifier_profile.verifiers.{kind} must be an object")
+                continue
+            for key in ("cpu_ms", "cpu_ms_per_call", "peak_rss_kb"):
+                if not _is_number(entry.get(key)):
+                    errors.append(f"verifier_profile.verifiers.{kind}.{key} must be a number")
+            if not _is_int(entry.get("calls")):
+                errors.append(f"verifier_profile.verifiers.{kind}.calls must be an integer")
+            if not isinstance(entry.get("ok"), bool):
+                errors.append(f"verifier_profile.verifiers.{kind}.ok must be a boolean")
+    return errors
+
+
 # --------------------------------------------------------------- full suite
 def default_systems(evolved_policy: Policy) -> list[SystemSpec]:
     return [
@@ -653,6 +857,7 @@ def run_full_benchmark(*, repeats: int = 3, seed: int = 20261218, split: str = "
         "permutation_tests": permutation_tests(all_records, seed=seed),
         "scalability": scalability,
         "records": all_records,
+        "verifier_profile": profile_verifiers(),
     }
     if md_path:
         from .reporting import render_benchmark_markdown

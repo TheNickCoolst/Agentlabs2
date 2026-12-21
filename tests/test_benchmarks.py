@@ -8,8 +8,9 @@ from unittest.mock import patch
 from agentlab.benchmarks import (
     SingleAgentRunner, SystemSpec, aggregate_seed_summaries, canonical_compare,
     compare_summaries, evaluate_system, grade_task, intervals_overlap, percentile,
-    permutation_test, permutation_tests, render_multiseed_markdown, run_full_benchmark,
-    run_multi_seed_benchmark, run_scalability, summarize_records,
+    permutation_test, permutation_tests, render_multiseed_markdown,
+    run_full_benchmark, run_multi_seed_benchmark, run_scalability, summarize_records,
+    validate_benchmark_result,
 )
 from agentlab.corpus import CORPUS, BenchmarkTask, select_tasks, tasks_for_split
 from agentlab.types import Policy, Usage
@@ -264,6 +265,32 @@ class RunnerTests(unittest.TestCase):
             decoded = [json.loads(line) for line in lines]
             self.assertEqual([row["task_id"] for row in decoded],
                              [row["task_id"] for row in result["records"]])
+
+    def test_benchmark_json_schema_accepts_run_and_rejects_missing_keys(self):
+        fake_evolution = {"active_policy": Policy().to_dict()}
+        with patch("agentlab.evolve.run_evolution", return_value=fake_evolution):
+            result = run_full_benchmark(only=["T-S1"], repeats=1, include_scalability=False)
+        self.assertEqual(validate_benchmark_result(result), [])
+        profile = result["verifier_profile"]
+        self.assertGreater(profile["repeats"], 0)
+        for kind, entry in profile["verifiers"].items():
+            with self.subTest(kind=kind):
+                self.assertTrue(entry["ok"])
+                self.assertGreater(entry["cpu_ms"], 0.0)
+                self.assertGreater(entry["peak_rss_kb"], 0.0)
+                self.assertEqual(entry["calls"], profile["repeats"])
+        broken = json.loads(json.dumps(result))
+        del broken["meta"]
+        self.assertTrue(validate_benchmark_result(broken))
+        broken = json.loads(json.dumps(result))
+        del broken["records"][0]["success"]
+        self.assertTrue(validate_benchmark_result(broken))
+        broken = json.loads(json.dumps(result))
+        broken["verifier_profile"]["verifiers"]["calculate"].pop("peak_rss_kb")
+        self.assertTrue(validate_benchmark_result(broken))
+        broken = json.loads(json.dumps(result))
+        broken["records"][0]["model_calls"] = "many"
+        self.assertTrue(validate_benchmark_result(broken))
 
     def test_category_bootstrap_ci_and_overlap(self):
         def rec(task_id, category, success):

@@ -110,16 +110,16 @@ Verifikation, keine Behauptung ohne Messung. Status: `[x]` umgesetzt und geteste
 
 ## I — Entwicklerwerkzeuge und Tests (N-81 bis N-90)
 
-- [ ] **N-81 Property-Tests für Rechner:** 1000 Zufallsausdrücke gegen Python-Vergleich. Metrik: keine Abweichung.
-- [ ] **N-82 Fuzz-Test für Planner:** zufällige Texte und tiefe Nummerierungen. Metrik: nur `PlanValidationError`/Erfolg.
-- [ ] **N-83 Ressourcenprofil je Verifier:** CPU/Peak-RSS messen. Metrik: Bericht im Benchmark-JSON.
+- [x] **N-81 Property-Tests für Rechner:** 1000 Zufallsausdrücke gegen Python-Vergleich. Metrik: keine Abweichung.
+- [x] **N-82 Fuzz-Test für Planner:** zufällige Texte und tiefe Nummerierungen. Metrik: nur `PlanValidationError`/Erfolg.
+- [x] **N-83 Ressourcenprofil je Verifier:** CPU/Peak-RSS messen. Metrik: Bericht im Benchmark-JSON.
 - [ ] **N-84 Testabdeckung als HTML:** `trace`-basierte Abdeckung ohne Zusatzpaket. Metrik: Bericht zeigt fehlende Zeilen.
 - [ ] **N-85 `make test`-Ziel:** ein Befehl für Tests und Benchmark. Metrik: Exit-Code korrekt.
 - [ ] **N-86 Pre-Commit-Hook-Skript:** prüft Tests und `SOURCE_CODE.md`. Metrik: absichtlicher Fehler blockiert.
 - [ ] **N-87 Changelog aus Commits:** `scripts/changelog.py` erzeugt Markdown. Metrik: deterministisch bei gleichem Log.
-- [ ] **N-88 Doku-Linkprüfer:** alle relativen Markdown-Links prüfen. Metrik: toter Link lässt Test scheitern.
+- [x] **N-88 Doku-Linkprüfer:** alle relativen Markdown-Links prüfen. Metrik: toter Link lässt Test scheitern.
 - [ ] **N-89 Beispiel-Suite `examples/`:** drei lauffähige Beispiele mit erwarteter Ausgabe. Metrik: Test führt sie aus.
-- [ ] **N-90 Schema-Test für Benchmark-JSON:** Schlüssel und Typen validieren. Metrik: fehlender Schlüssel scheitert.
+- [x] **N-90 Schema-Test für Benchmark-JSON:** Schlüssel und Typen validieren. Metrik: fehlender Schlüssel scheitert.
 
 ## J — Produkt und Workflows (N-91 bis N-100)
 

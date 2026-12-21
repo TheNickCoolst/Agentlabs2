@@ -1,11 +1,14 @@
 """Fuzz and robustness tests: malformed input must fail safely, never crash or hang."""
 import ast
+import json
 import random
 import re
 import unittest
 from fractions import Fraction
 
-from agentlab.planner import parse_instruction, plan_structured, split_numbered_parts, validate_plan
+from agentlab.planner import (
+    parse_instruction, parse_plan_response, plan_structured, split_numbered_parts, validate_plan,
+)
 from agentlab.tools import dataset_metrics, safe_calc, text_stats, transform_text
 from agentlab.types import Plan, PlanValidationError, Subtask, ToolError, validate_policy_dict
 from agentlab.verification import metrics_equal, parse_key_values, verify_subtask
@@ -45,6 +48,21 @@ def _gen_expression(rng, depth=0):
     return f"({_gen_expression(rng, depth + 1)} {op} {_gen_expression(rng, depth + 1)})"
 
 
+def _gen_property_expression(rng, depth=0):
+    if depth >= 3 or rng.random() < 0.35:
+        if rng.random() < 0.2:
+            return f"{rng.randint(0, 9)}.{rng.randint(0, 99)}"
+        return str(rng.randint(0, 20))
+    op = rng.choice(["+", "-", "*", "/", "+", "-", "*"])
+    left = _gen_property_expression(rng, depth + 1)
+    right = _gen_property_expression(rng, depth + 1)
+    if rng.random() < 0.15:
+        left = "-" + left
+    if rng.random() < 0.15:
+        right = "-" + right
+    return f"({left} {op} {right})"
+
+
 class CalculatorFuzzTests(unittest.TestCase):
     def test_random_expressions_match_exact_fraction_reference(self):
         rng = random.Random(20261221)
@@ -60,6 +78,26 @@ class CalculatorFuzzTests(unittest.TestCase):
             self.assertLessEqual(abs(float(got) - float(expected)), 1e-6, f"{expr} -> {got} != {expected}")
             checked += 1
         self.assertGreater(checked, 350)
+
+    def test_property_1000_expressions_match_python_reference(self):
+        rng = random.Random(81001)
+        checked = 0
+        attempts = 0
+        while checked < 1000:
+            attempts += 1
+            self.assertLess(attempts, 2000)
+            expr = _gen_property_expression(rng)
+            try:
+                expected = _fraction_eval(ast.parse(expr, mode="eval"))
+            except ZeroDivisionError:
+                continue
+            got = safe_calc(expr)
+            expected_float = float(expected)
+            tolerance = max(1e-6, abs(expected_float) * 1e-9)
+            self.assertAlmostEqual(float(got), expected_float, delta=tolerance,
+                                   msg=f"{expr} -> {got} != {expected}")
+            checked += 1
+        self.assertEqual(checked, 1000)
 
     def test_dangerous_expressions_are_rejected(self):
         for expr in [
@@ -182,6 +220,78 @@ class PlannerFuzzTests(unittest.TestCase):
             validate_plan(plan)
         self.assertIsNone(split_numbered_parts("(1) A\n(2) B\n(4) D"))
         self.assertIsNone(split_numbered_parts("(2) A\n(1) B"))
+
+    def test_random_planner_payloads_only_succeed_or_raise_validation_error(self):
+        rng = random.Random(81234)
+        payloads = [_random_text(rng, 120) for _ in range(200)]
+        for _ in range(160):
+            payload = {"subtasks": []}
+            for _ in range(rng.randint(0, 5)):
+                payload["subtasks"].append({
+                    "id": rng.choice([None, 1, [], "s1", "x" * 80, "synth"]),
+                    "kind": rng.choice(["general", "calculate", "shell", [], None, {}]),
+                    "instruction": rng.choice(["do it", "", None, 5, "x" * 500]),
+                    "title": rng.choice(["t", None, [], 7]),
+                    "depends_on": rng.choice([[], ["s1"], "s1", [1], None]),
+                    "part_label": rng.choice([None, "part1", "bad label", [], 3]),
+                })
+            payloads.append(json.dumps(payload))
+        payloads.extend([
+            '{"subtasks":[{"kind":[],"instruction":"x"}]}',
+            '{"subtasks":[{"kind":{},"instruction":"x"}]}',
+            "{" + "[" * 5000 + "}",
+            "```json\n{\"subtasks\": []}\n```",
+        ])
+        for text in payloads:
+            try:
+                plan = parse_plan_response(text, "goal", max_subtasks=12)
+            except PlanValidationError:
+                continue
+            validate_plan(plan)
+            self.assertTrue(plan.subtasks)
+
+    def test_deep_numbering_and_long_digits_fail_safely(self):
+        rng = random.Random(82002)
+        huge = "9" * 5000
+        for text in (
+            f"({huge}) A\n(2) B",
+            f"{huge}. A\n2. B",
+            f"({huge}) A\n" + "\n".join(f"({i}) B" for i in range(2, 8)),
+        ):
+            self.assertIsNone(split_numbered_parts(text))
+            plan = plan_structured(text)
+            validate_plan(plan)
+        for count in (2, 5, 12, 40, 130):
+            lines = []
+            for number in range(1, count + 1):
+                marker = rng.choice([f"({number})", f"{number}.", f"{number})"])
+                indent = "  " * rng.randint(0, 8)
+                lines.append(
+                    f"{indent}{marker} Calculate: {rng.randint(0, 99)} + {rng.randint(0, 99)}.")
+            goal = "Complete all parts.\n" + "\n".join(lines)
+            parsed = split_numbered_parts(goal)
+            self.assertEqual(len(parsed or []), count)
+            try:
+                plan = plan_structured(goal)
+            except PlanValidationError:
+                self.assertGreater(count, 12)
+                continue
+            validate_plan(plan)
+            self.assertEqual(len(plan.subtasks), count + 1)
+        nested = ["1. Calculate: 1 + 1."]
+        for depth in range(1, 80):
+            nested.append("  " * min(depth, 12) + f"{depth}.1 Calculate: {depth} + 1.")
+        plan = plan_structured("Complete all parts.\n" + "\n".join(nested))
+        validate_plan(plan)
+        for _ in range(100):
+            goal = _random_text(rng, 200).strip()
+            if not goal:
+                continue
+            try:
+                plan = plan_structured(goal)
+            except PlanValidationError:
+                continue
+            validate_plan(plan)
 
     def test_validate_plan_rejects_bad_graphs(self):
         def make(subtasks, root="s1"):

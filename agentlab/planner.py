@@ -84,7 +84,10 @@ def split_numbered_parts(goal: str) -> list[str] | None:
     for index, line in enumerate(lines):
         match = re.match(r"^\s*(?:\((\d+)\)|(\d+)[.)])\s+(.+?)\s*$", line)
         if match:
-            number = int(match.group(1) or match.group(2))
+            digits = match.group(1) or match.group(2)
+            if len(digits) > 9:
+                return None
+            number = int(digits)
             starts.append((index, number, match.group(3)))
     if len(starts) < 2 or [num for _, num, _ in starts] != list(range(1, len(starts) + 1)):
         return None
@@ -502,6 +505,8 @@ def extract_json_object(text: str) -> dict[str, Any]:
         value, _ = json.JSONDecoder().raw_decode(cleaned[start:])
     except json.JSONDecodeError as exc:
         raise PlanValidationError(f"planner returned invalid JSON: {exc.msg}") from exc
+    except (RecursionError, ValueError) as exc:
+        raise PlanValidationError("planner returned malformed JSON") from exc
     if not isinstance(value, dict):
         raise PlanValidationError("planner JSON must be an object")
     return value
@@ -531,7 +536,7 @@ def parse_plan_response(text: str, goal: str, max_subtasks: int = 12,
             sub_id = f"{sub_id}_{index + 1}"
         used_ids.add(sub_id)
         kind = item.get("kind", "general")
-        if kind not in _WORKER_KINDS:
+        if not isinstance(kind, str) or kind not in _WORKER_KINDS:
             raise PlanValidationError(f"invalid subtask kind from planner: {kind!r}")
         instruction = item.get("instruction")
         title = item.get("title", kind)
