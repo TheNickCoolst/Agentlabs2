@@ -76,6 +76,10 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md] [--only T-S1,T-M1] [--task-timeout S --total-timeout S] [--jsonl datei.jsonl] [--compare alt.json] [--seeds 1,2,3,4,5]` | Offline-Benchmark inkl. Evolution/Skalierbarkeit; `--only` wählt Aufgaben, Zeitlimits brechen hängende Aufgaben ab, `--jsonl` schreibt einen Record je Zeile, `--compare` meldet Regressionen, `--seeds` mit `--repeats` schreibt Varianzbericht mit Laufzählung; Bericht enthält Kategorie-CIs mit Überlappung, Permutationstests mit Bonferroni-Hinweis und `verifier_profile` mit CPU/Peak-RSS je Verifier |
 | `python3 scripts/reproduce_check.py --write` / `python3 scripts/reproduce_check.py [--json]` | Reproduzierbarkeitsmanifest (Hashes von Code, Korpus und Ergebnisdateien) schreiben oder prüfen; Exit 1 bei Abweichung |
 | `python3 scripts/check_doc_links.py` | alle relativen Markdown-Links prüfen; Exit 1 bei totem Link |
+| `make test` | Unit-Tests und Smoke-Benchmark in einem Befehl mit korrektem Exit-Code; Einzelziele `make benchmark`, `make coverage`, `make doc-links`, `make changelog` |
+| `python3 scripts/coverage_html.py [--out build/coverage_html]` | trace-basierte HTML-Abdeckung ohne Zusatzpaket; Index und Dateiseiten markieren fehlende Zeilen |
+| `python3 scripts/precommit_check.py` | lokale Pre-Commit-Prüfung: Tests und Struktur von `SOURCE_CODE.md`; Exit 1 bei Fehler (als Git-Hook verlinkbar) |
+| `python3 scripts/changelog.py [--out CHANGELOG.md]` | deterministisches Markdown-Changelog aus git-Commits |
 | `agentlab benchmark-online --base-url URL --model NAME [--repeats 1]` | echte LLM-Evaluation auf Korpus + Freitextaufgaben, schreibt `BENCHMARKS_ONLINE.md` |
 | `agentlab stress` | Skalierbarkeit über Teilezahl und Parallelbreite |
 | `agentlab policy show\|reset` | aktive Policy und Modell-Statistiken |
@@ -202,6 +206,7 @@ Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fall
 - [KNOWLEDGE.md](KNOWLEDGE.md) — Literaturanalyse mit Quellen, eigene Erkenntnisse, offene Fragen
 - [ERRORS.md](ERRORS.md) — tatsächliche Fehler, Ursachen, Behebungen, bekannte Risiken
 - [ROADMAP.md](ROADMAP.md) — priorisierte nächste Schritte mit Akzeptanzkriterien
+- [examples/README.md](examples/README.md) — drei lauffähige Beispiele mit erwarteter Ausgabe
 - [IDEAS_100.md](IDEAS_100.md) — 100 konkrete Ausbauideen mit Status, Metrik und Batch-Regeln
 - [IDEAS_100_NEXT.md](IDEAS_100_NEXT.md) — 100 weitere Verbesserungsideen (N-01 bis N-100)
 - [REPORT.md](REPORT.md) — vollständiger Abschlussbericht
