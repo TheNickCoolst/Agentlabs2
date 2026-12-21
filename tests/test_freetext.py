@@ -15,6 +15,10 @@ class FreetextTests(unittest.TestCase):
     def test_leakage_report_no_leaks(self):
         report = leakage_report(FREETEXT_TASKS)
         self.assertEqual(report["checked"], sum(1 for t in FREETEXT_TASKS if t.grading == "rubric"))
+        expected_leaked = sum(
+            1 for t in FREETEXT_TASKS
+            if t.grading == "rubric" and check_freetext_leakage(t)["leaked"])
+        self.assertEqual(report["leaked"], expected_leaked)
         self.assertIsInstance(report["tasks"], list)
 
     def test_check_freetext_leakage_clean_task(self):
