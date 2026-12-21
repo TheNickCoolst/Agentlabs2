@@ -10,6 +10,11 @@ class BudgetTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             guard.budget_warning(0.0)
 
+    def test_budget_warning_rejects_fraction_one(self):
+        guard = RunGuard(Usage(), Budget())
+        with self.assertRaises(ValueError):
+            guard.budget_warning(1.0)
+
     def test_ensure_model_call_token_budget(self):
         usage = Usage(prompt_tokens=10)
         guard = RunGuard(usage, Budget(max_tokens=10))
