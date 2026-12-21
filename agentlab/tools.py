@@ -982,7 +982,7 @@ def regex_solve(mode: str, pattern: str, text: str, replacement: str = "",
 _ALLOWED_IMPORTS = {
     "math", "re", "json", "collections", "string", "itertools", "functools",
     "unicodedata", "datetime", "typing", "statistics", "decimal", "fractions",
-    "heapq", "bisect",
+    "heapq", "bisect", "random",
 }
 _BANNED_NAMES = {
     "eval", "exec", "compile", "open", "input", "__import__", "globals", "locals",
@@ -996,6 +996,41 @@ _SAFE_TEST_BUILTINS = (
     "list", "dict", "set", "tuple", "int", "float", "str", "bool", "any", "all",
     "reversed", "round", "chr", "ord",
 )
+
+
+_COMPREHENSION_NODES = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
+_COMPREHENSION_ALLOWED = (
+    ast.Name, ast.Constant, ast.BinOp, ast.UnaryOp, ast.BoolOp, ast.Compare,
+    ast.Call, ast.Attribute, ast.Subscript, ast.Slice, ast.Tuple, ast.List,
+    ast.Set, ast.Dict, ast.IfExp, ast.keyword, ast.Starred, ast.JoinedStr,
+    ast.FormattedValue, ast.expr_context, ast.operator, ast.unaryop,
+    ast.boolop, ast.cmpop,
+)
+
+
+def _validate_comprehension(comp: ast.AST) -> None:
+    """Allow safe comprehensions and reject async/yield/lambda/walrus escape shapes."""
+    for node in ast.walk(comp):
+        if isinstance(node, ast.comprehension):
+            if node.is_async:
+                raise ToolError("async comprehensions are not allowed")
+            continue
+        if isinstance(node, ast.NamedExpr):
+            raise ToolError("assignment expressions are not allowed in comprehensions")
+        if isinstance(node, ast.Lambda):
+            raise ToolError("lambda expressions are not allowed in comprehensions")
+        if isinstance(node, (ast.Await, ast.Yield, ast.YieldFrom)):
+            raise ToolError("yield/await expressions are not allowed in comprehensions")
+        if isinstance(node, _COMPREHENSION_NODES + _COMPREHENSION_ALLOWED):
+            continue
+        raise ToolError(
+            f"unsupported syntax in comprehension: {type(node).__name__}")
+    for generator in comp.generators:
+        target = generator.target
+        items = target.elts if isinstance(target, (ast.Tuple, ast.List)) else [target]
+        for item in items:
+            if not isinstance(item, ast.Name):
+                raise ToolError("comprehension target must be a plain name")
 
 
 def validate_python_code(code: str, *, test_expression: bool = False) -> None:
@@ -1012,6 +1047,8 @@ def validate_python_code(code: str, *, test_expression: bool = False) -> None:
         if not any(isinstance(node, ast.FunctionDef) for node in tree.body):
             raise ToolError("solution must define at least one function")
     for node in ast.walk(tree):
+        if isinstance(node, _COMPREHENSION_NODES):
+            _validate_comprehension(node)
         if isinstance(node, ast.Import):
             for alias in node.names:
                 top = alias.name.split(".")[0]
@@ -1173,7 +1210,8 @@ _SECCOMP_DENY = (
     "semtimedop", "fanotify_init", "inotify_init", "inotify_init1", "openat2",
 )
 _SECCOMP_READONLY_OPEN = (("open", 1), ("openat", 2))
-_SECCOMP_WRITE_FLAGS = 0x643  # O_WRONLY | O_RDWR | O_CREAT | O_TRUNC | O_APPEND
+# O_WRONLY | O_RDWR | O_CREAT | O_TRUNC | O_APPEND | O_TMPFILE high bit
+_SECCOMP_WRITE_FLAGS = 0x643 | 0x400000
 
 
 def _seccomp_program(machine: str) -> list[tuple[int, int, int, int]] | None:
@@ -1324,6 +1362,27 @@ def _namespace_command() -> list[str]:
             "--", shell, "-c", _NAMESPACE_SETUP, sys.executable]
 
 
+def mask_host_paths(text: str) -> str:
+    """Replace host-specific path prefixes in sandbox output with placeholders."""
+    if not text:
+        return text
+    masked = str(text)
+    roots = []
+    for raw_path, label in (
+        (os.getcwd(), "<cwd>"),
+        (str(Path.home()), "<home>"),
+        (str(Path(__file__).resolve().parent.parent), "<repo>"),
+        (tempfile.gettempdir(), "<tmp>"),
+        (str(Path(tempfile.gettempdir()).resolve()), "<tmp>"),
+    ):
+        if raw_path and raw_path not in ("/", "."):
+            roots.append((raw_path, label))
+    for raw_path, label in sorted(roots, key=lambda item: -len(item[0])):
+        masked = masked.replace(raw_path, label)
+    masked = re.sub(r"/(?:Users|home)/[^/\s:'\"]+", "<home>", masked)
+    return masked
+
+
 def _run_harness(harness: str, timeout_s: float, *, isolate: bool,
                  seccomp: bool = True) -> subprocess.CompletedProcess[str]:
     """Start the harness with process isolation, optionally inside OS namespaces.
@@ -1418,6 +1477,8 @@ def run_code_tests(code: str, tests: list[str], timeout_s: float = 3.0) -> Sandb
         "    _printed_chars += len(captured)\n"
         "    _printed.append(captured)\n"
         "    return None\n"
+        "import random as _sandbox_random\n"
+        "_sandbox_random.seed(0)\n"
         "_solution_builtins = dict(vars(builtins))\n"
         "_solution_builtins['print'] = _safe_print\n"
         "_ns = {'__builtins__': _solution_builtins}\n"
@@ -1446,17 +1507,19 @@ def run_code_tests(code: str, tests: list[str], timeout_s: float = 3.0) -> Sandb
                              duration_ms=(time.perf_counter() - started) * 1000)
     except OSError as exc:
         return SandboxResult(False, 0, len(tests), [False] * len(tests),
-                             error=f"sandbox start failed: {exc}",
+                             error=f"sandbox start failed: {mask_host_paths(str(exc))}",
                              duration_ms=(time.perf_counter() - started) * 1000)
     duration_ms = (time.perf_counter() - started) * 1000
     stdout = proc.stdout or ""
     for line in stdout.splitlines():
         if line.startswith("__AGENTLAB_ERROR__"):
+            detail = mask_host_paths(line[len("__AGENTLAB_ERROR__"):][:400])
             return SandboxResult(False, 0, len(tests), [False] * len(tests),
-                                 error=line[len("__AGENTLAB_ERROR__"):][:400], duration_ms=duration_ms)
+                                 error=detail, duration_ms=duration_ms)
     marker = [line for line in stdout.splitlines() if line.startswith("__AGENTLAB_RESULT__")]
     if not marker:
-        err = (proc.stderr or "").strip()[:400] or f"no result marker (exit {proc.returncode})"
+        err = mask_host_paths(
+            (proc.stderr or "").strip()[:400] or f"no result marker (exit {proc.returncode})")
         return SandboxResult(False, 0, len(tests), [False] * len(tests), error=err,
                              duration_ms=duration_ms)
     try:

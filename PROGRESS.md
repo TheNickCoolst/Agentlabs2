@@ -346,11 +346,22 @@
 - **Offen:** 36 Ideen aus `IDEAS_100_NEXT.md` (Rest Block G bis J) und 72 aus `IDEAS_100.md`.
 - **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
 
+### Iteration 28 — Batch 17: Block G komplett (N-63, N-64, N-65, N-66)
+
+- **Umgesetzt:**
+  - N-63: Seccomp-Schreibmaske deckt zusätzlich das `O_TMPFILE`-Bit (`0x400000`) ab; der Filtertest öffnet `/tmp` mit `O_TMPFILE | O_RDWR` und prüft `EPERM` (blocked:1), dazu ein Unit-Test auf die Maske.
+  - N-64: `mask_host_paths` ersetzt Home-, Repo-, Temp- und Arbeitsverzeichnis-Pfade durch `<home>`, `<repo>`, `<tmp>`, `<cwd>` (plus Regex für `/Users/...` und `/home/...`); Sandbox-Fehler aus Ausnahme, stderr und Startfehler werden maskiert. Test prüft Regex-Maskierung und eine Ausnahme mit Host-Pfad.
+  - N-65: `_validate_comprehension` als AST-Allowlist: List-/Set-/Dict-/Generator-Comprehensions mit einfachen Zielnamen erlaubt; `async`, Walrus (`:=`), `lambda`, `yield`/`await` und unbekannte Knoten werden abgelehnt. Sichere Beispiele laufen, fünf Exploit-Muster scheitern mit `ToolError`.
+  - N-66: `random` ist als Import erlaubt; der Harness setzt vor dem Lösungscode `random.seed(0)`, explizites `random.seed(...)` bleibt möglich. Test vergleicht zwei Läufe gegen den Seed-0-Wert und prüft expliziten Seed 7.
+- **Tests:** 4 neue Testmethoden plus erweiterter Seccomp-Probe in `tests/test_security.py`; **233/233 Projekttests bestanden** (269/269 lokal inkl. Harness-Tests, 3 übersprungen). Slop-Guard: 0 Fehler, 0 Warnungen. Reproduzierbarkeitsmanifest erneuert und geprüft.
+- **Offen:** 30 Ideen aus `IDEAS_100_NEXT.md` (Block H bis J) und 72 aus `IDEAS_100.md`. Block G (N-61 bis N-70) ist damit vollständig.
+- **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
+
 ## Was verifiziert wurde
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m unittest discover -s tests` | 229 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 265) |
+| `python3 -m unittest discover -s tests` | 233 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 269) |
 | Online-Evaluation mit echtem lokalen LLM (Qwen2.5-1.5B-Instruct, 30 Aufgaben, 1 Wiederholung) | abgeschlossen, 60 Records, echte Usage-Tokens, JSON + `BENCHMARKS_ONLINE.md`, 0 USD API-Kosten |
 | vollständiger Offline-Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI; Iteration 10 mit aktiver Namespace+Seccomp-Sandbox: Erfolg/Qualität/Tokens für `single`, `agentlab`, `agentlab_serial` unverändert (95,25 / 301,90 / 301,90), `agentlab_v0` 393,52 (UCB-Schwankung); Latenz `agentlab` 18,31 / 3,65 ms, Code 79,83 ms |
 | Namespace-Sandbox (Escape-Suite, Fallback, Strict-Modus, Timeout) | Tests bestanden: Namespace-Schicht allein (`seccomp=False`) mit read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), 8-MiB-tmpfs `/tmp`, UID 0 / PID 1, Prozessgruppen-Kill, Fallback und `strict`-Verweigerung |

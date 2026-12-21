@@ -86,10 +86,10 @@ Verifikation, keine Behauptung ohne Messung. Status: `[x]` umgesetzt und geteste
 
 - [x] **N-61 Pfadprüfung für Export/Import:** Zielpfade innerhalb erlaubter Grenzen? Metrik: `..`-Test klar dokumentiert.
 - [x] **N-62 Secret-Maskierung in Fehlern:** API-Keys nie in Ausnahmen oder Logs. Metrik: Regex-Test mit Fake-Key.
-- [ ] **N-63 Sandbox-Test `O_TMPFILE`:** Escape-Muster mit temporären Dateien. Metrik: `EPERM` im Filtertest.
-- [ ] **N-64 Sandbox-Ausgabe ohne Host-Pfade:** Fehlermeldungen maskieren Pfade. Metrik: Regex-Test auf Maskierung.
-- [ ] **N-65 AST-Allowlist für Comprehensions:** sichere Beispiele erlauben, gefährliche sperren. Metrik: Exploit-Tests scheitern.
-- [ ] **N-66 Seeded `random` im Sandbox-Code:** reproduzierbare Zufallszahlen erlauben. Metrik: zwei Läufe gleiche Ausgabe.
+- [x] **N-63 Sandbox-Test `O_TMPFILE`:** Escape-Muster mit temporären Dateien. Metrik: `EPERM` im Filtertest.
+- [x] **N-64 Sandbox-Ausgabe ohne Host-Pfade:** Fehlermeldungen maskieren Pfade. Metrik: Regex-Test auf Maskierung.
+- [x] **N-65 AST-Allowlist für Comprehensions:** sichere Beispiele erlauben, gefährliche sperren. Metrik: Exploit-Tests scheitern.
+- [x] **N-66 Seeded `random` im Sandbox-Code:** reproduzierbare Zufallszahlen erlauben. Metrik: zwei Läufe gleiche Ausgabe.
 - [x] **N-67 Maximale Wissensgröße:** Content-Länge hart begrenzen. Metrik: Import lehnt zu große Einträge ab.
 - [x] **N-68 JSON-Import-Limit:** maximale Dateigröße für Importe. Metrik: zu große Datei scheitert schnell.
 - [x] **N-69 SQLite-Lock-Timeout konfigurierbar:** Env-Wert für `busy_timeout`. Metrik: ungültiger Wert wird abgelehnt.

@@ -7,7 +7,10 @@ from unittest import mock
 
 from agentlab import tools
 from agentlab.planner import build_planner_request_parts, parse_plan_response
-from agentlab.tools import _run_harness, run_code_tests, sandbox_isolation, validate_python_code
+from agentlab.tools import (
+    _run_harness, mask_host_paths, run_code_tests, sandbox_isolation,
+    validate_python_code,
+)
 from agentlab.types import PlanValidationError, Policy, ToolError
 
 
@@ -74,6 +77,61 @@ class SandboxSecurityTests(unittest.TestCase):
         self.assertTrue(result.ok, result.error)
         self.assertTrue(result.all_passed)
         self.assertEqual(result.results, [True, True, True, True])
+
+    def test_comprehension_allowlist_accepts_safe_and_blocks_exploits(self):
+        safe = (
+            "def f(nums):\n    return [x * 2 for x in nums if x > 0]\n",
+            "def g(words):\n    return {w: len(w) for w in words}\n",
+            "def h(nums):\n    return {x for x in nums}\n",
+            "def total(nums):\n    return sum(x for x in nums)\n",
+        )
+        for code in safe:
+            validate_python_code(code)
+        result = run_code_tests(safe[0], ["f([1, -2, 3]) == [2, 6]"])
+        self.assertTrue(result.ok, result.error)
+        self.assertTrue(result.all_passed)
+        exploits = (
+            "def f():\n    return [y for x in [1] if (y := x)]\n",
+            "def f():\n    return [(lambda: 1)() for x in [1]]\n",
+            "def f():\n    return list((yield x) for x in [1])\n",
+            "def f():\n    return [c for c in (1).__class__.__mro__]\n",
+            "def f():\n    return [" + "__import__" + "('os') for _ in range(1)]\n",
+        )
+        for code in exploits:
+            with self.subTest(code=code):
+                with self.assertRaises(ToolError):
+                    validate_python_code(code)
+
+    def test_seeded_random_is_reproducible(self):
+        import random
+        expected = random.Random(0).randint(1, 1000)
+        code = "import random\n\ndef f():\n    return random.randint(1, 1000)\n"
+        checks = [f"f() == {expected}"]
+        first = run_code_tests(code, checks)
+        second = run_code_tests(code, checks)
+        self.assertTrue(first.all_passed, first.error)
+        self.assertTrue(second.all_passed, second.error)
+        explicit = (
+            "import random\n\ndef f():\n    random.seed(7)\n"
+            "    return random.randint(1, 1000)\n"
+        )
+        value = random.Random(7).randint(1, 1000)
+        self.assertTrue(run_code_tests(explicit, [f"f() == {value}"]).all_passed)
+
+    def test_host_paths_are_masked_in_sandbox_errors(self):
+        home = str(Path.home())
+        temp = tempfile.gettempdir()
+        masked = mask_host_paths(f"File {home}/secret and {temp}/agentlab-sandbox-x/harness.py")
+        self.assertNotIn(home, masked)
+        self.assertNotIn(temp, masked)
+        self.assertIn("<home>", masked)
+        self.assertIn("<tmp>", masked)
+        code = ("def f():\n    raise ValueError('/Users/alice/private/key.txt')\n"
+                "f()\n")
+        result = run_code_tests(code, ["f() == 1"])
+        self.assertFalse(result.ok)
+        self.assertNotIn("/Users/alice", result.error)
+        self.assertIn("<home>", result.error)
 
     def test_print_file_argument_rejected_and_output_bounded(self):
         rejected = run_code_tests("print('x', file=1)\ndef f():\n    return 1", ["f() == 1"])
@@ -175,6 +233,13 @@ class SandboxIsolationTests(unittest.TestCase):
             "fd = libc.open(b'/tmp/agentlab_seccomp_append', os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)\n"
             "out['append_open'] = 'allowed' if fd >= 0 else f'blocked:{ctypes.get_errno()}'\n"
             "ctypes.set_errno(0)\n"
+            "tmpfile_flag = getattr(os, 'O_TMPFILE', 0)\n"
+            "if tmpfile_flag:\n"
+            "    fd = libc.open(b'/tmp', tmpfile_flag | os.O_RDWR, 0o600)\n"
+            "    out['tmpfile_open'] = 'allowed' if fd >= 0 else f'blocked:{ctypes.get_errno()}'\n"
+            "else:\n"
+            "    out['tmpfile_open'] = 'unsupported'\n"
+            "ctypes.set_errno(0)\n"
             "rc = libc.unlink(b'/tmp/agentlab_seccomp_probe')\n"
             "out['unlink'] = 'allowed' if rc == 0 else f'blocked:{ctypes.get_errno()}'\n"
             "ctypes.set_errno(0)\n"
@@ -205,12 +270,17 @@ class SandboxIsolationTests(unittest.TestCase):
         self.assertEqual(data.get("trunc_open"), "blocked:1")
         self.assertEqual(data.get("rdwr_openat"), "blocked:1")
         self.assertEqual(data.get("append_open"), "blocked:1")
+        self.assertEqual(data.get("tmpfile_open"), "blocked:1")
         self.assertEqual(data.get("unlink"), "blocked:1")
         self.assertEqual(data.get("setxattr"), "blocked:1")
         self.assertEqual(data.get("fchmodat2"), "blocked:1")
         if os.uname().machine == "x86_64":
             self.assertEqual(data.get("utime"), "blocked:1")
         self.assertEqual(data.get("read_open"), "allowed")
+
+    def test_seccomp_write_mask_covers_tmpfile_bit(self):
+        self.assertTrue(tools._SECCOMP_WRITE_FLAGS & 0x400000)
+        self.assertTrue(tools._SECCOMP_WRITE_FLAGS & 0x643)
 
     def test_auto_fallback_and_strict_mode(self):
         code = "def double(x):\n    return x * 2"
