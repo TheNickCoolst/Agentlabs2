@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from .planner import plan_hash
 from .types import Plan, Policy, Usage
 
 MAX_KNOWLEDGE_CONTENT_CHARS = 6000
@@ -328,11 +329,14 @@ class Store:
     def create_task(self, task_id: str, goal: str, plan: Plan, config: dict[str, Any],
                     usage: Usage) -> None:
         now = utcnow()
+        stored_config = dict(config)
+        stored_config["plan_hash"] = plan_hash(plan)
         with self._lock, self._conn:
             self._conn.execute(
                 "INSERT INTO tasks(id,goal,status,plan_json,config_json,answer,score,error,"
                 "usage_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-                (task_id, goal, "running", json.dumps(plan.to_dict()), json.dumps(config),
+                (task_id, goal, "running", json.dumps(plan.to_dict()),
+                 json.dumps(stored_config),
                  None, None, None, json.dumps(usage.to_dict()), now, now),
             )
             for index, sub in enumerate(plan.subtasks):
@@ -438,8 +442,20 @@ class Store:
         now = utcnow()
         keep = {sub.id for sub in plan.subtasks}
         with self._lock, self._conn:
-            self._conn.execute("UPDATE tasks SET plan_json=?, updated_at=? WHERE id=?",
-                               (json.dumps(plan.to_dict()), now, task_id))
+            row = self._conn.execute(
+                "SELECT config_json FROM tasks WHERE id=?", (task_id,)).fetchone()
+            config: dict[str, Any] = {}
+            if row is not None:
+                try:
+                    loaded = json.loads(row["config_json"])
+                except (TypeError, json.JSONDecodeError):
+                    loaded = {}
+                if isinstance(loaded, dict):
+                    config = loaded
+            config["plan_hash"] = plan_hash(plan)
+            self._conn.execute(
+                "UPDATE tasks SET plan_json=?, config_json=?, updated_at=? WHERE id=?",
+                (json.dumps(plan.to_dict()), json.dumps(config), now, task_id))
             existing = {row["subtask_id"] for row in self._conn.execute(
                 "SELECT subtask_id FROM subtasks WHERE task_id=?", (task_id,)).fetchall()}
             for index, sub in enumerate(plan.subtasks):

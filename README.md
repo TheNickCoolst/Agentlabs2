@@ -50,10 +50,11 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 
 | Befehl | Zweck |
 |---|---|
-| `agentlab run "<ziel>" [--max-steps N --max-tokens N --max-parallel N ...]` | Aufgabe ausführen; Exit 0 = fertig, 2 = pausiert, 1 = Fehler |
+| `agentlab run "<ziel>" [--dry-run] [--max-steps N --max-tokens N --max-parallel N ...]` | Aufgabe ausführen; Exit 0 = fertig, 2 = pausiert, 1 = Fehler; `--dry-run` zeigt Plan und Schätzung ohne Modellaufruf |
+| `agentlab plan show <task_id> [--json]` | Plan als ASCII-DAG mit Status, Abhängigkeiten und topologischer Reihenfolge anzeigen |
 | `agentlab resume <task_id> [--max-tokens ... --max-steps ...]` | pausierte, unterbrochene oder fehlgeschlagene Aufgabe fortsetzen |
 | `agentlab status [task_id] [--status X] [--search TEXT] [--json]` | Aufgabenliste (filterbar) oder Checkpoint mit Teilschritten |
-| `agentlab trace <task_id> [--event-type T] [--subtask ID] [--json]` | Ereignis- und Modellversuchsprotokoll, filterbar |
+| `agentlab trace <task_id> [--event-type T] [--subtask ID] [--json]` | Ereignis- und Modellversuchsprotokoll, filterbar; Retry-Events nennen erwartet/erhalten |
 | `agentlab usage [--days N] [--cost-per-day] [--json]` | Versuche, Tokens und Kosten gesamt, je Tag und je Modell; `--cost-per-day` als ASCII-Tabelle |
 | `agentlab knowledge add/list/search ...` | dauerhaftes Wissen verwalten; `--tag` filtert nach Tags, `list --min-confidence X` filtert nach Konfidenz |
 | `agentlab knowledge conflicts [--kind K]` / `delete <kind> <key> --reason TEXT` / `audit` | Wissenskonflikte bei abweichendem Inhalt anzeigen, Löschung mit Grund protokollieren und Audit-Liste lesen |

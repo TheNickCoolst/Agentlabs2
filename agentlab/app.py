@@ -153,6 +153,10 @@ class AgentLab:
                                policy=chosen_policy, task_id=task_id,
                                cancel_check=cancel_check)
 
+    def dry_run(self, goal: str, budget: Budget | None = None) -> dict[str, Any]:
+        """Return the deterministic plan and estimate without any model call."""
+        return self.engine.dry_run(goal, budget=budget or self.budget_default)
+
     def resume(self, task_id: str, **overrides: Any) -> dict[str, Any]:
         return self.engine.resume(task_id, **overrides)
 

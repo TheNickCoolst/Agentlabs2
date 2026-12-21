@@ -13,7 +13,8 @@ from .budget import RunGuard
 from .memory import Memory
 from .models import estimate_tokens
 from .planner import (
-    build_planner_request_parts, parse_plan_response, plan_structured, repair_plan, validate_plan,
+    build_planner_request_parts, parse_plan_response, plan_hash, plan_structured, repair_plan,
+    validate_plan,
 )
 from .prompts import PromptRegistry
 from .router import ModelRouter
@@ -22,6 +23,50 @@ from .types import (
     Budget, BudgetPaused, ModelError, ModelRequest, Plan, PlanValidationError, Policy, Subtask,
     SubtaskResult, TaskStatus, Usage,
 )
+
+
+def estimate_plan(plan: Plan, budget: Budget, *, planner_requested: str = "auto",
+                  policy: Policy | None = None) -> dict[str, Any]:
+    """Deterministic dry-run estimate: plan, call counts and token bounds, no model call."""
+    run_policy = policy or Policy()
+    workers = [sub for sub in plan.subtasks if sub.kind != "synthesize"]
+    first_calls = 0
+    max_calls = 0
+    first_prompt_tokens = 0
+    worst_prompt_tokens = 0
+    worst_completion_tokens = 0
+    for sub in workers:
+        candidates = max(1, int(run_policy.explore.get(sub.kind, 1)))
+        prompt_estimate = estimate_tokens(
+            sub.instruction + " " + json.dumps(sub.inputs, sort_keys=True)) + 64
+        completion_max = 1024 if sub.kind == "general" else 512
+        calls = candidates + max(0, budget.max_attempts - 1)
+        first_calls += candidates
+        max_calls += calls
+        first_prompt_tokens += prompt_estimate * candidates
+        worst_prompt_tokens += prompt_estimate * calls
+        worst_completion_tokens += completion_max * calls
+    worst_case_tokens = worst_prompt_tokens + worst_completion_tokens
+    return {
+        "dry_run": True,
+        "goal": plan.goal,
+        "planner": plan.planner,
+        "planner_requested": planner_requested,
+        "plan": plan.to_dict(),
+        "plan_hash": plan_hash(plan),
+        "subtasks": len(plan.subtasks),
+        "workers": len(workers),
+        "model_calls": 0,
+        "estimated_first_round_calls": first_calls,
+        "max_model_calls": max_calls,
+        "estimated_prompt_tokens": first_prompt_tokens,
+        "max_completion_tokens": worst_completion_tokens,
+        "worst_case_tokens": worst_case_tokens,
+        "max_attempts": budget.max_attempts,
+        "budget_max_tokens": budget.max_tokens,
+        "fits_token_budget": worst_case_tokens <= budget.max_tokens,
+        "note": "no model call is made during dry-run; the deterministic planner is used",
+    }
 
 
 class Engine:
@@ -84,14 +129,33 @@ class Engine:
         finally:
             self._cancel_check = None
 
+    def dry_run(self, goal: str, budget: Budget | None = None) -> dict[str, Any]:
+        """Plan and estimate a goal without making any model call or storing a task."""
+        goal = (goal or "").strip()
+        if not goal:
+            raise ValueError("goal must not be empty")
+        if len(goal) > 50000:
+            raise ValueError("goal is too long (maximum 50000 characters)")
+        run_budget = budget or Budget()
+        plan = plan_structured(goal)
+        return estimate_plan(plan, run_budget, planner_requested=self.planner,
+                             policy=self.policy)
+
     def resume(self, task_id: str, cancel_check: Callable[[], bool] | None = None,
                **overrides: Any) -> dict[str, Any]:
         task = self.store.get_task(task_id)
         if task is None:
             raise ValueError(f"unknown task: {task_id}")
+        config = task["config"]
+        expected_hash = config.get("plan_hash")
+        actual_hash = plan_hash(task["plan"])
+        if not isinstance(expected_hash, str) or not expected_hash:
+            raise ValueError(f"checkpoint for {task_id} has no plan hash")
+        if actual_hash != expected_hash:
+            raise ValueError(
+                f"plan hash mismatch for {task_id}: checkpoint plan was modified")
         if task["status"] == TaskStatus.COMPLETED.value:
             return task
-        config = task["config"]
         budget = Budget.from_dict(config.get("budget"))
         for key in ("max_tokens", "max_cost_usd", "max_daily_cost_usd", "max_seconds",
                     "max_agents", "max_parallel", "max_attempts", "max_steps", "max_replans"):
@@ -111,6 +175,7 @@ class Engine:
                 })
                 return self.store.get_task(task_id) or {}
             config["planner_pending"] = False
+            config["plan_hash"] = plan_hash(plan)
             self.store.sync_plan(task_id, plan)
             self.store.add_event(task_id, "plan_replaced", {
                 "planner": plan.planner, "subtasks": len(plan.subtasks),

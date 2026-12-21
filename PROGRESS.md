@@ -357,11 +357,23 @@
 - **Offen:** 30 Ideen aus `IDEAS_100_NEXT.md` (Block H bis J) und 72 aus `IDEAS_100.md`. Block G (N-61 bis N-70) ist damit vollständig.
 - **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
 
+### Iteration 29 — Batch 18: Block H Teil 1 (N-71, N-72, N-73, N-76, N-77)
+
+- **Umgesetzt:**
+  - N-71: `agentlab plan show <task_id> [--json]` rendert den Plan als ASCII-DAG in deterministischer topologischer Reihenfolge (Abhängigkeiten zuerst) mit Status, Kind, Abhängigkeiten, Root-Markierung und `+-->`-Kanten; `--json` liefert Topologie, Knoten, Kanten-DAG und Plan-Hash. `plan_topology` / `render_plan_dag` prüfen das DAG vorher.
+  - N-72: `agentlab run --dry-run [--json]` nutzt den deterministischen Planer, zeigt Plan, Plan-Hash, Arbeiterzahl, Aufrufschätzung, Prompt-Token-Schätzung und Worst-Case-Tokens gegen das Budget; es wird kein Modell aufgerufen und kein Task gespeichert (`model_calls: 0`).
+  - N-73: `Store.create_task` und `sync_plan` speichern `plan_hash` (kanonisches SHA-256) in der Task-Config; `Engine.resume` prüft den Hash vor jedem Resume und lehnt manipuliertes oder fehlendes Plan-JSON mit Fehler ab.
+  - N-76: Worker schreibt bei Wiederholungen ein `retry_scheduled`-Event mit Grund, `error_type`, `expected` und `received`; `trace` zeigt `expected=... received=... reason=...`.
+  - N-77: Nicht-wiederholbare Fehler beenden den Worker sofort ohne Backoff oder Extra-Aufruf und schreiben `retry_skipped` mit `skip_reason=non-retryable`; erschöpfte Versuche ebenso mit `attempts-exhausted`.
+- **Tests:** 10 neue Testmethoden in `tests/test_engine.py` und `tests/test_cli.py` (DAG-Topologie, Dry-Run-Schätzung ohne Backend-Aufruf, Plan-Hash-Manipulation/-Fehlen, Hash-Refresh, Hash-Roundtrip, Retry-Event und Trace-Ausgabe, Nicht-wiederholbar-Stopp); **243/243 Projekttests bestanden** (279/279 lokal inkl. Harness-Tests, 3 übersprungen). Slop-Guard: 0 Fehler, 0 Warnungen. Reproduzierbarkeitsmanifest erneuert und geprüft.
+- **Offen:** 25 Ideen aus `IDEAS_100_NEXT.md` (Rest Block H, I und J) und 72 aus `IDEAS_100.md`.
+- **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
+
 ## Was verifiziert wurde
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m unittest discover -s tests` | 233 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 269) |
+| `python3 -m unittest discover -s tests` | 243 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 279) |
 | Online-Evaluation mit echtem lokalen LLM (Qwen2.5-1.5B-Instruct, 30 Aufgaben, 1 Wiederholung) | abgeschlossen, 60 Records, echte Usage-Tokens, JSON + `BENCHMARKS_ONLINE.md`, 0 USD API-Kosten |
 | vollständiger Offline-Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI; Iteration 10 mit aktiver Namespace+Seccomp-Sandbox: Erfolg/Qualität/Tokens für `single`, `agentlab`, `agentlab_serial` unverändert (95,25 / 301,90 / 301,90), `agentlab_v0` 393,52 (UCB-Schwankung); Latenz `agentlab` 18,31 / 3,65 ms, Code 79,83 ms |
 | Namespace-Sandbox (Escape-Suite, Fallback, Strict-Modus, Timeout) | Tests bestanden: Namespace-Schicht allein (`seccomp=False`) mit read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), 8-MiB-tmpfs `/tmp`, UID 0 / PID 1, Prozessgruppen-Kill, Fallback und `strict`-Verweigerung |

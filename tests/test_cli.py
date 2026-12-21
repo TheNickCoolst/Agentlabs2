@@ -53,6 +53,75 @@ class CliTests(unittest.TestCase):
         code, out, _ = invoke(["--home", self.home, "trace", "missing"])
         self.assertEqual(code, 1)
 
+    def test_plan_show_dag_and_trace_retry_reason(self):
+        code, out, _ = invoke(["--home", self.home, "run", "--max-steps", "1", "--max-parallel", "1", GOAL])
+        self.assertEqual(code, 2)
+        _, status_out, _ = invoke(["--home", self.home, "status", "--json"])
+        task_id = json.loads(status_out)[0]["id"]
+        code, out, err = invoke(["--home", self.home, "plan", "show", task_id])
+        self.assertEqual(code, 0, err)
+        self.assertIn("s1 [calculate] status=done deps=-", out)
+        self.assertIn("synth [synthesize] status=pending deps=s1,s2,s3 root", out)
+        self.assertIn("+--> synth", out)
+        self.assertLess(out.index("s1 [calculate]"), out.index("synth [synthesize]"))
+        self.assertLess(out.index("s3 [dataset]"), out.index("synth [synthesize]"))
+        code, out, err = invoke(["--home", self.home, "plan", "show", task_id, "--json"])
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        self.assertEqual(data["topology"], ["s1", "s2", "s3", "synth"])
+        self.assertEqual(len(data["plan_hash"]), 64)
+        by_id = {row["id"]: row for row in data["subtasks"]}
+        self.assertEqual(by_id["s1"]["status"], "done")
+        self.assertEqual(by_id["synth"]["depends_on"], ["s1", "s2", "s3"])
+        self.assertIn("+--> synth", data["dag"])
+        code, out, err = invoke(["--home", self.home, "plan", "show", "missing"])
+        self.assertEqual(code, 1)
+        self.assertIn("Unknown task", err)
+
+        from agentlab.store import Store
+        db = Store(Path(self.home) / "agentlab.db")
+        try:
+            db.add_event(task_id, "retry_scheduled", {
+                "subtask_id": "s1", "attempt": 1, "next_attempt": 2,
+                "error_type": "verification", "reason": "expected 16, got 0",
+                "expected": "16", "received": "0",
+            })
+        finally:
+            db.close()
+        code, out, err = invoke(["--home", self.home, "trace", task_id])
+        self.assertEqual(code, 0, err)
+        self.assertIn("retry_scheduled", out)
+        self.assertIn("expected=16 received=0", out)
+        self.assertIn("reason=expected 16, got 0", out)
+
+    def test_run_dry_run_no_model_call(self):
+        code, out, err = invoke([
+            "--home", self.home, "run", "--dry-run", "--json", "--max-attempts", "2",
+            "Calculate: 6 * 7.",
+        ])
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        self.assertTrue(data["dry_run"])
+        self.assertEqual(data["model_calls"], 0)
+        self.assertEqual(data["workers"], 1)
+        self.assertEqual(data["subtasks"], 1)
+        self.assertEqual(data["planner"], "structured")
+        self.assertEqual(data["plan"]["root_id"], "step_1")
+        self.assertGreater(data["estimated_prompt_tokens"], 0)
+        self.assertIn("plan_hash", data)
+        code, out, _ = invoke(["--home", self.home, "status", "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out), [])
+        code, out, err = invoke([
+            "--home", self.home, "run", "--dry-run", "--planner", "llm", "What is 6 * 7?",
+        ])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Dry run: no model call was made.", out)
+        self.assertIn("Model calls: 0", out)
+        self.assertIn("Plan hash:", out)
+        code, out, _ = invoke(["--home", self.home, "status", "--json"])
+        self.assertEqual(json.loads(out), [])
+
     def test_pause_resume_cli(self):
         code, out, _ = invoke(["--home", self.home, "run", "--max-steps", "1", "--max-parallel", "1", GOAL])
         self.assertEqual(code, 2)
