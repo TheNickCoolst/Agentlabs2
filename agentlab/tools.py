@@ -1593,6 +1593,35 @@ def count_words(text):
         counts[word] = counts.get(word, 0) + 1
     return counts
 ''',
+    "bisect_left": '''def bisect_left(values, target):
+    lo, hi = 0, len(values)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if values[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid
+    return lo
+''',
+    "merge_sorted": '''def merge_sorted(left, right):
+    result = []
+    i = j = 0
+    while i < len(left) and j < len(right):
+        if left[i] <= right[j]:
+            result.append(left[i])
+            i += 1
+        else:
+            result.append(right[j])
+            j += 1
+    result.extend(left[i:])
+    result.extend(right[j:])
+    return result
+''',
+    "top_k": '''def top_k(values, k):
+    if k < 0:
+        raise ValueError("k must be non-negative")
+    return sorted(values, reverse=True)[:k]
+''',
 }
 
 

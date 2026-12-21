@@ -53,11 +53,11 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 - [x] **I-39 Statistik-Verifier:** Varianz, Standardabweichung, Perzentile zusätzlich unterstützen. Metrik: exakte Ausgabe mit Toleranz.
 - [x] **I-40 CSV-Tabellen-Verifier:** Zeilen/Spalten, Summen und Filter auf kleine CSV-Texte. Metrik: deterministischer Parser ohne Abhängigkeiten.
 - [x] **I-41 Regex-/Such-Verifier:** Muster finden, zählen, ersetzen mit begrenzter Länge. Metrik: ReDoS-Schutz durch Längenlimit.
-- [ ] **I-42 Sortier-/Suchalgorithmen als Code-Recipes:** `bisect`, Merge, Top-k im Offline-Backend. Metrik: neue Code-Tests 100 %.
-- [ ] **I-43 Sandbox-Test für `openat2`-Pfadflags:** zusätzliche Escape-Muster und `O_TMPFILE`. Metrik: `EPERM` in Filtertests.
-- [ ] **I-44 Sandbox-Statistik:** `doctor --sandbox-probe` gibt aktiven Modus und Fehlergrund aus. Metrik: klar unterscheidbar `process`/`namespace`/`strict`.
-- [ ] **I-45 Output-Schema-Prüfung:** optionales JSON-Schema pro Aufgabenart für strukturierte Antworten. Metrik: falsches Format wird vor Retry erkannt.
-- [ ] **I-46 Retry-Feedback verdichten:** nur relevante Fehlerzeile + erwartetes Format injizieren. Metrik: weniger Prompt-Tokens bei gleicher Erfolgsquote.
+- [x] **I-42 Sortier-/Suchalgorithmen als Code-Recipes:** `bisect`, Merge, Top-k im Offline-Backend. Metrik: neue Code-Tests 100 %.
+- [x] **I-43 Sandbox-Test für `openat2`-Pfadflags:** zusätzliche Escape-Muster und `O_TMPFILE`. Metrik: `EPERM` in Filtertests.
+- [x] **I-44 Sandbox-Statistik:** `doctor --sandbox-probe` gibt aktiven Modus und Fehlergrund aus. Metrik: klar unterscheidbar `process`/`namespace`/`strict`.
+- [x] **I-45 Output-Schema-Prüfung:** optionales JSON-Schema pro Aufgabenart für strukturierte Antworten. Metrik: falsches Format wird vor Retry erkannt.
+- [x] **I-46 Retry-Feedback verdichten:** nur relevante Fehlerzeile + erwartetes Format injizieren. Metrik: weniger Prompt-Tokens bei gleicher Erfolgsquote.
 - [x] **I-47 Verifier-Registry:** Verifier über Namen/Dekorator registrieren statt if-Kette. Metrik: ein neuer Kind-Test ohne Änderung an `verify_subtask`.
 - [ ] **I-48 Property-Tests für Rechenparser:** zufällige gültige Ausdrücke mit unabhängigem Python-Ausdruck vergleichen. Metrik: 1000 Seeds ohne Abweichung.
 - [ ] **I-49 Fuzz-Test für Planner:** zufällige Freitexte, leere Eingaben, tiefe Nummerierungen. Metrik: keine Ausnahme außer `PlanValidationError`.

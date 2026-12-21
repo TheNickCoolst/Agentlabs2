@@ -1874,6 +1874,25 @@ def _doctor_fix(home: Path) -> list[str]:
 
 
 def cmd_doctor(args: argparse.Namespace) -> int:
+    if getattr(args, "sandbox_probe", False):
+        from .tools import sandbox_isolation
+        try:
+            mode = sandbox_isolation()
+            ok = mode in ("namespace", "process", "strict")
+            detail = f"active mode: {mode}"
+            payload = {"ok": ok, "mode": mode, "sandbox_mode": mode,
+                       "sandbox": mode, "detail": detail, "reason": detail}
+        except Exception as exc:  # noqa: BLE001
+            mode = "unavailable"
+            ok = False
+            payload = {"ok": ok, "mode": mode, "sandbox_mode": mode,
+                       "sandbox": mode, "detail": str(exc), "reason": str(exc)}
+        if args.json:
+            _print_json(payload)
+        else:
+            print(f"Sandbox mode: {mode}")
+            print(f"Reason: {payload['reason']}")
+        return 0 if ok else 1
     if getattr(args, "env", False):
         entries = [
             {"name": name, "value": redact_env_value(name, os.environ[name])}
@@ -2570,6 +2589,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="repair missing home, old job columns and WAL files")
     p.add_argument("--env", action="store_true",
                    help="list set AGENTLAB_* variables with secrets masked")
+    p.add_argument("--sandbox-probe", action="store_true",
+                   help="probe the sandbox and report its active mode and reason")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_doctor)
 

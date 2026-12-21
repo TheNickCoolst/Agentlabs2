@@ -37,7 +37,24 @@ def retry_expectation(detail: str) -> tuple[str, str]:
 
 def compact_feedback(error_type: str, detail: str, limit: int = 160) -> str:
     """Build a one-line retry hint; keep only the key expected/received message."""
-    text = " ".join(str(detail or "unknown failure").split())
+    raw = str(detail or "unknown failure")
+    lines = [" ".join(line.split()) for line in raw.splitlines() if line.strip()]
+    if not lines:
+        lines = [" ".join(raw.split())]
+    relevant = lines[-1]
+    for line in reversed(lines):
+        if re.search(r"expected|got|received|must|invalid", line, flags=re.I):
+            relevant = line
+            break
+    expected, received = retry_expectation(relevant)
+    if expected or received:
+        parts = []
+        if expected:
+            parts.append(f"expected {expected}")
+        if received:
+            parts.append(f"got {received}")
+        relevant = "; ".join(parts)
+    text = relevant or lines[-1]
     if len(text) > limit:
         text = text[: limit - 3].rstrip() + "..."
     return (f"Previous attempt failed ({error_type}): {text}\n"

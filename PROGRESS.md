@@ -3,10 +3,10 @@
 ## Aktueller Stand
 
 - **Datum:** 2026-12-21 (UTC)
-- **Version:** 0.1.0, Iteration 41; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
+- **Version:** 0.1.0, Iteration 42; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
 - **Branch:** `main`
 - **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4, `1773473` Iteration 5 (Plan-Reparatur, Lehren-Nützlichkeit, Planerbudget, Bootstrap-Intervalle), `5a5744b` Iteration 6 (R-01 Online-Evaluation mit echtem lokalen LLM), `3f7a518` Iteration 7 (R-02 Namespace-Sandbox), `3ae6c2c` Iteration 8 (`print`-Abfang, E-23), `bad77b2` Iteration 9 (R-02 Seccomp-BPF), `90d0934` Iteration 10 (Review Seccomp, Offline-Benchmark mit Sandbox), `1371156` Iteration 11 (R-08 Multi-Prozess-Queue mit Leases und Idempotenz), `7c86dda` Iteration 12 (Ideenliste `IDEAS_100.md` + Batch 1: `doctor`, `backup`, Queue-Statistik/Retry/Cancel, Wissens-Export/Import), `03bab64` Iteration 13 (Batch 2: `version`, Lease-Jitter, Queue-Filter, Schema-Version, Korpus-Ground-Truth-Test, Latenz-Perzentile), `c95a785` Iteration 14 (Batch 3: Benchmark-Vergleich, 20 Freitextaufgaben, Queue-Purge, kooperativer Abbruch, Lückenmarkierung), `e8a976d` Iteration 15 (Batch 4: Einheiten-/Datums-/Prozent-Verifier, Tageskostenlimit, Token-Kalibrierung, Korpus 100 Aufgaben, Multi-Seed-Benchmark, Lehren-Abwertung und Transfertest), `c9db053` Iteration 16 (neue Ideenliste `IDEAS_100_NEXT.md` + Batch 1: Status-/Trace-/Wissensfilter, `usage`, Queue-Sortierung, `--goal-file`).
-- **Tests:** 302/302 Projekttests bestanden (lokal inkl. nicht versionierter Harness-Tests: 338/338, 3 übersprungen; `python3 -m unittest discover -s tests`)
+- **Tests:** 303/303 Projekttests bestanden (lokal inkl. nicht versionierter Harness-Tests: 339/339, 3 übersprungen; `python3 -m unittest discover -s tests`)
 - **Benchmark:** Offline-Referenz `benchmarks/results/benchmark.json` / `BENCHMARKS.md` (Iteration 15, 80 Testaufgaben, 3 Wiederholungen: `single` 65,0 % / 76,47 Tokens, `agentlab_v0` 100 % / 306,03, `agentlab` 100 % / 226,06; Latenz VM-abhängig); Multi-Seed `benchmarks/results/benchmark_multiseed.json` / `BENCHMARKS_MULTISEED.md` (5 Seeds, `agentlab` 226,06 ± 0,00, 95-%-CI [226,06; 226,06]; `agentlab_v0` 305,99 ± 0,37); echte lokale LLM-Evaluation `benchmarks/results/benchmark_online.json` / `BENCHMARKS_ONLINE.md` (historisch Iteration 6, 30 Aufgaben, 60 Records); Lehren-Experiment `benchmarks/results/iteration15_lessons_transfer.json`; Token-Kalibrierung `benchmarks/results/token_calibration.json`; T-C3-Recheck `benchmarks/results/t_c3_recheck.json`; Sandbox-Messungen `sandbox_overhead.json`, `sandbox_overhead_iteration9.json`, `sandbox_overhead_iteration7.json`; `iteration11_multiprocess.json`.
 - **Resumierbarkeit:** keine laufenden Hintergrundprozesse, keine offenen Jobs im Projekt-Home; alle Benchmarks liefen in temporären Verzeichnissen. Lokaler Modellserver und Modell liegen ignoriert unter `.llm/` und sind nach einem Neustart manuell zu starten.
 
@@ -500,7 +500,7 @@
   - I-54: Seeded `random` bleibt im Kindprozess gekapselt (Seed 0, `random.seed(...)` möglich); Test prüft Reproduzierbarkeit zweier Läufe und dass der Zufallszustand des Elternprozesses unverändert bleibt.
   - I-55: `agentlab verify "<beispiel>"` ist als positionales Beispiel nutzbar; ohne `--answer` fragt es interaktiv `Answer:` ab; Exit-Code 0 bei PASS, 1 bei FAIL/fehlender leerer Antwort; `--answer`, `--goal` und `--kind` bleiben kompatibel.
 - **Tests:** 1 neue Testmethode in `tests/test_verifiers.py`, 4 neue Testmethoden in `tests/test_security.py`, 1 neue Testmethode in `tests/test_product_workflows.py`; **301/301 Projekttests bestanden** (lokal inkl. Harness-Tests 337/337, 3 übersprungen, 19,0 s). Slop-Guard: 0 Fehler, 0 Warnungen. Reproduzierbarkeitsmanifest erneuert und geprüft (`doc links: ok`).
-- **Offen:** 33 Ideen aus `IDEAS_100.md` und 0 aus `IDEAS_100_NEXT.md`.
+- **Offen:** 28 Ideen aus `IDEAS_100.md` und 0 aus `IDEAS_100_NEXT.md`.
 - **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
 
 ### Iteration 41 — Batch 30: Memory & Knowledge (I-60, I-62, I-63, I-66, I-67, I-69, I-70)
@@ -514,14 +514,26 @@
   - I-69: Wissens-Tags über `knowledge add --tag`, Filter `knowledge list --tag` und Suche sind implementiert und getestet.
   - I-70: `knowledge delete` und `memory forget` löschen mit Pflichtgrund und schreiben `knowledge_deleted` ins Eventlog; `knowledge audit`/`memory`-Ausgabe machen die Löschung nachvollziehbar; Test deckt Erfolg, Fehlschlag und Audit ab.
 - **Tests:** 1 neue Testmethode in `tests/test_cli.py`; **302/302 Projekttests bestanden** (lokal inkl. Harness-Tests 338/338, 3 übersprungen, 21,6 s). Slop-Guard: 0 Fehler, 0 Warnungen. Reproduzierbarkeitsmanifest erneuert und geprüft (`doc links: ok`).
-- **Offen:** 33 Ideen aus `IDEAS_100.md` und 0 aus `IDEAS_100_NEXT.md`.
+- **Offen:** 28 Ideen aus `IDEAS_100.md` und 0 aus `IDEAS_100_NEXT.md`.
+- **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
+
+### Iteration 42 — Batch 31: Tools, Sandbox, Verifier (I-42, I-43, I-44, I-45, I-46)
+
+- **Umgesetzt:**
+  - I-42: Offline-Code-Recipes für `bisect_left`, `merge_sorted` und `top_k` ergänzt.
+  - I-43: `openat2`- und `O_TMPFILE`-Escape-Muster bleiben in der Seccomp-Maske und sind getestet.
+  - I-44: `doctor --sandbox-probe` meldet aktiven Modus und Grund (JSON mit `mode`/`sandbox_mode`/`reason`).
+  - I-45: neuer Verifier `schema`/`json_schema` prüft strukturierte JSON-Ausgaben gegen ein einfaches Schema.
+  - I-46: `compact_feedback` verdichtet Retry-Hinweise auf relevante Fehlerzeile und erwartetes Format.
+- **Tests:** 1 neuer Subprozess-Test in `tests/test_cli_subprocess.py`; **303/303 Projekttests bestanden** (lokal inkl. Harness-Tests 339/339, 3 übersprungen, 19,5 s). Slop-Guard: 0 Fehler, 0 Warnungen. Reproduzierbarkeitsmanifest erneuert und geprüft (`doc links: ok`).
+- **Offen:** 28 Ideen aus `IDEAS_100.md` und 0 aus `IDEAS_100_NEXT.md`.
 - **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
 
 ## Was verifiziert wurde
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m unittest discover -s tests` | 302 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 338) |
+| `python3 -m unittest discover -s tests` | 303 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 339) |
 | Online-Evaluation mit echtem lokalen LLM (Qwen2.5-1.5B-Instruct, 30 Aufgaben, 1 Wiederholung) | abgeschlossen, 60 Records, echte Usage-Tokens, JSON + `BENCHMARKS_ONLINE.md`, 0 USD API-Kosten |
 | vollständiger Offline-Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI; Iteration 10 mit aktiver Namespace+Seccomp-Sandbox: Erfolg/Qualität/Tokens für `single`, `agentlab`, `agentlab_serial` unverändert (95,25 / 301,90 / 301,90), `agentlab_v0` 393,52 (UCB-Schwankung); Latenz `agentlab` 18,31 / 3,65 ms, Code 79,83 ms |
 | Namespace-Sandbox (Escape-Suite, Fallback, Strict-Modus, Timeout) | Tests bestanden: Namespace-Schicht allein (`seccomp=False`) mit read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), 8-MiB-tmpfs `/tmp`, UID 0 / PID 1, Prozessgruppen-Kill, Fallback und `strict`-Verweigerung |
