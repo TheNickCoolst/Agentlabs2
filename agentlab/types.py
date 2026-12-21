@@ -7,12 +7,13 @@ from typing import Any
 
 KINDS = (
     "calculate", "text_stats", "text_transform", "dataset", "logic", "units",
-    "datetime", "percent", "statistics", "csv", "regex", "code", "general",
-    "synthesize",
+    "datetime", "percent", "statistics", "csv", "regex", "hash", "sort", "code",
+    "general", "synthesize",
 )
 EXPLORE_KINDS = (
     "calculate", "text_stats", "text_transform", "dataset", "logic", "units",
-    "datetime", "percent", "statistics", "csv", "regex", "code", "general",
+    "datetime", "percent", "statistics", "csv", "regex", "hash", "sort", "code",
+    "general",
 )
 PROMPT_STRATEGIES = ("ucb", "fixed_base")
 

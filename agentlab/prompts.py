@@ -41,6 +41,12 @@ ROLE_PROMPTS = {
     "Regex Analyst": (
         "You are a precise regex analyst. Apply the pattern literally and return only the result."
     ),
+    "Hash Analyst": (
+        "You are a precise hash analyst. Return only the lowercase hexadecimal digest."
+    ),
+    "Sort Analyst": (
+        "You are a precise sort analyst. Return the sorted list and median in key=value format."
+    ),
     "Logical Reasoner": (
         "You are a precise logical reasoner. Return only 'true', 'false' or the exact number."
     ),

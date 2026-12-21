@@ -35,11 +35,11 @@ Verifikation, keine Behauptung ohne Messung. Status: `[x]` umgesetzt und geteste
 - [x] **N-21 Statistik-Verifier:** Varianz, Standardabweichung und Perzentile. Metrik: Toleranzvergleich exakt.
 - [x] **N-22 CSV-Tabellen-Verifier:** Zeilen, Spalten, Summen und Filter auf CSV-Text. Metrik: Parser ohne Abhängigkeiten.
 - [x] **N-23 Regex-Such-Verifier:** Muster finden, zählen, ersetzen mit Längenlimit. Metrik: ReDoS-Schutztest.
-- [ ] **N-24 Einheiten mit Präfixen:** µs, ms, MB, GB und Zeitumrechnung. Metrik: neue Testfälle 100 %.
-- [ ] **N-25 Datum mit Zeitzonen:** UTC-Offset-Differenz in Stunden. Metrik: ISO-Parsing testet Sommer/Winter.
-- [ ] **N-26 Prozent mit Zinseszins:** Jahreszins mit Zinseszins. Metrik: Formel gegen Handrechnung.
-- [ ] **N-27 Hash-Verifier:** SHA-256/CRC32 eines Textes prüfen. Metrik: bekannte Testvektoren.
-- [ ] **N-28 Sortier-Verifier:** sortierte Liste und Median-Bestimmung. Metrik: Duplikate und negative Werte.
+- [x] **N-24 Einheiten mit Präfixen:** µs, ms, MB, GB und Zeitumrechnung. Metrik: neue Testfälle 100 %.
+- [x] **N-25 Datum mit Zeitzonen:** UTC-Offset-Differenz in Stunden. Metrik: ISO-Parsing testet Sommer/Winter.
+- [x] **N-26 Prozent mit Zinseszins:** Jahreszins mit Zinseszins. Metrik: Formel gegen Handrechnung.
+- [x] **N-27 Hash-Verifier:** SHA-256/CRC32 eines Textes prüfen. Metrik: bekannte Testvektoren.
+- [x] **N-28 Sortier-Verifier:** sortierte Liste und Median-Bestimmung. Metrik: Duplikate und negative Werte.
 - [x] **N-29 Verifier-Diagnose `verify`:** führt einen Einzelcheck per CLI aus. Metrik: Exit-Code wie Test.
 - [x] **N-30 Verifier-Fehlertext kompakt:** nur erwartete/erhaltene Zeile für Retry. Metrik: Prompt-Tokens sinken im Test.
 

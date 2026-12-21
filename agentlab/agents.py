@@ -42,6 +42,8 @@ ROLE_BY_KIND = {
     "statistics": ("Statistics Analyst", ["statistics"]),
     "csv": ("CSV Analyst", ["csv_table"]),
     "regex": ("Regex Analyst", ["regex_search"]),
+    "hash": ("Hash Analyst", ["hash_text"]),
+    "sort": ("Sort Analyst", ["sort_median"]),
     "code": ("Software Engineer", ["python_sandbox"]),
     "synthesize": ("Integrator", []),
     "general": ("Generalist", []),
