@@ -27,6 +27,15 @@ class AppTests(unittest.TestCase):
         self.assertEqual(profiles, {"fast": (0.1, 0.2)})
         with self.assertRaises(ValueError):
             parse_price_profiles({"AGENTLAB_PRICE_PROFILES": "bad"})
+        with self.assertRaises(ValueError):
+            parse_price_profiles({"AGENTLAB_PRICE_PROFILES": "fast=0.1,-0.2"})
+
+    def test_build_online_backend_bad_timeout(self):
+        with self.assertRaises(ValueError):
+            build_online_backend({
+                "AGENTLAB_BASE_URL": "http://x", "AGENTLAB_MODEL": "m",
+                "AGENTLAB_MODEL_TIMEOUT_S": "not-a-number",
+            })
 
 
 if __name__ == "__main__":
