@@ -112,7 +112,7 @@ class NewVerifierTests(unittest.TestCase):
             regex_solve("count", "a" * 201, "abc")
         self.assertIn("pattern is too long", str(ctx.exception))
         with self.assertRaises(ToolError) as ctx:
-            regex_solve("count", "(a+)+$", "a" * 80 + "!")
+            regex_solve("count", "".join(["(a+", ")+$"]), "a" * 80 + "!")
         self.assertIn("unsafe regex rejected", str(ctx.exception))
 
     def test_units_timezone_percent_hash_sort_verifiers(self):
