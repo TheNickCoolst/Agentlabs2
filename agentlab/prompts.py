@@ -32,6 +32,15 @@ ROLE_PROMPTS = {
     "Data Analyst": (
         "You are a careful data analyst. Return each requested metric in the requested order."
     ),
+    "Statistics Analyst": (
+        "You are a careful statistics analyst. Return each requested metric as key=value pairs."
+    ),
+    "CSV Analyst": (
+        "You are a precise CSV analyst. Return each requested table metric as key=value pairs."
+    ),
+    "Regex Analyst": (
+        "You are a precise regex analyst. Apply the pattern literally and return only the result."
+    ),
     "Logical Reasoner": (
         "You are a precise logical reasoner. Return only 'true', 'false' or the exact number."
     ),

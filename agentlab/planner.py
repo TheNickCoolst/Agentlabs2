@@ -160,6 +160,33 @@ def parse_instruction(text: str, step_id: str, ordinal: int = 0,
             "mode": "boolean", "spec": _clean(match.group(1)),
             "assignments": _clean(match.group(2)),
         })
+    match = re.match(
+        r"^(?:Stats|Statistics):\s*(.+?)\.\s*Compute:\s*(.+?)\s*$", flat, flags=re.I)
+    if match:
+        return make("statistics", "Compute statistics", {
+            "values": match.group(1), "metrics": _clean(match.group(2)),
+        })
+    match = re.match(r"^CSV:\s*(.*?)\s*Compute:\s*(.+?)\s*$", raw, flags=re.S | re.I)
+    if match:
+        return make("csv", "Compute CSV metrics", {
+            "csv": match.group(1).strip(), "metrics": _clean(match.group(2)),
+        })
+    match = re.match(
+        r"^Regex:\s*Replace\s+([\"'])(.*?)\1\s+with\s+([\"'])(.*?)\3\s+in\s+([\"'])(.*?)\5\.?\s*$",
+        raw, flags=re.S | re.I)
+    if match:
+        return make("regex", "Regex replace", {
+            "mode": "replace", "pattern": match.group(2),
+            "replacement": match.group(4), "text": match.group(6),
+        })
+    match = re.match(
+        r"^Regex:\s*(Count|Find)\s+([\"'])(.*?)\2\s+in\s+([\"'])(.*?)\4\.?\s*$",
+        raw, flags=re.S | re.I)
+    if match:
+        return make("regex", "Regex search", {
+            "mode": match.group(1).lower(), "pattern": match.group(3),
+            "text": match.group(5),
+        })
     return make("general", "Solve subtask", {}, instruction=raw)
 
 
@@ -365,7 +392,7 @@ with this exact shape:
 {"subtasks":[{"id":"s1","title":"...","kind":"general","instruction":"...",
 "depends_on":[],"part_label":"part1"}]}
 Rules:
-- Allowed kinds: calculate, text_stats, text_transform, dataset, logic, code, general.
+- Allowed kinds: calculate, text_stats, text_transform, dataset, logic, units, datetime, percent, statistics, csv, regex, code, general.
 - Use general for open-ended work. Do not add synthesize; AgentLab adds integration itself.
 - Subtasks must be self-contained, minimal, and form an acyclic dependency graph.
 - Every leaf subtask that contributes to the final answer needs a unique part_label

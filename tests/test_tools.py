@@ -1,8 +1,10 @@
+import time
 import unittest
 
 from agentlab.tools import (
-    dataset_metrics, logic_solve, offline_synthesize_code, run_code_tests, safe_calc,
-    text_stats, transform_text, validate_python_code,
+    csv_table, dataset_metrics, logic_solve, offline_synthesize_code, regex_solve,
+    run_code_tests, safe_calc, statistics_metrics, text_stats, transform_text,
+    validate_python_code,
 )
 from agentlab.types import ToolError
 
@@ -89,6 +91,92 @@ class TextAndDataTests(unittest.TestCase):
             logic_solve("boolean", "A AND B", "A=true")
         with self.assertRaises(ToolError):
             logic_solve("boolean", "A; B", "A=true, B=false")
+
+
+class BlockCToolsTests(unittest.TestCase):
+    def test_statistics_metrics_and_validation(self):
+        self.assertEqual(
+            statistics_metrics("1, 2, 3, 4", "variance, stddev, p50, p90, p95"),
+            "variance=1.25; stddev=1.1180339887; p50=2.5; p90=3.7; p95=3.85",
+        )
+        self.assertEqual(statistics_metrics("7", "variance, stddev, p50"),
+                         "variance=0; stddev=0; p50=7")
+        with self.assertRaises(ToolError):
+            statistics_metrics("1, x", "mean")
+        with self.assertRaises(ToolError):
+            statistics_metrics("1, 2", "variance, p101")
+        with self.assertRaises(ToolError):
+            statistics_metrics("", "variance")
+
+    def test_csv_table_metrics_and_errors(self):
+        table = "name,score\nAnn,10\nBob,20\nCid,30"
+        self.assertEqual(
+            csv_table(table, "rows, columns, sum(score), count(score>15), count(name=Ann)"),
+            "rows=3; columns=2; sum_score=60; count_score_gt_15=2; count_name_eq_Ann=1",
+        )
+        self.assertEqual(csv_table("a,b\n1,2\n3,4", "filter(a>=3), count(b!=2)"),
+                         "count_a_gte_3=1; count_b_ne_2=1")
+        for bad, spec in [
+            ("", "rows"),
+            ("name,score\nAnn", "rows"),
+            ("name,score\nAnn,10,extra", "rows"),
+            ("name,name\nA,B", "rows"),
+            ("bad name\nA", "rows"),
+        ]:
+            with self.subTest(bad=bad):
+                with self.assertRaises(ToolError):
+                    csv_table(bad, spec)
+        with self.assertRaises(ToolError) as ctx:
+            csv_table(table, "sum(missing)")
+        self.assertIn("unknown CSV column", str(ctx.exception))
+        with self.assertRaises(ToolError) as ctx:
+            csv_table("name,score\nAnn,x", "sum(score)")
+        self.assertIn("non-numeric value", str(ctx.exception))
+
+    def test_regex_find_count_replace_and_limits(self):
+        self.assertEqual(regex_solve("count", r"\d+", "Order 12 and 345"), "2")
+        self.assertEqual(regex_solve("find", r"\d+", "Order 12 and 345"), '["12", "345"]')
+        self.assertEqual(regex_solve("find", r"z", "abc"), "[]")
+        self.assertEqual(regex_solve("replace", r"\d+", "Order 12 and 345", "#"),
+                         "Order # and #")
+        with self.assertRaises(ToolError) as ctx:
+            regex_solve("count", "(a", "abc")
+        self.assertIn("invalid regex pattern", str(ctx.exception))
+        with self.assertRaises(ToolError) as ctx:
+            regex_solve("count", "a" * 201, "abc")
+        self.assertIn("pattern is too long", str(ctx.exception))
+        with self.assertRaises(ToolError) as ctx:
+            regex_solve("count", "a", "a" * 4001)
+        self.assertIn("text is too long", str(ctx.exception))
+        with self.assertRaises(ToolError) as ctx:
+            regex_solve("count", "a", "a" * 300)
+        self.assertIn("too many matches", str(ctx.exception))
+        with self.assertRaises(ToolError) as ctx:
+            regex_solve("replace", "a", "a" * 100, "x" * 100)
+        self.assertIn("result is too long", str(ctx.exception))
+
+    def test_regex_redos_and_backtracking_limits(self):
+        hostile = [
+            ("(a+)+$", "nested quantifier"),
+            ("(a+)*b", "nested quantifier"),
+            ("(a|a)+$", "alternation"),
+            ("(a)\\1", "backreferences"),
+            ("a{1000}", "repetition count"),
+        ]
+        for pattern, message in hostile:
+            started = time.perf_counter()
+            with self.subTest(pattern=pattern):
+                with self.assertRaises(ToolError) as ctx:
+                    regex_solve("count", pattern, "a" * 80 + "!", timeout_s=0.5)
+                self.assertIn("unsafe regex rejected", str(ctx.exception))
+                self.assertIn(message, str(ctx.exception))
+            self.assertLess(time.perf_counter() - started, 1.0)
+        started = time.perf_counter()
+        with self.assertRaises(ToolError) as ctx:
+            regex_solve("count", "a*" * 8 + "b", "a" * 80 + "!", timeout_s=0.05)
+        self.assertIn("timed out", str(ctx.exception))
+        self.assertIn("backtracking", str(ctx.exception))
+        self.assertLess(time.perf_counter() - started, 2.0)
 
 
 class SandboxTests(unittest.TestCase):
