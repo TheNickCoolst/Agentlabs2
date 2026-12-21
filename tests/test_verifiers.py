@@ -215,6 +215,14 @@ class NewVerifierTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             register_verifier("")
 
+    def test_synthesize_verifier_requires_all_parts(self):
+        plan = plan_structured("(1) Calculate: 1 + 1.\n(2) Calculate: 2 + 2.\n")
+        synth = plan.subtask(plan.root_id)
+        self.assertTrue(verify_subtask(synth, "part1=2 | part2=4", plan).passed)
+        missing = verify_subtask(synth, "part1=2", plan)
+        self.assertFalse(missing.passed)
+        self.assertIn("missing parts", missing.message)
+
     def test_metrics_equal_reports_malformed(self):
         ok, msg = metrics_equal("a=1", "not a pair")
         self.assertFalse(ok)

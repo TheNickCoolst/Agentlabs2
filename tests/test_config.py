@@ -35,6 +35,10 @@ class ConfigTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 load_config(str(path))
 
+    def test_backend_env_skips_unknown_and_empty_values(self):
+        config = {"backend": {"foo": "bar", "model": None, "local": ""}}
+        self.assertEqual(backend_env(config), {})
+
     def test_missing_file_raises(self):
         with self.assertRaises(ValueError):
             load_config("/definitely/missing/agentlab.toml")

@@ -22,6 +22,24 @@ class EmbeddingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             LocalHashEmbedding(dimensions=0)
 
+    def test_try_external_adapter_uses_create_adapter_factory(self):
+        import sys
+        import types
+
+        class FakeAdapter:
+            def embed(self, text):
+                return [1.0]
+
+        module = types.ModuleType("fake_embedding_module")
+        module.create_adapter = lambda: FakeAdapter()
+        sys.modules["fake_embedding_module"] = module
+        try:
+            adapter = try_external_adapter("fake_embedding_module")
+            self.assertIsNotNone(adapter)
+            self.assertEqual(adapter.embed("x"), [1.0])
+        finally:
+            del sys.modules["fake_embedding_module"]
+
     def test_try_external_adapter_returns_none_for_missing_module(self):
         self.assertIsNone(try_external_adapter("definitely_missing_module_xyz"))
 
