@@ -106,6 +106,29 @@ class Memory:
     def search(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
         return self.store.search_knowledge(query, limit=limit)
 
+    def semantic_search(self, query: str, limit: int = 5, adapter: Any = None) -> list[dict[str, Any]]:
+        """Rank knowledge entries by an optional local embedding adapter.
+
+        The adapter is optional; when it is ``None`` (or an external adapter cannot be
+        imported) a deterministic local hash embedding is used.  The store's lexical
+        search remains the fallback if embedding ranking fails.
+        """
+        try:
+            from .embeddings import semantic_rank, try_external_adapter
+        except Exception:
+            return self.search(query, limit=limit)
+        if adapter is None:
+            adapter = try_external_adapter("agentlab_embeddings")
+        try:
+            items = self.store.list_knowledge(limit=100000)
+            ranked = semantic_rank(items, query, adapter=adapter)
+            return [item for _, item in ranked[:limit]]
+        except Exception:
+            return self.search(query, limit=limit)
+
+    def cluster_error_patterns(self, kind: str | None = None) -> list[dict[str, Any]]:
+        return self.store.cluster_error_patterns(kind=kind)
+
     def list(self, kind: str | None = None, limit: int = 50,
              min_confidence: float = 0.0, tag: str | None = None) -> list[dict[str, Any]]:
         return self.store.list_knowledge(kind=kind, limit=limit,

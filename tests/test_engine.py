@@ -224,6 +224,17 @@ class DryRunTests(unittest.TestCase):
         finally:
             h.close()
 
+    def test_dry_run_includes_per_subtask_estimates(self):
+        h = EngineHarness()
+        try:
+            preview = h.engine.dry_run("Calculate: 6 * 7.", Budget(max_tokens=5000, max_attempts=2))
+            self.assertIn("subtask_estimates", preview)
+            self.assertTrue(preview["subtask_estimates"])
+            self.assertIn("id", preview["subtask_estimates"][0])
+            self.assertIn("over_budget_subtasks", preview)
+        finally:
+            h.close()
+
 
 class DryRunPlanFromDictTests(unittest.TestCase):
     def test_plan_from_dict_import_roundtrip_hash(self):
