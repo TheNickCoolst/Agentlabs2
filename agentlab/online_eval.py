@@ -12,7 +12,7 @@ from typing import Any, Callable, Mapping
 
 from .benchmarks import SystemSpec, evaluate_system, summarize_records
 from .corpus import BenchmarkTask
-from .freetext import online_tasks
+from .freetext import leakage_report, online_tasks
 from .types import Policy
 
 
@@ -187,6 +187,7 @@ def run_online_benchmark(
         "tokens": ONLINE_TOKENS_NOTE,
         "costs": ONLINE_COSTS_NOTE,
         "limitations": list(ONLINE_LIMITATIONS),
+        "leakage": leakage_report(task_list),
     }
     result: dict[str, Any] = {
         "meta": meta,

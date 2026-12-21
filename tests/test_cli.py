@@ -532,6 +532,33 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("cannot be combined", err)
 
+    def test_benchmark_only_timeouts_and_jsonl_flags(self):
+        fake = {
+            "summaries": {"agentlab": {"success_rate": 1.0, "mean_quality": 1.0,
+                                        "mean_tokens_per_task": 300.0, "error_rate": 0.0,
+                                        "mean_wall_ms": 1.0}},
+            "evolution": {"active_policy": {}},
+            "meta": {"task_count": 2},
+        }
+        out_path = Path(self.tmp.name) / "only.json"
+        jsonl = Path(self.tmp.name) / "records.jsonl"
+        with patch("agentlab.cli.run_full_benchmark", return_value=fake) as mocked:
+            code, out, err = invoke(["--home", self.home, "benchmark", "--only", "T-S1,T-M1",
+                                     "--task-timeout", "1.5", "--total-timeout", "3",
+                                     "--jsonl", str(jsonl), "--out", str(out_path),
+                                     "--skip-scalability"])
+        self.assertEqual(code, 0, err)
+        kwargs = mocked.call_args.kwargs
+        self.assertEqual(kwargs["only"], ["T-S1", "T-M1"])
+        self.assertEqual(kwargs["task_timeout_s"], 1.5)
+        self.assertEqual(kwargs["total_timeout_s"], 3.0)
+        self.assertEqual(kwargs["jsonl_path"], str(jsonl))
+        self.assertIn("JSONL records written", out)
+        code, _, err = invoke(["--home", self.home, "benchmark", "--only", " , ",
+                               "--out", str(out_path)])
+        self.assertEqual(code, 1)
+        self.assertIn("at least one task id", err)
+
     def test_models_check_reports_latency_without_crashing(self):
         code, out, err = invoke(["--home", self.home, "models", "check", "--json"])
         self.assertEqual(code, 0, err)

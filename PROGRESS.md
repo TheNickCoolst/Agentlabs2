@@ -309,11 +309,23 @@
 - **Offen:** 50 Ideen aus `IDEAS_100_NEXT.md` (Block F bis J) und 72 aus `IDEAS_100.md`. Block E (N-41 bis N-50) ist damit vollständig.
 - **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
 
+### Iteration 25 — Batch 14: Block F Teil 1 (N-51, N-52, N-55, N-56, N-57)
+
+- **Umgesetzt:**
+  - N-51: `benchmark --only T-S1,T-M1` wählt Aufgaben über `select_tasks` exakt nach ID (unbekannte IDs werfen `ValueError`); Meta und Teilbericht führen genau diese Aufgaben, auch mit `--seeds`.
+  - N-52: `summarize_records` berechnet je Kategorie getrennte 95-%-Bootstrap-Intervalle (Erfolg, Tokens, Qualität; Cluster = Aufgabe); `BENCHMARKS.md` zeigt die CIs und je Kategorie die CI-Überlappung zwischen Systemen (`Überlappung`/`getrennt`).
+  - N-55: `--task-timeout` und `--total-timeout` (Sekunden) beenden hängende Aufgaben per Daemon-Thread und protokollieren sie als Status `timeout` mit Limit im Fehlertext; das Gesamtlimit stoppt weitere Aufgaben sofort. Test bricht in unter 2 s ab.
+  - N-56: `--jsonl <pfad>` schreibt einen kompakten JSON-Record je Zeile (`write_records_jsonl`); Zeilenzahl und gültiges JSON entsprechen den Records.
+  - N-57: `check_freetext_leakage`, `validate_no_leakage` und `leakage_report` prüfen, ob eine erwartete Rubric-Antwort schon in der Aufgabenstellung steht; der Online-Benchmark-Lauf schreibt den Bericht in `meta.leakage` (aktuell 5 der 20 Freitextaufgaben markiert, z. B. Multiple-Choice und Großschreib-Aufgaben).
+- **Tests:** 4 neue Testmethoden in `test_benchmarks.py`, 1 in `test_cli.py`; **217/217 Projekttests bestanden** (253/253 lokal inkl. Harness-Tests, 3 übersprungen). Slop-Guard: 0 Fehler, 0 Warnungen.
+- **Offen:** 47 Ideen aus `IDEAS_100_NEXT.md` (Rest Block F bis J) und 72 aus `IDEAS_100.md`.
+- **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
+
 ## Was verifiziert wurde
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m unittest discover -s tests` | 212 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 248) |
+| `python3 -m unittest discover -s tests` | 217 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 253) |
 | Online-Evaluation mit echtem lokalen LLM (Qwen2.5-1.5B-Instruct, 30 Aufgaben, 1 Wiederholung) | abgeschlossen, 60 Records, echte Usage-Tokens, JSON + `BENCHMARKS_ONLINE.md`, 0 USD API-Kosten |
 | vollständiger Offline-Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI; Iteration 10 mit aktiver Namespace+Seccomp-Sandbox: Erfolg/Qualität/Tokens für `single`, `agentlab`, `agentlab_serial` unverändert (95,25 / 301,90 / 301,90), `agentlab_v0` 393,52 (UCB-Schwankung); Latenz `agentlab` 18,31 / 3,65 ms, Code 79,83 ms |
 | Namespace-Sandbox (Escape-Suite, Fallback, Strict-Modus, Timeout) | Tests bestanden: Namespace-Schicht allein (`seccomp=False`) mit read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), 8-MiB-tmpfs `/tmp`, UID 0 / PID 1, Prozessgruppen-Kill, Fallback und `strict`-Verweigerung |

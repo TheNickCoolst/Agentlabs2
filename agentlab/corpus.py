@@ -207,3 +207,16 @@ def tasks_for_split(split: str = "test") -> list[BenchmarkTask]:
     if split == "all":
         return list(CORPUS)
     return [task for task in CORPUS if task.split == split]
+
+
+def select_tasks(split: str = "test", only: list[str] | None = None) -> list[BenchmarkTask]:
+    """Return the split tasks, or exactly the tasks named in `only` (any split)."""
+    if only:
+        wanted = list(dict.fromkeys(
+            str(item).strip() for item in only if str(item).strip()))
+        by_id = {task.id: task for task in CORPUS}
+        unknown = [task_id for task_id in wanted if task_id not in by_id]
+        if unknown:
+            raise ValueError(f"unknown task id(s): {', '.join(unknown)}")
+        return [by_id[task_id] for task_id in wanted]
+    return tasks_for_split(split)

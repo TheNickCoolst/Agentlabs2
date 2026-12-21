@@ -135,6 +135,38 @@ def render_benchmark_markdown(result: dict[str, Any]) -> str:
             cells.append(f"{_pct(item['success_rate'])} / {item['mean_tokens']:.1f}" if item else "n/a")
         lines.append(f"| `{system['name']}` | " + " | ".join(cells) + " |")
     lines.append("")
+    category_ci_names = [system["name"] for system in systems
+                         if summaries.get(system["name"], {}).get("categories")]
+    if categories and category_ci_names:
+        from .benchmarks import intervals_overlap
+        lines.append("### Kategorie-Konfidenzintervalle (Bootstrap, 95 %, Cluster = Aufgabe)")
+        lines.append("")
+        lines.append("| Kategorie | System | Erfolg 95-%-CI | Tokens 95-%-CI |")
+        lines.append("|---|---|---|---:|")
+        for cat in categories:
+            for name in category_ci_names:
+                ci = (summaries.get(name, {}).get("categories", {}).get(cat, {}) or {}).get("ci95")
+                if not ci:
+                    continue
+                lo, hi = ci["success_rate"]
+                tlo, thi = ci["mean_tokens"]
+                lines.append(f"| {cat} | `{name}` | {_pct(lo)}–{_pct(hi)} | "
+                             f"{tlo:.1f}–{thi:.1f} |")
+        lines.append("")
+        for cat in categories:
+            present = [name for name in category_ci_names
+                       if (summaries.get(name, {}).get("categories", {})
+                           .get(cat, {}) or {}).get("ci95")]
+            pairs = []
+            for index, first in enumerate(present):
+                for second in present[index + 1:]:
+                    first_ci = summaries[first]["categories"][cat]["ci95"]["success_rate"]
+                    second_ci = summaries[second]["categories"][cat]["ci95"]["success_rate"]
+                    state = "Überlappung" if intervals_overlap(first_ci, second_ci) else "getrennt"
+                    pairs.append(f"{first}/{second}: {state}")
+            if pairs:
+                lines.append(f"- **{cat}** CI-Überlappung (Erfolg): " + "; ".join(pairs))
+        lines.append("")
     lines.append("## 3. Selbstoptimierung (isolierte Policy-Evolution)")
     lines.append("")
     if evolution:

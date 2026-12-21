@@ -72,7 +72,7 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab doctor [--json]` | Python, Home, DB-Integrität, Backend, Queue und Sandbox prüfen |
 | `agentlab version [--json]` / `agentlab --version` | AgentLab-, Python- und SQLite-Version anzeigen |
 | `agentlab evolve [--candidates N --repeats 3]` | Policy in isolierten Subprozessen gegen Dev-Split verbessern (gepaarte Baseline/Kandidat-Blöcke) |
-| `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md] [--compare alt.json] [--seeds 1,2,3,4,5]` | Offline-Benchmark inkl. Evolution/Skalierbarkeit; `--compare` meldet Regressionen, `--seeds` schreibt Varianzbericht |
+| `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md] [--only T-S1,T-M1] [--task-timeout S --total-timeout S] [--jsonl datei.jsonl] [--compare alt.json] [--seeds 1,2,3,4,5]` | Offline-Benchmark inkl. Evolution/Skalierbarkeit; `--only` wählt Aufgaben, Zeitlimits brechen hängende Aufgaben ab, `--jsonl` schreibt einen Record je Zeile, `--compare` meldet Regressionen, `--seeds` schreibt Varianzbericht; Bericht enthält Kategorie-CIs mit Überlappung |
 | `agentlab benchmark-online --base-url URL --model NAME [--repeats 1]` | echte LLM-Evaluation auf Korpus + Freitextaufgaben, schreibt `BENCHMARKS_ONLINE.md` |
 | `agentlab stress` | Skalierbarkeit über Teilezahl und Parallelbreite |
 | `agentlab policy show\|reset` | aktive Policy und Modell-Statistiken |
