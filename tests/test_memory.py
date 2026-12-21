@@ -2,6 +2,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from types import SimpleNamespace
+
 from agentlab.memory import Memory, error_signature
 from agentlab.store import Store
 
@@ -29,6 +31,36 @@ class MemoryTests(unittest.TestCase):
                 memory = Memory(store)
                 with self.assertRaises(ValueError):
                     memory.add_knowledge("", "key", "content")
+            finally:
+                store.close()
+
+    def test_record_episode_deduplicates_identical_summary(self):
+        with tempfile.TemporaryDirectory() as td:
+            store = Store(Path(td) / "agentlab.db")
+            try:
+                memory = Memory(store)
+                plan = SimpleNamespace(subtasks=[], planner="structured")
+                memory.record_episode("task1", "goal", plan, "answer", {"tokens": 1})
+                memory.record_episode("task2", "goal", plan, "answer", {"tokens": 1})
+                self.assertEqual(len(store.list_knowledge("episode")), 1)
+            finally:
+                store.close()
+
+    def test_semantic_search_tries_external_adapter_when_none(self):
+        with tempfile.TemporaryDirectory() as td:
+            store = Store(Path(td) / "agentlab.db")
+            try:
+                memory = Memory(store)
+                memory.add_knowledge("note", "k", "content")
+                calls = []
+                import agentlab.embeddings as embeddings
+                original = embeddings.try_external_adapter
+                embeddings.try_external_adapter = lambda name: (calls.append(name) or None)
+                try:
+                    memory.semantic_search("query", limit=1)
+                finally:
+                    embeddings.try_external_adapter = original
+                self.assertEqual(calls, ["agentlab_embeddings"])
             finally:
                 store.close()
 
