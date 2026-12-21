@@ -20,12 +20,26 @@ from .benchmarks import (
 )
 from .evolve import run_evolution
 from .online_eval import run_online_benchmark
+from .planner import plan_structured
 from .store import Store
-from .types import AgentLabError, Budget, Policy
+from .types import KINDS, AgentLabError, Budget, Policy, Subtask
+from .verification import verify_subtask
 
 
 def _print_json(data: Any) -> None:
     print(json.dumps(data, indent=2, ensure_ascii=False))
+
+
+def _confirm(args: argparse.Namespace, question: str) -> None:
+    """Ask before destructive actions unless the global --yes flag is set."""
+    if getattr(args, "yes", False):
+        return
+    try:
+        answer = input(f"{question} [y/N] ").strip().lower()
+    except EOFError:
+        answer = ""
+    if answer not in ("y", "yes"):
+        raise ValueError("aborted; pass --yes to confirm non-interactive")
 
 
 def _budget_kwargs(args: argparse.Namespace, *, resume: bool = False) -> dict[str, Any]:
@@ -287,8 +301,28 @@ def cmd_memory(args: argparse.Namespace) -> int:
                 f"{r['id']} {r['subtask_kind']} [{r['error_signature']}] {r['lesson'][:110]} "
                 f"resolution={r['resolution'] or '-'}") for r in rows]
         elif args.memory_command == "lessons":
-            lessons = app.memory.lessons(args.kind, limit=args.limit)
+            lessons = app.memory.lessons(args.kind, limit=args.limit, sort=args.sort)
             _print_json(lessons) if args.json else [print(f"- {item}") for item in lessons]
+        elif args.memory_command == "export":
+            snapshot = app.memory.export_memory()
+            dest = Path(args.path).expanduser()
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(json.dumps(snapshot, indent=2, ensure_ascii=False), encoding="utf-8")
+            print(f"Exported {len(snapshot['error_patterns'])} error patterns and "
+                  f"{len(snapshot['reflections'])} lessons to {dest}")
+        elif args.memory_command == "import":
+            src = Path(args.path).expanduser()
+            try:
+                raw = json.loads(src.read_text(encoding="utf-8"))
+            except OSError as exc:
+                raise ValueError(f"cannot read memory file: {exc}") from exc
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"memory import must be valid JSON: {exc.msg}") from exc
+            counts = app.memory.import_memory(raw)
+            skipped = counts["skipped_error_patterns"] + counts["skipped_reflections"]
+            print(f"Imported {counts['error_patterns']} error patterns and "
+                  f"{counts['reflections']} lessons from {src}"
+                  + (f" ({skipped} duplicates skipped)" if skipped else ""))
         elif args.memory_command == "prompts":
             rows = app.store.get_prompt_stats(args.role)
             _print_json(rows) if args.json else [print(
@@ -440,6 +474,8 @@ def cmd_queue(args: argparse.Namespace) -> int:
         try:
             if args.queue_command == "retry":
                 if args.all_failed:
+                    if not args.dry_run:
+                        _confirm(args, "Requeue all failed jobs?")
                     count = store.retry_failed_jobs(dry_run=args.dry_run)
                     verb = "Would requeue" if args.dry_run else "Requeued"
                     print(f"{verb} {count} failed job(s)")
@@ -452,6 +488,7 @@ def cmd_queue(args: argparse.Namespace) -> int:
                 print(f"Requeued job {job['id']} (status={job['status']})")
             else:
                 if args.all_queued:
+                    _confirm(args, "Cancel all queued jobs?")
                     count = store.cancel_queued_jobs()
                     print(f"Cancelled {count} queued job(s)")
                     return 0
@@ -466,12 +503,18 @@ def cmd_queue(args: argparse.Namespace) -> int:
             store.close()
         return 0
     if args.queue_command == "purge":
+        if not args.dry_run:
+            _confirm(args, f"Purge {args.status} jobs older than {args.older_than_days:g} day(s)?")
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
         try:
             count = store.purge_jobs(status=args.status, older_than_days=args.older_than_days,
                                      dry_run=args.dry_run)
-            verb = "Would purge" if args.dry_run else "Purged"
-            print(f"{verb} {count} {args.status} job(s) older than {args.older_than_days:g} day(s)")
+            if args.json:
+                _print_json({"status": args.status, "older_than_days": args.older_than_days,
+                             "dry_run": bool(args.dry_run), "count": count})
+            else:
+                verb = "Would purge" if args.dry_run else "Purged"
+                print(f"{verb} {count} {args.status} job(s) older than {args.older_than_days:g} day(s)")
         finally:
             store.close()
         return 0
@@ -794,6 +837,76 @@ def cmd_backup(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_verify(args: argparse.Namespace) -> int:
+    if args.goal and args.kind:
+        raise ValueError("verify accepts --goal or --kind, not both")
+    if args.goal:
+        plan = plan_structured(args.goal)
+        if len(plan.subtasks) != 1 or plan.subtasks[0].kind == "synthesize":
+            raise ValueError("goal produced multiple subtasks; use --kind and --inputs for one check")
+        subtask = plan.subtasks[0]
+    elif args.kind:
+        if args.kind not in KINDS or args.kind == "synthesize":
+            raise ValueError(f"unknown verifier kind: {args.kind}")
+        if args.inputs:
+            try:
+                inputs = json.loads(args.inputs)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"--inputs must be valid JSON: {exc.msg}") from exc
+        else:
+            inputs = {}
+        if not isinstance(inputs, dict):
+            raise ValueError("--inputs must be a JSON object")
+        subtask = Subtask(id="check", title="Verifier check", kind=args.kind,
+                          instruction=args.goal or args.kind, inputs=inputs)
+    else:
+        raise ValueError("verify needs --goal or --kind")
+    result = verify_subtask(subtask, args.answer)
+    if args.json:
+        _print_json({"kind": subtask.kind, "passed": result.passed,
+                     "score": result.score, "message": result.message})
+    else:
+        print(f"{'PASS' if result.passed else 'FAIL'}: {result.message}")
+    return 0 if result.passed else 1
+
+
+def cmd_db(args: argparse.Namespace) -> int:
+    home = Path(args.home).expanduser() if args.home else default_home()
+    if args.db_command == "vacuum":
+        _confirm(args, "Compact the SQLite database?")
+        store = Store(home / "agentlab.db")
+        try:
+            result = store.vacuum()
+        finally:
+            store.close()
+        if args.json:
+            _print_json(result)
+        else:
+            print(f"Vacuumed database: {result['size_before']} -> {result['size_after']} bytes "
+                  f"(integrity={result['integrity']})")
+        return 0 if result["integrity"] == "ok" else 1
+    if args.db_command == "export":
+        store = Store(home / "agentlab.db")
+        try:
+            snapshot = store.export_snapshot()
+        finally:
+            store.close()
+        dest = Path(args.path).expanduser()
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(json.dumps(snapshot, indent=2, ensure_ascii=False), encoding="utf-8")
+        print(f"Exported {len(snapshot['tasks'])} tasks and {len(snapshot['jobs'])} jobs to {dest}")
+        return 0
+    src = Path(args.path).expanduser()
+    raw = json.loads(src.read_text(encoding="utf-8"))
+    store = Store(home / "agentlab.db")
+    try:
+        counts = store.import_snapshot(raw)
+    finally:
+        store.close()
+    print(f"Imported {counts['tasks']} tasks and {counts['jobs']} jobs from {src}")
+    return 0
+
+
 def cmd_version(args: argparse.Namespace) -> int:
     import sqlite3
     data = {
@@ -863,6 +976,8 @@ def build_parser() -> argparse.ArgumentParser:
         prog="agentlab", description="AgentLab: reliable, resumable multi-agent orchestration")
     parser.add_argument("--home", default=None, help="AgentLab data directory (default ~/.agentlab)")
     parser.add_argument("--version", action="version", version=f"agentlab {__version__}")
+    parser.add_argument("--yes", action="store_true",
+                        help="skip confirmation prompts for destructive commands")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("run", help="run a task")
@@ -935,6 +1050,13 @@ def build_parser() -> argparse.ArgumentParser:
         m.add_argument("kind", nargs="?")
         m.add_argument("--limit", type=int, default=20)
         m.add_argument("--json", action="store_true")
+        if name == "lessons":
+            m.add_argument("--sort", choices=("decayed", "raw"), default="decayed",
+                           help="decayed usefulness (default) or raw without time decay")
+    m = msub.add_parser("export")
+    m.add_argument("path")
+    m = msub.add_parser("import")
+    m.add_argument("path")
     m = msub.add_parser("prompts")
     m.add_argument("--role")
     m.add_argument("--json", action="store_true")
@@ -976,6 +1098,7 @@ def build_parser() -> argparse.ArgumentParser:
                    default="done")
     q.add_argument("--older-than-days", type=float, default=7.0)
     q.add_argument("--dry-run", action="store_true")
+    q.add_argument("--json", action="store_true")
     q = qsub.add_parser("work")
     q.add_argument("--limit", type=int, default=20, help="maximum job executions")
     q.add_argument("--seed", type=int, default=0)
@@ -1057,6 +1180,24 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("backup", help="write a consistent SQLite backup copy")
     p.add_argument("path")
     p.set_defaults(func=cmd_backup)
+
+    p = sub.add_parser("db", help="compact or export the SQLite database")
+    dsub = p.add_subparsers(dest="db_command", required=True)
+    q = dsub.add_parser("vacuum", help="compact the SQLite database after confirmation")
+    q.add_argument("--json", action="store_true")
+    q = dsub.add_parser("export", help="export tasks and jobs as a JSON snapshot")
+    q.add_argument("path")
+    q = dsub.add_parser("import", help="import tasks and jobs from a JSON snapshot")
+    q.add_argument("path")
+    p.set_defaults(func=cmd_db)
+
+    p = sub.add_parser("verify", help="run one deterministic verifier check")
+    p.add_argument("--goal", default=None, help="structured goal parsed as exactly one subtask")
+    p.add_argument("--kind", default=None, help="explicit verifier kind (skips planning)")
+    p.add_argument("--inputs", default=None, help="JSON object with parsed inputs for --kind")
+    p.add_argument("--answer", required=True, help="candidate answer to verify")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_verify)
 
     p = sub.add_parser("doctor", help="check Python, home, database, backend and sandbox")
     p.add_argument("--json", action="store_true")

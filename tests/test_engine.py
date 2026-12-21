@@ -7,9 +7,9 @@ from pathlib import Path
 from agentlab.agents import Worker
 from agentlab.budget import RunGuard
 from agentlab.engine import Engine
-from agentlab.memory import Memory
+from agentlab.memory import Memory, error_signature
 from agentlab.models import ModelResponse, OfflineBackend
-from agentlab.prompts import PromptRegistry
+from agentlab.prompts import MAX_LESSON_CHARS, PromptRegistry
 from agentlab.router import ModelRouter
 from agentlab.store import Store
 from agentlab.types import (
@@ -481,6 +481,26 @@ class ReflectionAndPromptLearningTests(unittest.TestCase):
             self.assertTrue(any(row["lesson_key"].startswith("r:")
                                 and row["injections"] == 1 and row["successes"] == 1
                                 for row in stats))
+        finally:
+            h.close()
+
+    def test_prompt_injects_lessons_within_hard_character_limit(self):
+        backend = FlakyBackend(fail_calls=0)
+        h = EngineHarness(backend=backend, profile=ModelProfile("test-model", quality=0.8))
+        try:
+            for index, word in enumerate(("alpha", "beta", "gamma")):
+                detail = f"expected {word} answer, got wrong"
+                sig = error_signature("calculate", "verification", detail)
+                h.memory.record_failure(f"t{index}", "calculate", "verification", detail)
+                h.memory.record_recovery(f"t{index}", "calculate", sig, "X" * 400)
+            task = h.engine.run("What is 6 * 7?")
+            self.assertEqual(task["status"], "completed", task.get("error"))
+            prompt = backend.prompts[0]
+            block = prompt.split("KNOWN PITFALLS (bounded memory):\n", 1)[1].split("\n\n", 1)[0]
+            lines = [line[2:] for line in block.splitlines() if line.startswith("- ")]
+            self.assertTrue(lines)
+            self.assertLessEqual(sum(len(line) for line in lines), MAX_LESSON_CHARS)
+            self.assertTrue(any(line.endswith("...") for line in lines))
         finally:
             h.close()
 

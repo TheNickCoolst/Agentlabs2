@@ -239,12 +239,154 @@ class CliTests(unittest.TestCase):
         self.assertIn("Would purge 1 cancelled job", out)
         code, out, _ = invoke(["--home", self.home, "queue", "list", "--json"])
         self.assertEqual(len(json.loads(out)), 1)
-        code, out, _ = invoke(["--home", self.home, "queue", "purge", "--status", "cancelled",
-                               "--older-than-days", "0"])
+        code, out, err = invoke(["--home", self.home, "queue", "purge", "--status", "cancelled",
+                                 "--older-than-days", "0", "--dry-run", "--json"])
+        self.assertEqual(code, 0, err)
+        preview = json.loads(out)
+        self.assertTrue(preview["dry_run"])
+        self.assertEqual(preview["count"], 1)
+        code, out, _ = invoke(["--home", self.home, "--yes", "queue", "purge", "--status",
+                               "cancelled", "--older-than-days", "0"])
         self.assertEqual(code, 0)
         self.assertIn("Purged 1 cancelled job", out)
         code, out, _ = invoke(["--home", self.home, "queue", "list", "--json"])
         self.assertEqual(json.loads(out), [])
+
+    def test_global_yes_vacuum_export_import_and_purge_json(self):
+        code, _, err = invoke(["--home", self.home, "queue", "add", "--goal", "What is 2 + 2?"])
+        self.assertEqual(code, 0, err)
+        code, _, err = invoke(["--home", self.home, "queue", "cancel", "1"])
+        self.assertEqual(code, 0, err)
+        code, out, err = invoke(["--home", self.home, "queue", "purge", "--status", "cancelled",
+                                 "--older-than-days", "0", "--dry-run", "--json"])
+        self.assertEqual(code, 0, err)
+        preview = json.loads(out)
+        self.assertEqual(preview["count"], 1)
+        with patch("builtins.input", return_value="n"):
+            code, _, err = invoke(["--home", self.home, "queue", "purge", "--status", "cancelled",
+                                   "--older-than-days", "0"])
+        self.assertEqual(code, 1)
+        self.assertIn("aborted", err)
+        code, out, _ = invoke(["--home", self.home, "queue", "list", "--json"])
+        self.assertEqual(len(json.loads(out)), 1)
+        with patch("builtins.input", return_value="y"):
+            code, out, err = invoke(["--home", self.home, "queue", "purge", "--status", "cancelled",
+                                     "--older-than-days", "0"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Purged 1 cancelled job", out)
+
+        code, out, err = invoke(["--home", self.home, "--yes", "db", "vacuum", "--json"])
+        self.assertEqual(code, 0, err)
+        vacuum = json.loads(out)
+        self.assertEqual(vacuum["integrity"], "ok")
+        self.assertLessEqual(vacuum["size_after"], vacuum["size_before"])
+        with patch("builtins.input", return_value="n"):
+            code, _, err = invoke(["--home", self.home, "db", "vacuum"])
+        self.assertEqual(code, 1)
+        self.assertIn("aborted", err)
+
+        code, _, err = invoke(["--home", self.home, "run", "What is 6 * 7?"])
+        self.assertEqual(code, 0, err)
+        code, _, err = invoke(["--home", self.home, "queue", "add", "--goal", "What is 8 + 8?"])
+        self.assertEqual(code, 0, err)
+        export_path = Path(self.tmp.name) / "snapshot.json"
+        code, out, err = invoke(["--home", self.home, "db", "export", str(export_path)])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Exported 1 tasks and 1 jobs", out)
+        other_home = Path(self.tmp.name) / "export-home"
+        code, out, err = invoke(["--home", str(other_home), "db", "import", str(export_path)])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Imported 1 tasks and 1 jobs", out)
+        code, out, _ = invoke(["--home", str(other_home), "status", "--json"])
+        tasks = json.loads(out)
+        self.assertEqual(len(tasks), 1)
+        self.assertEqual(tasks[0]["status"], "completed")
+        code, out, _ = invoke(["--home", str(other_home), "queue", "list", "--json"])
+        jobs = json.loads(out)
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0]["payload"]["goal"], "What is 8 + 8?")
+        bad = Path(self.tmp.name) / "bad-snapshot.json"
+        bad.write_text(json.dumps({"version": 99}), encoding="utf-8")
+        code, _, err = invoke(["--home", str(other_home), "db", "import", str(bad)])
+        self.assertEqual(code, 1)
+        self.assertIn("version 1", err)
+
+    def test_verify_single_check_exit_codes(self):
+        code, out, err = invoke(["--home", self.home, "verify", "--goal", "What is 2 + 2?",
+                                 "--answer", "4", "--json"])
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        self.assertTrue(data["passed"])
+        self.assertEqual(data["kind"], "calculate")
+        code, out, err = invoke(["--home", self.home, "verify", "--goal", "What is 2 + 2?",
+                                 "--answer", "5"])
+        self.assertEqual(code, 1)
+        self.assertIn("FAIL: expected 4, got 5", out)
+        code, out, err = invoke([
+            "--home", self.home, "verify", "--kind", "statistics", "--inputs",
+            json.dumps({"values": "1, 2, 3, 4", "metrics": "variance, stddev"}),
+            "--answer", "variance=1.25; stddev=1.118034",
+        ])
+        self.assertEqual(code, 0, err)
+        self.assertIn("PASS", out)
+        code, out, err = invoke([
+            "--home", self.home, "verify", "--kind", "csv", "--inputs",
+            json.dumps({"csv": "a,b\n1,2\n3,4", "metrics": "rows, sum(b)"}),
+            "--answer", "rows=2; sum_b=6",
+        ])
+        self.assertEqual(code, 0, err)
+        code, out, err = invoke([
+            "--home", self.home, "verify", "--kind", "regex", "--inputs",
+            json.dumps({"mode": "count", "pattern": "\\d+", "text": "a1 b22"}),
+            "--answer", "2",
+        ])
+        self.assertEqual(code, 0, err)
+        code, _, err = invoke(["--home", self.home, "verify", "--kind", "nope",
+                               "--answer", "1"])
+        self.assertEqual(code, 1)
+        self.assertIn("unknown verifier kind", err)
+        code, _, err = invoke(["--home", self.home, "verify", "--answer", "1"])
+        self.assertEqual(code, 1)
+        self.assertIn("needs --goal or --kind", err)
+        code, _, err = invoke(["--home", self.home, "verify", "--goal", GOAL,
+                               "--answer", ANSWER])
+        self.assertEqual(code, 1)
+        self.assertIn("multiple subtasks", err)
+        code, _, err = invoke(["--home", self.home, "verify", "--kind", "csv",
+                               "--inputs", "not-json", "--answer", "rows=1"])
+        self.assertEqual(code, 1)
+        self.assertIn("--inputs must be valid JSON", err)
+
+    def test_verify_extended_kinds(self):
+        sha_abc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        goals = [
+            ("Convert: 2 GB to MB.", "2000 MB"),
+            ("Convert: 2 ms to µs.", "2000 us"),
+            ("Timezone: Offset difference between 2026-01-01T12:00:00+01:00 and "
+             "2026-07-01T12:00:00+02:00.", "1"),
+            ("Interest: principal 1000 at 5% for 3 years (compound).", "1157.625"),
+            ('Hash: SHA-256 of "abc".', sha_abc),
+            ('Hash: crc32 of "123456789".', "cbf43926"),
+            ("Sort: 3, -1, 2, 2. Compute: sorted, median.", "sorted=-1, 2, 2, 3; median=2"),
+        ]
+        for goal, answer in goals:
+            with self.subTest(goal=goal):
+                code, out, err = invoke(["--home", self.home, "verify", "--goal", goal,
+                                         "--answer", answer, "--json"])
+                self.assertEqual(code, 0, f"{out} {err}")
+                self.assertTrue(json.loads(out)["passed"])
+        code, out, err = invoke([
+            "--home", self.home, "verify", "--kind", "hash", "--inputs",
+            json.dumps({"mode": "sha256", "text": ""}), "--answer",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ])
+        self.assertEqual(code, 0, err)
+        self.assertIn("PASS", out)
+        code, _, _ = invoke([
+            "--home", self.home, "verify", "--goal", "Sort: 3, -1, 2, 2. Compute: sorted, median.",
+            "--answer", "sorted=-1, 2, 3, 3; median=2",
+        ])
+        self.assertEqual(code, 1)
 
     def test_benchmark_compare_reports_regression_and_missing_file(self):
         previous = Path(self.tmp.name) / "previous.json"
@@ -367,6 +509,110 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("min_confidence", err)
 
+    def test_memory_lessons_sort_decayed_vs_raw(self):
+        from datetime import datetime, timezone
+        from agentlab.memory import Memory, error_signature
+        from agentlab.store import Store
+        db = Store(Path(self.home) / "agentlab.db")
+        memory = Memory(db)
+        try:
+            sig_old = error_signature("calculate", "verification", "old error")
+            memory.record_failure("t-old", "calculate", "verification", "old error")
+            memory.record_recovery("t-old", "calculate", sig_old, "Old proven fix")
+            sig_fresh = error_signature("calculate", "verification", "fresh error")
+            memory.record_failure("t-fresh", "calculate", "verification", "fresh error")
+            memory.record_recovery("t-fresh", "calculate", sig_fresh, "Fresh moderate fix")
+            now = datetime(2026, 12, 20, tzinfo=timezone.utc)
+            old_key = next(k for k, text in db.lessons_with_keys(
+                "calculate", limit=5, half_life_days=0, now=now) if "Old proven fix" in text)
+            fresh_key = next(k for k, text in db.lessons_with_keys(
+                "calculate", limit=5, half_life_days=0, now=now) if "Fresh moderate fix" in text)
+            for _ in range(10):
+                db.record_lesson_outcomes([old_key], "calculate", True)
+            for _ in range(3):
+                db.record_lesson_outcomes([fresh_key], "calculate", True)
+                db.record_lesson_outcomes([fresh_key], "calculate", False)
+            old_id = int(old_key.split(":", 1)[1])
+            fresh_id = int(fresh_key.split(":", 1)[1])
+            db._conn.execute("UPDATE lesson_stats SET last_used=? WHERE lesson_key=?",
+                             ("2026-10-21T00:00:00+00:00", old_key))
+            db._conn.execute("UPDATE reflections SET created_at=? WHERE id=?",
+                             ("2026-10-21T00:00:00+00:00", old_id))
+            db._conn.execute("UPDATE lesson_stats SET last_used=? WHERE lesson_key=?",
+                             ("2026-12-19T00:00:00+00:00", fresh_key))
+            db._conn.execute("UPDATE reflections SET created_at=? WHERE id=?",
+                             ("2026-12-19T00:00:00+00:00", fresh_id))
+            db._conn.commit()
+        finally:
+            db.close()
+        code, out, err = invoke(["--home", self.home, "memory", "lessons", "calculate",
+                                 "--sort", "raw", "--json"])
+        self.assertEqual(code, 0, err)
+        raw = json.loads(out)
+        self.assertIn("Old proven fix", raw[0])
+        code, out, err = invoke(["--home", self.home, "memory", "lessons", "calculate",
+                                 "--sort", "decayed", "--json"])
+        self.assertEqual(code, 0, err)
+        decayed = json.loads(out)
+        self.assertIn("Fresh moderate fix", decayed[0])
+        self.assertNotEqual(raw, decayed)
+        code, out, err = invoke(["--home", self.home, "memory", "lessons", "calculate",
+                                 "--json"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out), decayed)
+
+    def test_memory_export_import_idempotent_and_validated(self):
+        from agentlab.memory import Memory, error_signature
+        from agentlab.store import Store
+        db = Store(Path(self.home) / "agentlab.db")
+        memory = Memory(db)
+        try:
+            sig = error_signature("calculate", "verification", "expected 16, got 0")
+            memory.record_failure("t1", "calculate", "verification", "expected 16, got 0")
+            memory.record_recovery("t1", "calculate", sig, "retry with verifier feedback")
+        finally:
+            db.close()
+        snapshot = Path(self.home) / "snapshots" / "memory.json"
+        code, out, err = invoke(["--home", self.home, "memory", "export", str(snapshot)])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Exported 1 error patterns and 2 lessons", out)
+        data = json.loads(snapshot.read_text(encoding="utf-8"))
+        self.assertEqual(data["version"], 1)
+        self.assertEqual(len(data["error_patterns"]), 1)
+        self.assertEqual(len(data["reflections"]), 2)
+
+        other = self.tmp.name + "/home2"
+        code, out, err = invoke(["--home", other, "memory", "import", str(snapshot)])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Imported 1 error patterns and 2 lessons", out)
+        code, out, err = invoke(["--home", other, "memory", "import", str(snapshot)])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Imported 0 error patterns and 0 lessons", out)
+        self.assertIn("3 duplicates skipped", out)
+        code, out, err = invoke(["--home", other, "memory", "errors", "calculate", "--json"])
+        self.assertEqual(code, 0, err)
+        patterns = json.loads(out)
+        self.assertEqual(len(patterns), 1)
+        self.assertEqual(patterns[0]["occurrences"], 1)
+        self.assertEqual(patterns[0]["fix_hint"], "retry with verifier feedback")
+        code, out, err = invoke(["--home", other, "memory", "reflections", "calculate", "--json"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(len(json.loads(out)), 2)
+
+        bad = Path(self.home) / "bad.json"
+        bad.write_text('{"version": 2}', encoding="utf-8")
+        code, _, err = invoke(["--home", other, "memory", "import", str(bad)])
+        self.assertEqual(code, 1)
+        self.assertIn("version 1", err)
+        bad.write_text("not json", encoding="utf-8")
+        code, _, err = invoke(["--home", other, "memory", "import", str(bad)])
+        self.assertEqual(code, 1)
+        self.assertIn("valid JSON", err)
+        bad.write_text('{"version": 1, "error_patterns": {}, "reflections": []}', encoding="utf-8")
+        code, _, err = invoke(["--home", other, "memory", "import", str(bad)])
+        self.assertEqual(code, 1)
+        self.assertIn("lists", err)
+
     def test_memory_models_role_and_queue_label_error_batch_verbose(self):
         code, _, err = invoke(["--home", self.home, "run", "What is 6 * 7?"])
         self.assertEqual(code, 0, err)
@@ -411,7 +657,7 @@ class CliTests(unittest.TestCase):
         code, out, _ = invoke(["--home", self.home, "queue", "list", "--status", "failed",
                                "--json"])
         self.assertEqual(len(json.loads(out)), 2)
-        code, out, _ = invoke(["--home", self.home, "queue", "retry", "--all-failed"])
+        code, out, _ = invoke(["--home", self.home, "--yes", "queue", "retry", "--all-failed"])
         self.assertEqual(code, 0)
         self.assertIn("Requeued 2 failed job(s)", out)
         code, out, _ = invoke(["--home", self.home, "queue", "stats", "--by-day"])
@@ -420,7 +666,7 @@ class CliTests(unittest.TestCase):
         code, out, _ = invoke(["--home", self.home, "queue", "stats", "--json"])
         stats = json.loads(out)
         self.assertEqual(sum(row["count"] for row in stats["by_day"]), 3)
-        code, out, _ = invoke(["--home", self.home, "queue", "cancel", "--all-queued"])
+        code, out, _ = invoke(["--home", self.home, "--yes", "queue", "cancel", "--all-queued"])
         self.assertEqual(code, 0)
         self.assertIn("Cancelled 3 queued job(s)", out)
         code, out, _ = invoke(["--home", self.home, "queue", "list", "--status", "queued",

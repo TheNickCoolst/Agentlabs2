@@ -3,22 +3,28 @@ name: Auto-merge
 on:
   pull_request:
     types: [opened, reopened, synchronize, labeled, ready_for_review]
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
 
 concurrency:
-  group: agentlab-auto-merge-${{ github.event.pull_request.number }}
+  group: agentlab-auto-merge-${{ github.event.pull_request.number || github.event.workflow_run.head_branch }}
   cancel-in-progress: false
 
 jobs:
   enable-auto-merge:
     name: enable auto-merge
     if: >-
+      github.event_name == 'pull_request' &&
       github.event.pull_request.draft == false &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       (startsWith(github.event.pull_request.head.ref, 'freebuff/') ||
+       startsWith(github.event.pull_request.head.ref, 'dependabot/') ||
        contains(github.event.pull_request.labels.*.name, 'automerge'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -29,3 +35,46 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
         run: gh pr merge "$PR_NUMBER" --repo "$REPO" --auto --squash --delete-branch
+
+  update-behind:
+    name: update behind branch
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Update PR branch if behind main and approve its fresh runs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          number="$(gh pr list --repo "$REPO" --head "$HEAD_BRANCH" --state open --json number --jq '.[0].number')"
+          if [ -z "$number" ] || [ "$number" = "null" ]; then
+            echo "No open pull request for $HEAD_BRANCH"
+            exit 0
+          fi
+          state="$(gh pr view --repo "$REPO" "$number" --json mergeStateStatus --jq .mergeStateStatus)"
+          if [ "$state" != "BEHIND" ]; then
+            echo "PR #$number is $state; nothing to update."
+            exit 0
+          fi
+          gh pr update-branch --repo "$REPO" "$number"
+          head_sha="$(gh pr view --repo "$REPO" "$number" --json headRefOid --jq .headRefOid)"
+          pending=""
+          for _ in $(seq 1 12); do
+            pending="$(gh api "repos/$REPO/actions/runs?head_sha=$head_sha&per_page=20" \
+              --jq '.workflow_runs[] | select(.status == "action_required") | .id')"
+            if [ -n "$pending" ]; then
+              break
+            fi
+            sleep 5
+          done
+          for run_id in $pending; do
+            gh api -X POST "repos/$REPO/actions/runs/$run_id/approve"
+          done
+          echo "Branch was behind main; updated PR #$number and approved its fresh runs."
