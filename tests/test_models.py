@@ -8,6 +8,9 @@ class ModelsTests(unittest.TestCase):
     def test_estimate_tokens_empty(self):
         self.assertEqual(estimate_tokens(""), 1)
 
+    def test_estimate_tokens_four_chars(self):
+        self.assertEqual(estimate_tokens("abcd"), 1)
+
     def test_solve_direct_offline_unsupported(self):
         with self.assertRaises(UnsupportedError):
             solve_direct_offline("Calculate 2+2")

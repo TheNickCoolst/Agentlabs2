@@ -53,9 +53,16 @@ class PromptsTests(unittest.TestCase):
     def test_clip_lesson_short_remaining(self):
         self.assertEqual(_clip_lesson("abcdef", 2), "ab")
 
+    def test_clip_lesson_three_remaining(self):
+        self.assertEqual(_clip_lesson("abcdef", 3), "abc")
+
     def test_bound_lessons_continue(self):
         result = bound_lessons(["hello", "world"], max_chars=5)
         self.assertEqual(result, ["hello"])
+
+    def test_bound_lessons_does_not_stop_on_exact_fit(self):
+        result = bound_lessons(["hello", "world"], max_chars=10)
+        self.assertEqual(result, ["hello", "world"])
 
     def test_bound_lesson_records_continue(self):
         result = bound_lesson_records([("k1", "hello"), ("k2", "world")], max_chars=5)
