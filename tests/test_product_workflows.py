@@ -2,15 +2,20 @@ import http.server
 import io
 import json
 import os
+import signal
+import sqlite3
 import tempfile
 import threading
+import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from agentlab.cli import main
+from agentlab.cli import AgentLab, main
+from agentlab.planner import plan_hash, plan_structured, validate_plan
 from agentlab.store import Store
+from agentlab.types import Plan
 from agentlab.watch import watch_goal_file
 
 
@@ -483,6 +488,221 @@ class ProductWorkflowTests(unittest.TestCase):
         self.assertIn("First run: quickstart_demo status=completed answer=42", out)
         _, listed, _ = invoke(["--home", self.home, "status", "--json"])
         self.assertEqual(len(json.loads(listed)), 1)
+
+    def test_doctor_fix_repairs_home_old_jobs_columns_and_wal_idempotently(self):
+        code, out, err = invoke(["--home", self.home, "doctor", "--fix", "--json"])
+        self.assertEqual(code, 0, err)
+        first = json.loads(out)
+        self.assertTrue(first["ok"])
+        self.assertTrue(any("created home directory" in action for action in first["fix"]))
+        code, out2, err = invoke(["--home", self.home, "doctor", "--fix", "--json"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out2)["fix"], [])
+        old_home = self.root / "old-home"
+        old_home.mkdir()
+        db_path = old_home / "agentlab.db"
+        conn = sqlite3.connect(db_path)
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA wal_autocheckpoint=0")
+        conn.execute(
+            "CREATE TABLE jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, "
+            "payload_json TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'queued', "
+            "result_task_id TEXT, error TEXT, label TEXT, created_at TEXT NOT NULL, "
+            "updated_at TEXT NOT NULL)")
+        conn.execute(
+            "INSERT INTO jobs(kind,payload_json,status,label,created_at,updated_at) "
+            "VALUES('run',?,'queued','legacy','2026-01-01T00:00:00+00:00',"
+            "'2026-01-01T00:00:00+00:00')", (json.dumps({"goal": "What is 2 + 2?"}),))
+        conn.commit()
+        wal_path = Path(str(db_path) + "-wal")
+        self.assertGreater(wal_path.stat().st_size, 0)
+        try:
+            code, out, err = invoke(["--home", str(old_home), "doctor", "--fix", "--json"])
+            self.assertEqual(code, 0, err)
+            data = json.loads(out)
+            self.assertTrue(any("added missing jobs columns" in action for action in data["fix"]))
+            self.assertTrue(any("checkpointed WAL sidecar" in action for action in data["fix"]))
+            store = Store(db_path)
+            try:
+                job = store.get_job(1)
+                self.assertIsNotNone(job)
+                self.assertEqual(job["payload"]["goal"], "What is 2 + 2?")
+                self.assertEqual(job["label"], "legacy")
+                self.assertEqual(job["attempts"], 0)
+                self.assertIsNone(job["scheduled_at"])
+                self.assertEqual(store.integrity_check(), "ok")
+            finally:
+                store.close()
+            code, out, err = invoke(["--home", str(old_home), "doctor", "--fix", "--json"])
+            self.assertEqual(code, 0, err)
+            self.assertEqual(json.loads(out)["fix"], [])
+            store = Store(db_path)
+            try:
+                self.assertEqual(store.get_job(1)["payload"]["goal"], "What is 2 + 2?")
+            finally:
+                store.close()
+        finally:
+            conn.close()
+        code, out, err = invoke(["--home", str(old_home), "doctor", "--fix"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Fix: nothing to repair", out)
+
+    def test_queue_work_until_done_time_limit_and_sigterm_releases_lease(self):
+        for goal in ("What is 2 + 2?", "What is 6 * 7?", "What is 8 + 1?"):
+            code, _, err = invoke(["--home", self.home, "queue", "add", "--goal", goal])
+            self.assertEqual(code, 0, err)
+        code, _, err = invoke(["--home", self.home, "queue", "work", "--until-done",
+                               "--limit", "1", "--offline-only"])
+        self.assertEqual(code, 0, err)
+        _, listed, _ = invoke(["--home", self.home, "queue", "list", "--json"])
+        jobs = json.loads(listed)
+        self.assertEqual(len(jobs), 3)
+        self.assertTrue(all(job["status"] == "done" for job in jobs))
+        slow_home = str(self.root / "slow-home")
+        invoke(["--home", slow_home, "queue", "add", "--goal", "What is 1 + 1?"])
+        invoke(["--home", slow_home, "queue", "add", "--goal", "What is 2 + 2?"])
+
+        def slow_run(_app, _goal, **kwargs):
+            time.sleep(0.06)
+            return {"id": kwargs.get("task_id") or "job_slow", "status": "completed",
+                    "answer": "slow"}
+
+        with patch.object(AgentLab, "run", slow_run):
+            code, _, err = invoke(["--home", slow_home, "queue", "work", "--until-done",
+                                   "--time-limit", "0.02", "--offline-only"])
+        self.assertEqual(code, 0, err)
+        _, listed, _ = invoke(["--home", slow_home, "queue", "list", "--json"])
+        jobs = json.loads(listed)
+        self.assertEqual(sum(1 for job in jobs if job["status"] == "done"), 1)
+        self.assertEqual(sum(1 for job in jobs if job["status"] == "queued"), 1)
+        code, _, err = invoke(["--home", slow_home, "queue", "work", "--time-limit", "-1"])
+        self.assertEqual(code, 1)
+        self.assertIn("time_limit", err)
+        sig_home = str(self.root / "sig-home")
+        invoke(["--home", sig_home, "queue", "add", "--goal", "What is 3 + 3?"])
+
+        def signal_run(_app, _goal, **kwargs):
+            cancel_check = kwargs.get("cancel_check")
+            self.assertIsNotNone(cancel_check)
+            os.kill(os.getpid(), signal.SIGTERM)
+            self.assertTrue(cancel_check())
+            return {"id": kwargs.get("task_id") or "job_sig", "status": "paused",
+                    "error": "cancelled by user"}
+
+        with patch.object(AgentLab, "run", signal_run):
+            code, _, err = invoke(["--home", sig_home, "queue", "work", "--until-done",
+                                   "--offline-only"])
+        self.assertEqual(code, 0, err)
+        _, listed, _ = invoke(["--home", sig_home, "queue", "list", "--json"])
+        jobs = json.loads(listed)
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0]["status"], "cancelled")
+        self.assertIsNone(jobs[0]["lease_owner"])
+        self.assertIsNone(jobs[0]["lease_expires_at"])
+
+    def test_dry_run_shows_cost_and_token_estimate_without_model_call(self):
+        env = {
+            "AGENTLAB_BASE_URL": "http://127.0.0.1:9", "AGENTLAB_MODEL": "fake-model",
+            "AGENTLAB_PROMPT_COST_PER_1K": "1.0", "AGENTLAB_COMPLETION_COST_PER_1K": "2.0",
+        }
+        with patch.dict(os.environ, env):
+            code, out, err = invoke(
+                ["--home", self.home, "run", "--dry-run", "--json", "Calculate: 6 * 7."])
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        self.assertTrue(data["dry_run"])
+        self.assertEqual(data["model_calls"], 0)
+        self.assertEqual(data["cost_model"], "api:fake-model")
+        self.assertGreater(data["estimated_prompt_tokens"], 0)
+        self.assertGreater(data["estimated_first_round_cost_usd"], 0)
+        self.assertGreater(data["worst_case_cost_usd"], 0)
+        self.assertEqual(data["budget_max_cost_usd"], 0.0)
+        self.assertTrue(data["fits_cost_budget"])
+        self.assertEqual(data["plan_hash"], plan_hash(plan_structured("Calculate: 6 * 7.")))
+        validate_plan(Plan.from_dict(data["plan"]))
+        _, listed, _ = invoke(["--home", self.home, "status", "--json"])
+        self.assertEqual(json.loads(listed), [])
+        with patch.dict(os.environ, env):
+            code, out, err = invoke(["--home", self.home, "run", "--dry-run",
+                                     "--max-cost-usd", "0.000001", "Calculate: 6 * 7."])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Dry run: no model call was made.", out)
+        self.assertIn("Cost estimate:", out)
+        self.assertIn("fits=False", out)
+
+    def test_run_from_file_and_stdin_match_direct_plan(self):
+        goal = "What is (10 + 7) * 2?"
+        code, direct, err = invoke(["--home", self.home, "run", "--dry-run", goal, "--json"])
+        self.assertEqual(code, 0, err)
+        direct_data = json.loads(direct)
+        goal_file = self.root / "goal.txt"
+        goal_file.write_text("\n" + goal + "\n", encoding="utf-8")
+        code, out, err = invoke(["--home", self.home, "run", "--dry-run",
+                                 "--from-file", str(goal_file), "--json"])
+        self.assertEqual(code, 0, err)
+        file_data = json.loads(out)
+        self.assertEqual(file_data["plan_hash"], direct_data["plan_hash"])
+        self.assertEqual(file_data["plan"], direct_data["plan"])
+        code, out, err = invoke(["--home", self.home, "run", "--dry-run",
+                                 "--from-file", "-", "--json"], stdin_text=goal + "\n")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out)["plan_hash"], direct_data["plan_hash"])
+        code, out, err = invoke(["--home", self.home, "run", "--from-file", str(goal_file),
+                                 "--json"])
+        self.assertEqual(code, 0, err)
+        task = json.loads(out)
+        self.assertEqual(task["status"], "completed")
+        self.assertEqual(task["answer"], "34")
+        empty = self.root / "empty-goal.txt"
+        empty.write_text("  \n", encoding="utf-8")
+        code, _, err = invoke(["--home", self.home, "run", "--from-file", str(empty)])
+        self.assertEqual(code, 1)
+        self.assertIn("goal file is empty", err)
+        code, _, err = invoke(["--home", self.home, "run", "--from-file",
+                               str(self.root / "missing-goal.txt")])
+        self.assertEqual(code, 1)
+        self.assertIn("cannot read goal file", err)
+        code, _, err = invoke(["--home", self.home, "run", "--from-file", str(goal_file),
+                               "extra goal"])
+        self.assertEqual(code, 1)
+        self.assertIn("not a combination", err)
+        code, _, err = invoke(["--home", self.home, "run", "--from-file", str(goal_file),
+                               "--template", "math"])
+        self.assertEqual(code, 1)
+        self.assertIn("not a combination", err)
+
+    def test_doctor_env_masks_api_keys_and_tokens(self):
+        api_key_value = "plain-key-material-12345"
+        token_value = "token-material-67890"
+        env = {
+            "AGENTLAB_API_KEY": api_key_value,
+            "AGENTLAB_ACCESS_TOKEN": token_value,
+            "AGENTLAB_BASE_URL": "http://user:pass@127.0.0.1:11434/v1",
+            "AGENTLAB_MODEL": "qwen-test",
+            "OTHER_API_KEY": token_value,
+        }
+        with patch.dict(os.environ, env):
+            code, out, err = invoke(["--home", self.home, "doctor", "--env", "--json"])
+        self.assertEqual(code, 0, err)
+        entries = {item["name"]: item["value"] for item in json.loads(out)["env"]}
+        self.assertEqual(entries["AGENTLAB_API_KEY"], "***")
+        self.assertEqual(entries["AGENTLAB_ACCESS_TOKEN"], "***")
+        self.assertEqual(entries["AGENTLAB_MODEL"], "qwen-test")
+        self.assertEqual(entries["AGENTLAB_BASE_URL"], "http://***@127.0.0.1:11434/v1")
+        self.assertNotIn("OTHER_API_KEY", entries)
+        for value in (api_key_value, token_value, "user:pass"):
+            self.assertNotIn(value, out + err)
+        with patch.dict(os.environ, env):
+            code, out, err = invoke(["--home", self.home, "doctor", "--env"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("AGENTLAB_API_KEY=***", out)
+        self.assertIn("AGENTLAB_MODEL=qwen-test", out)
+        self.assertNotIn(api_key_value, out)
+        self.assertNotIn(token_value, out)
+        with patch.dict(os.environ, {}, clear=True):
+            code, out, err = invoke(["--home", self.home, "doctor", "--env"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("No AGENTLAB_* variables are set.", out)
 
 
 if __name__ == "__main__":

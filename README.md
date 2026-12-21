@@ -50,7 +50,8 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 
 | Befehl | Zweck |
 |---|---|
-| `agentlab run "<ziel>" [--dry-run] [--tag TAG ...] [--dynamic-parallel] [--max-steps N --max-tokens N --max-parallel N ...]` | Aufgabe ausführen; Exit 0 = fertig, 2 = pausiert, 1 = Fehler; `--dry-run` zeigt Plan und Schätzung ohne Modellaufruf; `--tag` setzt Task-Tags; `--dynamic-parallel` passt die Breite an Fehler/Latenz an; verifizierte Teilschritte werden per Hash aus dem Cache bedient |
+| `agentlab run "<ziel>" [--dry-run] [--tag TAG ...] [--dynamic-parallel] [--max-steps N --max-tokens N --max-parallel N ...]` | Aufgabe ausführen; Exit 0 = fertig, 2 = pausiert, 1 = Fehler; `--dry-run` zeigt Plan sowie Token- und Kosten-Schätzung ohne Modellaufruf; `--tag` setzt Task-Tags; `--dynamic-parallel` passt die Breite an Fehler/Latenz an; verifizierte Teilschritte werden per Hash aus dem Cache bedient |
+| `agentlab run --from-file <datei\|-> [--dry-run]` | langes Ziel aus Datei oder stdin lesen; erzeugt denselben Plan wie direkte Eingabe |
 | `agentlab run --template NAME --var KEY=VALUE ...` | gespeicherte Aufgaben-Vorlage mit `{platzhalter}` rendern und ausführen |
 | `agentlab template add <name> --text TEXT\|--file DATEI` / `list\|show\|delete` | Prompt-Vorlagen speichern, aktualisieren, anzeigen und löschen |
 | `agentlab plan show <task_id> [--json]` | Plan als ASCII-DAG mit Status, Abhängigkeiten und topologischer Reihenfolge anzeigen |
@@ -67,7 +68,7 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab memory export\|import <datei>` | Fehlermuster und Lehren als versioniertes JSON sichern und idempotent importieren |
 | `agentlab queue add --goal "<ziel>"` / `--goal-file <datei|->` / `--batch <jsonl|->` / `--resume-task <id>` `[--label L] [--at ZEIT] [--json]` | dauerhafte Job-Queue mit optionalem Label; `--batch` liest ein JSON-Objekt `{goal, label?}` je Zeile und dedupliziert aktive Jobs; `--at` (ISO-8601 UTC oder Epoch-Sekunden) verhindert den Abruf vor dieser Zeit |
 | `agentlab queue schedule <job_id> --at ZEIT [--json]` | Ausführung eines queued Jobs verschieben; er bleibt bis zum Zeitpunkt `queued` |
-| `agentlab queue work --limit N [--max-steps 1] [--idle-sleep S] [--webhook-url URL]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht; Idle-Sleep wartet ohne Busy-Loop; nach Job-Ende sendet ein optionaler Webhook (auch `AGENTLAB_WEBHOOK_URL`) ein `job_finished`-JSON per POST, Fehler blockieren nicht |
+| `agentlab queue work --limit N [--until-done] [--time-limit S] [--max-steps 1] [--idle-sleep S] [--webhook-url URL]` | Jobs abarbeiten; `--until-done` arbeitet bis kein abrufbarer Job mehr da ist und `--time-limit` stoppt neue Abrufe nach S Sekunden; SIGTERM beendet sauber und gibt den Lease frei; Step-/Zeitpausen werden automatisch erneut eingereiht; Idle-Sleep wartet ohne Busy-Loop; nach Job-Ende sendet ein optionaler Webhook (auch `AGENTLAB_WEBHOOK_URL`) ein `job_finished`-JSON per POST, Fehler blockieren nicht |
 | `agentlab watch <datei> [--interval S --max-jobs N --max-polls N --timeout S --label L]` | Zieldatei beobachten und bei inhaltlicher Änderung einen deduplizierten Run-Job einreihen; Grenzen für den testbaren Durchlauf |
 | `agentlab queue list [--status X] [--has-error] [--label L] [--verbose]` | Jobs filtern, Label/Fehler/Lease-Status anzeigen |
 | `agentlab queue stats [--by-day]` | Queue-Zahlen inkl. Status, Art, Label und Erstellungstag |
@@ -79,7 +80,7 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab knowledge export\|import <datei>` | dauerhaftes Wissen als JSON sichern und übertragen |
 | `agentlab backup <datei>` | konsistentes SQLite-Backup schreiben |
 | `agentlab quickstart [--json]` | Home offline einrichten und einen ersten Lauf (`quickstart_demo`) zeigen; wiederholbar ohne Duplikate |
-| `agentlab doctor [--json]` | Python, Home, DB-Integrität, Backend, Queue und Sandbox prüfen |
+| `agentlab doctor [--fix] [--env] [--json]` | Python, Home, DB-Integrität, Backend, Queue und Sandbox prüfen; `--fix` repariert fehlende Home-Ordner, alte Job-Spalten und WAL-Dateien idempotent; `--env` listet gesetzte `AGENTLAB_*`-Variablen mit maskierten Schlüsseln und Tokens |
 | `agentlab version [--json]` / `agentlab --version` | AgentLab-, Python- und SQLite-Version anzeigen |
 | `agentlab evolve [--candidates N --repeats 3]` | Policy in isolierten Subprozessen gegen Dev-Split verbessern (gepaarte Baseline/Kandidat-Blöcke) |
 | `agentlab benchmark [--repeats 3 --seed 20261218 --md BENCHMARKS.md] [--only T-S1,T-M1] [--task-timeout S --total-timeout S] [--jsonl datei.jsonl] [--compare alt.json] [--seeds 1,2,3,4,5]` | Offline-Benchmark inkl. Evolution/Skalierbarkeit; `--only` wählt Aufgaben, Zeitlimits brechen hängende Aufgaben ab, `--jsonl` schreibt einen Record je Zeile, `--compare` meldet Regressionen, `--seeds` mit `--repeats` schreibt Varianzbericht mit Laufzählung; Bericht enthält Kategorie-CIs mit Überlappung, Permutationstests mit Bonferroni-Hinweis und `verifier_profile` mit CPU/Peak-RSS je Verifier |
