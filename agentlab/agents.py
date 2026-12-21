@@ -92,8 +92,9 @@ class Worker:
         rng = random.Random(self.seed)
         base_k = max(1, int(self.policy.explore.get(self.subtask.kind, 1)))
         max_attempts = self.guard.budget.max_attempts
+        first_query = f"{self.subtask.instruction} {self.subtask.inputs}"
         bounded_lessons = bound_lesson_records(
-            self.memory.lessons_with_keys(self.subtask.kind, limit=3))
+            self.memory.lessons_with_keys(self.subtask.kind, limit=3, query=first_query))
         lesson_keys = [key for key, _ in bounded_lessons]
         lessons = [text for _, text in bounded_lessons]
         feedback = ""
@@ -145,7 +146,8 @@ class Worker:
                 self.task_id, self.subtask.kind, last_error_type, last_detail)
             feedback = compact_feedback(last_error_type, last_detail)
             bounded_lessons = bound_lesson_records(
-                self.memory.lessons_with_keys(self.subtask.kind, limit=3))
+                self.memory.lessons_with_keys(self.subtask.kind, limit=3,
+                                              query=last_detail))
             lesson_keys = [key for key, _ in bounded_lessons]
             lessons = [text for _, text in bounded_lessons]
             if all(not outcome.get("retryable", False) for outcome in outcomes):

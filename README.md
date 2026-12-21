@@ -55,8 +55,9 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab status [task_id] [--status X] [--search TEXT] [--json]` | Aufgabenliste (filterbar) oder Checkpoint mit Teilschritten |
 | `agentlab trace <task_id> [--event-type T] [--subtask ID] [--json]` | Ereignis- und Modellversuchsprotokoll, filterbar |
 | `agentlab usage [--days N] [--json]` | Versuche, Tokens und Kosten gesamt, je Tag und je Modell |
-| `agentlab knowledge add/list/search ...` | dauerhaftes Wissen verwalten; `list --min-confidence X` filtert |
-| `agentlab memory errors\|reflections\|lessons [--sort decayed\|raw]\|prompts\|models [--role R]` | Fehlermuster, Reflexionen, Lehren (mit Abwertung oder roh) und Statistiken |
+| `agentlab knowledge add/list/search ...` | dauerhaftes Wissen verwalten; `--tag` filtert nach Tags, `list --min-confidence X` filtert nach Konfidenz |
+| `agentlab knowledge conflicts [--kind K]` / `delete <kind> <key> --reason TEXT` / `audit` | Wissenskonflikte bei abweichendem Inhalt anzeigen, Löschung mit Grund protokollieren und Audit-Liste lesen |
+| `agentlab memory errors\|reflections\|lessons [--sort decayed\|raw] [--query TEXT]\|prompts\|models [--role R]\|repairs` | Fehlermuster, Reflexionen, Lehren (mit Abwertung, roh oder lexikalischer Suche), Statistiken und Reparaturstrategie-Häufigkeiten |
 | `agentlab memory export\|import <datei>` | Fehlermuster und Lehren als versioniertes JSON sichern und idempotent importieren |
 | `agentlab queue add --goal "<ziel>"` / `--goal-file <datei|->` / `--resume-task <id>` `[--label L]` | dauerhafte Job-Queue mit optionalem Label |
 | `agentlab queue work --limit N [--max-steps 1] [--idle-sleep S]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht; Idle-Sleep wartet ohne Busy-Loop |

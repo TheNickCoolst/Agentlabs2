@@ -159,6 +159,62 @@ class StoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.memory.add_knowledge("", "k", "v")
 
+    def test_knowledge_tags_conflicts_and_audit(self):
+        self.memory.add_knowledge("rule", "verify", "Use two independent checks.",
+                                  source="test", confidence=0.9,
+                                  tags=["Physics", "math", "physics"])
+        rows = self.memory.list("rule", tag="MATH")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["tags"], ["physics", "math"])
+        self.assertEqual(len(self.memory.list("rule", tag="missing")), 0)
+        self.assertEqual(self.memory.search("physics")[0]["key"], "verify")
+
+        self.memory.add_knowledge("rule", "verify", "Use three independent checks.",
+                                  source="test", confidence=0.9)
+        conflicts = self.memory.knowledge_conflicts(kind="rule")
+        self.assertEqual(len(conflicts), 1)
+        self.assertEqual(conflicts[0]["old_content"], "Use two independent checks.")
+        self.assertEqual(conflicts[0]["new_content"], "Use three independent checks.")
+        self.assertEqual(self.memory.list("rule")[0]["tags"], ["physics", "math"])
+        self.memory.add_knowledge("rule", "verify", "Use three independent checks.")
+        self.assertEqual(len(self.memory.knowledge_conflicts(kind="rule")), 1)
+
+        self.assertTrue(self.memory.delete_knowledge("rule", "verify", "replaced by audit rule"))
+        self.assertEqual(self.memory.list("rule"), [])
+        audit = self.memory.knowledge_audit()
+        self.assertEqual(audit[0]["kind"], "rule")
+        self.assertEqual(audit[0]["key"], "verify")
+        self.assertEqual(audit[0]["reason"], "replaced by audit rule")
+        events = self.store.list_events("knowledge")
+        self.assertEqual(events[-1]["type"], "knowledge_deleted")
+        self.assertEqual(events[-1]["data"]["key"], "verify")
+        self.assertEqual(events[-1]["data"]["reason"], "replaced by audit rule")
+        self.assertFalse(self.memory.delete_knowledge("rule", "verify", "already gone"))
+
+    def test_episode_budget_and_repair_strategy_stats(self):
+        from agentlab.types import Usage
+        plan = plan_structured("What is 2 + 2?")
+        self.memory.record_episode("ep-long", "G" * 500, plan, "A" * 500,
+                                   {"model_calls": 3, "prompt_tokens": 1234})
+        rows = self.memory.list("episode")
+        self.assertEqual(len(rows), 1)
+        self.assertLessEqual(len(rows[0]["content"]), 300)
+        self.assertEqual(rows[0]["content"], rows[0]["content"][:300])
+
+        for task_id, status, strategy in (("ta", "completed", "split"),
+                                          ("tb", "completed", "split"),
+                                          ("tc", "failed", "reclassify")):
+            self.store.create_task(task_id, "goal", plan, {}, Usage())
+            self.store.update_task(task_id, status=status)
+            self.store.add_event(task_id, "plan_repaired", {"strategy": strategy})
+        stats = {row["strategy"]: row for row in self.store.repair_strategy_stats()}
+        self.assertEqual(stats["split"]["repairs"], 2)
+        self.assertEqual(stats["split"]["successes"], 2)
+        self.assertEqual(stats["split"]["success_rate"], 1.0)
+        self.assertEqual(stats["reclassify"]["repairs"], 1)
+        self.assertEqual(stats["reclassify"]["successes"], 0)
+        self.assertEqual(stats["reclassify"]["success_rate"], 0.0)
+
     def test_policy_meta_and_experiments(self):
         self.assertIsNone(self.store.get_active_policy())
         policy = Policy(explore={"code": 3}, prompt_strategy="fixed_base")
@@ -249,7 +305,7 @@ class StoreTests(unittest.TestCase):
             self.store.claim_next_job("w1", lease_seconds=0)
 
     def test_schema_version_and_old_jobs_migration(self):
-        self.assertEqual(self.store.schema_version(), 2)
+        self.assertEqual(self.store.schema_version(), 3)
         import sqlite3
         old_path = Path(self.tmp.name) / "old.db"
         conn = sqlite3.connect(str(old_path))
@@ -264,7 +320,7 @@ class StoreTests(unittest.TestCase):
             conn.close()
         migrated = Store(old_path)
         try:
-            self.assertEqual(migrated.schema_version(), 2)
+            self.assertEqual(migrated.schema_version(), 3)
             job_id = migrated.enqueue_job("run", {"goal": "after migration"}, label="migrated")
             claimed = migrated.claim_next_job("w1", lease_seconds=10.0)
             self.assertEqual(claimed["id"], job_id)

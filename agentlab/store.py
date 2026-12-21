@@ -118,9 +118,19 @@ CREATE TABLE IF NOT EXISTS knowledge (
     source TEXT NOT NULL,
     confidence REAL NOT NULL DEFAULT 0.5,
     uses INTEGER NOT NULL DEFAULT 0,
+    tags TEXT NOT NULL DEFAULT '[]',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     UNIQUE (kind, key)
+);
+CREATE TABLE IF NOT EXISTS knowledge_conflicts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL,
+    key TEXT NOT NULL,
+    old_content TEXT NOT NULL,
+    new_content TEXT NOT NULL,
+    source TEXT NOT NULL,
+    created_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS experiments (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -150,12 +160,26 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 """
 DEFAULT_JOB_LEASE_SECONDS = 120.0
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 EXPORT_TABLES = ("tasks", "subtasks", "attempts", "events", "jobs")
 
 
 def utcnow() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _query_terms(query: str) -> list[str]:
+    return [term for term in "".join(
+        ch.lower() if ch.isalnum() else " " for ch in str(query or "")
+    ).split() if len(term) >= 3][:20]
+
+
+def _lexical_bonus(text: str, terms: list[str]) -> float:
+    if not terms:
+        return 0.0
+    haystack = text.lower()
+    matches = sum(1 for term in terms if term in haystack)
+    return min(3.0, 0.75 * matches)
 
 
 class Store:
@@ -173,6 +197,7 @@ class Store:
             self._conn.execute("PRAGMA busy_timeout=30000")
             self._conn.executescript(SCHEMA)
             self._migrate_jobs_locked()
+            self._migrate_knowledge_locked()
             self._ensure_schema_version_locked()
             self._conn.commit()
 
@@ -189,6 +214,12 @@ class Store:
         for name, ddl in additions:
             if name not in columns:
                 self._conn.execute(f"ALTER TABLE jobs ADD COLUMN {name} {ddl}")
+
+    def _migrate_knowledge_locked(self) -> None:
+        """Add the tags column to knowledge tables created by earlier versions."""
+        columns = {row["name"] for row in self._conn.execute("PRAGMA table_info(knowledge)")}
+        if "tags" not in columns:
+            self._conn.execute("ALTER TABLE knowledge ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'")
 
     def _ensure_schema_version_locked(self) -> None:
         row = self._conn.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()
@@ -640,13 +671,15 @@ class Store:
         return [dict(row) for row in rows]
 
     def lessons_with_keys(self, kind: str, limit: int = 3, *, half_life_days: float = 7.0,
-                          now: datetime | None = None) -> list[tuple[str, str]]:
+                          now: datetime | None = None,
+                          query: str = "") -> list[tuple[str, str]]:
         """Return (key, text) lessons ranked by decayed usefulness, then recency.
 
         Resolved lessons are scored with Laplace smoothing on verified outcomes after
         injection, multiplied by an exponential recency factor (half-life ``half_life_days``).
         Old lessons therefore lose against fresh successful lessons. Lessons injected at
-        least three times with a success rate below 20% are retired.
+        least three times with a success rate below 20% are retired. Non-empty ``query``
+        text adds a lexical bonus for lessons that contain its words.
         """
         fetch_limit = max(12, limit * 4)
         reference = now or datetime.now(timezone.utc)
@@ -665,7 +698,8 @@ class Store:
                 "WHERE kind=? ORDER BY occurrences DESC, last_seen DESC LIMIT ?",
                 (kind, fetch_limit),
             ).fetchall()
-        ranked: list[tuple[float, int, Any]] = []
+        terms = _query_terms(query)
+        resolved_entries: list[tuple[float, int, str, str]] = []
         seen_signatures: set[str] = set()
         retired_signatures: set[str] = set()
         for row in resolved:
@@ -691,37 +725,45 @@ class Store:
                     age_days = 0.0
             if half_life_days and half_life_days > 0:
                 usefulness *= 0.5 ** (age_days / float(half_life_days))
-            ranked.append((usefulness, int(row["id"]), row))
-        ranked.sort(key=lambda item: (item[0], item[1]), reverse=True)
-        lessons: list[tuple[str, str]] = []
-        seen: set[str] = set()
-        for _, _, row in ranked:
             key = f"r:{row['id']}"
-            text = f"Pitfall [{row['error_signature']}]: {row['lesson']} Fix: {row['resolution']}"
-            lessons.append((key, text[:400]))
-            seen.add(row["error_signature"])
-            if len(lessons) >= limit:
-                return lessons
-        for row in patterns:
-            if len(lessons) >= limit:
-                break
-            if row["signature"] in seen or row["signature"] in retired_signatures:
+            text = (f"Pitfall [{signature}]: {row['lesson']} "
+                    f"Fix: {row['resolution']}")[:400]
+            score = usefulness + _lexical_bonus(text, terms)
+            resolved_entries.append((score, int(row["id"]), key, text))
+        resolved_entries.sort(key=lambda item: (item[0], item[1]), reverse=True)
+        pattern_entries: list[tuple[float, int, str, str]] = []
+        for index, row in enumerate(patterns):
+            if row["signature"] in seen_signatures or row["signature"] in retired_signatures:
                 continue
-            seen.add(row["signature"])
+            seen_signatures.add(row["signature"])
             key = f"p:{row['signature']}"
             if row["fix_hint"]:
-                text = f"Pitfall [{row['signature']}]: {row['example'][:160]} Fix: {row['fix_hint']}"
+                text = (f"Pitfall [{row['signature']}]: {row['example'][:160]} "
+                        f"Fix: {row['fix_hint']}")[:400]
             else:
                 text = (f"Pitfall [{row['signature']}] seen {row['occurrences']}x: "
-                        f"{row['example'][:180]}")
-            lessons.append((key, text[:400]))
-        return lessons[:limit]
+                        f"{row['example'][:180]}")[:400]
+            score = float(row["occurrences"]) + _lexical_bonus(text, terms)
+            pattern_entries.append((score, -index, key, text))
+        pattern_entries.sort(key=lambda item: (item[0], item[1]), reverse=True)
+        if not terms:
+            ordered = [(key, text) for _, _, key, text in resolved_entries]
+            ordered.extend((key, text) for _, _, key, text in pattern_entries)
+        else:
+            combined: list[tuple[float, int, int, str, str]] = []
+            for score, row_id, key, text in resolved_entries:
+                combined.append((score, 0, row_id, key, text))
+            for score, order, key, text in pattern_entries:
+                combined.append((score, 1, order, key, text))
+            combined.sort(key=lambda item: (item[0], -item[1], item[2]), reverse=True)
+            ordered = [(key, text) for _, _, _, key, text in combined]
+        return ordered[:limit]
 
     def lessons_for(self, kind: str, limit: int = 3, *, half_life_days: float = 7.0,
-                    now: datetime | None = None) -> list[str]:
+                    now: datetime | None = None, query: str = "") -> list[str]:
         """Return compact, bounded lessons for prompts ranked by decayed usefulness."""
         return [text for _, text in self.lessons_with_keys(
-            kind, limit=limit, half_life_days=half_life_days, now=now)]
+            kind, limit=limit, half_life_days=half_life_days, now=now, query=query)]
 
     def export_memory(self) -> dict[str, Any]:
         """Return error patterns and reflection lessons as one JSON-safe snapshot."""
@@ -818,20 +860,67 @@ class Store:
                 "skipped_reflections": skipped_reflections}
 
     # ------------------------------------------------------------- knowledge
+    @staticmethod
+    def normalize_tags(tags: Any) -> list[str]:
+        if tags is None:
+            return []
+        raw = tags.split(",") if isinstance(tags, str) else list(tags)
+        out: list[str] = []
+        for item in raw:
+            for part in str(item).split(","):
+                clean = part.strip().lower()[:50]
+                if clean and clean not in out:
+                    out.append(clean)
+        return out[:20]
+
+    @staticmethod
+    def _knowledge_row(row: sqlite3.Row) -> dict[str, Any]:
+        item = dict(row)
+        try:
+            tags = json.loads(item.get("tags") or "[]")
+        except json.JSONDecodeError:
+            tags = []
+        item["tags"] = tags if isinstance(tags, list) else []
+        return item
+
     def remember_knowledge(self, kind: str, key: str, content: str, source: str = "agentlab",
-                           confidence: float = 0.5) -> None:
+                           confidence: float = 0.5, tags: Any = None) -> None:
         now = utcnow()
+        clean_key = key[:200]
+        clean_content = content[:6000]
+        clean_source = source[:200]
+        tag_list = self.normalize_tags(tags) if tags is not None else None
         with self._lock, self._conn:
-            self._conn.execute(
-                "INSERT INTO knowledge(kind,key,content,source,confidence,uses,created_at,"
-                "updated_at) VALUES(?,?,?,?,?,0,?,?) ON CONFLICT(kind,key) DO UPDATE SET "
-                "content=excluded.content, source=excluded.source, "
-                "confidence=excluded.confidence, updated_at=excluded.updated_at",
-                (kind, key[:200], content[:6000], source[:200], float(confidence), now, now),
-            )
+            existing = self._conn.execute(
+                "SELECT content, tags FROM knowledge WHERE kind=? AND key=?",
+                (kind, clean_key)).fetchone()
+            if existing is not None and existing["content"] != clean_content:
+                self._conn.execute(
+                    "INSERT INTO knowledge_conflicts(kind,key,old_content,new_content,source,"
+                    "created_at) VALUES(?,?,?,?,?,?)",
+                    (kind, clean_key, existing["content"][:1000], clean_content[:1000],
+                     clean_source, now))
+            if existing is None:
+                self._conn.execute(
+                    "INSERT INTO knowledge(kind,key,content,source,confidence,uses,tags,"
+                    "created_at,updated_at) VALUES(?,?,?,?,?,0,?,?,?)",
+                    (kind, clean_key, clean_content, clean_source, float(confidence),
+                     json.dumps(tag_list or []), now, now))
+            elif tag_list is None:
+                self._conn.execute(
+                    "UPDATE knowledge SET content=?, source=?, confidence=?, updated_at=? "
+                    "WHERE kind=? AND key=?",
+                    (clean_content, clean_source, float(confidence), now, kind, clean_key))
+            else:
+                self._conn.execute(
+                    "UPDATE knowledge SET content=?, source=?, confidence=?, tags=?, "
+                    "updated_at=? WHERE kind=? AND key=?",
+                    (clean_content, clean_source, float(confidence), json.dumps(tag_list),
+                     now, kind, clean_key))
 
     def list_knowledge(self, kind: str | None = None, limit: int = 50,
-                       min_confidence: float = 0.0) -> list[dict[str, Any]]:
+                       min_confidence: float = 0.0,
+                       tag: str | None = None) -> list[dict[str, Any]]:
         threshold = float(min_confidence)
         if not 0.0 <= threshold <= 1.0:
             raise ValueError("min_confidence must be between 0 and 1")
@@ -847,10 +936,14 @@ class Store:
         if clauses:
             sql += " WHERE " + " AND ".join(clauses)
         sql += " ORDER BY updated_at DESC, id DESC LIMIT ?"
-        params.append(int(limit))
+        clean_tag = tag.strip().lower() if tag else None
+        params.append(max(int(limit) * 20, 1000) if clean_tag else int(limit))
         with self._lock:
             rows = self._conn.execute(sql, params).fetchall()
-        return [dict(row) for row in rows]
+        items = [self._knowledge_row(row) for row in rows]
+        if clean_tag:
+            items = [row for row in items if clean_tag in row["tags"]]
+        return items[:int(limit)]
 
     def search_knowledge(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
         terms = [t for t in "".join(c.lower() if c.isalnum() else " " for c in query).split()
@@ -858,7 +951,8 @@ class Store:
         rows = self.list_knowledge(limit=500)
         scored: list[tuple[float, dict[str, Any]]] = []
         for row in rows:
-            haystack = (row["key"] + " " + row["content"]).lower()
+            haystack = (row["key"] + " " + row["content"] + " "
+                        + " ".join(row.get("tags", []))).lower()
             score = sum(haystack.count(term) for term in terms)
             if terms and score == 0:
                 continue
@@ -870,6 +964,78 @@ class Store:
                 for row in hits:
                     self._conn.execute("UPDATE knowledge SET uses=uses+1 WHERE id=?", (row["id"],))
         return hits
+
+    def delete_knowledge(self, kind: str, key: str, reason: str) -> bool:
+        """Delete a knowledge item and audit the reason and key in the event log."""
+        clean_kind = str(kind).strip()
+        clean_key = str(key).strip()
+        clean_reason = str(reason).strip()
+        if not clean_kind or not clean_key:
+            raise ValueError("kind and key must not be empty")
+        if not clean_reason:
+            raise ValueError("reason must not be empty")
+        with self._lock, self._conn:
+            cur = self._conn.execute(
+                "DELETE FROM knowledge WHERE kind=? AND key=?", (clean_kind, clean_key))
+            if cur.rowcount == 0:
+                return False
+            self._conn.execute(
+                "INSERT INTO events(task_id,type,data_json,created_at) VALUES(?,?,?,?)",
+                ("knowledge", "knowledge_deleted", json.dumps({
+                    "kind": clean_kind, "key": clean_key, "reason": clean_reason[:500],
+                }, ensure_ascii=False), utcnow()))
+        return True
+
+    def list_knowledge_conflicts(self, kind: str | None = None,
+                                 limit: int = 100) -> list[dict[str, Any]]:
+        sql = "SELECT * FROM knowledge_conflicts"
+        params: list[Any] = []
+        if kind:
+            sql += " WHERE kind=?"
+            params.append(kind)
+        sql += " ORDER BY id DESC LIMIT ?"
+        params.append(int(limit))
+        with self._lock:
+            rows = self._conn.execute(sql, params).fetchall()
+        return [dict(row) for row in rows]
+
+    def list_knowledge_audit(self, limit: int = 100) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT data_json, created_at FROM events WHERE type='knowledge_deleted' "
+                "ORDER BY id DESC LIMIT ?", (int(limit),)).fetchall()
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            try:
+                data = json.loads(row["data_json"])
+            except json.JSONDecodeError:
+                data = {}
+            out.append({"kind": data.get("kind"), "key": data.get("key"),
+                        "reason": data.get("reason"), "created_at": row["created_at"]})
+        return out
+
+    def repair_strategy_stats(self) -> list[dict[str, Any]]:
+        """Count plan repair events and successful repairs per strategy."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT e.data_json AS data_json, t.status AS status FROM events e "
+                "LEFT JOIN tasks t ON t.id = e.task_id WHERE e.type='plan_repaired'"
+            ).fetchall()
+        stats: dict[str, dict[str, Any]] = {}
+        for row in rows:
+            try:
+                data = json.loads(row["data_json"])
+            except json.JSONDecodeError:
+                data = {}
+            strategy = str(data.get("strategy") or "unknown")
+            entry = stats.setdefault(strategy, {
+                "strategy": strategy, "repairs": 0, "successes": 0, "success_rate": 0.0})
+            entry["repairs"] += 1
+            if row["status"] == "completed":
+                entry["successes"] += 1
+        for entry in stats.values():
+            entry["success_rate"] = round(entry["successes"] / entry["repairs"], 3)
+        return sorted(stats.values(), key=lambda item: (-item["repairs"], item["strategy"]))
 
     # ----------------------------------------------------------- experiments
     def add_experiment(self, *, name: str, candidate: dict[str, Any],
