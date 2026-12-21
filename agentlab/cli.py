@@ -301,8 +301,28 @@ def cmd_memory(args: argparse.Namespace) -> int:
                 f"{r['id']} {r['subtask_kind']} [{r['error_signature']}] {r['lesson'][:110]} "
                 f"resolution={r['resolution'] or '-'}") for r in rows]
         elif args.memory_command == "lessons":
-            lessons = app.memory.lessons(args.kind, limit=args.limit)
+            lessons = app.memory.lessons(args.kind, limit=args.limit, sort=args.sort)
             _print_json(lessons) if args.json else [print(f"- {item}") for item in lessons]
+        elif args.memory_command == "export":
+            snapshot = app.memory.export_memory()
+            dest = Path(args.path).expanduser()
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(json.dumps(snapshot, indent=2, ensure_ascii=False), encoding="utf-8")
+            print(f"Exported {len(snapshot['error_patterns'])} error patterns and "
+                  f"{len(snapshot['reflections'])} lessons to {dest}")
+        elif args.memory_command == "import":
+            src = Path(args.path).expanduser()
+            try:
+                raw = json.loads(src.read_text(encoding="utf-8"))
+            except OSError as exc:
+                raise ValueError(f"cannot read memory file: {exc}") from exc
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"memory import must be valid JSON: {exc.msg}") from exc
+            counts = app.memory.import_memory(raw)
+            skipped = counts["skipped_error_patterns"] + counts["skipped_reflections"]
+            print(f"Imported {counts['error_patterns']} error patterns and "
+                  f"{counts['reflections']} lessons from {src}"
+                  + (f" ({skipped} duplicates skipped)" if skipped else ""))
         elif args.memory_command == "prompts":
             rows = app.store.get_prompt_stats(args.role)
             _print_json(rows) if args.json else [print(
@@ -1030,6 +1050,13 @@ def build_parser() -> argparse.ArgumentParser:
         m.add_argument("kind", nargs="?")
         m.add_argument("--limit", type=int, default=20)
         m.add_argument("--json", action="store_true")
+        if name == "lessons":
+            m.add_argument("--sort", choices=("decayed", "raw"), default="decayed",
+                           help="decayed usefulness (default) or raw without time decay")
+    m = msub.add_parser("export")
+    m.add_argument("path")
+    m = msub.add_parser("import")
+    m.add_argument("path")
     m = msub.add_parser("prompts")
     m.add_argument("--role")
     m.add_argument("--json", action="store_true")

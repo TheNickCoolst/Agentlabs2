@@ -141,6 +141,50 @@ class PromptRegistry:
         self.store.record_prompt_trial(role, variant, success, max(0.0, min(1.0, float(reward))))
 
 
+MAX_LESSON_CHARS = 500
+
+
+def _clip_lesson(text: str, remaining: int) -> str:
+    if len(text) <= remaining:
+        return text
+    if remaining > 3:
+        return text[: remaining - 3].rstrip() + "..."
+    return text[:max(0, remaining)]
+
+
+def bound_lessons(lessons: list[str], max_chars: int = MAX_LESSON_CHARS) -> list[str]:
+    """Clip lessons so their combined character count never exceeds max_chars."""
+    remaining = max(0, int(max_chars))
+    bounded: list[str] = []
+    for item in lessons:
+        text = str(item).strip()
+        if not text or remaining <= 0:
+            continue
+        clipped = _clip_lesson(text, remaining)
+        bounded.append(clipped)
+        remaining -= len(clipped)
+        if len(clipped) < len(text):
+            break
+    return bounded
+
+
+def bound_lesson_records(records: list[tuple[str, str]],
+                         max_chars: int = MAX_LESSON_CHARS) -> list[tuple[str, str]]:
+    """Keep lesson keys aligned while enforcing the same prompt character budget."""
+    remaining = max(0, int(max_chars))
+    bounded: list[tuple[str, str]] = []
+    for key, item in records:
+        text = str(item).strip()
+        if not text or remaining <= 0:
+            continue
+        clipped = _clip_lesson(text, remaining)
+        bounded.append((key, clipped))
+        remaining -= len(clipped)
+        if len(clipped) < len(text):
+            break
+    return bounded
+
+
 def build_user_prompt(*, goal: str, subtask: Subtask, context: list[dict],
                       feedback: str = "", lessons: list[str] | None = None) -> str:
     parts = [f"OVERALL GOAL:\n{goal}", f"TASK ({subtask.kind}):\n{subtask.instruction}"]
@@ -152,7 +196,10 @@ def build_user_prompt(*, goal: str, subtask: Subtask, context: list[dict],
             lines.append(f"- {item.get('id')} [{item.get('kind')}]: {item.get('answer')}")
         parts.append("DEPENDENCY RESULTS:\n" + "\n".join(lines))
     if lessons:
-        parts.append("KNOWN PITFALLS (bounded memory):\n" + "\n".join(f"- {x}" for x in lessons))
+        bounded = bound_lessons(lessons)
+        if bounded:
+            parts.append("KNOWN PITFALLS (bounded memory):\n"
+                         + "\n".join(f"- {x}" for x in bounded))
     if feedback:
         parts.append("FEEDBACK FROM PREVIOUS ATTEMPT:\n" + feedback)
     parts.append("Return only the final answer for this task.")
