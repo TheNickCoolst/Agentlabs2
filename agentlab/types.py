@@ -279,6 +279,10 @@ class SubtaskResult:
     attempts: int = 0
     error_type: str = ""
     signature: str = ""
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    latency_ms: float = 0.0
+    cached: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -286,7 +290,9 @@ class SubtaskResult:
             "verified": self.verified, "detail": self.detail, "agent": self.agent,
             "model": self.model, "prompt_variant": self.prompt_variant,
             "attempts": self.attempts, "error_type": self.error_type,
-            "signature": self.signature,
+            "signature": self.signature, "prompt_tokens": self.prompt_tokens,
+            "completion_tokens": self.completion_tokens,
+            "latency_ms": round(float(self.latency_ms), 3), "cached": self.cached,
         }
 
 

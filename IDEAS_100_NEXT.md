@@ -100,13 +100,13 @@ Verifikation, keine Behauptung ohne Messung. Status: `[x]` umgesetzt und geteste
 - [x] **N-71 `plan show <task_id>`:** ASCII-DAG mit Status und Abhängigkeiten. Metrik: Topologie korrekt.
 - [x] **N-72 `run --dry-run`:** Plan und Schätzung ohne Modellaufruf. Metrik: 0 Modellaufrufe.
 - [x] **N-73 Plan-Hash im Checkpoint:** Hash bei jedem Resume prüfen. Metrik: manipuliertes JSON wird erkannt.
-- [ ] **N-74 Teilergebnis-Cache:** gleiche Teilschritte per Hash wiederverwenden. Metrik: Tokenersparnis bei Wiederholung.
-- [ ] **N-75 Dynamische Parallelität:** Breite bei Fehlern/Latenz anpassen. Metrik: kontrollierter Vergleich.
+- [x] **N-74 Teilergebnis-Cache:** gleiche Teilschritte per Hash wiederverwenden. Metrik: Tokenersparnis bei Wiederholung.
+- [x] **N-75 Dynamische Parallelität:** Breite bei Fehlern/Latenz anpassen. Metrik: kontrollierter Vergleich.
 - [x] **N-76 Sichtbare Retry-Gründe im Trace:** Feedbackgrund als Event. Metrik: Trace nennt erwartet/erhalten.
 - [x] **N-77 Stop bei nicht-wiederholbarem Fehler:** sofort `failed`, keine Extra-Aufrufe. Metrik: 0 Verschwendung im Test.
-- [ ] **N-78 Plan-Reparatur-Historie:** Strategie und Erfolg je Signatur zählen. Metrik: `memory`-Ausgabe zeigt Quote.
-- [ ] **N-79 Seeds im Attempt:** Seed-Herkunft protokollieren. Metrik: identischer Seed reproduziert Antwort.
-- [ ] **N-80 Task-Tags:** Tags für Filter in `status`. Metrik: `status --tag` exakt.
+- [x] **N-78 Plan-Reparatur-Historie:** Strategie und Erfolg je Signatur zählen. Metrik: `memory`-Ausgabe zeigt Quote.
+- [x] **N-79 Seeds im Attempt:** Seed-Herkunft protokollieren. Metrik: identischer Seed reproduziert Antwort.
+- [x] **N-80 Task-Tags:** Tags für Filter in `status`. Metrik: `status --tag` exakt.
 
 ## I — Entwicklerwerkzeuge und Tests (N-81 bis N-90)
 

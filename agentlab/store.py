@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     score REAL,
     error TEXT,
     usage_json TEXT NOT NULL DEFAULT '{}',
+    tags TEXT NOT NULL DEFAULT '[]',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -83,9 +84,23 @@ CREATE TABLE IF NOT EXISTS attempts (
     prompt_chars INTEGER NOT NULL DEFAULT 0,
     completion_chars INTEGER NOT NULL DEFAULT 0,
     estimator_version TEXT NOT NULL DEFAULT 'legacy-v0',
+    seed INTEGER NOT NULL DEFAULT 0,
+    seed_origin TEXT NOT NULL DEFAULT 'legacy',
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_attempts_task ON attempts(task_id);
+CREATE TABLE IF NOT EXISTS result_cache (
+    cache_key TEXT PRIMARY KEY,
+    subtask_kind TEXT NOT NULL,
+    answer TEXT NOT NULL,
+    detail TEXT,
+    agent TEXT,
+    model TEXT,
+    prompt_variant TEXT,
+    prompt_tokens INTEGER NOT NULL DEFAULT 0,
+    completion_tokens INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     task_id TEXT NOT NULL,
@@ -188,8 +203,8 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 """
 DEFAULT_JOB_LEASE_SECONDS = 120.0
-SCHEMA_VERSION = 4
-EXPORT_TABLES = ("tasks", "subtasks", "attempts", "events", "jobs")
+SCHEMA_VERSION = 5
+EXPORT_TABLES = ("tasks", "subtasks", "attempts", "events", "jobs", "result_cache")
 
 
 def utcnow() -> str:
@@ -233,6 +248,7 @@ class Store:
             self._conn.executescript(SCHEMA)
             self._migrate_jobs_locked()
             self._migrate_knowledge_locked()
+            self._migrate_tasks_locked()
             self._migrate_attempts_locked()
             self._ensure_schema_version_locked()
             self._conn.commit()
@@ -257,13 +273,21 @@ class Store:
         if "tags" not in columns:
             self._conn.execute("ALTER TABLE knowledge ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'")
 
+    def _migrate_tasks_locked(self) -> None:
+        """Add the tags column to tasks tables created by earlier versions."""
+        columns = {row["name"] for row in self._conn.execute("PRAGMA table_info(tasks)")}
+        if "tags" not in columns:
+            self._conn.execute("ALTER TABLE tasks ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'")
+
     def _migrate_attempts_locked(self) -> None:
-        """Add token-estimator and character-length columns to older attempts tables."""
+        """Add estimator, character-length and seed-origin columns to older attempts tables."""
         columns = {row["name"] for row in self._conn.execute("PRAGMA table_info(attempts)")}
         additions = (
             ("prompt_chars", "INTEGER NOT NULL DEFAULT 0"),
             ("completion_chars", "INTEGER NOT NULL DEFAULT 0"),
             ("estimator_version", "TEXT NOT NULL DEFAULT 'legacy-v0'"),
+            ("seed", "INTEGER NOT NULL DEFAULT 0"),
+            ("seed_origin", "TEXT NOT NULL DEFAULT 'legacy'"),
         )
         for name, ddl in additions:
             if name not in columns:
@@ -327,17 +351,19 @@ class Store:
 
     # ----------------------------------------------------------------- tasks
     def create_task(self, task_id: str, goal: str, plan: Plan, config: dict[str, Any],
-                    usage: Usage) -> None:
+                    usage: Usage, tags: Any = None) -> None:
         now = utcnow()
         stored_config = dict(config)
         stored_config["plan_hash"] = plan_hash(plan)
+        task_tags = self.normalize_tags(tags)
         with self._lock, self._conn:
             self._conn.execute(
                 "INSERT INTO tasks(id,goal,status,plan_json,config_json,answer,score,error,"
-                "usage_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                "usage_json,tags,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                 (task_id, goal, "running", json.dumps(plan.to_dict()),
                  json.dumps(stored_config),
-                 None, None, None, json.dumps(usage.to_dict()), now, now),
+                 None, None, None, json.dumps(usage.to_dict()), json.dumps(task_tags),
+                 now, now),
             )
             for index, sub in enumerate(plan.subtasks):
                 self._conn.execute(
@@ -352,6 +378,11 @@ class Store:
         data["plan"] = json.loads(data["plan_json"])
         data["config"] = json.loads(data["config_json"])
         data["usage"] = Usage.from_dict(json.loads(data["usage_json"])).to_dict()
+        try:
+            tags = json.loads(data.get("tags") or "[]")
+        except (TypeError, json.JSONDecodeError):
+            tags = []
+        data["tags"] = tags if isinstance(tags, list) else []
         return data
 
     def get_task(self, task_id: str) -> dict[str, Any] | None:
@@ -360,7 +391,7 @@ class Store:
         return self._task_row(row) if row else None
 
     def list_tasks(self, limit: int = 20, *, status: str | None = None,
-                   search: str | None = None) -> list[dict[str, Any]]:
+                   search: str | None = None, tag: str | None = None) -> list[dict[str, Any]]:
         clauses: list[str] = []
         params: list[Any] = []
         if status:
@@ -374,8 +405,15 @@ class Store:
         sql = "SELECT * FROM tasks"
         if clauses:
             sql += " WHERE " + " AND ".join(clauses)
-        sql += " ORDER BY created_at DESC, rowid DESC LIMIT ?"
-        params.append(int(limit))
+        sql += " ORDER BY created_at DESC, rowid DESC"
+        clean_tag = None
+        if tag is not None:
+            clean_tag = str(tag).strip().lower()[:50]
+            if not clean_tag:
+                raise ValueError("tag must not be empty")
+        else:
+            sql += " LIMIT ?"
+            params.append(int(limit))
         with self._lock:
             rows = self._conn.execute(sql, params).fetchall()
         out = []
@@ -383,6 +421,8 @@ class Store:
             item = self._task_row(row)
             item.pop("plan_json", None)
             out.append(item)
+        if clean_tag is not None:
+            out = [item for item in out if clean_tag in item["tags"]][:max(0, int(limit))]
         return out
 
     def update_task(self, task_id: str, **fields: Any) -> None:
@@ -552,20 +592,22 @@ class Store:
                     verified: bool, reward: float, error: str | None = None,
                     output_text: str | None = None, prompt_chars: int = 0,
                     completion_chars: int = 0,
-                    estimator_version: str = "legacy-v0") -> None:
+                    estimator_version: str = "legacy-v0", seed: int = 0,
+                    seed_origin: str = "unspecified") -> None:
         with self._lock, self._conn:
             self._conn.execute(
                 "INSERT INTO attempts(task_id,subtask_id,role,model,prompt_variant,attempt_no,"
                 "prompt_tokens,completion_tokens,cost_usd,latency_ms,verified,reward,error,"
-                "output_text,prompt_chars,completion_chars,estimator_version,created_at) "
-                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "output_text,prompt_chars,completion_chars,estimator_version,seed,seed_origin,"
+                "created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (task_id, subtask_id, role, model, prompt_variant, attempt_no,
                  int(prompt_tokens), int(completion_tokens), float(cost_usd),
                  float(latency_ms), int(verified), float(reward),
                  (error or "")[:1500] or None,
                  output_text[:4000] if output_text is not None else None,
                  max(0, int(prompt_chars)), max(0, int(completion_chars)),
-                 str(estimator_version or "legacy-v0")[:80], utcnow()),
+                 str(estimator_version or "legacy-v0")[:80], int(seed),
+                 str(seed_origin or "unspecified")[:200], utcnow()),
             )
 
     def list_attempts(self, task_id: str) -> list[dict[str, Any]]:
@@ -574,6 +616,27 @@ class Store:
                 "SELECT * FROM attempts WHERE task_id=? ORDER BY id", (task_id,)
             ).fetchall()
         return [dict(row) for row in rows]
+
+    # ----------------------------------------------------------- result cache
+    def get_cached_result(self, cache_key: str) -> dict[str, Any] | None:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT * FROM result_cache WHERE cache_key=?", (str(cache_key),)).fetchone()
+        return dict(row) if row is not None else None
+
+    def put_cached_result(self, cache_key: str, *, subtask_kind: str, answer: str,
+                          detail: str = "", agent: str = "", model: str = "",
+                          prompt_variant: str = "", prompt_tokens: int = 0,
+                          completion_tokens: int = 0) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT OR REPLACE INTO result_cache(cache_key,subtask_kind,answer,detail,"
+                "agent,model,prompt_variant,prompt_tokens,completion_tokens,created_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (str(cache_key), str(subtask_kind), answer, detail or "", agent or "",
+                 model or "", prompt_variant or "", max(0, int(prompt_tokens)),
+                 max(0, int(completion_tokens)), utcnow()),
+            )
 
     def merge_attempt_usage(self, task_id: str, base: Usage) -> Usage:
         """Recompute durable usage counters from attempts after a restart."""
@@ -1109,19 +1172,26 @@ class Store:
                         "reason": data.get("reason"), "created_at": row["created_at"]})
         return out
 
-    def repair_strategy_stats(self) -> list[dict[str, Any]]:
-        """Count plan repair events and successful repairs per strategy."""
+    def _repair_event_rows(self) -> list[sqlite3.Row]:
         with self._lock:
-            rows = self._conn.execute(
+            return self._conn.execute(
                 "SELECT e.data_json AS data_json, t.status AS status FROM events e "
                 "LEFT JOIN tasks t ON t.id = e.task_id WHERE e.type='plan_repaired'"
             ).fetchall()
+
+    @staticmethod
+    def _repair_event_data(row: sqlite3.Row) -> dict[str, Any]:
+        try:
+            data = json.loads(row["data_json"])
+        except json.JSONDecodeError:
+            data = {}
+        return data if isinstance(data, dict) else {}
+
+    def repair_strategy_stats(self) -> list[dict[str, Any]]:
+        """Count plan repair events and successful repairs per strategy."""
         stats: dict[str, dict[str, Any]] = {}
-        for row in rows:
-            try:
-                data = json.loads(row["data_json"])
-            except json.JSONDecodeError:
-                data = {}
+        for row in self._repair_event_rows():
+            data = self._repair_event_data(row)
             strategy = str(data.get("strategy") or "unknown")
             entry = stats.setdefault(strategy, {
                 "strategy": strategy, "repairs": 0, "successes": 0, "success_rate": 0.0})
@@ -1131,6 +1201,25 @@ class Store:
         for entry in stats.values():
             entry["success_rate"] = round(entry["successes"] / entry["repairs"], 3)
         return sorted(stats.values(), key=lambda item: (-item["repairs"], item["strategy"]))
+
+    def repair_signature_stats(self) -> list[dict[str, Any]]:
+        """Count plan repairs and successes per failure signature and strategy."""
+        stats: dict[tuple[str, str], dict[str, Any]] = {}
+        for row in self._repair_event_rows():
+            data = self._repair_event_data(row)
+            signature = str(data.get("signature") or "unknown")
+            strategy = str(data.get("strategy") or "unknown")
+            entry = stats.setdefault((signature, strategy), {
+                "signature": signature, "strategy": strategy,
+                "repairs": 0, "successes": 0, "success_rate": 0.0,
+            })
+            entry["repairs"] += 1
+            if row["status"] == "completed":
+                entry["successes"] += 1
+        for entry in stats.values():
+            entry["success_rate"] = round(entry["successes"] / entry["repairs"], 3)
+        return sorted(stats.values(),
+                      key=lambda item: (-item["repairs"], item["signature"], item["strategy"]))
 
     # ----------------------------------------------------------- experiments
     def add_experiment(self, *, name: str, candidate: dict[str, Any],
