@@ -333,11 +333,24 @@
 - **Offen:** 42 Ideen aus `IDEAS_100_NEXT.md` (Block G bis J) und 72 aus `IDEAS_100.md`. Block F (N-51 bis N-60) ist damit vollständig.
 - **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
 
+### Iteration 27 — Batch 16: Sicherheit und Robustheit Teil 1 (N-61, N-62, N-67, N-68, N-69, N-70)
+
+- **Umgesetzt:**
+  - N-61: `agentlab/paths.py` mit `validate_io_path`: lehnt `..`-Segmente ab und prüft mit optionalem `root`, dass der aufgelöste Pfad im erlaubten Verzeichnis bleibt (Symlinks aufgelöst). CLI-Export/Import für Wissen, Erinnerung, Snapshot und Backup nutzen die Prüfung.
+  - N-62: `agentlab/redact.py` mit `redact_text` (Bearer-Token, `sk-...`, `api_key=`/`token=`/`password=`); `ModelError` maskiert Nachrichten automatisch, die CLI maskiert Fehlerausgaben.
+  - N-67: `MAX_KNOWLEDGE_CONTENT_CHARS = 6000`; `remember_knowledge` lehnt längere Inhalte mit `ValueError` ab (keine stille Kürzung mehr), der Knowledge-Import validiert alle Einträge vor dem Schreiben und lehnt zu große ab.
+  - N-68: `read_json_file` prüft die Dateigröße vor dem Lesen/Parsen (`MAX_JSON_IMPORT_BYTES = 1_000_000`); Knowledge-, Memory- und Snapshot-Import brechen bei zu großen Dateien sofort mit Exit 1 ab.
+  - N-69: `AGENTLAB_SQLITE_BUSY_TIMEOUT_MS` (0 bis 600000, Standard 30000) steuert `sqlite3.connect(timeout=...)` und `PRAGMA busy_timeout`; nicht-numerische, negative oder zu große Werte werfen `ValueError`.
+  - N-70: `Store.backup` prüft das Ziel mit `PRAGMA quick_check` und bricht bei einem Fehler ab; Test sichert während einer offenen Schreibtransaktion (WAL) und prüft `quick_check=ok` sowie konsistente Daten ohne uncommitteten Eintrag.
+- **Tests:** 5 neue Testmethoden in `tests/test_security_limits.py`; **229/229 Projekttests bestanden** (265/265 lokal inkl. Harness-Tests, 3 übersprungen). Slop-Guard: 0 Fehler, 0 Warnungen. Reproduzierbarkeitsmanifest erneuert und geprüft.
+- **Offen:** 36 Ideen aus `IDEAS_100_NEXT.md` (Rest Block G bis J) und 72 aus `IDEAS_100.md`.
+- **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
+
 ## Was verifiziert wurde
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m unittest discover -s tests` | 224 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 260) |
+| `python3 -m unittest discover -s tests` | 229 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 265) |
 | Online-Evaluation mit echtem lokalen LLM (Qwen2.5-1.5B-Instruct, 30 Aufgaben, 1 Wiederholung) | abgeschlossen, 60 Records, echte Usage-Tokens, JSON + `BENCHMARKS_ONLINE.md`, 0 USD API-Kosten |
 | vollständiger Offline-Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI; Iteration 10 mit aktiver Namespace+Seccomp-Sandbox: Erfolg/Qualität/Tokens für `single`, `agentlab`, `agentlab_serial` unverändert (95,25 / 301,90 / 301,90), `agentlab_v0` 393,52 (UCB-Schwankung); Latenz `agentlab` 18,31 / 3,65 ms, Code 79,83 ms |
 | Namespace-Sandbox (Escape-Suite, Fallback, Strict-Modus, Timeout) | Tests bestanden: Namespace-Schicht allein (`seccomp=False`) mit read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), 8-MiB-tmpfs `/tmp`, UID 0 / PID 1, Prozessgruppen-Kill, Fallback und `strict`-Verweigerung |

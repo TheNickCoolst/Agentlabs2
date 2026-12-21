@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sqlite3
 import threading
 import time
@@ -11,6 +12,28 @@ from pathlib import Path
 from typing import Any
 
 from .types import Plan, Policy, Usage
+
+MAX_KNOWLEDGE_CONTENT_CHARS = 6000
+DEFAULT_BUSY_TIMEOUT_MS = 30000
+MAX_BUSY_TIMEOUT_MS = 600000
+
+
+def parse_busy_timeout_ms(raw: str | None) -> int:
+    """Parse AGENTLAB_SQLITE_BUSY_TIMEOUT_MS; reject non-integers and bad ranges."""
+    if raw is None or str(raw).strip() == "":
+        return DEFAULT_BUSY_TIMEOUT_MS
+    text = str(raw).strip()
+    if not text.isdigit():
+        raise ValueError(
+            f"AGENTLAB_SQLITE_BUSY_TIMEOUT_MS must be an integer between 0 and "
+            f"{MAX_BUSY_TIMEOUT_MS}: {raw!r}")
+    value = int(text)
+    if value < 0 or value > MAX_BUSY_TIMEOUT_MS:
+        raise ValueError(
+            f"AGENTLAB_SQLITE_BUSY_TIMEOUT_MS must be an integer between 0 and "
+            f"{MAX_BUSY_TIMEOUT_MS}: {raw!r}")
+    return value
+
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -189,16 +212,23 @@ def _lexical_bonus(text: str, terms: list[str]) -> float:
 class Store:
     """Thread-safe SQLite store. One short transaction per method call."""
 
-    def __init__(self, path: str | Path):
+    def __init__(self, path: str | Path, *, busy_timeout_ms: int | None = None):
+        if busy_timeout_ms is None:
+            busy_timeout_ms = parse_busy_timeout_ms(
+                os.environ.get("AGENTLAB_SQLITE_BUSY_TIMEOUT_MS"))
+        else:
+            busy_timeout_ms = parse_busy_timeout_ms(str(busy_timeout_ms))
+        self.busy_timeout_ms = busy_timeout_ms
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
-        self._conn = sqlite3.connect(str(self.path), check_same_thread=False, timeout=30.0)
+        self._conn = sqlite3.connect(
+            str(self.path), check_same_thread=False, timeout=busy_timeout_ms / 1000.0)
         self._conn.row_factory = sqlite3.Row
         with self._lock:
             self._conn.execute("PRAGMA journal_mode=WAL")
             self._conn.execute("PRAGMA synchronous=NORMAL")
-            self._conn.execute("PRAGMA busy_timeout=30000")
+            self._conn.execute(f"PRAGMA busy_timeout={self.busy_timeout_ms}")
             self._conn.executescript(SCHEMA)
             self._migrate_jobs_locked()
             self._migrate_knowledge_locked()
@@ -931,9 +961,12 @@ class Store:
 
     def remember_knowledge(self, kind: str, key: str, content: str, source: str = "agentlab",
                            confidence: float = 0.5, tags: Any = None) -> None:
+        if len(content) > MAX_KNOWLEDGE_CONTENT_CHARS:
+            raise ValueError(
+                f"knowledge content exceeds {MAX_KNOWLEDGE_CONTENT_CHARS} characters")
         now = utcnow()
         clean_key = key[:200]
-        clean_content = content[:6000]
+        clean_content = content
         clean_source = source[:200]
         tag_list = self.normalize_tags(tags) if tags is not None else None
         with self._lock, self._conn:
@@ -1377,8 +1410,12 @@ class Store:
             target = sqlite3.connect(str(dest))
             try:
                 self._conn.backup(target)
+                row = target.execute("PRAGMA quick_check").fetchone()
             finally:
                 target.close()
+        integrity = str(row[0]) if row else "unknown"
+        if integrity != "ok":
+            raise ValueError(f"backup quick_check failed: {integrity}")
         return dest
 
     def vacuum(self) -> dict[str, Any]:

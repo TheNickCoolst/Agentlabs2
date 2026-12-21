@@ -5,6 +5,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
+from .redact import redact_text
+
 KINDS = (
     "calculate", "text_stats", "text_transform", "dataset", "logic", "units",
     "datetime", "percent", "statistics", "csv", "regex", "hash", "sort", "code",
@@ -36,7 +38,7 @@ class BudgetPaused(AgentLabError):
 
 class ModelError(AgentLabError):
     def __init__(self, message: str, retryable: bool = False, model: str | None = None):
-        super().__init__(message)
+        super().__init__(str(redact_text(message)))
         self.retryable = retryable
         self.model = model
 
