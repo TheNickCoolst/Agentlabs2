@@ -4,7 +4,8 @@ import unittest
 from agentlab.tools import (
     convert_units, csv_table, dataset_metrics, date_solve, hash_text, logic_solve,
     offline_synthesize_code, percent_solve, regex_solve, run_code_tests, safe_calc,
-    sort_median, statistics_metrics, text_stats, transform_text, validate_python_code,
+    _seccomp_program, sort_median, statistics_metrics, text_stats, transform_text,
+    validate_python_code,
 )
 from agentlab.types import ToolError
 
@@ -244,6 +245,14 @@ class BlockCToolsTests(unittest.TestCase):
             regex_solve("replace", "a", "a" * 100, "x" * 100)
         self.assertIn("result is too long", str(ctx.exception))
 
+    def test_regex_branch_coverage(self):
+        self.assertEqual(regex_solve("count", r"[ab]+", "a b c"), "2")
+        self.assertEqual(regex_solve("count", r"(a){2}", "aa aa"), "2")
+        self.assertEqual(regex_solve("count", r"(a)b", "ab ab"), "2")
+        self.assertEqual(regex_solve("count", r"(?:a)+", "aaa"), "1")
+        self.assertEqual(regex_solve("count", r"(?P<x>a)", "a a"), "2")
+        self.assertEqual(regex_solve("count", r"(?=a)a", "aa"), "2")
+
     def test_regex_redos_and_backtracking_limits(self):
         hostile = [
             ("(a+)+$", "nested quantifier"),
@@ -343,6 +352,20 @@ class SandboxTests(unittest.TestCase):
     def test_validate_code_requires_function(self):
         with self.assertRaises(ToolError):
             validate_python_code("value = 3")
+
+    def test_validate_python_code_allowed_import(self):
+        validate_python_code("from math import sqrt\ndef f():\n    return sqrt(4)")
+
+    def test_validate_python_code_banned_import_name(self):
+        with self.assertRaises(ToolError):
+            validate_python_code("from math import *\ndef f():\n    return 1")
+
+    def test_seccomp_program_branches(self):
+        self.assertIsNone(_seccomp_program("unknown-arch"))
+        program = _seccomp_program("x86_64")
+        self.assertIsInstance(program, list)
+        program2 = _seccomp_program("aarch64")
+        self.assertTrue(program2 is None or isinstance(program2, list))
 
 
 class CoverageBehaviorTests(unittest.TestCase):
