@@ -59,9 +59,9 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 - [x] **I-45 Output-Schema-Prüfung:** optionales JSON-Schema pro Aufgabenart für strukturierte Antworten. Metrik: falsches Format wird vor Retry erkannt.
 - [x] **I-46 Retry-Feedback verdichten:** nur relevante Fehlerzeile + erwartetes Format injizieren. Metrik: weniger Prompt-Tokens bei gleicher Erfolgsquote.
 - [x] **I-47 Verifier-Registry:** Verifier über Namen/Dekorator registrieren statt if-Kette. Metrik: ein neuer Kind-Test ohne Änderung an `verify_subtask`.
-- [ ] **I-48 Property-Tests für Rechenparser:** zufällige gültige Ausdrücke mit unabhängigem Python-Ausdruck vergleichen. Metrik: 1000 Seeds ohne Abweichung.
-- [ ] **I-49 Fuzz-Test für Planner:** zufällige Freitexte, leere Eingaben, tiefe Nummerierungen. Metrik: keine Ausnahme außer `PlanValidationError`.
-- [ ] **I-50 Ressourcenprofil pro Verifier:** misst CPU/Peak-RSS je Aufgabentyp. Metrik: Bericht in Benchmark-JSON.
+- [x] **I-48 Property-Tests für Rechenparser:** zufällige gültige Ausdrücke mit unabhängigem Python-Ausdruck vergleichen. Metrik: 1000 Seeds ohne Abweichung.
+- [x] **I-49 Fuzz-Test für Planner:** zufällige Freitexte, leere Eingaben, tiefe Nummerierungen. Metrik: keine Ausnahme außer `PlanValidationError`.
+- [x] **I-50 Ressourcenprofil pro Verifier:** misst CPU/Peak-RSS je Aufgabentyp. Metrik: Bericht in Benchmark-JSON.
 - [x] **I-51 Timeout-Fehler unterscheidbar:** `TimeoutError` mit verbrauchter Zeit statt allgemeinem Fehlertext. Metrik: Retry-Entscheidung klar.
 - [x] **I-52 Sandbox-Ausgabe maskieren:** Modellcode soll keine Host-Pfade in Fehlermeldungen leaken. Metrik: Regex-Test auf Pfadmaskierung.
 - [x] **I-53 AST-Allowlist härten:** `match`, Comprehensions, Walrus gezielt prüfen/erlauben. Metrik: sichere Beispiele bestehen, Exploits scheitern.
@@ -78,8 +78,8 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 - [ ] **I-61 Embedding-Suche optional:** lokale, kostenlose Erweiterung hinter Adapter, Offline-Fallback. Metrik: kein Pflichtimport, deterministischer Fallback.
 - [x] **I-62 Wissens-Konflikterkennung:** gleiche Keys mit abweichendem Inhalt markieren und Version behalten. Metrik: Konfliktliste in `memory`-Ausgabe.
 - [x] **I-63 Episoden komprimieren:** kurze, deduplizierte Episodenzusammenfassungen statt Volltext. Metrik: Token-Ersparnis bei Knowledge-Abruf.
-- [ ] **I-64 Erfolgreiche Reparaturmuster lernen:** `reclassify`/`split`/`escalate`-Erfolge je Fehlersignatur zählen. Metrik: Reparaturwahl nutzt Historie.
-- [ ] **I-65 Modell-Statistiken mit Bootstrap-CI:** Konfidenzintervalle pro Modell/Rolle. Metrik: Bericht zeigt Unsicherheit.
+- [x] **I-64 Erfolgreiche Reparaturmuster lernen:** `reclassify`/`split`/`escalate`-Erfolge je Fehlersignatur zählen. Metrik: Reparaturwahl nutzt Historie.
+- [x] **I-65 Modell-Statistiken mit Bootstrap-CI:** Konfidenzintervalle pro Modell/Rolle. Metrik: Bericht zeigt Unsicherheit.
 - [x] **I-66 Prompt-Statistiken exportieren:** `memory prompts --json` inkl. UCB-Werte und Rang. Metrik: nachvollziehbare Auswahl.
 - [x] **I-67 Lehren-Prompt-Budget:** hartes Zeichen-/Tokenlimit für injizierte Lehren. Metrik: keine Prompt-Überschreitung.
 - [ ] **I-68 Fehlermuster zusammenführen:** ähnliche Signaturen über Normalisierung hinaus clustern. Metrik: doppelte Muster sinken kontrolliert.

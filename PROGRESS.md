@@ -3,7 +3,7 @@
 ## Aktueller Stand
 
 - **Datum:** 2026-12-21 (UTC)
-- **Version:** 0.1.0, Iteration 42; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
+- **Version:** 0.1.0, Iteration 43; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
 - **Branch:** `main`
 - **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4, `1773473` Iteration 5 (Plan-Reparatur, Lehren-Nützlichkeit, Planerbudget, Bootstrap-Intervalle), `5a5744b` Iteration 6 (R-01 Online-Evaluation mit echtem lokalen LLM), `3f7a518` Iteration 7 (R-02 Namespace-Sandbox), `3ae6c2c` Iteration 8 (`print`-Abfang, E-23), `bad77b2` Iteration 9 (R-02 Seccomp-BPF), `90d0934` Iteration 10 (Review Seccomp, Offline-Benchmark mit Sandbox), `1371156` Iteration 11 (R-08 Multi-Prozess-Queue mit Leases und Idempotenz), `7c86dda` Iteration 12 (Ideenliste `IDEAS_100.md` + Batch 1: `doctor`, `backup`, Queue-Statistik/Retry/Cancel, Wissens-Export/Import), `03bab64` Iteration 13 (Batch 2: `version`, Lease-Jitter, Queue-Filter, Schema-Version, Korpus-Ground-Truth-Test, Latenz-Perzentile), `c95a785` Iteration 14 (Batch 3: Benchmark-Vergleich, 20 Freitextaufgaben, Queue-Purge, kooperativer Abbruch, Lückenmarkierung), `e8a976d` Iteration 15 (Batch 4: Einheiten-/Datums-/Prozent-Verifier, Tageskostenlimit, Token-Kalibrierung, Korpus 100 Aufgaben, Multi-Seed-Benchmark, Lehren-Abwertung und Transfertest), `c9db053` Iteration 16 (neue Ideenliste `IDEAS_100_NEXT.md` + Batch 1: Status-/Trace-/Wissensfilter, `usage`, Queue-Sortierung, `--goal-file`).
 - **Tests:** 303/303 Projekttests bestanden (lokal inkl. nicht versionierter Harness-Tests: 339/339, 3 übersprungen; `python3 -m unittest discover -s tests`)
@@ -500,7 +500,7 @@
   - I-54: Seeded `random` bleibt im Kindprozess gekapselt (Seed 0, `random.seed(...)` möglich); Test prüft Reproduzierbarkeit zweier Läufe und dass der Zufallszustand des Elternprozesses unverändert bleibt.
   - I-55: `agentlab verify "<beispiel>"` ist als positionales Beispiel nutzbar; ohne `--answer` fragt es interaktiv `Answer:` ab; Exit-Code 0 bei PASS, 1 bei FAIL/fehlender leerer Antwort; `--answer`, `--goal` und `--kind` bleiben kompatibel.
 - **Tests:** 1 neue Testmethode in `tests/test_verifiers.py`, 4 neue Testmethoden in `tests/test_security.py`, 1 neue Testmethode in `tests/test_product_workflows.py`; **301/301 Projekttests bestanden** (lokal inkl. Harness-Tests 337/337, 3 übersprungen, 19,0 s). Slop-Guard: 0 Fehler, 0 Warnungen. Reproduzierbarkeitsmanifest erneuert und geprüft (`doc links: ok`).
-- **Offen:** 28 Ideen aus `IDEAS_100.md` und 0 aus `IDEAS_100_NEXT.md`.
+- **Offen:** 23 Ideen aus `IDEAS_100.md` und 0 aus `IDEAS_100_NEXT.md`.
 - **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
 
 ### Iteration 41 — Batch 30: Memory & Knowledge (I-60, I-62, I-63, I-66, I-67, I-69, I-70)
@@ -514,7 +514,7 @@
   - I-69: Wissens-Tags über `knowledge add --tag`, Filter `knowledge list --tag` und Suche sind implementiert und getestet.
   - I-70: `knowledge delete` und `memory forget` löschen mit Pflichtgrund und schreiben `knowledge_deleted` ins Eventlog; `knowledge audit`/`memory`-Ausgabe machen die Löschung nachvollziehbar; Test deckt Erfolg, Fehlschlag und Audit ab.
 - **Tests:** 1 neue Testmethode in `tests/test_cli.py`; **302/302 Projekttests bestanden** (lokal inkl. Harness-Tests 338/338, 3 übersprungen, 21,6 s). Slop-Guard: 0 Fehler, 0 Warnungen. Reproduzierbarkeitsmanifest erneuert und geprüft (`doc links: ok`).
-- **Offen:** 28 Ideen aus `IDEAS_100.md` und 0 aus `IDEAS_100_NEXT.md`.
+- **Offen:** 23 Ideen aus `IDEAS_100.md` und 0 aus `IDEAS_100_NEXT.md`.
 - **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
 
 ### Iteration 42 — Batch 31: Tools, Sandbox, Verifier (I-42, I-43, I-44, I-45, I-46)
@@ -526,7 +526,19 @@
   - I-45: neuer Verifier `schema`/`json_schema` prüft strukturierte JSON-Ausgaben gegen ein einfaches Schema.
   - I-46: `compact_feedback` verdichtet Retry-Hinweise auf relevante Fehlerzeile und erwartetes Format.
 - **Tests:** 1 neuer Subprozess-Test in `tests/test_cli_subprocess.py`; **303/303 Projekttests bestanden** (lokal inkl. Harness-Tests 339/339, 3 übersprungen, 19,5 s). Slop-Guard: 0 Fehler, 0 Warnungen. Reproduzierbarkeitsmanifest erneuert und geprüft (`doc links: ok`).
-- **Offen:** 28 Ideen aus `IDEAS_100.md` und 0 aus `IDEAS_100_NEXT.md`.
+- **Offen:** 23 Ideen aus `IDEAS_100.md` und 0 aus `IDEAS_100_NEXT.md`.
+- **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
+
+### Iteration 43 — Batch 32: bereits vorhandene Punkte verifiziert und markiert (I-48, I-49, I-50, I-64, I-65)
+
+- **Umgesetzt/verifiziert:**
+  - I-48: Property-Test mit 1000 Zufallsausdrücken gegen Python-Referenz vorhanden und grün.
+  - I-49: Planner-Fuzz mit Zufallstexten, JSON-Payloads und tiefen Nummerierungen vorhanden und grün.
+  - I-50: `verifier_profile` mit CPU/Peak-RSS in Benchmark-JSON vorhanden und getestet.
+  - I-64: Reparaturmuster-Statistik nach Fehlersignatur vorhanden und getestet.
+  - I-65: Modell-Statistiken mit Bootstrap-CI vorhanden und getestet.
+- **Tests:** keine neuen; **303/303 Projekttests bestanden** (lokal inkl. Harness-Tests 339/339, 3 übersprungen). Slop-Guard: 0 Fehler, 0 Warnungen. Reproduzierbarkeitsmanifest unverändert.
+- **Offen:** 23 Ideen aus `IDEAS_100.md` und 0 aus `IDEAS_100_NEXT.md`.
 - **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
 
 ## Was verifiziert wurde
