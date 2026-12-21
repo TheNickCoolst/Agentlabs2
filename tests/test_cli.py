@@ -116,6 +116,102 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("offline-v1", out)
 
+    def test_knowledge_tags_conflicts_delete_audit_cli(self):
+        code, _, err = invoke(["--home", self.home, "knowledge", "add", "rule", "high", "trusted",
+                               "--confidence", "0.9", "--tag", "Physics", "--tag", "Math"])
+        self.assertEqual(code, 0, err)
+        invoke(["--home", self.home, "knowledge", "add", "rule", "high", "changed",
+                "--confidence", "0.9", "--tag", "physics", "--tag", "math"])
+        code, out, err = invoke(["--home", self.home, "knowledge", "list", "--tag", "MATH",
+                                 "--json"])
+        self.assertEqual(code, 0, err)
+        rows = json.loads(out)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["content"], "changed")
+        self.assertEqual(rows[0]["tags"], ["physics", "math"])
+        code, out, err = invoke(["--home", self.home, "knowledge", "conflicts", "--json"])
+        self.assertEqual(code, 0, err)
+        conflicts = json.loads(out)
+        self.assertEqual(len(conflicts), 1)
+        self.assertEqual((conflicts[0]["old_content"], conflicts[0]["new_content"]),
+                         ("trusted", "changed"))
+        code, out, _ = invoke(["--home", self.home, "knowledge", "conflicts"])
+        self.assertEqual(code, 0)
+        self.assertIn("rule:high", out)
+
+        export_path = self.tmp.name + "/knowledge_tags.json"
+        code, _, err = invoke(["--home", self.home, "knowledge", "export", export_path])
+        self.assertEqual(code, 0, err)
+        exported = json.loads(Path(export_path).read_text(encoding="utf-8"))
+        self.assertEqual(exported["items"][0]["tags"], ["physics", "math"])
+        other_home = self.tmp.name + "/home_tags"
+        code, _, err = invoke(["--home", other_home, "knowledge", "import", export_path])
+        self.assertEqual(code, 0, err)
+        code, out, err = invoke(["--home", other_home, "knowledge", "list", "--tag", "math",
+                                 "--json"])
+        self.assertEqual(code, 0, err)
+        imported = json.loads(out)
+        self.assertEqual(len(imported), 1)
+        self.assertEqual(imported[0]["tags"], ["physics", "math"])
+
+        code, out, err = invoke(["--home", self.home, "knowledge", "delete", "rule", "high",
+                                 "--reason", "outdated by new rule"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Deleted knowledge rule:high", out)
+        code, out, err = invoke(["--home", self.home, "knowledge", "audit", "--json"])
+        self.assertEqual(code, 0, err)
+        audit = json.loads(out)
+        self.assertEqual(audit[0]["key"], "high")
+        self.assertEqual(audit[0]["reason"], "outdated by new rule")
+        code, out, _ = invoke(["--home", self.home, "knowledge", "audit"])
+        self.assertEqual(code, 0)
+        self.assertIn("outdated by new rule", out)
+        code, _, err = invoke(["--home", self.home, "knowledge", "delete", "rule", "high",
+                               "--reason", "again"])
+        self.assertEqual(code, 1)
+        self.assertIn("not found", err)
+
+    def test_memory_lessons_query_and_repairs_cli(self):
+        from agentlab.memory import Memory, error_signature
+        from agentlab.planner import plan_structured
+        from agentlab.store import Store
+        from agentlab.types import Usage
+        db = Store(Path(self.home) / "agentlab.db")
+        memory = Memory(db)
+        try:
+            detail = "database timeout expired"
+            sig = error_signature("calculate", "verification", detail)
+            memory.record_failure("t-timeout", "calculate", "verification", detail)
+            memory.record_recovery("t-timeout", "calculate", sig, "retry after timeout")
+            for index, detail in enumerate(("network broken", "format mismatch", "wrong sign")):
+                sig = error_signature("calculate", "verification", detail)
+                memory.record_failure(f"t-{index}", "calculate", "verification", detail)
+                memory.record_recovery(f"t-{index}", "calculate", sig, "retry with feedback")
+            plan = plan_structured("What is 2 + 2?")
+            for task_id, status, strategy in (("ta", "completed", "split"),
+                                              ("tb", "completed", "split"),
+                                              ("tc", "failed", "reclassify")):
+                db.create_task(task_id, "goal", plan, {}, Usage())
+                db.update_task(task_id, status=status)
+                db.add_event(task_id, "plan_repaired", {"strategy": strategy})
+        finally:
+            db.close()
+        code, out, err = invoke(["--home", self.home, "memory", "lessons", "calculate",
+                                 "--limit", "3", "--query", "timeout", "--json"])
+        self.assertEqual(code, 0, err)
+        lessons = json.loads(out)
+        self.assertIn("timeout", lessons[0])
+        code, out, err = invoke(["--home", self.home, "memory", "repairs", "--json"])
+        self.assertEqual(code, 0, err)
+        stats = {row["strategy"]: row for row in json.loads(out)}
+        self.assertEqual((stats["split"]["repairs"], stats["split"]["successes"]), (2, 2))
+        self.assertEqual((stats["reclassify"]["repairs"], stats["reclassify"]["successes"]),
+                         (1, 0))
+        code, out, _ = invoke(["--home", self.home, "memory", "repairs"])
+        self.assertEqual(code, 0)
+        self.assertIn("split", out)
+        self.assertIn("repairs=2", out)
+
     def test_queue_stats_retry_cancel_and_backup(self):
         code, out, _ = invoke(["--home", self.home, "queue", "add", "--goal", "What is 6 * 7?"])
         self.assertEqual(code, 0)

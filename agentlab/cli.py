@@ -201,17 +201,19 @@ def cmd_knowledge(args: argparse.Namespace) -> int:
     try:
         if args.knowledge_command == "add":
             app.memory.add_knowledge(args.kind, args.key, args.content,
-                                     source=args.source, confidence=args.confidence)
+                                     source=args.source, confidence=args.confidence,
+                                     tags=args.tag)
             print(f"Stored knowledge {args.kind}:{args.key}")
         elif args.knowledge_command == "list":
             rows = app.memory.list(kind=args.kind, limit=args.limit,
-                                    min_confidence=args.min_confidence)
+                                    min_confidence=args.min_confidence, tag=args.tag)
             if args.json:
                 _print_json(rows)
             else:
                 for row in rows:
-                    print(f"[{row['kind']}:{row['key']}] conf={row['confidence']} uses={row['uses']} "
-                          f"{row['content'][:140]}")
+                    tag_note = f" tags={','.join(row['tags'])}" if row.get("tags") else ""
+                    print(f"[{row['kind']}:{row['key']}] conf={row['confidence']} "
+                          f"uses={row['uses']}{tag_note} {row['content'][:140]}")
         elif args.knowledge_command == "search":
             rows = app.memory.search(args.query, limit=args.limit)
             if args.json:
@@ -223,7 +225,8 @@ def cmd_knowledge(args: argparse.Namespace) -> int:
             rows = app.memory.list(limit=100000)
             items = [
                 {"kind": row["kind"], "key": row["key"], "content": row["content"],
-                 "source": row["source"], "confidence": row["confidence"]}
+                 "source": row["source"], "confidence": row["confidence"],
+                 "tags": row.get("tags", [])}
                 for row in rows
             ]
             dest = Path(args.path).expanduser()
@@ -252,12 +255,42 @@ def cmd_knowledge(args: argparse.Namespace) -> int:
                     raise ValueError(f"invalid confidence for {kind}:{key}") from exc
                 if not (0.0 <= confidence <= 1.0):
                     raise ValueError(f"confidence out of range for {kind}:{key}")
+                raw_tags = item.get("tags", [])
+                if isinstance(raw_tags, str):
+                    raw_tags = raw_tags.split(",")
+                if not isinstance(raw_tags, list):
+                    raise ValueError(f"invalid tags for {kind}:{key}")
                 if not kind or not key or not content:
                     skipped += 1
                     continue
-                app.memory.add_knowledge(kind, key, content, source=source, confidence=confidence)
+                app.memory.add_knowledge(kind, key, content, source=source,
+                                         confidence=confidence, tags=raw_tags)
                 imported += 1
             print(f"Imported {imported} knowledge items from {src}" + (f" ({skipped} skipped)" if skipped else ""))
+        elif args.knowledge_command == "delete":
+            if not app.memory.delete_knowledge(args.kind, args.key, args.reason):
+                raise ValueError(f"knowledge not found: {args.kind}:{args.key}")
+            print(f"Deleted knowledge {args.kind}:{args.key} (reason: {args.reason})")
+        elif args.knowledge_command == "conflicts":
+            rows = app.memory.knowledge_conflicts(kind=args.kind, limit=args.limit)
+            if args.json:
+                _print_json(rows)
+            elif not rows:
+                print("No knowledge conflicts")
+            else:
+                for row in rows:
+                    print(f"[{row['kind']}:{row['key']}] old={row['old_content'][:80]!r} "
+                          f"new={row['new_content'][:80]!r} at={row['created_at']}")
+        elif args.knowledge_command == "audit":
+            rows = app.memory.knowledge_audit(limit=args.limit)
+            if args.json:
+                _print_json(rows)
+            elif not rows:
+                print("No knowledge deletions recorded")
+            else:
+                for row in rows:
+                    print(f"[{row['kind']}:{row['key']}] reason={row['reason']} "
+                          f"at={row['created_at']}")
     finally:
         app.close()
     return 0
@@ -301,7 +334,8 @@ def cmd_memory(args: argparse.Namespace) -> int:
                 f"{r['id']} {r['subtask_kind']} [{r['error_signature']}] {r['lesson'][:110]} "
                 f"resolution={r['resolution'] or '-'}") for r in rows]
         elif args.memory_command == "lessons":
-            lessons = app.memory.lessons(args.kind, limit=args.limit, sort=args.sort)
+            lessons = app.memory.lessons(args.kind, limit=args.limit, sort=args.sort,
+                                         query=args.query)
             _print_json(lessons) if args.json else [print(f"- {item}") for item in lessons]
         elif args.memory_command == "export":
             snapshot = app.memory.export_memory()
@@ -333,6 +367,16 @@ def cmd_memory(args: argparse.Namespace) -> int:
             _print_json(rows) if args.json else [print(
                 f"{r['model']:<18} {r['role']:<24} trials={r['trials']:<4} "
                 f"successes={r['successes']:<4} cost={r['total_cost']:.6f}") for r in rows]
+        elif args.memory_command == "repairs":
+            rows = app.memory.repair_strategy_stats()
+            if args.json:
+                _print_json(rows)
+            elif not rows:
+                print("No plan repairs recorded")
+            else:
+                for row in rows:
+                    print(f"{row['strategy']:<18} repairs={row['repairs']:<4} "
+                          f"successes={row['successes']:<4} rate={row['success_rate']:.3f}")
     finally:
         app.close()
     return 0
@@ -1028,8 +1072,11 @@ def build_parser() -> argparse.ArgumentParser:
     k.add_argument("content")
     k.add_argument("--source", default="user")
     k.add_argument("--confidence", type=float, default=0.7)
+    k.add_argument("--tag", action="append", default=None,
+                   help="tag for filtering/export (repeatable)")
     k = ksub.add_parser("list")
     k.add_argument("--kind")
+    k.add_argument("--tag", default=None, help="filter by tag")
     k.add_argument("--limit", type=int, default=50)
     k.add_argument("--min-confidence", type=float, default=0.0)
     k.add_argument("--json", action="store_true")
@@ -1041,6 +1088,17 @@ def build_parser() -> argparse.ArgumentParser:
     k.add_argument("path")
     k = ksub.add_parser("import")
     k.add_argument("path")
+    k = ksub.add_parser("delete")
+    k.add_argument("kind")
+    k.add_argument("key")
+    k.add_argument("--reason", required=True, help="reason stored in the audit event")
+    k = ksub.add_parser("conflicts")
+    k.add_argument("--kind")
+    k.add_argument("--limit", type=int, default=100)
+    k.add_argument("--json", action="store_true")
+    k = ksub.add_parser("audit")
+    k.add_argument("--limit", type=int, default=100)
+    k.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_knowledge)
 
     p = sub.add_parser("memory", help="inspect learned error patterns, reflections and statistics")
@@ -1053,6 +1111,7 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "lessons":
             m.add_argument("--sort", choices=("decayed", "raw"), default="decayed",
                            help="decayed usefulness (default) or raw without time decay")
+            m.add_argument("--query", default="", help="lexically rank lessons matching this text")
     m = msub.add_parser("export")
     m.add_argument("path")
     m = msub.add_parser("import")
@@ -1062,6 +1121,8 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("--json", action="store_true")
     m = msub.add_parser("models")
     m.add_argument("--role", default=None, help="filter model stats by role")
+    m.add_argument("--json", action="store_true")
+    m = msub.add_parser("repairs")
     m.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_memory)
 

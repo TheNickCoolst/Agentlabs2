@@ -48,13 +48,13 @@ Verifikation, keine Behauptung ohne Messung. Status: `[x]` umgesetzt und geteste
 - [x] **N-31 `memory lessons --sort decayed|raw`:** wählt sichtbare Sortierung. Metrik: gleiche Reihenfolge wie Store.
 - [x] **N-32 `memory export <json>`:** exportiert Lehren und Fehlermuster. Metrik: Import validiert Format.
 - [x] **N-33 `memory import <json>`:** fügt Lehren ohne Duplikate hinzu. Metrik: doppelter Import ist idempotent.
-- [ ] **N-34 Wissens-Tags:** `knowledge list --tag` filtert nach Tags. Metrik: Tags überleben Export/Import.
-- [ ] **N-35 Wissens-Konflikte:** gleiche Keys mit abweichendem Inhalt markieren. Metrik: Konfliktliste im CLI.
+- [x] **N-34 Wissens-Tags:** `knowledge list --tag` filtert nach Tags. Metrik: Tags überleben Export/Import.
+- [x] **N-35 Wissens-Konflikte:** gleiche Keys mit abweichendem Inhalt markieren. Metrik: Konfliktliste im CLI.
 - [x] **N-36 Lehren-Budget:** hartes Zeichenlimit für injizierte Lehren. Metrik: Prompt überschreitet Limit nie.
-- [ ] **N-37 Lexikalische Lehrensuche:** Fehlerbegriffe im Text suchen statt nur nach Art. Metrik: relevante Lehre in Top 3.
-- [ ] **N-38 Episoden kürzen:** gespeicherte Episoden auf 300 Zeichen begrenzen. Metrik: Knowledge-Größe sinkt.
-- [ ] **N-39 Reparaturmuster-Statistik:** Erfolge je Reparaturstrategie zählen. Metrik: CLI zeigt Häufigkeit.
-- [ ] **N-40 Wissens-Audit:** Löschungen mit Grund im Ereignisprotokoll. Metrik: Event enthält Grund und Schlüssel.
+- [x] **N-37 Lexikalische Lehrensuche:** Fehlerbegriffe im Text suchen statt nur nach Art. Metrik: relevante Lehre in Top 3.
+- [x] **N-38 Episoden kürzen:** gespeicherte Episoden auf 300 Zeichen begrenzen. Metrik: Knowledge-Größe sinkt.
+- [x] **N-39 Reparaturmuster-Statistik:** Erfolge je Reparaturstrategie zählen. Metrik: CLI zeigt Häufigkeit.
+- [x] **N-40 Wissens-Audit:** Löschungen mit Grund im Ereignisprotokoll. Metrik: Event enthält Grund und Schlüssel.
 
 ## E — Budget und Modelle (N-41 bis N-50)
 
