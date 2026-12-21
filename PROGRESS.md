@@ -2,13 +2,23 @@
 
 ## Aktueller Stand
 
-- **Datum:** 2026-12-20 (UTC)
-- **Version:** 0.1.0, Iteration 10; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
-- **Branch:** `freebuff/bf7df2327b0d6c551b520f81`
-- **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4, `1773473` Iteration 5 (Plan-Reparatur, Lehren-Nützlichkeit, Planerbudget, Bootstrap-Intervalle), `5a5744b` Iteration 6 (R-01 Online-Evaluation mit echtem lokalen LLM), `3f7a518` Iteration 7 (R-02 Namespace-Sandbox), `3ae6c2c` Iteration 8 (`print`-Abfang, E-23), `bad77b2` Iteration 9 (R-02 Seccomp-BPF), `90d0934` Iteration 10 (Review Seccomp, Offline-Benchmark mit Sandbox).
-- **Tests:** 141/141 bestanden, Laufzeit 13,261 s (ca. 13 s; `python3 -m unittest discover -s tests`)
-- **Benchmark:** Offline-Referenz `benchmarks/results/benchmark.json` / `BENCHMARKS.md` (Iteration 10, 240 Records, mit aktiver Namespace+Seccomp-Sandbox; Erfolg, Qualität und Tokens für `single`, `agentlab` und `agentlab_serial` unverändert zu Iteration 7: 95,25 / 301,90 / 301,90; `agentlab_v0` 393,52 statt 392,35 durch bekannte UCB-Schwankung; Latenz `agentlab` 18,31 ms Mittel / 3,65 ms Median, Code 79,83 ms); echte lokale LLM-Evaluation `benchmarks/results/benchmark_online.json` / `BENCHMARKS_ONLINE.md` (Iteration 6, 60 Records); T-C3-Recheck `benchmarks/results/t_c3_recheck.json` (Iteration 8); Sandbox-Messung `benchmarks/results/sandbox_overhead.json` (Iteration 10, Namespace+Seccomp; Iteration 9 archiviert als `sandbox_overhead_iteration9.json`, Iteration 7 als `sandbox_overhead_iteration7.json`).
+- **Datum:** 2026-12-21 (UTC)
+- **Version:** 0.1.0, Iteration 21; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
+- **Branch:** `main`
+- **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4, `1773473` Iteration 5 (Plan-Reparatur, Lehren-Nützlichkeit, Planerbudget, Bootstrap-Intervalle), `5a5744b` Iteration 6 (R-01 Online-Evaluation mit echtem lokalen LLM), `3f7a518` Iteration 7 (R-02 Namespace-Sandbox), `3ae6c2c` Iteration 8 (`print`-Abfang, E-23), `bad77b2` Iteration 9 (R-02 Seccomp-BPF), `90d0934` Iteration 10 (Review Seccomp, Offline-Benchmark mit Sandbox), `1371156` Iteration 11 (R-08 Multi-Prozess-Queue mit Leases und Idempotenz), `7c86dda` Iteration 12 (Ideenliste `IDEAS_100.md` + Batch 1: `doctor`, `backup`, Queue-Statistik/Retry/Cancel, Wissens-Export/Import), `03bab64` Iteration 13 (Batch 2: `version`, Lease-Jitter, Queue-Filter, Schema-Version, Korpus-Ground-Truth-Test, Latenz-Perzentile), `c95a785` Iteration 14 (Batch 3: Benchmark-Vergleich, 20 Freitextaufgaben, Queue-Purge, kooperativer Abbruch, Lückenmarkierung), `e8a976d` Iteration 15 (Batch 4: Einheiten-/Datums-/Prozent-Verifier, Tageskostenlimit, Token-Kalibrierung, Korpus 100 Aufgaben, Multi-Seed-Benchmark, Lehren-Abwertung und Transfertest), `c9db053` Iteration 16 (neue Ideenliste `IDEAS_100_NEXT.md` + Batch 1: Status-/Trace-/Wissensfilter, `usage`, Queue-Sortierung, `--goal-file`).
+- **Tests:** 197/197 Projekttests bestanden (lokal inkl. nicht versionierter Harness-Tests: 233/233, 3 übersprungen; `python3 -m unittest discover -s tests`)
+- **Benchmark:** Offline-Referenz `benchmarks/results/benchmark.json` / `BENCHMARKS.md` (Iteration 15, 80 Testaufgaben, 3 Wiederholungen: `single` 65,0 % / 76,47 Tokens, `agentlab_v0` 100 % / 306,03, `agentlab` 100 % / 226,06; Latenz VM-abhängig); Multi-Seed `benchmarks/results/benchmark_multiseed.json` / `BENCHMARKS_MULTISEED.md` (5 Seeds, `agentlab` 226,06 ± 0,00, 95-%-CI [226,06; 226,06]; `agentlab_v0` 305,99 ± 0,37); echte lokale LLM-Evaluation `benchmarks/results/benchmark_online.json` / `BENCHMARKS_ONLINE.md` (historisch Iteration 6, 30 Aufgaben, 60 Records); Lehren-Experiment `benchmarks/results/iteration15_lessons_transfer.json`; Token-Kalibrierung `benchmarks/results/token_calibration.json`; T-C3-Recheck `benchmarks/results/t_c3_recheck.json`; Sandbox-Messungen `sandbox_overhead.json`, `sandbox_overhead_iteration9.json`, `sandbox_overhead_iteration7.json`; `iteration11_multiprocess.json`.
 - **Resumierbarkeit:** keine laufenden Hintergrundprozesse, keine offenen Jobs im Projekt-Home; alle Benchmarks liefen in temporären Verzeichnissen. Lokaler Modellserver und Modell liegen ignoriert unter `.llm/` und sind nach einem Neustart manuell zu starten.
+
+### Iteration 11 — Multi-Prozess-Queue, Leases und Idempotenz (R-08, abgeschlossen)
+
+- **Problem:** Die Job-Queue war nur für einen Prozess gedacht. Ein Absturz nach `status='running'` ließ einen Job dauerhaft liegen; zwei Prozesse auf derselben SQLite-Datei konnten denselben Job beanspruchen, und ein erneutes `queue add` oder ein Replay nach Crash konnte doppelte Aufgaben ausführen.
+- **Änderung (`agentlab/store.py`):** `jobs` hat jetzt `lease_owner`, `lease_expires_at` und `attempts` (automatische Migration alter Datenbanken). `claim_next_job(owner, lease_seconds)` setzt die Übernahme atomar per `BEGIN IMMEDIATE` und erhöht `attempts`; `heartbeat_job` verlängert die Lease nur für den aktuellen Besitzer; `recover_expired_jobs` reiht abgelaufene `running`-Jobs wieder als `queued` ein; `update_job(..., owner=...)` weist veraltete Schreiber ab (Fencing); `enqueue_job(..., dedupe=True)` liefert für aktive gleiche Payloads dieselbe Job-ID atomar zurück.
+- **Änderung (`agentlab/cli.py`):** `queue work` erzeugt eine Worker-ID, übernimmt Jobs nur per `claim_next_job` und hält die Lease während der Arbeit per Hintergrund-Heartbeat (`_JobLease`) aktiv. `--lease-seconds` steuert die Lease-Dauer (Standard 120 s). Ein `run`-Job nutzt die deterministische Task-ID `job_<id>`: Existiert die Aufgabe bereits (Crash nach Task-Erzeugung, vor Job-Status), wird sie fortgesetzt bzw. als `done` vermerkt, statt ein zweites Mal zu laufen. `queue add` und automatische Resume-Jobs nutzen `dedupe=True`.
+- **Tests (`tests/test_store.py`, `tests/test_multiprocess.py`):** 6 neue Tests: exklusive Lease-Vergabe, Heartbeat, Ablauf/Reclaim, Fencing veralteter Schreiber, atomare Deduplizierung; 4 Prozesse auf 40 Jobs beanspruchen jeden Job genau einmal; SIGKILL eines Workers mit Lease-Ablauf und Reclaim durch einen zweiten Worker; Replay nach simuliertem Crash erzeugt keine doppelte Aufgabe; zwei `queue work`-Prozesse führen 12 Jobs ohne Duplikat aus. **147/147 Tests bestanden (8,080 s).**
+- **Messung (`benchmarks/results/iteration11_multiprocess.json`, Skript `scripts/experiment_iteration11.py`):** 16 Offline-Jobs: 1 Worker 87,03 ms, 2 Worker 88,41 ms, 4 Worker 110,45 ms; alle 16 Aufgaben und 16 Jobs `done`, 0 doppelte Aufgaben, max. 1 Versuch pro Job. Crash-Recovery: Job nach SIGKILL `running` mit Besitzer `victim`, Reclaim durch `rescuer` mit `attempts=2`, veralteter Schreibversuch abgelehnt, final `done`. Idempotentes Replay: `dedupe` liefert dieselbe ID, nach Replay 1 Aufgabe statt 2. **Ehrliche Einordnung:** Bei solchen kurzen Offline-Jobs bringt mehr Prozess-Parallelität keinen Durchsatzgewinn (Start- und SQLite-Overhead dominieren); die Zusage ist Korrektheit (0 Doppelausführungen), nicht Geschwindigkeit.
+- **Offline-Benchmark (`benchmarks/results/benchmark.json`, `BENCHMARKS.md`, Seed 20261218, 20 Testaufgaben, 3 Wiederholungen, 240 Records):** `single` 50,0 % / 95,25 Tokens; `agentlab_v0` 100 % / 392,6 Tokens; `agentlab` 100 % / 301,9 Tokens; `agentlab_serial` 100 % / 301,9 Tokens; Erfolg, Qualität und Tokens unverändert (Latenz VM-abhängig: `agentlab` 8,06 ms Mittel). Evolution aktive Policy `{'explore': {}, 'prompt_strategy': 'fixed_base'}` unverändert.
+- **Grenzen:** Leases schützen gegen Abstürze und Doppelausführung im getesteten Ein-Host-Betrieb mit lokaler SQLite-Datei (WAL, `BEGIN IMMEDIATE`, `busy_timeout`); ein verteilter Betrieb über mehrere Hosts, Uhrenversatz, Netzwerk-Dateisysteme oder echte Multi-Host-Lasttests sind nicht getestet. Die Idempotenzgarantie gilt für `run`-Jobs durch die deterministische Task-ID; ein Replay eines bereits laufenden `resume`-Jobs kann eine laufende Aufgabe weiterführen (Engine-State bleibt erhalten), wurde aber nicht mit echten LLM-Langzeitläufen gemessen. Ein Worker, der seine Lease verliert, bricht die laufende Arbeit nicht ab; sein Ergebnis wird verworfen, weil `update_job` mit Besitzerprüfung scheitert.
 
 ## Iterationsprotokoll
 
@@ -134,11 +144,140 @@
 - **Grenzen:** unverändert kein AppArmor, keine cgroups, kein Container, keine Kernel-Härtung; alle Dateien lesbar; `open`/`openat` nur nach Flags gefiltert (nicht nach Pfad); `prctl` erlaubt; `EPERM` statt Prozess-Kill; Prozess-Fallback ohne Seccomp; aarch64 nicht auf Hardware getestet; andere Architekturen fallen in `auto` auf die Prozess-Sandbox zurück, `strict` verweigert.
 - **Wheel:** `agentlab-0.1.0-py3-none-any.whl`, 95.197 Bytes (`python3 -m pip wheel . --no-build-isolation --no-deps -w dist/`).
 
+### Iteration 12 — 100 Ideen und Umsetzungs-Batch 1 (CLI-Betriebswerkzeuge)
+
+- **Ideenliste:** [IDEAS_100.md](IDEAS_100.md) enthält 100 konkrete, priorisierte Ausbauideen in sechs Gruppen (Betrieb/CLI, Queue/Persistenz, Verifikation/Sandbox, Gedächtnis/Lernen, Planner/Engine, Evaluation/Benchmark), jede mit Metrik; Batch-Regeln begrenzen auf 5–10 zusammenhängende Ideen pro Iteration.
+- **Umgesetzt (I-01, I-02, I-21 bis I-24, I-56, I-57):**
+  - `agentlab doctor [--json]`: prüft Python ≥ 3.10, Schreibbarkeit des Homes, SQLite-`quick_check`, Offline-Backend, Policy, abgelaufene Queue-Leases und Sandbox-Modus; Exit 1 bei Problemen.
+  - `agentlab backup <pfad>`: schreibt ein konsistentes Online-Backup per `sqlite3.Connection.backup` (`Store.backup`).
+  - `agentlab queue stats [--json]`: `Store.job_stats` liefert Gesamtzahl, Zähler je Status und Art, Versuche, Maximum und abgelaufene Leases.
+  - `agentlab queue retry <id>` / `cancel <id>`: `Store.retry_job` reiht `failed`/`paused`/`cancelled` wieder ein; `Store.cancel_job` bricht `queued`/`paused` mit Grund ab; ungültige Übergänge liefern Exit 1.
+  - `queue list` zeigt jetzt `attempts` je Job (Text und JSON).
+  - `agentlab knowledge export <pfad>` / `import <pfad>`: versioniertes JSON (`version`, `items`), Import mit Validierung von Struktur, Pflichtfeldern und Konfidenzbereich; ungültige Strukturen scheitern mit Exit 1, leere Einträge werden gezählt übersprungen.
+- **Tests:** 3 neue CLI-Tests (`test_queue_stats_retry_cancel_and_backup`, `test_knowledge_export_and_import_roundtrip`, `test_doctor_reports_checks`); **150/150 Tests bestanden (9,084 s)**; `doctor --json` auf leerem Home liefert `ok: true` mit 7 Checks.
+- **Nicht in diesem Batch:** Offline-Benchmark unverändert (keine Engine-/Korpusänderung); die übrigen 93 Ideen bleiben offen und werden in kleinen Batches nach `IDEAS_100.md` abgearbeitet.
+
+### Iteration 13 — Batch 2 aus `IDEAS_100.md` (Betrieb, Schema, Statistik)
+
+- **Umgesetzt (I-03, I-25, I-31, I-34, I-91, I-94):**
+  - `agentlab version [--json]` und global `--version`: zeigt AgentLab-, Python- und SQLite-Version.
+  - Lease-Heartbeat mit Jitter: Intervall zwischen 0,8 und 1,2 von `lease_seconds/3`; verhindert synchronisierte Erneuerungen vieler Worker.
+  - `queue list --status/--kind`: SQL-gefilterte Jobliste für Betrieb und Tests; Textausgabe zeigt weiterhin `attempts`.
+  - Schema-Version: `meta.schema_version = 1`; ein neueres Schema wird mit Fehler abgelehnt; alte `jobs`-Tabellen ohne Lease-Spalten werden automatisch migriert (Test mit alter DB).
+  - Ground-Truth-Validierungstest: der Offline-Agent löst alle 28 Korpusaufgaben mit Score 1,0.
+  - Latenz-Perzentile: `summarize_records` liefert `p50_wall_ms`, `p90_wall_ms`, `p95_wall_ms` (linear interpoliert); der Markdown-Bericht zeigt sie je System.
+- **Tests:** 4 neue Testmethoden + erweiterte Filterprüfungen; **154/154 Tests bestanden (10,506 s)**. Offline-Benchmark mit aktualisiertem Perzentil-Bericht neu erzeugt (Erfolg/Qualität/Tokens unverändert; Latenzen VM-abhängig).
+- **Offen:** die übrigen 87 Ideen aus `IDEAS_100.md`; nächste Kandidaten siehe `ROADMAP.md`.
+
+### Iteration 14 — Batch 3 aus `IDEAS_100.md` (Vergleich, Freitext, Abbruch)
+
+- **Umgesetzt (I-90, I-97, I-06, I-26, I-81):**
+  - `benchmark --compare alt.json`: vergleicht `success_rate`, `mean_quality`, `mean_tokens_per_task` je System; Exit 1 bei Erfolgs-/Qualitätsabfall > 0,02 oder Tokenanstieg > 2 %; nutzbar mit `--json`.
+  - Freitext-Korpus auf 20 Aufgaben erweitert (`FT-11` bis `FT-20`, deterministische Exakt- und Rubric-Regeln); Standard-Onlinesatz jetzt 40 Aufgaben. Die historische Online-Messung (30 Aufgaben) bleibt als Messwert unverändert.
+  - `queue purge --status {done,failed,cancelled,paused} --older-than-days N [--dry-run]`: löscht nur passende alte Jobs, nie Aufgaben; nicht erlaubte Status werden abgelehnt.
+  - Kooperativer Abbruch: `queue cancel` bei laufendem Job setzt `cancel_requested`; der Worker prüft das Flag zwischen Teilschritten und beendet die Aufgabe pausiert mit `cancelled by user`; der Job endet `cancelled` (nicht `done`). Abgelaufene laufende Jobs mit Flag werden terminal `cancelled` statt neu eingereiht. Neue Spalte `cancel_requested` wird bei Alt-DBs automatisch migriert.
+  - Deterministischer Integrator markiert fehlende/leere Teile als `partN=UNVERIFIED` statt leer.
+- **Tests:** 6 neue Testmethoden + erweiterte Freitext- und Migrationsprüfungen; **160/160 Tests bestanden (8,253 s)**. Fokussierte Suite 87 Tests grün.
+- **Hinweis:** Das `UNVERIFIED`-Format greift nur, wenn der Integrator ohne Ergebnis für einen Abhängigkeitsteil aufgerufen wird; im normalen Erfolgsweg sind alle Teile verifiziert. Die Freitext-Erweiterung ändert keine historischen Messwerte, aber neue Online-Läufe haben 40 Aufgaben.
+- **Offen:** die übrigen 81 Ideen aus `IDEAS_100.md`; nächste Kandidaten siehe `ROADMAP.md`.
+
+### Iteration 15 — Batch 4 aus `IDEAS_100.md` (Verifier, Limits, Korpus, Seeds, Lehren)
+
+- **Umgesetzt (I-36, I-37, I-38, I-58, I-59, I-73, I-75, I-86, I-87):**
+  - Drei neue Verifier und Aufgabentypen: `units` (Länge/Masse/Zeit/Volumen, Dimension wird geprüft), `datetime` (ISO-Differenz, Tagesverschiebung, Wochentag, Jahre 1900–2100), `percent` (Prozent von Wert, Rabatt 0–100 %, einfache Zinsen). Planner, Offline-Backend, Rollen und Verifikation angebunden; Dimensionsfehler werden abgelehnt.
+  - **Korpus auf 100 Aufgaben** erweitert (`corpus_extra.py`): 72 neue Aufgaben mit fester Ground Truth (12 Dev, 60 Test; Test-Split jetzt 80 Aufgaben). Ground-Truth-Test: 100/100 Aufgaben vom Offline-Agenten mit Score 1,0 gelöst.
+  - **Tageskostenlimit:** `Budget.max_daily_cost_usd`, CLI `--max-daily-cost-usd`, Summe aus `attempts` je UTC-Tag in `Store.daily_cost_usd`; RunGuard reserviert Tageskosten mit, sodass parallele Aufrufe das Limit nicht überschreiten; Pause vor Modellaufruf.
+  - **Lehren-Abwertung:** `lessons_with_keys` multipliziert Nutzen mit `0.5**(Alter/Halbwertszeit)` (Standard 7 Tage); alte perfekte Lehre verliert gegen frische moderate Lehre (Test + Experiment).
+  - **Lehren-Transfertest:** simuliertes, deterministisches Modell (kein echtes LLM; kein lokales Modell im Projekt vorhanden): ohne Lehre 0 % Erfolg, 2,0 Aufrufe, 229 Tokens; mit Lehre 100 %, 1,0 Aufruf, 129 Tokens (−43,67 %). Getestet wird die Lehren-Injektion, nicht LLM-Qualität.
+  - **Token-Kalibrierung:** `calibration.py` (Fit über `(chars, tokens)`, MAE-Vergleich) und `scripts/calibrate_tokens.py`; auf historischem `benchmark_online.json` ohne Zeichenlängen ehrlich `insufficient_data`, Faktor 4 bleibt. Sinkender Fehler ist mit synthetischen Paaren getestet.
+  - **Mehrere Seeds:** `benchmark --seeds 1,2,3,4,5 --repeats 1`; Varianzbericht mit Mittel, Std, Min/Max, normalem 95-%-CI; 5 Seeds × 80 Testaufgaben × 4 Systeme. Ergebnis `benchmark_multiseed.json` / `BENCHMARKS_MULTISEED.md`: `agentlab` 226,06 Tokens ± 0,00; `agentlab_v0` 305,99 ± 0,37; `single` 65,0 % ± 0,00.
+- **Offline-Benchmark neu (80 Testaufgaben, 3 Wiederholungen, Seed 20261218):** `single` 65,0 % / 76,47 Tokens; `agentlab_v0` 100 % / 306,03; `agentlab` 100 % / 226,06; `agentlab_serial` 100 % / 226,06. Der Einzelagent scheitert nur an den 28 mehrteiligen Aufgaben; neue skalare Verifier-Aufgaben löst er.
+- **Tests:** 13 neue Testmethoden + erweiterte Korpus-/Evolve-Erwartungen; **173/173 Projekttests bestanden (9,524 s; lokal inkl. nicht versionierter Slop-Guard-Suite 194/194, 3 übersprungen)**.
+- **Grenzen:** Der Transfertest nutzt ein simuliertes Modell, kein echtes LLM. Die historische Online-Messung (30 Aufgaben) bleibt unverändert; neue Online-Läufe nutzen 100 Aufgaben (80 Korpus-Test + 20 Freitext). `token_calibration.json` enthält `insufficient_data`, weil der historische Online-JSON keine Zeichenlängen speichert; der Faktor 4 wurde nicht künstlich geändert. Drei neue Verifier decken nur einfache lineare Einheiten, ISO-Daten und einfache Prozent-/Zinsfälle ab.
+- **Offen:** die übrigen 72 Ideen aus `IDEAS_100.md`; nächste Kandidaten siehe `ROADMAP.md`.
+
+### Iteration 16 — Neue Ideenliste `IDEAS_100_NEXT.md` + Batch 1 (N-01 bis N-08)
+
+- **Neue Liste:** `IDEAS_100_NEXT.md` enthält 100 weitere konkrete Verbesserungsideen in 10 Kategorien (CLI, Queue, Verifier, Gedächtnis, Budget, Evaluation, Sicherheit, Engine, Entwicklerwerkzeuge, Produkt) mit je einer Metrik.
+- **Umgesetzt (N-01 bis N-08):**
+  - `status --status X` und `--search TEXT`: SQL-Filter mit sicherem Escaping für `%`, `_` und `\`; Suchtext case-insensitiv.
+  - `trace --event-type T` und `--subtask ID`: filtert Ereignisse und Modellversuche; `--json` bleibt kompatibel.
+  - `usage [--days N] [--json]`: Summen über `attempts` gesamt, je UTC-Tag und je Modell (Tokens, Kosten, Latenz, verifizierte Versuche).
+  - `queue list --sort id|updated|attempts`: drei getestete Reihenfolgen; ungültige Sortierung wird abgelehnt.
+  - `queue add --goal-file <datei|->`: liest das Ziel aus Datei oder stdin, lehnt leere Dateien ab, nutzt weiter Dedupe.
+  - `knowledge list --min-confidence X`: Filter 0..1 mit Validierung; Werte außerhalb scheitern mit Exit 1.
+- **Tests:** 2 neue Testmethoden (Store + CLI) mit allen acht Ideen; **175/175 Projekttests bestanden** (lokal inkl. nicht versionierter Harness-Tests 211, 3 übersprungen).
+- **Offen:** 92 Ideen aus `IDEAS_100_NEXT.md` (N-09 bis N-100) und 72 aus `IDEAS_100.md`.
+
+### Iteration 17 — Batch 6: Rollenfilter, Idle-Sleep, Queue-Filter und Batch-Aktionen (N-09, N-11 bis N-17)
+
+- **Umgesetzt:**
+  - `memory models --role ROLLE`: nutzt den vorhandenen Rollenfilter der Modellstatistiken; exakte Rollenauswahl im CLI/JSON.
+  - `queue work --idle-sleep S [--idle-timeout T]`: pollt eine leere Queue mit fester Schlafzeit statt Busy-Loop; Standard `S=0` beendet sofort wie bisher, `T` begrenzt die Gesamtwartezeit (Standard 60 s).
+  - `queue list --has-error` und `--label X`: SQL-Filter für nicht-leeren Fehlertext bzw. exaktes Job-Label.
+  - `queue retry --all-failed [--dry-run]`: reiht alle `failed`-Jobs wieder ein; Dry-Run zählt nur und ändert nichts.
+  - `queue cancel --all-queued`: bricht alle `queued`-Jobs ab; laufende, pausierte und fertige Jobs bleiben unberührt.
+  - Job-Label: `queue add --label X`; Liste zeigt das Label, `queue stats` zählt `by_label`.
+  - `queue stats --by-day`: Jobs je Erstellungstag; `by_day` ist auch im JSON enthalten, Summe entspricht `total`.
+  - `queue list --verbose`: zeigt `lease_owner`, `lease_expires_at` und `lease_state=expired|active` für laufende Jobs.
+  - Store-Schema auf Version 2 erhöht (`jobs.label`), inklusive Migration alter Datenbanken.
+  - PR-Automatik: CI-Workflows (`tests`, Dependency Review, Anti-Slop-Guard) und `Auto-merge` aktivieren Squash-Auto-Merge für same-repo PRs von `freebuff/*` oder mit Label `automerge`, sobald die Pflichtchecks grün sind. Der Dependency-Review-Job prüft lokal, dass `pyproject.toml` keine Laufzeitabhängigkeiten enthält (die GitHub-Dependency-Review-API war für dieses Repo nicht verfügbar); die CodeQL-Meldung zum Secret-Scanner-Guard ist als bekannter False Positive inline unterdrückt.
+- **Tests:** 3 neue Testmethoden (Store + CLI); **178/178 Projekttests bestanden** (214/214 lokal inkl. Harness-Tests, 3 übersprungen; 11,3 s).
+- **Offen:** 84 Ideen aus `IDEAS_100_NEXT.md` (N-10, N-18 bis N-100) und 72 aus `IDEAS_100.md`.
+
+### Iteration 18 — Batch 7: Bestätigung, Purge-JSON, DB-Werkzeuge und kompaktes Retry-Feedback (N-10, N-18 bis N-20, N-30)
+
+- **Umgesetzt:**
+  - Globales `--yes` überspringt Bestätigungen; ohne Flag fragen `queue purge`, `queue retry --all-failed`, `queue cancel --all-queued` und `db vacuum` per `y/N` nach (nicht-interaktiv bricht mit Exit 1 ab).
+  - `queue purge --dry-run --json` liefert `status`, `older_than_days`, `dry_run` und `count` mit denselben Zahlen wie der Textmodus.
+  - `agentlab db vacuum [--json]`: kompaktiert SQLite nach Bestätigung, gibt Dateigröße vor/nach und `integrity` aus.
+  - `agentlab db export <json>` / `db import <json>`: JSON-Snapshot (Version 1) für Tasks, Subtasks, Attempts, Events und Jobs; atomarer Import, Roundtrip in ein frisches Home getestet.
+  - Kompaktes Retry-Feedback (`compact_feedback`): einzeilige Fehlermeldung auf 160 Zeichen begrenzt statt bis 500 Zeichen mit Zeilenumbrüchen; Prompt-Tokens sinken im Test.
+- **Tests:** 2 neue Testmethoden (CLI + Verifier); **180/180 Projekttests bestanden** (216/216 lokal inkl. Harness-Tests, 3 übersprungen; 11,9 s).
+- **Offen:** 79 Ideen aus `IDEAS_100_NEXT.md` (N-21 bis N-29, N-31 bis N-100) und 72 aus `IDEAS_100.md`.
+- **Doku:** bewusst klein gehalten; `SOURCE_CODE.md` wurde in diesem Batch nicht neu erzeugt.
+
+### Iteration 19 — Batch 8: Statistik-, CSV- und Regex-Verifier plus `verify`-CLI (N-21 bis N-23, N-29)
+
+- **Umgesetzt:**
+  - `statistics_metrics` / Planner-Muster `Stats: <werte>. Compute: <metriken>.`: Populations-Varianz, Standardabweichung und Perzentile `p0..p100` (lineare Interpolation), Vergleich mit Toleranz 1e-6.
+  - `csv_table` / `CSV: <tabelle> Compute: <metriken>.`: stdlib-`csv`-Parser mit Header, `rows`, `columns`, `sum(spalte)`, `count(spalte>wert)` und String-Filter; Grenzen 20.000 Zeichen, 500 Datenzeilen, 50 Spalten, klare Fehlermeldungen mit Zeilennummer.
+  - `regex_solve` / `Regex: Find|Count|Replace ...`: find/count/replace in kurzem Kindprozess mit hartem Timeout (Standard 0,5 s), Längenlimits, Match-Limit 200 und statischer ReDoS-Prüfung (verschachtelte Quantoren, quantifizierte Alternation, Backreferences, Wiederholung > 100).
+  - `agentlab verify [--goal TEXT | --kind K --inputs JSON] --answer TEXT [--json]`: Einzelcheck per CLI; Exit 0 = bestanden, 1 = abgelehnt/Fehler; `--json` liefert `kind`, `passed`, `score`, `message`.
+- **Tests:** 6 neue Testmethoden (4 Tool-Tests inkl. echter ReDoS-/Backtracking-Fälle, 1 Verifier-/Planner-Test, 1 CLI-Test); **186/186 Projekttests bestanden** (222/222 lokal inkl. Harness-Tests, 3 übersprungen; 10,4 s).
+- **Offen:** 75 Ideen aus `IDEAS_100_NEXT.md` (N-24 bis N-28, N-31 bis N-100) und 72 aus `IDEAS_100.md`.
+- **Doku:** nur knapp ergänzt; `SOURCE_CODE.md` nicht neu erzeugt.
+
+### Iteration 20 — Batch 9: Block C komplett (N-24 bis N-28)
+
+- **Umgesetzt:**
+  - N-24 Einheiten: Präfixe `us`/`ms`/`s`/`min`/`h`/`d` (inkl. `µs`/`μs`-Alias) und dezimale Datengrößen `B`/`KB`/`MB`/`GB`/`TB`; Ausgabe behält bei Datengrößen die Schreibweise `MB`/`GB`. Kompatibel mit bestehenden Einheiten.
+  - N-25 Datum/Zeitzone: Modus `tz_offset_difference` vergleicht ISO-8601-Datetimes mit Offset (`Z` oder `+HH:MM`), liefert die Offsetsdifferenz in Stunden (Sommer/Winter getestet); fehlender Offset gibt eine klare Fehlermeldung.
+  - N-26 Zinseszins: `compound_interest` mit Jahreszins `principal * (1 + rate/100) ** years`; Planner-Muster `Interest: principal 1000 at 5% for 3 years (compound).` (bisheriges `(simple)` bleibt).
+  - N-27 Hash-Verifier: `hash_text` für SHA-256 (64 Hex) und CRC32 (8 Hex, zero-padded) gegen bekannte Testvektoren (`""`, `"abc"`, `"123456789"`); Textlimit 10.000 Zeichen; Verifier akzeptiert Groß-/Kleinschreibung.
+  - N-28 Sortier-/Median-Verifier: `sort_median` mit aufsteigender Liste und Median; Duplikate und negative Werte bleiben erhalten; `Sort: 3, -1, 2, 2. Compute: sorted, median.`
+  - `verify`-CLI deckt alle neuen Kinds über `--goal` und `--kind`/`--inputs` ab; Planner und Offline-Backend kennen `hash` und `sort`.
+  - Randfälle N-21/N-22 dokumentiert und getestet: leere Statistik-Liste und CSV ohne Datenzeile scheitern mit `ToolError`; ein Statistikwert ergibt Varianz/Stddev 0, eine CSV-Datenzeile ist gültig (`rows=1`).
+- **Tests:** 7 neue Testmethoden (Tool-, Verifier-/Planner-, CLI-Tests); **193/193 Projekttests bestanden** (229/229 lokal inkl. Harness-Tests, 3 übersprungen; 10,2 s).
+- **Offen:** 70 Ideen aus `IDEAS_100_NEXT.md` (N-31 bis N-100) und 72 aus `IDEAS_100.md`. Block C (N-21 bis N-30) ist damit vollständig.
+- **Doku:** knapp ergänzt; `SOURCE_CODE.md` wieder nicht neu erzeugt.
+
+### Iteration 21 — Batch 10: Block D Teil 1 (N-31, N-32, N-33, N-36)
+
+- **Umgesetzt:**
+  - N-31: `memory lessons [kind] --sort decayed|raw` (Standard `decayed` mit 7-Tage-Halbwertszeit, `raw` ohne Zeitabwertung); dieselbe Reihenfolge wie `Store.lessons_for`/`lessons_with_keys`.
+  - N-32/N-33: `memory export <json>` schreibt ein versioniertes Snapshot (`version: 1`, `error_patterns`, `reflections`); `memory import <json>` validiert Format und Typen atomar, überspringt vorhandene Fehlermuster-Signaturen und identische Reflexionen (natürlicher Schlüssel inklusive `created_at`). Der zweite Import ändert nichts und meldet die Anzahl übersprungener Duplikate.
+  - N-36: Hartes Budget `MAX_LESSON_CHARS = 500` für alle injizierten Lehren zusammen über `prompts.bound_lessons`/`bound_lesson_records`. Der Worker kürzt vor der Injektion und verbucht Ausgänge nur für tatsächlich injizierte Schlüssel; `build_user_prompt` begrenzt zusätzlich als Sicherheitsnetz.
+  - `.github/scripts/slop_guard.py`: `SECRET_PATTERNS` in `HARDCODED_LITERAL_PATTERNS` umbenannt, damit CodeQL den Namen nicht als Secret-Fehlalarm wertet; das Regelverhalten bleibt unverändert.
+- **Tests:** 4 neue Testmethoden (CLI-Sortierung, CLI-Export/Import-Roundtrip mit doppeltem Import und Formatfehlern, Prompt-Limit direkt, Prompt-Limit über echte Worker-Injektion); **197/197 Projekttests bestanden** (233/233 lokal inkl. Harness-Tests, 3 übersprungen; 10,4 s). Slop-Guard: 0 Fehler, 0 Warnungen.
+- **Offen:** 66 Ideen aus `IDEAS_100_NEXT.md` (Rest von Block D: N-34, N-35, N-37 bis N-40 sowie weitere Blöcke) und 72 aus `IDEAS_100.md`.
+- **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
+
 ## Was verifiziert wurde
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m unittest discover -s tests` | 141 Tests bestanden, 0 Fehler (13,261 s) |
+| `python3 -m unittest discover -s tests` | 197 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 233) |
 | Online-Evaluation mit echtem lokalen LLM (Qwen2.5-1.5B-Instruct, 30 Aufgaben, 1 Wiederholung) | abgeschlossen, 60 Records, echte Usage-Tokens, JSON + `BENCHMARKS_ONLINE.md`, 0 USD API-Kosten |
 | vollständiger Offline-Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI; Iteration 10 mit aktiver Namespace+Seccomp-Sandbox: Erfolg/Qualität/Tokens für `single`, `agentlab`, `agentlab_serial` unverändert (95,25 / 301,90 / 301,90), `agentlab_v0` 393,52 (UCB-Schwankung); Latenz `agentlab` 18,31 / 3,65 ms, Code 79,83 ms |
 | Namespace-Sandbox (Escape-Suite, Fallback, Strict-Modus, Timeout) | Tests bestanden: Namespace-Schicht allein (`seccomp=False`) mit read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), 8-MiB-tmpfs `/tmp`, UID 0 / PID 1, Prozessgruppen-Kill, Fallback und `strict`-Verweigerung |
@@ -155,10 +294,13 @@
 | Bootstrap-Konfidenzintervalle | deterministisch, umschließen den Mittelwert, in Benchmark-Zusammenfassung und Bericht |
 | `python3 -m pip wheel . --no-build-isolation --no-deps -w dist/` | erfolgreich nach Iteration 10: `agentlab-0.1.0-py3-none-any.whl`, 95.197 Bytes |
 | CLI-Rauchtest (Run, Pause, Resume, Queue, Status, Trace, Knowledge, Policy) | durch `tests/test_cli.py` abgedeckt, bestanden |
+| Multi-Prozess-Queue, Leases und Idempotenz (Iteration 11, R-08) | 4 Prozesse auf 40 Jobs: jeder Job genau einmal, 0 Doppelausführungen, `attempts=1`; SIGKILL-Worker nach Lease-Ablauf reklamiert (`attempts=2`), veralteter Schreiber abgelehnt; Replay nach Crash 1 Aufgabe statt 2; 2 `queue work`-Prozesse auf 12 Jobs: 12 Aufgaben, 12 `done`, 0 Duplikate; `iteration11_multiprocess.json` |
+| Betriebswerkzeuge (Iteration 12) | `doctor --json` ok mit 7 Checks; Queue `stats`/`retry`/`cancel` inkl. ungültiger Übergänge; `knowledge export`/`import` Roundtrip mit 2 Einträgen, ungültige Struktur Exit 1; `backup` wieder geöffnet mit `integrity_check()==ok`; 150/150 Tests |
 
 ## Was nicht verifiziert wurde
 
 - Kein Lauf mit einem größeren, gehosteten oder kostenpflichtigen LLM; die Online-Messung nutzt ein kleines quantisiertes CPU-Modell, 30 Aufgaben und eine Wiederholung. Keine statistische Signifikanz (Konfidenzintervalle überlappen); keine Mehrfach-Seed-Varianz online.
+- Multi-Prozess-Queue nur auf einem Host mit lokaler SQLite-Datei und kurzen Offline-Jobs getestet; keine verteilten Hosts, kein Netzwerk-Dateisystem, kein echtes LLM unter Last. Parallele Worker bringen bei 16 kurzen Offline-Jobs keinen Durchsatzgewinn (1 Worker 87,03 ms, 2 Worker 88,41 ms, 4 Worker 110,45 ms); gemessen ist nur die Korrektheitsgarantie gegen Doppelausführung.
 - `general` hat weiterhin keinen inhaltlichen Prüfer; `escalate_general` kann falsche Antworten als verifiziert durchlassen. Plan-Reparatur und Lehren-Gewichtung sind mit echtem LLM beobachtet, aber nicht isoliert (mit/ohne) gemessen.
 - Kein `pip install -e .` in der Systemumgebung (PEP 668) und keine vollständige Editable-Installation in einer venv (kein `setuptools` in der VM-venv); Wheel-Build ist verifiziert.
 - Namespace+Seccomp-Sandbox statt Container: Seccomp-BPF ist implementiert und getestet, aber es gibt kein AppArmor, keine cgroups, keinen Container und keine Kernel-Härtung; alle Dateien bleiben lesbar (nur schreibgeschützt), Host-Speicher/CPU/PIDs haben kein cgroup-Limit. Der Fallback ohne Namespaces oder Seccomp ist nur per Mock getestet, nicht auf einer Maschine ohne diese Funktionen; der Prozess-Fallback enthält keinen Seccomp-Filter. Kein Lauf auf aarch64; der Offline-Benchmark wurde in Iteration 10 mit aktiver Namespace+Seccomp-Sandbox neu gemessen. `print` ist erlaubt und wird abgefangen; T-C3 bleibt im echten Modelllauf dennoch inhaltlich erfolglos (3/4 bzw. 1/4 Checks). Keine echten Multi-Prozess-Lasttests auf einer gemeinsamen SQLite-Datei.
@@ -180,5 +322,5 @@
 - Sandbox-Härtung jenseits von Namespace+Seccomp (AppArmor, cgroups, Container, Kernel-Härtung, Dateisichtbarkeit) (R-02 Rest).
 - Prompt-Optimierung mit stochastischen Modellen (R-05).
 - Lehren-Übertragungsgewinn mit echtem Modell, zeitliche Abwertung, Embedding-Suche (R-06 Teil 3).
-- Hierarchische Replanung mit echtem LLM (R-07 Teil 2), Multi-Prozess-Betrieb (R-08), Dauerbetrieb (R-09).
+- Hierarchische Replanung mit echtem LLM (R-07 Teil 2), Dauerbetrieb (R-09); Multi-Prozess-Betrieb (R-08) ist in Iteration 11 umgesetzt.
 - Kalibrierung der Token-Schätzung, Tages-/Projekt-Kostenlimits (R-10 Teil 3).

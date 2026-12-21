@@ -7,7 +7,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from agentlab.models import ModelResponse, OpenAICompatibleBackend
-from agentlab.prompts import PromptRegistry, build_user_prompt, compose_system_prompt
+from agentlab.prompts import (
+    MAX_LESSON_CHARS, PromptRegistry, build_user_prompt, compose_system_prompt,
+)
 from agentlab.router import ModelRouter
 from agentlab.store import Store
 from agentlab.types import (
@@ -89,6 +91,21 @@ class PromptTests(unittest.TestCase):
                      "KNOWN PITFALLS", "FEEDBACK FROM PREVIOUS ATTEMPT", "expected 4, got 5"):
             self.assertIn(text, prompt)
 
+    def test_lesson_prompt_hard_character_limit(self):
+        spec = AgentSpec("n", "Quantitative Analyst", "calculate", "", ["calculator"], "s1")
+        sub = Subtask(id="s1", title="t", kind="calculate", instruction="Compute 2+2",
+                      inputs={"expression": "2+2"})
+        lessons = ["A" * 400, "B" * 400, "C" * 400]
+        prompt = build_user_prompt(goal="goal", subtask=sub, context=[], lessons=lessons)
+        self.assertIn("KNOWN PITFALLS (bounded memory):\n", prompt)
+        block = prompt.split("KNOWN PITFALLS (bounded memory):\n", 1)[1].split("\n\n", 1)[0]
+        lines = [line[2:] for line in block.splitlines() if line.startswith("- ")]
+        self.assertEqual(len(lines), 2)
+        self.assertLessEqual(sum(len(line) for line in lines), MAX_LESSON_CHARS)
+        self.assertEqual(lines[0], "A" * 400)
+        self.assertEqual(len(lines[1]), MAX_LESSON_CHARS - 400)
+        self.assertTrue(lines[1].endswith("..."))
+        self.assertNotIn("C" * 10, prompt)
 
 class RouterTests(unittest.TestCase):
     def setUp(self):

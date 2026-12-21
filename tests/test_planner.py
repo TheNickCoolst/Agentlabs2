@@ -41,6 +41,16 @@ class StructuredPlannerTests(unittest.TestCase):
         self.assertEqual(logic.inputs["mode"], "boolean")
         seq = parse_instruction("Next number in the sequence: 1, 2, 3, 4.", "s1")
         self.assertEqual(seq.inputs["mode"], "sequence")
+        units = parse_instruction("Convert: 2.5 km to m.", "s1")
+        self.assertEqual((units.kind, units.inputs["from_unit"], units.inputs["to_unit"]),
+                         ("units", "km", "m"))
+        date = parse_instruction("Date: Add 10 days to 2026-01-01.", "s1")
+        self.assertEqual((date.kind, date.inputs["mode"]), ("datetime", "add_days"))
+        percent = parse_instruction("Discount: price 120 with discount 25%.", "s1")
+        self.assertEqual((percent.kind, percent.inputs["mode"]), ("percent", "discount"))
+        interest = parse_instruction(
+            "Interest: principal 1000 at 5% for 3 years (simple).", "s1")
+        self.assertEqual((interest.kind, interest.inputs["mode"]), ("percent", "simple_interest"))
         general = plan_structured("Tell me a story about a careful robot.")
         self.assertEqual(general.planner, "single")
         self.assertEqual(general.subtasks[0].kind, "general")

@@ -6,11 +6,14 @@ from enum import Enum
 from typing import Any
 
 KINDS = (
-    "calculate", "text_stats", "text_transform", "dataset",
-    "logic", "code", "general", "synthesize",
+    "calculate", "text_stats", "text_transform", "dataset", "logic", "units",
+    "datetime", "percent", "statistics", "csv", "regex", "hash", "sort", "code",
+    "general", "synthesize",
 )
 EXPLORE_KINDS = (
-    "calculate", "text_stats", "text_transform", "dataset", "logic", "code", "general",
+    "calculate", "text_stats", "text_transform", "dataset", "logic", "units",
+    "datetime", "percent", "statistics", "csv", "regex", "hash", "sort", "code",
+    "general",
 )
 PROMPT_STRATEGIES = ("ucb", "fixed_base")
 
@@ -143,6 +146,7 @@ class Policy:
 class Budget:
     max_tokens: int = 20000
     max_cost_usd: float = 0.0
+    max_daily_cost_usd: float = 0.0
     max_seconds: float = 120.0
     max_agents: int = 64
     max_parallel: int = 4
@@ -155,6 +159,8 @@ class Budget:
             raise ValueError("max_tokens must be >= 1")
         if self.max_cost_usd < 0:
             raise ValueError("max_cost_usd must be >= 0")
+        if self.max_daily_cost_usd < 0:
+            raise ValueError("max_daily_cost_usd must be >= 0")
         if self.max_seconds <= 0:
             raise ValueError("max_seconds must be > 0")
         if self.max_agents < 1:
@@ -172,6 +178,7 @@ class Budget:
         return {
             "max_tokens": self.max_tokens,
             "max_cost_usd": self.max_cost_usd,
+            "max_daily_cost_usd": self.max_daily_cost_usd,
             "max_seconds": self.max_seconds,
             "max_agents": self.max_agents,
             "max_parallel": self.max_parallel,

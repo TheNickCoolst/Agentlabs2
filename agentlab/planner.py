@@ -96,6 +96,67 @@ def parse_instruction(text: str, step_id: str, ordinal: int = 0,
             "values": match.group(1), "metrics": _clean(match.group(2)),
         })
     match = re.match(
+        r"^Convert:\s*([-+]?\d+(?:\.\d+)?)\s+([A-Za-zµμ]+)\s+to\s+([A-Za-zµμ]+)\.?\s*$",
+        flat, flags=re.I)
+    if match:
+        return make("units", "Convert units", {
+            "value": match.group(1), "from_unit": match.group(2).lower(),
+            "to_unit": match.group(3).lower(),
+        })
+    match = re.match(
+        r"^Percent:\s*([-+]?\d+(?:\.\d+)?)\s*%\s*of\s*([-+]?\d+(?:\.\d+)?)\.?\s*$",
+        flat, flags=re.I)
+    if match:
+        return make("percent", "Compute percentage", {
+            "mode": "of", "percent": match.group(1), "value": match.group(2),
+        })
+    match = re.match(
+        r"^Discount:\s*price\s+([-+]?\d+(?:\.\d+)?)\s+with\s+discount\s+"
+        r"([-+]?\d+(?:\.\d+)?)\s*%\.?\s*$", flat, flags=re.I)
+    if match:
+        return make("percent", "Compute discounted price", {
+            "mode": "discount", "price": match.group(1), "percent": match.group(2),
+        })
+    match = re.match(
+        r"^Interest:\s*principal\s+([-+]?\d+(?:\.\d+)?)\s+at\s+"
+        r"([-+]?\d+(?:\.\d+)?)\s*%\s+for\s+([-+]?\d+(?:\.\d+)?)\s+years?\s+"
+        r"\((simple|compound)\)\.?\s*$", flat, flags=re.I)
+    if match:
+        kind = match.group(4).lower()
+        mode = "simple_interest" if kind == "simple" else "compound_interest"
+        title = "Compute simple interest" if kind == "simple" else "Compute compound interest"
+        return make("percent", title, {
+            "mode": mode, "principal": match.group(1),
+            "rate": match.group(2), "years": match.group(3),
+        })
+    match = re.match(
+        r"^Date:\s*Days between\s+(\d{4}-\d{2}-\d{2})\s+and\s+(\d{4}-\d{2}-\d{2})\.?\s*$",
+        flat, flags=re.I)
+    if match:
+        return make("datetime", "Compute date difference", {
+            "mode": "difference", "start": match.group(1), "end": match.group(2),
+        })
+    match = re.match(
+        r"^Date:\s*Add\s+(\d+)\s+days?\s+to\s+(\d{4}-\d{2}-\d{2})\.?\s*$",
+        flat, flags=re.I)
+    if match:
+        return make("datetime", "Add days to date", {
+            "mode": "add_days", "days": match.group(1), "start": match.group(2),
+        })
+    match = re.match(
+        r"^Date:\s*Weekday of\s+(\d{4}-\d{2}-\d{2})\.?\s*$", flat, flags=re.I)
+    if match:
+        return make("datetime", "Find weekday", {
+            "mode": "weekday", "date": match.group(1),
+        })
+    match = re.match(
+        r"^(?:Timezone|Date):\s*Offset difference between\s+(\S+)\s+and\s+(\S+?)\.?\s*$",
+        flat, flags=re.I)
+    if match:
+        return make("datetime", "Compute timezone offset difference", {
+            "mode": "tz_offset_difference", "start": match.group(1), "end": match.group(2),
+        })
+    match = re.match(
         r"^(?:Logic:\s*)?Next number in the sequence:\s*(.+?)\s*$", flat, flags=re.I)
     if match:
         return make("logic", "Find next sequence number", {
@@ -108,6 +169,44 @@ def parse_instruction(text: str, step_id: str, ordinal: int = 0,
         return make("logic", "Evaluate boolean expression", {
             "mode": "boolean", "spec": _clean(match.group(1)),
             "assignments": _clean(match.group(2)),
+        })
+    match = re.match(
+        r"^(?:Stats|Statistics):\s*(.+?)\.\s*Compute:\s*(.+?)\s*$", flat, flags=re.I)
+    if match:
+        return make("statistics", "Compute statistics", {
+            "values": match.group(1), "metrics": _clean(match.group(2)),
+        })
+    match = re.match(r"^CSV:\s*(.*?)\s*Compute:\s*(.+?)\s*$", raw, flags=re.S | re.I)
+    if match:
+        return make("csv", "Compute CSV metrics", {
+            "csv": match.group(1).strip(), "metrics": _clean(match.group(2)),
+        })
+    match = re.match(
+        r"^Regex:\s*Replace\s+([\"'])(.*?)\1\s+with\s+([\"'])(.*?)\3\s+in\s+([\"'])(.*?)\5\.?\s*$",
+        raw, flags=re.S | re.I)
+    if match:
+        return make("regex", "Regex replace", {
+            "mode": "replace", "pattern": match.group(2),
+            "replacement": match.group(4), "text": match.group(6),
+        })
+    match = re.match(
+        r"^Regex:\s*(Count|Find)\s+([\"'])(.*?)\2\s+in\s+([\"'])(.*?)\4\.?\s*$",
+        raw, flags=re.S | re.I)
+    if match:
+        return make("regex", "Regex search", {
+            "mode": match.group(1).lower(), "pattern": match.group(3),
+            "text": match.group(5),
+        })
+    match = re.match(
+        r"^Hash:\s*([A-Za-z0-9_-]+)\s+of\s+([\"'])(.*)\2\.?\s*$", raw, flags=re.S | re.I)
+    if match:
+        return make("hash", "Compute text hash", {
+            "mode": match.group(1).lower(), "text": match.group(3),
+        })
+    match = re.match(r"^Sort:\s*(.+?)\.\s*Compute:\s*(.+?)\s*$", flat, flags=re.I)
+    if match:
+        return make("sort", "Sort values and compute median", {
+            "values": match.group(1), "metrics": _clean(match.group(2)),
         })
     return make("general", "Solve subtask", {}, instruction=raw)
 
@@ -314,7 +413,7 @@ with this exact shape:
 {"subtasks":[{"id":"s1","title":"...","kind":"general","instruction":"...",
 "depends_on":[],"part_label":"part1"}]}
 Rules:
-- Allowed kinds: calculate, text_stats, text_transform, dataset, logic, code, general.
+- Allowed kinds: calculate, text_stats, text_transform, dataset, logic, units, datetime, percent, statistics, csv, regex, hash, sort, code, general.
 - Use general for open-ended work. Do not add synthesize; AgentLab adds integration itself.
 - Subtasks must be self-contained, minimal, and form an acyclic dependency graph.
 - Every leaf subtask that contributes to the final answer needs a unique part_label
@@ -440,5 +539,5 @@ def compose_answer(plan: Plan, dep_results: dict[str, dict[str, Any]]) -> str:
     for dep in synth.depends_on:
         label = plan.subtask(dep).part_label or dep
         answer = str(dep_results.get(dep, {}).get("answer", "")).strip()
-        pieces.append(f"{label}={answer}")
+        pieces.append(f"{label}={answer}" if answer else f"{label}=UNVERIFIED")
     return " | ".join(pieces)

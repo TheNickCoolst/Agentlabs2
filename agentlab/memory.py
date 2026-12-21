@@ -39,11 +39,24 @@ class Memory:
             resolution=fix,
         )
 
-    def lessons(self, kind: str, limit: int = 3) -> list[str]:
-        return self.store.lessons_for(kind, limit=limit)
+    def lessons(self, kind: str, limit: int = 3, *, sort: str = "decayed") -> list[str]:
+        if sort not in ("decayed", "raw"):
+            raise ValueError("sort must be decayed or raw")
+        half_life = 7.0 if sort == "decayed" else 0.0
+        return self.store.lessons_for(kind, limit=limit, half_life_days=half_life)
 
-    def lessons_with_keys(self, kind: str, limit: int = 3) -> list[tuple[str, str]]:
-        return self.store.lessons_with_keys(kind, limit=limit)
+    def lessons_with_keys(self, kind: str, limit: int = 3, *,
+                          sort: str = "decayed") -> list[tuple[str, str]]:
+        if sort not in ("decayed", "raw"):
+            raise ValueError("sort must be decayed or raw")
+        half_life = 7.0 if sort == "decayed" else 0.0
+        return self.store.lessons_with_keys(kind, limit=limit, half_life_days=half_life)
+
+    def export_memory(self) -> dict[str, Any]:
+        return self.store.export_memory()
+
+    def import_memory(self, data: dict[str, Any]) -> dict[str, int]:
+        return self.store.import_memory(data)
 
     def record_lesson_outcomes(self, keys: list[str], kind: str, success: bool) -> None:
         self.store.record_lesson_outcomes(keys, kind, success)
@@ -71,5 +84,7 @@ class Memory:
     def search(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
         return self.store.search_knowledge(query, limit=limit)
 
-    def list(self, kind: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
-        return self.store.list_knowledge(kind=kind, limit=limit)
+    def list(self, kind: str | None = None, limit: int = 50,
+             min_confidence: float = 0.0) -> list[dict[str, Any]]:
+        return self.store.list_knowledge(kind=kind, limit=limit,
+                                         min_confidence=min_confidence)

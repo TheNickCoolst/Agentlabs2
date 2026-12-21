@@ -71,6 +71,68 @@ FREETEXT_TASKS: list[BenchmarkTask] = [
         _exact(r"guten\s+morgen[.!]?"),
     ),
     _rubric_task(
+        "FT-11",
+        "What is the capital of Japan? Answer with exactly one word.",
+        _exact(r"tokyo[.!]?"),
+    ),
+    _rubric_task(
+        "FT-12",
+        "What is 7 multiplied by 8? Answer with only the number.",
+        _exact(r"56[.!]?"),
+    ),
+    _rubric_task(
+        "FT-13",
+        "Write the sentence 'Small steps win.' in uppercase letters. "
+        "Return only the uppercase sentence.",
+        _exact(r"SMALL STEPS WIN\.?", ignore_case=False),
+    ),
+    _rubric_task(
+        "FT-14",
+        "How many times does the letter 's' appear in the word 'mississippi'? "
+        "Answer with only the number.",
+        _exact(r"4[.!]?"),
+    ),
+    _rubric_task(
+        "FT-15",
+        "Which number is the largest: 4, 9 or 7? Answer with only the number.",
+        _exact(r"9[.!]?"),
+    ),
+    _rubric_task(
+        "FT-16",
+        "What is the opposite of 'hot'? Answer with exactly one word.",
+        _exact(r"cold[.!]?"),
+    ),
+    _rubric_task(
+        "FT-17",
+        "A car travels at 45 kilometers per hour for 3 hours. How far does it travel? "
+        "Answer with only the number.",
+        _exact(r"135[.!]?"),
+    ),
+    _rubric_task(
+        "FT-18",
+        "Translate 'Thank you' into German. Answer with only the translation.",
+        _exact(r"danke(?:\s+(?:sch(?:ö|oe)n))?[.!]?"),
+    ),
+    _rubric_task(
+        "FT-19",
+        "How many words are in the sentence 'One two three four five.'? "
+        "Answer with only the number.",
+        _exact(r"5[.!]?"),
+    ),
+    _rubric_task(
+        "FT-20",
+        "Summarize this text in at most 10 words: 'Agents verify answers and turn errors "
+        "into reusable lessons.' Return only the summary without quotation marks.",
+        [
+            {"name": "length_1_to_10_words", "type": "word_count", "min": 1, "max": 10},
+            {"name": "mentions_agents", "type": "contains", "pattern": r"\bagents?\b"},
+            {"name": "mentions_verification", "type": "contains",
+             "pattern": r"\bverify\b|\bchecks?\b"},
+            {"name": "mentions_lessons", "type": "contains",
+             "pattern": r"\blessons?\b|\berrors?\b"},
+        ],
+    ),
+    _rubric_task(
         "FT-10",
         "Summarize this text in at most 8 words: 'A small team of agents plans each task, "
         "checks every answer, and learns from mistakes.' Return only the summary without "

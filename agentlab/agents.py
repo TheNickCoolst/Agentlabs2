@@ -12,7 +12,9 @@ from .budget import RunGuard
 from .memory import Memory
 from .models import estimate_tokens
 from .planner import compose_answer
-from .prompts import PromptRegistry, build_user_prompt, compose_system_prompt
+from .prompts import (
+    PromptRegistry, bound_lesson_records, build_user_prompt, compose_system_prompt,
+)
 from .router import ModelRouter
 from .store import Store
 from .types import (
@@ -21,12 +23,29 @@ from .types import (
 )
 from .verification import verify_subtask
 
+def compact_feedback(error_type: str, detail: str, limit: int = 160) -> str:
+    """Build a one-line retry hint; keep only the key expected/received message."""
+    text = " ".join(str(detail or "unknown failure").split())
+    if len(text) > limit:
+        text = text[: limit - 3].rstrip() + "..."
+    return (f"Previous attempt failed ({error_type}): {text}\n"
+            "Correct the specific issue and satisfy verification before answering.")
+
+
 ROLE_BY_KIND = {
     "calculate": ("Quantitative Analyst", ["calculator"]),
     "text_stats": ("Text Analyst", ["text_stats"]),
     "text_transform": ("Text Transformer", ["text_transform"]),
     "dataset": ("Data Analyst", ["dataset"]),
     "logic": ("Logical Reasoner", ["logic"]),
+    "units": ("Unit Analyst", ["units"]),
+    "datetime": ("Date Analyst", ["datetime"]),
+    "percent": ("Percent Analyst", ["percent"]),
+    "statistics": ("Statistics Analyst", ["statistics"]),
+    "csv": ("CSV Analyst", ["csv_table"]),
+    "regex": ("Regex Analyst", ["regex_search"]),
+    "hash": ("Hash Analyst", ["hash_text"]),
+    "sort": ("Sort Analyst", ["sort_median"]),
     "code": ("Software Engineer", ["python_sandbox"]),
     "synthesize": ("Integrator", []),
     "general": ("Generalist", []),
@@ -73,9 +92,10 @@ class Worker:
         rng = random.Random(self.seed)
         base_k = max(1, int(self.policy.explore.get(self.subtask.kind, 1)))
         max_attempts = self.guard.budget.max_attempts
-        lessons_with_keys = self.memory.lessons_with_keys(self.subtask.kind, limit=3)
-        lesson_keys = [key for key, _ in lessons_with_keys]
-        lessons = [text for _, text in lessons_with_keys]
+        bounded_lessons = bound_lesson_records(
+            self.memory.lessons_with_keys(self.subtask.kind, limit=3))
+        lesson_keys = [key for key, _ in bounded_lessons]
+        lessons = [text for _, text in bounded_lessons]
         feedback = ""
         last_signature = ""
         last_error_type = ""
@@ -123,13 +143,11 @@ class Worker:
             last_error_type = "backend" if first_failure.get("error") else "verification"
             last_signature = self.memory.record_failure(
                 self.task_id, self.subtask.kind, last_error_type, last_detail)
-            feedback = (
-                f"Previous attempt failed ({last_error_type}): {last_detail[:500]}\n"
-                "Correct the specific issue and satisfy verification before answering."
-            )
-            lessons_with_keys = self.memory.lessons_with_keys(self.subtask.kind, limit=3)
-            lesson_keys = [key for key, _ in lessons_with_keys]
-            lessons = [text for _, text in lessons_with_keys]
+            feedback = compact_feedback(last_error_type, last_detail)
+            bounded_lessons = bound_lesson_records(
+                self.memory.lessons_with_keys(self.subtask.kind, limit=3))
+            lesson_keys = [key for key, _ in bounded_lessons]
+            lessons = [text for _, text in bounded_lessons]
             if all(not outcome.get("retryable", False) for outcome in outcomes):
                 break
         return SubtaskResult(

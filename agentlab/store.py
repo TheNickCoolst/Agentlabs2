@@ -4,7 +4,8 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
-from datetime import datetime, timezone
+import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -139,10 +140,18 @@ CREATE TABLE IF NOT EXISTS jobs (
     status TEXT NOT NULL DEFAULT 'queued',
     result_task_id TEXT,
     error TEXT,
+    label TEXT,
     created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    lease_owner TEXT,
+    lease_expires_at REAL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    cancel_requested INTEGER NOT NULL DEFAULT 0
 );
 """
+DEFAULT_JOB_LEASE_SECONDS = 120.0
+SCHEMA_VERSION = 2
+EXPORT_TABLES = ("tasks", "subtasks", "attempts", "events", "jobs")
 
 
 def utcnow() -> str:
@@ -163,7 +172,46 @@ class Store:
             self._conn.execute("PRAGMA synchronous=NORMAL")
             self._conn.execute("PRAGMA busy_timeout=30000")
             self._conn.executescript(SCHEMA)
+            self._migrate_jobs_locked()
+            self._ensure_schema_version_locked()
             self._conn.commit()
+
+    def _migrate_jobs_locked(self) -> None:
+        """Add lease columns to jobs databases created by earlier versions."""
+        columns = {row["name"] for row in self._conn.execute("PRAGMA table_info(jobs)")}
+        additions = (
+            ("lease_owner", "TEXT"),
+            ("lease_expires_at", "REAL"),
+            ("attempts", "INTEGER NOT NULL DEFAULT 0"),
+            ("cancel_requested", "INTEGER NOT NULL DEFAULT 0"),
+            ("label", "TEXT"),
+        )
+        for name, ddl in additions:
+            if name not in columns:
+                self._conn.execute(f"ALTER TABLE jobs ADD COLUMN {name} {ddl}")
+
+    def _ensure_schema_version_locked(self) -> None:
+        row = self._conn.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()
+        if row is not None:
+            try:
+                existing = int(json.loads(row["value"]))
+            except (TypeError, ValueError, json.JSONDecodeError):
+                existing = 0
+            if existing > SCHEMA_VERSION:
+                raise RuntimeError(
+                    f"database schema version {existing} is newer than supported {SCHEMA_VERSION}")
+        self._conn.execute(
+            "INSERT INTO meta(key,value) VALUES('schema_version',?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            (json.dumps(SCHEMA_VERSION),),
+        )
+
+    def schema_version(self) -> int:
+        value = self.get_meta("schema_version", SCHEMA_VERSION)
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return 0
 
     def close(self) -> None:
         with self._lock:
@@ -229,11 +277,25 @@ class Store:
             row = self._conn.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
         return self._task_row(row) if row else None
 
-    def list_tasks(self, limit: int = 20) -> list[dict[str, Any]]:
+    def list_tasks(self, limit: int = 20, *, status: str | None = None,
+                   search: str | None = None) -> list[dict[str, Any]]:
+        clauses: list[str] = []
+        params: list[Any] = []
+        if status:
+            clauses.append("status=?")
+            params.append(status)
+        if search:
+            escaped = (str(search).replace("\\", "\\\\").replace("%", "\\%")
+                       .replace("_", "\\_"))
+            clauses.append("LOWER(goal) LIKE ? ESCAPE '\\'")
+            params.append(f"%{escaped.lower()}%")
+        sql = "SELECT * FROM tasks"
+        if clauses:
+            sql += " WHERE " + " AND ".join(clauses)
+        sql += " ORDER BY created_at DESC, rowid DESC LIMIT ?"
+        params.append(int(limit))
         with self._lock:
-            rows = self._conn.execute(
-                "SELECT * FROM tasks ORDER BY created_at DESC, rowid DESC LIMIT ?", (limit,)
-            ).fetchall()
+            rows = self._conn.execute(sql, params).fetchall()
         out = []
         for row in rows:
             item = self._task_row(row)
@@ -323,6 +385,73 @@ class Store:
                     "WHERE task_id=? AND subtask_id=?", (task_id, sid))
 
     # -------------------------------------------------------------- attempts
+    def usage_summary(self, days: int | None = None) -> dict[str, Any]:
+        """Aggregate recorded model attempts overall, per UTC day and per model."""
+        if days is not None and int(days) < 1:
+            raise ValueError("days must be >= 1")
+        where = ""
+        params: list[Any] = []
+        if days is not None:
+            cutoff = (datetime.now(timezone.utc) - timedelta(days=int(days) - 1)).strftime("%Y-%m-%d")
+            where = " WHERE substr(created_at,1,10)>=?"
+            params.append(cutoff)
+        with self._lock:
+            totals = self._conn.execute(
+                "SELECT COUNT(*) AS attempts, COALESCE(SUM(prompt_tokens),0) AS prompt_tokens, "
+                "COALESCE(SUM(completion_tokens),0) AS completion_tokens, "
+                "COALESCE(SUM(cost_usd),0) AS cost_usd, "
+                "COALESCE(SUM(latency_ms),0) AS latency_ms, "
+                "COALESCE(SUM(verified),0) AS verified FROM attempts" + where, params).fetchone()
+            by_day = self._conn.execute(
+                "SELECT substr(created_at,1,10) AS day, COUNT(*) AS attempts, "
+                "COALESCE(SUM(prompt_tokens),0) AS prompt_tokens, "
+                "COALESCE(SUM(completion_tokens),0) AS completion_tokens, "
+                "COALESCE(SUM(cost_usd),0) AS cost_usd FROM attempts" + where +
+                " GROUP BY day ORDER BY day", params).fetchall()
+            by_model = self._conn.execute(
+                "SELECT model, COUNT(*) AS attempts, "
+                "COALESCE(SUM(prompt_tokens),0) AS prompt_tokens, "
+                "COALESCE(SUM(completion_tokens),0) AS completion_tokens, "
+                "COALESCE(SUM(cost_usd),0) AS cost_usd FROM attempts" + where +
+                " GROUP BY model ORDER BY attempts DESC, model", params).fetchall()
+        prompt = int(totals["prompt_tokens"])
+        completion = int(totals["completion_tokens"])
+        return {
+            "days": int(days) if days is not None else None,
+            "attempts": int(totals["attempts"]),
+            "verified_attempts": int(totals["verified"]),
+            "prompt_tokens": prompt,
+            "completion_tokens": completion,
+            "total_tokens": prompt + completion,
+            "cost_usd": round(float(totals["cost_usd"]), 8),
+            "latency_ms": round(float(totals["latency_ms"]), 3),
+            "by_day": [
+                {"day": row["day"], "attempts": int(row["attempts"]),
+                 "prompt_tokens": int(row["prompt_tokens"]),
+                 "completion_tokens": int(row["completion_tokens"]),
+                 "total_tokens": int(row["prompt_tokens"]) + int(row["completion_tokens"]),
+                 "cost_usd": round(float(row["cost_usd"]), 8)}
+                for row in by_day
+            ],
+            "by_model": [
+                {"model": row["model"], "attempts": int(row["attempts"]),
+                 "prompt_tokens": int(row["prompt_tokens"]),
+                 "completion_tokens": int(row["completion_tokens"]),
+                 "total_tokens": int(row["prompt_tokens"]) + int(row["completion_tokens"]),
+                 "cost_usd": round(float(row["cost_usd"]), 8)}
+                for row in by_model
+            ],
+        }
+
+    def daily_cost_usd(self, day: str | None = None) -> float:
+        """Sum recorded attempt cost for one UTC day (YYYY-MM-DD, default today)."""
+        target = day or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT COALESCE(SUM(cost_usd),0) AS cost FROM attempts "
+                "WHERE substr(created_at,1,10)=?", (target,)).fetchone()
+        return float(row["cost"])
+
     def add_attempt(self, *, task_id: str, subtask_id: str, role: str, model: str,
                     prompt_variant: str, attempt_no: int, prompt_tokens: int,
                     completion_tokens: int, cost_usd: float, latency_ms: float,
@@ -510,17 +639,21 @@ class Store:
                     "SELECT * FROM lesson_stats ORDER BY kind, lesson_key").fetchall()
         return [dict(row) for row in rows]
 
-    def lessons_with_keys(self, kind: str, limit: int = 3) -> list[tuple[str, str]]:
-        """Return (key, text) lessons ranked by measured usefulness, then recency.
+    def lessons_with_keys(self, kind: str, limit: int = 3, *, half_life_days: float = 7.0,
+                          now: datetime | None = None) -> list[tuple[str, str]]:
+        """Return (key, text) lessons ranked by decayed usefulness, then recency.
 
         Resolved lessons are scored with Laplace smoothing on verified outcomes after
-        injection. Lessons injected at least three times with a success rate below 20% are
-        retired so stale or misleading advice stops consuming prompt tokens.
+        injection, multiplied by an exponential recency factor (half-life ``half_life_days``).
+        Old lessons therefore lose against fresh successful lessons. Lessons injected at
+        least three times with a success rate below 20% are retired.
         """
         fetch_limit = max(12, limit * 4)
+        reference = now or datetime.now(timezone.utc)
         with self._lock:
             resolved = self._conn.execute(
-                "SELECT r.id, r.error_signature, r.lesson, r.resolution, "
+                "SELECT r.id, r.error_signature, r.lesson, r.resolution, r.created_at, "
+                "s.last_used AS last_used, "
                 "COALESCE(s.injections, 0) AS injections, COALESCE(s.successes, 0) AS successes "
                 "FROM reflections r LEFT JOIN lesson_stats s "
                 "ON s.lesson_key = 'r:' || r.id "
@@ -546,6 +679,18 @@ class Store:
                 retired_signatures.add(signature)
                 continue
             usefulness = (successes + 1.0) / (injections + 2.0)
+            stamp = row["last_used"] if injections > 0 and row["last_used"] else row["created_at"]
+            age_days = 0.0
+            if stamp:
+                try:
+                    seen = datetime.fromisoformat(str(stamp))
+                    if seen.tzinfo is None:
+                        seen = seen.replace(tzinfo=timezone.utc)
+                    age_days = max(0.0, (reference - seen).total_seconds() / 86400.0)
+                except ValueError:
+                    age_days = 0.0
+            if half_life_days and half_life_days > 0:
+                usefulness *= 0.5 ** (age_days / float(half_life_days))
             ranked.append((usefulness, int(row["id"]), row))
         ranked.sort(key=lambda item: (item[0], item[1]), reverse=True)
         lessons: list[tuple[str, str]] = []
@@ -572,9 +717,105 @@ class Store:
             lessons.append((key, text[:400]))
         return lessons[:limit]
 
-    def lessons_for(self, kind: str, limit: int = 3) -> list[str]:
-        """Return compact, bounded lessons for prompts ranked by usefulness and recency."""
-        return [text for _, text in self.lessons_with_keys(kind, limit=limit)]
+    def lessons_for(self, kind: str, limit: int = 3, *, half_life_days: float = 7.0,
+                    now: datetime | None = None) -> list[str]:
+        """Return compact, bounded lessons for prompts ranked by decayed usefulness."""
+        return [text for _, text in self.lessons_with_keys(
+            kind, limit=limit, half_life_days=half_life_days, now=now)]
+
+    def export_memory(self) -> dict[str, Any]:
+        """Return error patterns and reflection lessons as one JSON-safe snapshot."""
+        with self._lock:
+            patterns = [dict(row) for row in self._conn.execute(
+                "SELECT signature,kind,occurrences,first_seen,last_seen,example,fix_hint "
+                "FROM error_patterns ORDER BY signature")]
+            reflections = [dict(row) for row in self._conn.execute(
+                "SELECT task_id,subtask_kind,error_signature,lesson,resolution,created_at "
+                "FROM reflections ORDER BY id")]
+        return {"version": 1, "error_patterns": patterns, "reflections": reflections}
+
+    def import_memory(self, data: dict[str, Any]) -> dict[str, int]:
+        """Merge a version-1 memory snapshot atomically without duplicating entries."""
+        if not isinstance(data, dict) or data.get("version") != 1:
+            raise ValueError("memory export must be a JSON object with version 1")
+        patterns = data.get("error_patterns", [])
+        reflections = data.get("reflections", [])
+        if not isinstance(patterns, list) or not isinstance(reflections, list):
+            raise ValueError("memory export needs 'error_patterns' and 'reflections' lists")
+        added_patterns = added_reflections = 0
+        skipped_patterns = skipped_reflections = 0
+        with self._lock, self._conn:
+            for index, item in enumerate(patterns):
+                if not isinstance(item, dict):
+                    raise ValueError(f"error_patterns[{index}] must be an object")
+                signature = str(item.get("signature", "")).strip()
+                kind = str(item.get("kind", "")).strip()
+                example = str(item.get("example", "")).strip()[:500]
+                if not signature or not kind or not example:
+                    raise ValueError(
+                        f"error_patterns[{index}] needs signature, kind and example")
+                try:
+                    occurrences = int(item.get("occurrences", 1))
+                except (TypeError, ValueError) as exc:
+                    raise ValueError(
+                        f"error_patterns[{index}] occurrences must be an integer") from exc
+                if occurrences < 1:
+                    raise ValueError(f"error_patterns[{index}] occurrences must be >= 1")
+                first_seen = str(item.get("first_seen", "")).strip()
+                if not first_seen:
+                    raise ValueError(f"error_patterns[{index}] needs first_seen")
+                last_seen = str(item.get("last_seen", "")).strip() or first_seen
+                fix_hint = item.get("fix_hint")
+                if fix_hint is not None:
+                    if not isinstance(fix_hint, str):
+                        raise ValueError(f"error_patterns[{index}] fix_hint must be a string")
+                    fix_hint = fix_hint.strip()[:500] or None
+                exists = self._conn.execute(
+                    "SELECT 1 FROM error_patterns WHERE signature=?", (signature,)).fetchone()
+                if exists:
+                    skipped_patterns += 1
+                    continue
+                self._conn.execute(
+                    "INSERT INTO error_patterns(signature,kind,occurrences,first_seen,"
+                    "last_seen,example,fix_hint) VALUES(?,?,?,?,?,?,?)",
+                    (signature, kind, occurrences, first_seen, last_seen, example, fix_hint))
+                added_patterns += 1
+            for index, item in enumerate(reflections):
+                if not isinstance(item, dict):
+                    raise ValueError(f"reflections[{index}] must be an object")
+                kind = str(item.get("subtask_kind", "")).strip()
+                signature = str(item.get("error_signature", "")).strip()
+                lesson = str(item.get("lesson", "")).strip()[:1000]
+                if not kind or not signature or not lesson:
+                    raise ValueError(
+                        f"reflections[{index}] needs subtask_kind, error_signature and lesson")
+                task_id = item.get("task_id")
+                if task_id is not None and not isinstance(task_id, str):
+                    raise ValueError(f"reflections[{index}] task_id must be a string or null")
+                resolution = item.get("resolution")
+                if resolution is not None:
+                    if not isinstance(resolution, str):
+                        raise ValueError(
+                            f"reflections[{index}] resolution must be a string or null")
+                    resolution = resolution.strip()[:1000] or None
+                created_at = str(item.get("created_at", "")).strip()
+                if not created_at:
+                    raise ValueError(f"reflections[{index}] needs created_at")
+                exists = self._conn.execute(
+                    "SELECT 1 FROM reflections WHERE task_id IS ? AND subtask_kind=? "
+                    "AND error_signature=? AND lesson=? AND resolution IS ? AND created_at=?",
+                    (task_id, kind, signature, lesson, resolution, created_at)).fetchone()
+                if exists:
+                    skipped_reflections += 1
+                    continue
+                self._conn.execute(
+                    "INSERT INTO reflections(task_id,subtask_kind,error_signature,lesson,"
+                    "resolution,created_at) VALUES(?,?,?,?,?,?)",
+                    (task_id, kind, signature, lesson, resolution, created_at))
+                added_reflections += 1
+        return {"error_patterns": added_patterns, "reflections": added_reflections,
+                "skipped_error_patterns": skipped_patterns,
+                "skipped_reflections": skipped_reflections}
 
     # ------------------------------------------------------------- knowledge
     def remember_knowledge(self, kind: str, key: str, content: str, source: str = "agentlab",
@@ -589,16 +830,26 @@ class Store:
                 (kind, key[:200], content[:6000], source[:200], float(confidence), now, now),
             )
 
-    def list_knowledge(self, kind: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+    def list_knowledge(self, kind: str | None = None, limit: int = 50,
+                       min_confidence: float = 0.0) -> list[dict[str, Any]]:
+        threshold = float(min_confidence)
+        if not 0.0 <= threshold <= 1.0:
+            raise ValueError("min_confidence must be between 0 and 1")
+        clauses: list[str] = []
+        params: list[Any] = []
+        if kind:
+            clauses.append("kind=?")
+            params.append(kind)
+        if threshold > 0.0:
+            clauses.append("confidence>=?")
+            params.append(threshold)
+        sql = "SELECT * FROM knowledge"
+        if clauses:
+            sql += " WHERE " + " AND ".join(clauses)
+        sql += " ORDER BY updated_at DESC, id DESC LIMIT ?"
+        params.append(int(limit))
         with self._lock:
-            if kind:
-                rows = self._conn.execute(
-                    "SELECT * FROM knowledge WHERE kind=? ORDER BY updated_at DESC, id DESC "
-                    "LIMIT ?", (kind, limit)).fetchall()
-            else:
-                rows = self._conn.execute(
-                    "SELECT * FROM knowledge ORDER BY updated_at DESC, id DESC LIMIT ?",
-                    (limit,)).fetchall()
+            rows = self._conn.execute(sql, params).fetchall()
         return [dict(row) for row in rows]
 
     def search_knowledge(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
@@ -636,15 +887,37 @@ class Store:
             return int(cur.lastrowid)
 
     # ------------------------------------------------------------ job queue
-    def enqueue_job(self, kind: str, payload: dict[str, Any]) -> int:
+    def enqueue_job(self, kind: str, payload: dict[str, Any], *, dedupe: bool = False,
+                    label: str | None = None) -> int:
         if kind not in ("run", "resume"):
             raise ValueError("job kind must be 'run' or 'resume'")
         now = utcnow()
-        with self._lock, self._conn:
-            cur = self._conn.execute(
-                "INSERT INTO jobs(kind,payload_json,status,created_at,updated_at) "
-                "VALUES(?,?,'queued',?,?)", (kind, json.dumps(payload), now, now))
-            return int(cur.lastrowid)
+        payload_json = json.dumps(payload, sort_keys=True)
+        clean_label = (str(label).strip()[:100] or None) if label is not None else None
+        with self._lock:
+            if not dedupe:
+                with self._conn:
+                    cur = self._conn.execute(
+                        "INSERT INTO jobs(kind,payload_json,status,label,created_at,updated_at) "
+                        "VALUES(?,?,'queued',?,?,?)", (kind, payload_json, clean_label, now, now))
+                    return int(cur.lastrowid)
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                row = self._conn.execute(
+                    "SELECT id FROM jobs WHERE kind=? AND payload_json=? "
+                    "AND status IN ('queued','running') ORDER BY id LIMIT 1",
+                    (kind, payload_json)).fetchone()
+                if row is not None:
+                    self._conn.commit()
+                    return int(row["id"])
+                cur = self._conn.execute(
+                    "INSERT INTO jobs(kind,payload_json,status,label,created_at,updated_at) "
+                    "VALUES(?,?,'queued',?,?,?)", (kind, payload_json, clean_label, now, now))
+                self._conn.commit()
+                return int(cur.lastrowid)
+            except BaseException:
+                self._conn.rollback()
+                raise
 
     def _job_row(self, row: sqlite3.Row) -> dict[str, Any]:
         item = dict(row)
@@ -657,24 +930,320 @@ class Store:
                 "SELECT * FROM jobs WHERE status='queued' ORDER BY id LIMIT 1").fetchone()
         return self._job_row(row) if row else None
 
+    def claim_next_job(self, owner: str, lease_seconds: float = DEFAULT_JOB_LEASE_SECONDS,
+                       now: float | None = None) -> dict[str, Any] | None:
+        """Atomically reclaim expired leases and claim the next queued job.
+
+        The lease is a time-based ownership token: only the worker holding the current
+        ``lease_owner`` may heartbeat or finish the job. A worker that dies without
+        releasing the job loses it after ``lease_seconds`` and another worker can claim
+        it again (attempt count is incremented for auditing).
+        """
+        if not owner or not str(owner).strip():
+            raise ValueError("lease owner must not be empty")
+        if float(lease_seconds) <= 0:
+            raise ValueError("lease_seconds must be positive")
+        now_epoch = time.time() if now is None else float(now)
+        stamp = utcnow()
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                self._conn.execute(
+                    "UPDATE jobs SET status='cancelled', error='cancelled by user', "
+                    "lease_owner=NULL, lease_expires_at=NULL, cancel_requested=0, updated_at=? "
+                    "WHERE status='running' AND cancel_requested=1 AND "
+                    "(lease_expires_at IS NULL OR lease_expires_at < ?)", (stamp, now_epoch))
+                self._conn.execute(
+                    "UPDATE jobs SET status='queued', lease_owner=NULL, lease_expires_at=NULL, "
+                    "updated_at=? WHERE status='running' AND (lease_expires_at IS NULL "
+                    "OR lease_expires_at < ?)", (stamp, now_epoch))
+                row = self._conn.execute(
+                    "SELECT * FROM jobs WHERE status='queued' ORDER BY id LIMIT 1").fetchone()
+                if row is None:
+                    self._conn.commit()
+                    return None
+                expires = now_epoch + float(lease_seconds)
+                cur = self._conn.execute(
+                    "UPDATE jobs SET status='running', lease_owner=?, lease_expires_at=?, "
+                    "attempts=attempts+1, cancel_requested=0, updated_at=? "
+                    "WHERE id=? AND status='queued'",
+                    (owner, expires, stamp, row["id"]))
+                if cur.rowcount != 1:
+                    self._conn.rollback()
+                    return None
+                claimed = self._conn.execute(
+                    "SELECT * FROM jobs WHERE id=?", (row["id"],)).fetchone()
+                self._conn.commit()
+            except BaseException:
+                self._conn.rollback()
+                raise
+        return self._job_row(claimed)
+
+    def heartbeat_job(self, job_id: int, owner: str,
+                      lease_seconds: float = DEFAULT_JOB_LEASE_SECONDS,
+                      now: float | None = None) -> bool:
+        """Renew the lease of a running job; returns False if the owner is stale."""
+        if float(lease_seconds) <= 0:
+            raise ValueError("lease_seconds must be positive")
+        now_epoch = time.time() if now is None else float(now)
+        with self._lock, self._conn:
+            cur = self._conn.execute(
+                "UPDATE jobs SET lease_expires_at=?, updated_at=? WHERE id=? AND "
+                "status='running' AND lease_owner=?",
+                (now_epoch + float(lease_seconds), utcnow(), int(job_id), owner))
+            return cur.rowcount == 1
+
+    def recover_expired_jobs(self, now: float | None = None) -> int:
+        """Requeue running jobs whose lease expired (for example after a crash)."""
+        now_epoch = time.time() if now is None else float(now)
+        stamp = utcnow()
+        with self._lock, self._conn:
+            self._conn.execute(
+                "UPDATE jobs SET status='cancelled', error='cancelled by user', "
+                "lease_owner=NULL, lease_expires_at=NULL, cancel_requested=0, updated_at=? "
+                "WHERE status='running' AND cancel_requested=1 AND "
+                "(lease_expires_at IS NULL OR lease_expires_at < ?)", (stamp, now_epoch))
+            cur = self._conn.execute(
+                "UPDATE jobs SET status='queued', lease_owner=NULL, lease_expires_at=NULL, "
+                "updated_at=? WHERE status='running' AND (lease_expires_at IS NULL "
+                "OR lease_expires_at < ?)", (stamp, now_epoch))
+            return int(cur.rowcount)
+
     def get_job(self, job_id: int) -> dict[str, Any] | None:
         with self._lock:
             row = self._conn.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
         return self._job_row(row) if row else None
 
     def update_job(self, job_id: int, status: str, *, result_task_id: str | None = None,
-                   error: str | None = None) -> None:
+                   error: str | None = None, owner: str | None = None) -> bool:
+        """Update a job; when ``owner`` is given only the current lease holder may write."""
+        sql = ("UPDATE jobs SET status=?, result_task_id=COALESCE(?, result_task_id), "
+               "error=?, updated_at=?")
+        params: list[Any] = [status, result_task_id, (error or "")[:1000] or None, utcnow()]
+        if status != "running":
+            sql += ", lease_owner=NULL, lease_expires_at=NULL, cancel_requested=0"
+        sql += " WHERE id=?"
+        params.append(job_id)
+        if owner is not None:
+            sql += " AND status='running' AND lease_owner=?"
+            params.append(owner)
         with self._lock, self._conn:
-            self._conn.execute(
-                "UPDATE jobs SET status=?, result_task_id=COALESCE(?, result_task_id), "
-                "error=?, updated_at=? WHERE id=?",
-                (status, result_task_id, (error or "")[:1000] or None, utcnow(), job_id),
-            )
+            cur = self._conn.execute(sql, params)
+            return cur.rowcount == 1
 
-    def list_jobs(self, limit: int = 50) -> list[dict[str, Any]]:
+    def retry_job(self, job_id: int) -> dict[str, Any]:
+        """Requeue a failed, paused or cancelled job; returns the updated job."""
+        job = self.get_job(job_id)
+        if job is None:
+            raise ValueError(f"unknown job: {job_id}")
+        if job["status"] not in ("failed", "paused", "cancelled"):
+            raise ValueError(
+                f"job {job_id} has status {job['status']!r}; only failed, paused or cancelled jobs can be retried")
+        self.update_job(job_id, "queued", error=None)
+        return self.get_job(job_id) or job
+
+    def retry_failed_jobs(self, *, dry_run: bool = False) -> int:
+        """Requeue all failed jobs; with dry_run only return how many would be requeued."""
+        with self._lock:
+            if dry_run:
+                row = self._conn.execute(
+                    "SELECT COUNT(*) AS count FROM jobs WHERE status='failed'").fetchone()
+                return int(row["count"])
+            with self._conn:
+                cur = self._conn.execute(
+                    "UPDATE jobs SET status='queued', error=NULL, lease_owner=NULL, "
+                    "lease_expires_at=NULL, cancel_requested=0, updated_at=? "
+                    "WHERE status='failed'", (utcnow(),))
+                return int(cur.rowcount)
+
+    def cancel_queued_jobs(self) -> int:
+        """Cancel every queued job; running, paused and finished jobs stay untouched."""
+        with self._lock, self._conn:
+            cur = self._conn.execute(
+                "UPDATE jobs SET status='cancelled', error='cancelled by user', updated_at=? "
+                "WHERE status='queued'", (utcnow(),))
+            return int(cur.rowcount)
+
+    def cancel_job(self, job_id: int) -> dict[str, Any]:
+        """Cancel a job: queued/paused immediately, running cooperatively via a flag."""
+        job = self.get_job(job_id)
+        if job is None:
+            raise ValueError(f"unknown job: {job_id}")
+        if job["status"] in ("queued", "paused"):
+            self.update_job(job_id, "cancelled", error="cancelled by user")
+        elif job["status"] == "running":
+            with self._lock, self._conn:
+                self._conn.execute(
+                    "UPDATE jobs SET cancel_requested=1, updated_at=? WHERE id=? AND status='running'",
+                    (utcnow(), int(job_id)))
+        else:
+            raise ValueError(
+                f"job {job_id} has status {job['status']!r}; only queued, paused or running jobs can be cancelled")
+        return self.get_job(job_id) or job
+
+    def is_cancel_requested(self, job_id: int) -> bool:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT cancel_requested FROM jobs WHERE id=?", (int(job_id),)).fetchone()
+        return bool(row and row["cancel_requested"])
+
+    def purge_jobs(self, *, status: str = "done", older_than_days: float = 7.0,
+                   dry_run: bool = False, now: datetime | None = None) -> int:
+        """Delete finished jobs older than the cutoff; never touches tasks or audits."""
+        if status not in ("done", "failed", "cancelled", "paused"):
+            raise ValueError("purge status must be done, failed, cancelled or paused")
+        days = float(older_than_days)
+        if days < 0:
+            raise ValueError("older_than_days must not be negative")
+        reference = now or datetime.now(timezone.utc)
+        cutoff = (reference - timedelta(days=days)).isoformat(timespec="seconds")
+        with self._lock:
+            if dry_run:
+                row = self._conn.execute(
+                    "SELECT COUNT(*) AS count FROM jobs WHERE status=? AND created_at<=?",
+                    (status, cutoff)).fetchone()
+                return int(row["count"])
+            with self._conn:
+                cur = self._conn.execute(
+                    "DELETE FROM jobs WHERE status=? AND created_at<=?", (status, cutoff))
+                return int(cur.rowcount)
+
+    def job_stats(self, now: float | None = None) -> dict[str, Any]:
+        """Aggregate queue counts by status/kind/label/day, attempts and expired leases."""
+        now_epoch = time.time() if now is None else float(now)
         with self._lock:
             rows = self._conn.execute(
-                "SELECT * FROM jobs ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+                "SELECT status, COUNT(*) AS count, COALESCE(SUM(attempts), 0) AS attempts, "
+                "COALESCE(MAX(attempts), 0) AS max_attempts FROM jobs GROUP BY status"
+            ).fetchall()
+            kinds = self._conn.execute(
+                "SELECT kind, COUNT(*) AS count FROM jobs GROUP BY kind ORDER BY kind"
+            ).fetchall()
+            by_day_rows = self._conn.execute(
+                "SELECT substr(created_at,1,10) AS day, COUNT(*) AS count FROM jobs "
+                "GROUP BY day ORDER BY day"
+            ).fetchall()
+            by_label_rows = self._conn.execute(
+                "SELECT label, COUNT(*) AS count FROM jobs WHERE label IS NOT NULL "
+                "GROUP BY label ORDER BY label"
+            ).fetchall()
+            expired = self._conn.execute(
+                "SELECT COUNT(*) AS count FROM jobs WHERE status='running' "
+                "AND (lease_expires_at IS NULL OR lease_expires_at < ?)", (now_epoch,)
+            ).fetchone()["count"]
+        by_status = {"queued": 0, "running": 0, "paused": 0, "done": 0,
+                     "failed": 0, "cancelled": 0}
+        total_attempts = 0
+        max_attempts = 0
+        for row in rows:
+            by_status[row["status"]] = int(row["count"])
+            total_attempts += int(row["attempts"])
+            max_attempts = max(max_attempts, int(row["max_attempts"]))
+        return {
+            "total": sum(by_status.values()),
+            "by_status": by_status,
+            "by_kind": {row["kind"]: int(row["count"]) for row in kinds},
+            "by_day": [{"day": row["day"], "count": int(row["count"])}
+                       for row in by_day_rows],
+            "by_label": {row["label"]: int(row["count"]) for row in by_label_rows},
+            "total_attempts": int(total_attempts),
+            "max_attempts": int(max_attempts),
+            "expired_leases": int(expired),
+        }
+
+    def integrity_check(self) -> str:
+        """Run SQLite PRAGMA quick_check and return the result text."""
+        with self._lock:
+            row = self._conn.execute("PRAGMA quick_check").fetchone()
+        return str(row[0]) if row else "unknown"
+
+    def backup(self, destination: str | Path) -> Path:
+        """Write a consistent online backup of the SQLite database."""
+        dest = Path(destination).expanduser()
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with self._lock:
+            target = sqlite3.connect(str(dest))
+            try:
+                self._conn.backup(target)
+            finally:
+                target.close()
+        return dest
+
+    def vacuum(self) -> dict[str, Any]:
+        """Compact the SQLite file and report size before/after plus integrity."""
+        with self._lock:
+            before = self.path.stat().st_size if self.path.exists() else 0
+            self._conn.commit()
+            self._conn.execute("VACUUM")
+            self._conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            row = self._conn.execute("PRAGMA quick_check").fetchone()
+            integrity = str(row[0]) if row else "unknown"
+            after = self.path.stat().st_size if self.path.exists() else 0
+        return {"size_before": before, "size_after": after, "integrity": integrity}
+
+    def export_snapshot(self) -> dict[str, Any]:
+        """Return tasks, subtasks, attempts, events and jobs as one JSON-safe dict."""
+        data: dict[str, Any] = {"version": 1}
+        with self._lock:
+            for table in EXPORT_TABLES:
+                rows = self._conn.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall()
+                data[table] = [dict(row) for row in rows]
+        return data
+
+    def import_snapshot(self, data: dict[str, Any]) -> dict[str, int]:
+        """Restore a version-1 snapshot atomically; existing rows with the same key are replaced."""
+        if not isinstance(data, dict) or data.get("version") != 1:
+            raise ValueError("snapshot must be a JSON object with version 1")
+        counts: dict[str, int] = {}
+        with self._lock, self._conn:
+            for table in EXPORT_TABLES:
+                rows = data.get(table, [])
+                if not isinstance(rows, list):
+                    raise ValueError(f"snapshot table {table} must be a list")
+                columns = [row["name"] for row in self._conn.execute(f"PRAGMA table_info({table})")]
+                sql = (f"INSERT OR REPLACE INTO {table} ({','.join(columns)}) "
+                       f"VALUES ({','.join('?' for _ in columns)})")
+                for row in rows:
+                    if not isinstance(row, dict):
+                        raise ValueError(f"snapshot row in {table} must be an object")
+                    missing = [name for name in columns if name not in row]
+                    if missing:
+                        raise ValueError(
+                            f"snapshot row in {table} is missing columns: {missing}")
+                    self._conn.execute(sql, [row[name] for name in columns])
+                counts[table] = len(rows)
+        return counts
+
+    def list_jobs(self, limit: int = 50, *, status: str | None = None,
+                  kind: str | None = None, sort: str = "id", has_error: bool = False,
+                  label: str | None = None) -> list[dict[str, Any]]:
+        order = {
+            "id": "id DESC",
+            "updated": "updated_at DESC, id DESC",
+            "attempts": "attempts DESC, id DESC",
+        }.get(sort)
+        if order is None:
+            raise ValueError("sort must be id, updated or attempts")
+        sql = "SELECT * FROM jobs"
+        clauses: list[str] = []
+        params: list[Any] = []
+        if status:
+            clauses.append("status=?")
+            params.append(status)
+        if kind:
+            clauses.append("kind=?")
+            params.append(kind)
+        if has_error:
+            clauses.append("error IS NOT NULL AND TRIM(error) != ''")
+        if label is not None:
+            clauses.append("label=?")
+            params.append(label)
+        if clauses:
+            sql += " WHERE " + " AND ".join(clauses)
+        sql += f" ORDER BY {order} LIMIT ?"
+        params.append(int(limit))
+        with self._lock:
+            rows = self._conn.execute(sql, params).fetchall()
         return [self._job_row(row) for row in rows]
 
     def has_queued_resume(self, task_id: str) -> bool:

@@ -12,7 +12,7 @@ class RunGuard:
     """Tracks usage and checks limits before every model call."""
 
     def __init__(self, usage: Usage, budget: Budget, deadline: float | None = None,
-                 clock: Callable[[], float] = time.monotonic):
+                 clock: Callable[[], float] = time.monotonic, daily_cost_usd: float = 0.0):
         self.usage = usage
         self.budget = budget
         self.deadline = deadline
@@ -20,6 +20,7 @@ class RunGuard:
         self._lock = threading.Lock()
         self._reserved_tokens = 0
         self._reserved_cost_usd = 0.0
+        self._daily_cost_usd = max(0.0, float(daily_cost_usd))
 
     def remaining_cost(self) -> float:
         with self._lock:
@@ -53,8 +54,8 @@ class RunGuard:
                     "resume with a larger --max-tokens"
                 )
             reserved_cost = 0.0
+            cost = max(0.0, float(cost_usd))
             if self.budget.max_cost_usd > 0:
-                cost = max(0.0, float(cost_usd))
                 available_cost = (self.budget.max_cost_usd - self.usage.cost_usd
                                   - self._reserved_cost_usd)
                 if cost > available_cost + 1e-12:
@@ -63,7 +64,16 @@ class RunGuard:
                         f"${cost:.6f}, ${max(0.0, available_cost):.6f} available after "
                         "reservations; resume with a larger --max-cost-usd"
                     )
-                reserved_cost = cost
+            if self.budget.max_daily_cost_usd > 0:
+                daily_available = (self.budget.max_daily_cost_usd - self._daily_cost_usd
+                                   - self._reserved_cost_usd)
+                if cost > daily_available + 1e-12:
+                    raise BudgetPaused(
+                        f"daily cost limit reached or too small for the next call: need up to "
+                        f"${cost:.6f}, ${max(0.0, daily_available):.6f} available today; "
+                        "resume with a larger --max-daily-cost-usd"
+                    )
+            reserved_cost = cost
             self._reserved_tokens += need
             self._reserved_cost_usd += reserved_cost
             return need, reserved_cost
@@ -77,6 +87,7 @@ class RunGuard:
             self.usage.prompt_tokens += int(prompt_tokens)
             self.usage.completion_tokens += int(completion_tokens)
             self.usage.cost_usd += float(cost_usd)
+            self._daily_cost_usd += float(cost_usd)
             self.usage.latency_ms += float(latency_ms)
             self.usage.model_calls += 1
 
@@ -100,6 +111,12 @@ class RunGuard:
         if self.budget.max_cost_usd > 0 and self.usage.cost_usd >= self.budget.max_cost_usd:
             raise BudgetPaused(
                 f"cost budget reached (${self.usage.cost_usd:.6f}/${self.budget.max_cost_usd:.6f})"
+            )
+        if (self.budget.max_daily_cost_usd > 0
+                and self._daily_cost_usd + self._reserved_cost_usd >= self.budget.max_daily_cost_usd):
+            raise BudgetPaused(
+                f"daily cost limit reached (${self._daily_cost_usd:.6f}/"
+                f"${self.budget.max_daily_cost_usd:.6f} today)"
             )
         if self.usage.agents > self.budget.max_agents:
             raise BudgetPaused(

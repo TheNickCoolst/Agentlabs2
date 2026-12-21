@@ -6,8 +6,9 @@ import re
 from typing import Any
 
 from .tools import (
-    dataset_metrics, extract_python_code, logic_solve, run_code_tests, safe_calc, text_stats,
-    transform_text,
+    convert_units, csv_table, dataset_metrics, date_solve, extract_python_code, hash_text,
+    logic_solve, percent_solve, regex_solve, run_code_tests, safe_calc, sort_median,
+    statistics_metrics, text_stats, transform_text,
 )
 from .types import Plan, Subtask, ToolError, VerificationResult
 
@@ -104,6 +105,79 @@ def verify_subtask(subtask: Subtask, answer: str, plan: Plan | None = None,
             ok = values_equal(got, expected.lower() if mode == "boolean" else expected)
             return VerificationResult(ok, 1.0 if ok else 0.0,
                                       "logic check matched" if ok else f"expected {expected}, got {text}")
+        if kind == "units":
+            expected = convert_units(subtask.inputs.get("value"),
+                                     str(subtask.inputs.get("from_unit", "")),
+                                     str(subtask.inputs.get("to_unit", "")))
+            match = re.fullmatch(r"([-+]?\d+(?:\.\d+)?)\s+([A-Za-z]+)", text)
+            if not match:
+                return VerificationResult(False, 0.0,
+                                          f"expected '<number> <unit>' like {expected!r}, got prose")
+            exp_parts = expected.split()
+            if match.group(2).lower() != exp_parts[1].lower():
+                return VerificationResult(
+                    False, 0.0,
+                    f"incorrect unit: expected {exp_parts[1]}, got {match.group(2)}")
+            if values_equal(match.group(1), exp_parts[0]):
+                return VerificationResult(True, 1.0, "unit conversion matched")
+            return VerificationResult(False, 0.0, f"expected {expected}, got {text}")
+        if kind == "percent":
+            expected = percent_solve(str(subtask.inputs.get("mode", "")), subtask.inputs)
+            try:
+                float(text)
+            except ValueError:
+                return VerificationResult(False, 0.0, f"expected a single number {expected}, got prose")
+            if values_equal(text, expected):
+                return VerificationResult(True, 1.0, "percent calculation matched")
+            return VerificationResult(False, 0.0, f"expected {expected}, got {text}")
+        if kind == "datetime":
+            expected = date_solve(str(subtask.inputs.get("mode", "")), subtask.inputs)
+            mode = str(subtask.inputs.get("mode", ""))
+            got = text.lower() if mode == "weekday" else text
+            exp_cmp = expected.lower() if mode == "weekday" else expected
+            numeric_mode = mode in ("difference", "tz_offset_difference")
+            ok = values_equal(got, exp_cmp) if numeric_mode else got == exp_cmp
+            return VerificationResult(ok, 1.0 if ok else 0.0,
+                                      "date check matched" if ok else f"expected {expected}, got {text}")
+        if kind == "statistics":
+            expected = statistics_metrics(subtask.inputs.get("values", ""),
+                                          str(subtask.inputs.get("metrics", "")))
+            ok, msg = metrics_equal(text, expected)
+            return VerificationResult(ok, 1.0 if ok else 0.0,
+                                      "statistics matched" if ok else msg)
+        if kind == "csv":
+            expected = csv_table(str(subtask.inputs.get("csv", "")),
+                                 str(subtask.inputs.get("metrics", "")))
+            ok, msg = metrics_equal(text, expected)
+            return VerificationResult(ok, 1.0 if ok else 0.0,
+                                      "CSV metrics matched" if ok else msg)
+        if kind == "regex":
+            mode = str(subtask.inputs.get("mode", "count"))
+            expected = regex_solve(
+                mode, str(subtask.inputs.get("pattern", "")),
+                str(subtask.inputs.get("text", "")),
+                str(subtask.inputs.get("replacement", "")),
+            )
+            ok = text == expected.strip()
+            return VerificationResult(
+                ok, 1.0 if ok else 0.0,
+                "regex check matched" if ok else f"expected {expected!r}, got {text!r}",
+            )
+        if kind == "hash":
+            expected = hash_text(str(subtask.inputs.get("mode", "")),
+                                 str(subtask.inputs.get("text", "")))
+            got = text.strip().lower()
+            ok = got == expected
+            return VerificationResult(
+                ok, 1.0 if ok else 0.0,
+                "hash matched" if ok else f"expected {expected}, got {got}",
+            )
+        if kind == "sort":
+            expected = sort_median(subtask.inputs.get("values", ""),
+                                   str(subtask.inputs.get("metrics", "")))
+            ok, msg = metrics_equal(text, expected)
+            return VerificationResult(ok, 1.0 if ok else 0.0,
+                                      "sorted list and median matched" if ok else msg)
         if kind == "code":
             tests = subtask.inputs.get("tests", [])
             if not isinstance(tests, list):

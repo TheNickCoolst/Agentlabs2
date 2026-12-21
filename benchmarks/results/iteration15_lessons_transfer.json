@@ -1,0 +1,400 @@
+{
+  "iteration": 15,
+  "lessons_transfer": {
+    "hypothesis": "Injecting a stored lesson for a new failure type removes the repeated wrong attempt and reduces tokens.",
+    "metric": "success rate, mean tokens, mean model calls (with vs without lesson)",
+    "model": "deterministic lesson-aware simulated backend (not an LLM)",
+    "lesson_marker": "Use decimal division instead of integer truncation.",
+    "summary": {
+      "without_lesson": {
+        "trials": 20,
+        "success_rate": 0.0,
+        "mean_tokens": 229.0,
+        "mean_model_calls": 2.0
+      },
+      "with_lesson": {
+        "trials": 20,
+        "success_rate": 1.0,
+        "mean_tokens": 129.0,
+        "mean_model_calls": 1.0
+      }
+    },
+    "token_savings_pct": 43.67,
+    "records": [
+      {
+        "trial": 0,
+        "with_lesson": false,
+        "status": "failed",
+        "answer": "",
+        "success": false,
+        "tokens": 229,
+        "model_calls": 2
+      },
+      {
+        "trial": 1,
+        "with_lesson": false,
+        "status": "failed",
+        "answer": "",
+        "success": false,
+        "tokens": 229,
+        "model_calls": 2
+      },
+      {
+        "trial": 2,
+        "with_lesson": false,
+        "status": "failed",
+        "answer": "",
+        "success": false,
+        "tokens": 229,
+        "model_calls": 2
+      },
+      {
+        "trial": 3,
+        "with_lesson": false,
+        "status": "failed",
+        "answer": "",
+        "success": false,
+        "tokens": 229,
+        "model_calls": 2
+      },
+      {
+        "trial": 4,
+        "with_lesson": false,
+        "status": "failed",
+        "answer": "",
+        "success": false,
+        "tokens": 229,
+        "model_calls": 2
+      },
+      {
+        "trial": 5,
+        "with_lesson": false,
+        "status": "failed",
+        "answer": "",
+        "success": false,
+        "tokens": 229,
+        "model_calls": 2
+      },
+      {
+        "trial": 6,
+        "with_lesson": false,
+        "status": "failed",
+        "answer": "",
+        "success": false,
+        "tokens": 229,
+        "model_calls": 2
+      },
+      {
+        "trial": 7,
+        "with_lesson": false,
+        "status": "failed",
+        "answer": "",
+        "success": false,
+        "tokens": 229,
+        "model_calls": 2
+      },
+      {
+        "trial": 8,
+        "with_lesson": false,
+        "status": "failed",
+        "answer": "",
+        "success": false,
+        "tokens": 229,
+        "model_calls": 2
+      },
+      {
+        "trial": 9,
+        "with_lesson": false,
+        "status": "failed",
+        "answer": "",
+        "success": false,
+        "tokens": 229,
+        "model_calls": 2
+      },
+      {
+        "trial": 10,
+        "with_lesson": false,
+        "status": "failed",
+        "answer": "",
+        "success": false,
+        "tokens": 229,
+        "model_calls": 2
+      },
+      {
+        "trial": 11,
+        "with_lesson": false,
+        "status": "failed",
+        "answer": "",
+        "success": false,
+        "tokens": 229,
+        "model_calls": 2
+      },
+      {
+        "trial": 12,
+        "with_lesson": false,
+        "status": "failed",
+        "answer": "",
+        "success": false,
+        "tokens": 229,
+        "model_calls": 2
+      },
+      {
+        "trial": 13,
+        "with_lesson": false,
+        "status": "failed",
+        "answer": "",
+        "success": false,
+        "tokens": 229,
+        "model_calls": 2
+      },
+      {
+        "trial": 14,
+        "with_lesson": false,
+        "status": "failed",
+        "answer": "",
+        "success": false,
+        "tokens": 229,
+        "model_calls": 2
+      },
+      {
+        "trial": 15,
+        "with_lesson": false,
+        "status": "failed",
+        "answer": "",
+        "success": false,
+        "tokens": 229,
+        "model_calls": 2
+      },
+      {
+        "trial": 16,
+        "with_lesson": false,
+        "status": "failed",
+        "answer": "",
+        "success": false,
+        "tokens": 229,
+        "model_calls": 2
+      },
+      {
+        "trial": 17,
+        "with_lesson": false,
+        "status": "failed",
+        "answer": "",
+        "success": false,
+        "tokens": 229,
+        "model_calls": 2
+      },
+      {
+        "trial": 18,
+        "with_lesson": false,
+        "status": "failed",
+        "answer": "",
+        "success": false,
+        "tokens": 229,
+        "model_calls": 2
+      },
+      {
+        "trial": 19,
+        "with_lesson": false,
+        "status": "failed",
+        "answer": "",
+        "success": false,
+        "tokens": 229,
+        "model_calls": 2
+      },
+      {
+        "trial": 0,
+        "with_lesson": true,
+        "status": "completed",
+        "answer": "2.5",
+        "success": true,
+        "tokens": 129,
+        "model_calls": 1
+      },
+      {
+        "trial": 1,
+        "with_lesson": true,
+        "status": "completed",
+        "answer": "2.5",
+        "success": true,
+        "tokens": 129,
+        "model_calls": 1
+      },
+      {
+        "trial": 2,
+        "with_lesson": true,
+        "status": "completed",
+        "answer": "2.5",
+        "success": true,
+        "tokens": 129,
+        "model_calls": 1
+      },
+      {
+        "trial": 3,
+        "with_lesson": true,
+        "status": "completed",
+        "answer": "2.5",
+        "success": true,
+        "tokens": 129,
+        "model_calls": 1
+      },
+      {
+        "trial": 4,
+        "with_lesson": true,
+        "status": "completed",
+        "answer": "2.5",
+        "success": true,
+        "tokens": 129,
+        "model_calls": 1
+      },
+      {
+        "trial": 5,
+        "with_lesson": true,
+        "status": "completed",
+        "answer": "2.5",
+        "success": true,
+        "tokens": 129,
+        "model_calls": 1
+      },
+      {
+        "trial": 6,
+        "with_lesson": true,
+        "status": "completed",
+        "answer": "2.5",
+        "success": true,
+        "tokens": 129,
+        "model_calls": 1
+      },
+      {
+        "trial": 7,
+        "with_lesson": true,
+        "status": "completed",
+        "answer": "2.5",
+        "success": true,
+        "tokens": 129,
+        "model_calls": 1
+      },
+      {
+        "trial": 8,
+        "with_lesson": true,
+        "status": "completed",
+        "answer": "2.5",
+        "success": true,
+        "tokens": 129,
+        "model_calls": 1
+      },
+      {
+        "trial": 9,
+        "with_lesson": true,
+        "status": "completed",
+        "answer": "2.5",
+        "success": true,
+        "tokens": 129,
+        "model_calls": 1
+      },
+      {
+        "trial": 10,
+        "with_lesson": true,
+        "status": "completed",
+        "answer": "2.5",
+        "success": true,
+        "tokens": 129,
+        "model_calls": 1
+      },
+      {
+        "trial": 11,
+        "with_lesson": true,
+        "status": "completed",
+        "answer": "2.5",
+        "success": true,
+        "tokens": 129,
+        "model_calls": 1
+      },
+      {
+        "trial": 12,
+        "with_lesson": true,
+        "status": "completed",
+        "answer": "2.5",
+        "success": true,
+        "tokens": 129,
+        "model_calls": 1
+      },
+      {
+        "trial": 13,
+        "with_lesson": true,
+        "status": "completed",
+        "answer": "2.5",
+        "success": true,
+        "tokens": 129,
+        "model_calls": 1
+      },
+      {
+        "trial": 14,
+        "with_lesson": true,
+        "status": "completed",
+        "answer": "2.5",
+        "success": true,
+        "tokens": 129,
+        "model_calls": 1
+      },
+      {
+        "trial": 15,
+        "with_lesson": true,
+        "status": "completed",
+        "answer": "2.5",
+        "success": true,
+        "tokens": 129,
+        "model_calls": 1
+      },
+      {
+        "trial": 16,
+        "with_lesson": true,
+        "status": "completed",
+        "answer": "2.5",
+        "success": true,
+        "tokens": 129,
+        "model_calls": 1
+      },
+      {
+        "trial": 17,
+        "with_lesson": true,
+        "status": "completed",
+        "answer": "2.5",
+        "success": true,
+        "tokens": 129,
+        "model_calls": 1
+      },
+      {
+        "trial": 18,
+        "with_lesson": true,
+        "status": "completed",
+        "answer": "2.5",
+        "success": true,
+        "tokens": 129,
+        "model_calls": 1
+      },
+      {
+        "trial": 19,
+        "with_lesson": true,
+        "status": "completed",
+        "answer": "2.5",
+        "success": true,
+        "tokens": 129,
+        "model_calls": 1
+      }
+    ]
+  },
+  "lessons_decay": {
+    "hypothesis": "With a 7-day half-life an old perfect lesson loses against a fresh moderately successful lesson.",
+    "old_key": "r:2",
+    "fresh_key": "r:4",
+    "order_without_decay": [
+      "r:2",
+      "r:4"
+    ],
+    "order_with_decay": [
+      "r:4",
+      "r:2"
+    ],
+    "old_loses_with_decay": true
+  }
+}

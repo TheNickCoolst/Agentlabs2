@@ -17,7 +17,7 @@ from .types import Policy
 
 
 ONLINE_LIMITATIONS = [
-    "Kleine Stichprobe: 30 Aufgaben (20 Korpus + 10 Freitext) und standardmäßig eine greedy Wiederholung.",
+    "Kleine Stichprobe: 80 Korpus-Testaufgaben und standardmäßig bis zu 20 Freitextaufgaben sowie eine greedy Wiederholung.",
     "Die Ergebnisse gelten für dieses kompakte quantisierte lokale Modell und den CPU-Host, nicht für Frontier-LLMs.",
     "Die Freitextbewertung nutzt feste deterministische Rubrics; andere gültige Formulierungen können an strengen Prüfungen scheitern.",
     "Der lokale Modellserver hat einen Inferenz-Slot; clientseitige Parallelität beschleunigt die Generierung nicht.",

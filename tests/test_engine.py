@@ -7,9 +7,9 @@ from pathlib import Path
 from agentlab.agents import Worker
 from agentlab.budget import RunGuard
 from agentlab.engine import Engine
-from agentlab.memory import Memory
+from agentlab.memory import Memory, error_signature
 from agentlab.models import ModelResponse, OfflineBackend
-from agentlab.prompts import PromptRegistry
+from agentlab.prompts import MAX_LESSON_CHARS, PromptRegistry
 from agentlab.router import ModelRouter
 from agentlab.store import Store
 from agentlab.types import (
@@ -59,6 +59,26 @@ class OfflineEngineTests(unittest.TestCase):
 
     def tearDown(self):
         self.h.close()
+
+    def test_daily_cost_limit_pauses_before_model_call(self):
+        self.h.store.add_attempt(task_id="previous", subtask_id="s1", role="Quantitative Analyst",
+                                 model="m", prompt_variant="base", attempt_no=1,
+                                 prompt_tokens=10, completion_tokens=5, cost_usd=0.06,
+                                 latency_ms=1.0, verified=True, reward=1.0)
+        task = self.h.engine.run("What is 6 * 7?",
+                                 budget=Budget(max_cost_usd=1.0, max_daily_cost_usd=0.05))
+        self.assertEqual(task["status"], "paused")
+        self.assertIn("daily cost limit", task["error"])
+        self.assertEqual(task["usage"]["model_calls"], 0)
+
+    def test_cancel_check_pauses_before_work_and_can_resume(self):
+        cancelled = self.h.engine.run(THREE_PART_GOAL, cancel_check=lambda: True)
+        self.assertEqual(cancelled["status"], "paused")
+        self.assertIn("cancelled by user", cancelled["error"])
+        self.assertEqual(cancelled["usage"]["model_calls"], 0)
+        resumed = self.h.engine.resume(cancelled["id"], cancel_check=lambda: False)
+        self.assertEqual(resumed["status"], "completed", resumed.get("error"))
+        self.assertEqual(resumed["answer"], THREE_PART_ANSWER)
 
     def test_multi_part_end_to_end(self):
         task = self.h.engine.run(THREE_PART_GOAL, budget=Budget(max_parallel=3))
@@ -461,6 +481,26 @@ class ReflectionAndPromptLearningTests(unittest.TestCase):
             self.assertTrue(any(row["lesson_key"].startswith("r:")
                                 and row["injections"] == 1 and row["successes"] == 1
                                 for row in stats))
+        finally:
+            h.close()
+
+    def test_prompt_injects_lessons_within_hard_character_limit(self):
+        backend = FlakyBackend(fail_calls=0)
+        h = EngineHarness(backend=backend, profile=ModelProfile("test-model", quality=0.8))
+        try:
+            for index, word in enumerate(("alpha", "beta", "gamma")):
+                detail = f"expected {word} answer, got wrong"
+                sig = error_signature("calculate", "verification", detail)
+                h.memory.record_failure(f"t{index}", "calculate", "verification", detail)
+                h.memory.record_recovery(f"t{index}", "calculate", sig, "X" * 400)
+            task = h.engine.run("What is 6 * 7?")
+            self.assertEqual(task["status"], "completed", task.get("error"))
+            prompt = backend.prompts[0]
+            block = prompt.split("KNOWN PITFALLS (bounded memory):\n", 1)[1].split("\n\n", 1)[0]
+            lines = [line[2:] for line in block.splitlines() if line.startswith("- ")]
+            self.assertTrue(lines)
+            self.assertLessEqual(sum(len(line) for line in lines), MAX_LESSON_CHARS)
+            self.assertTrue(any(line.endswith("...") for line in lines))
         finally:
             h.close()
 

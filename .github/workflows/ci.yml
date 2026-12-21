@@ -52,8 +52,17 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Review dependency changes
-        uses: actions/dependency-review-action@v5
+      - name: Verify stdlib-only runtime dependencies
+        run: |
+          python3 - <<'PY2'
+          import tomllib
+          from pathlib import Path
+          data = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
+          deps = data.get("project", {}).get("dependencies", [])
+          if deps:
+              raise SystemExit(f"unexpected runtime dependencies: {deps}")
+          print("dependency review: no runtime dependencies")
+          PY2
 
   quality:
     name: anti-slop guard
