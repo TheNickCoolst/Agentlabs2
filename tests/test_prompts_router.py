@@ -339,5 +339,21 @@ class OpenAICompatibleBackendTests(unittest.TestCase):
         self.assertIn("(limit 0.250s)", str(ctx.exception))
 
 
+class RouterErrorTests(unittest.TestCase):
+    def test_empty_router_raises(self):
+        router = ModelRouter.__new__(ModelRouter)
+        router.entries = []
+        router.lambda_cost = 0.0
+        router.lambda_latency = 0.0
+        router.backoff = RetryBackoff()
+        router.store = None
+        request = ModelRequest(role="worker", kind="calculate", instruction="",
+                               system_prompt="", user_prompt="", goal="x")
+        with self.assertRaises(UnsupportedError):
+            router.select(request)
+        with self.assertRaises(UnsupportedError):
+            router.complete(request)
+
+
 if __name__ == "__main__":
     unittest.main()
