@@ -8,7 +8,8 @@ from unittest.mock import patch
 from agentlab.benchmarks import (
     SingleAgentRunner, SystemSpec, aggregate_seed_summaries, canonical_compare,
     compare_summaries, evaluate_system, grade_task, intervals_overlap, percentile,
-    run_full_benchmark, run_scalability, summarize_records,
+    permutation_test, permutation_tests, render_multiseed_markdown, run_full_benchmark,
+    run_multi_seed_benchmark, run_scalability, summarize_records,
 )
 from agentlab.corpus import CORPUS, BenchmarkTask, select_tasks, tasks_for_split
 from agentlab.types import Policy, Usage
@@ -322,6 +323,61 @@ class RunnerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_no_leakage([leaky])
         self.assertEqual(validate_no_leakage([clean]), ["clean"])
+
+    def test_permutation_test_is_deterministic_and_notes_multiple_testing(self):
+        first = [1.0] * 10
+        second = [0.0] * 10
+        a = permutation_test(first, second, resamples=200, seed=7)
+        b = permutation_test(first, second, resamples=200, seed=7)
+        self.assertEqual(a, b)
+        self.assertEqual(a["observed_diff"], 1.0)
+        self.assertLess(a["p_value"], 0.05)
+        self.assertTrue(a["significant"])
+        self.assertFalse(permutation_test([], [], seed=1)["ok"])
+        records = [
+            {"system": "a", "task_id": f"t{i}", "score": 1.0} for i in range(5)
+        ] + [
+            {"system": "b", "task_id": f"t{i}", "score": 0.0} for i in range(5)
+        ] + [
+            {"system": "c", "task_id": f"t{i}", "score": 1.0 if i % 2 else 0.0}
+            for i in range(5)
+        ]
+        report = permutation_tests(records, resamples=100, seed=11)
+        self.assertEqual(report["tests"], 3)
+        self.assertEqual(len(report["pairs"]), 3)
+        self.assertIn("Bonferroni", report["multiple_testing_note"])
+        self.assertEqual((report["pairs"][0]["first"], report["pairs"][0]["second"]),
+                         ("a", "b"))
+        self.assertAlmostEqual(report["corrected_alpha"], round(0.05 / 3, 6))
+        self.assertIn("significant_bonferroni", report["pairs"][0])
+        self.assertEqual(report, permutation_tests(records, resamples=100, seed=11))
+
+    def test_multi_seed_with_repeats_counts_all_runs(self):
+        calls = []
+
+        def fake_full(**kwargs):
+            calls.append(kwargs)
+            runs = kwargs["repeats"] * 2
+            return {
+                "meta": {"task_count": 2, "systems": [
+                    {"name": "agentlab", "kind": "agentlab", "parallel": 4,
+                     "policy": None, "description": ""}]},
+                "evolution": {"active_policy": {}},
+                "summaries": {"agentlab": {"success_rate": 1.0, "mean_quality": 1.0,
+                                           "mean_tokens_per_task": 100.0, "runs": runs}},
+            }
+
+        with patch("agentlab.benchmarks.run_full_benchmark", side_effect=fake_full):
+            result = run_multi_seed_benchmark(seeds=[1, 2], repeats=2, split="test")
+        self.assertEqual([call["repeats"] for call in calls], [2, 2])
+        self.assertEqual(result["meta"]["repeats"], 2)
+        self.assertEqual(result["meta"]["total_runs"], 8)
+        self.assertEqual(result["variance"]["systems"]["agentlab"]["runs"], 8)
+        self.assertEqual(result["variance"]["seeds"], 2)
+        self.assertEqual(result["per_seed"][0]["runs"], 4)
+        markdown = render_multiseed_markdown(result)
+        self.assertIn("Läufe gesamt:** 8", markdown)
+        self.assertIn("| 1 |", markdown)
 
     def test_small_scalability_run(self):
         result = run_scalability(parts=(2, 4), parallel=(1, 4), repeats=1, seed=1)

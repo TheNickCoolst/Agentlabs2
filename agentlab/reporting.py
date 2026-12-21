@@ -167,6 +167,21 @@ def render_benchmark_markdown(result: dict[str, Any]) -> str:
             if pairs:
                 lines.append(f"- **{cat}** CI-Überlappung (Erfolg): " + "; ".join(pairs))
         lines.append("")
+    permutation = result.get("permutation_tests")
+    if permutation and permutation.get("pairs"):
+        lines.append("### Permutationstests (paarweise, gepaart je Aufgabe)")
+        lines.append("")
+        lines.append("| Vergleich | Aufgaben | Mittel-Differenz | p-Wert | Bonferroni-Signifikanz |")
+        lines.append("|---|---:|---:|---:|---|")
+        for pair in permutation.get("pairs", []):
+            lines.append(
+                f"| `{pair['first']}` vs `{pair['second']}` | {pair.get('tasks', 0)} | "
+                f"{float(pair.get('observed_diff', 0.0)):+.4f} | "
+                f"{float(pair.get('p_value', 1.0)):.4f} | "
+                f"{'ja' if pair.get('significant_bonferroni') else 'nein'} |")
+        lines.append("")
+        lines.append(permutation.get("multiple_testing_note", ""))
+        lines.append("")
     lines.append("## 3. Selbstoptimierung (isolierte Policy-Evolution)")
     lines.append("")
     if evolution:
@@ -537,6 +552,19 @@ def render_online_benchmark_markdown(result: dict[str, Any]) -> str:
                  "Completion-Tokens. Bei einem lokalen Modell entstehen keine API-Gebühren; "
                  "Strom- und Hardwarekosten sind nicht enthalten und wurden nicht gemessen.")
     lines.append("")
+    cost_checks = meta.get("cost_checks") or {}
+    if cost_checks:
+        lines.append("### Kostenabweichung (konfigurierte Preise gegen echte Usage)")
+        lines.append("")
+        lines.append("| System | Erwartete Kosten (USD) | Gemessene Kosten (USD) | Abweichung |")
+        lines.append("|---|---:|---:|---:|")
+        for name, check in cost_checks.items():
+            pct = check.get("deviation_pct")
+            pct_text = "n/a" if pct is None else f"{float(pct):+.4f}%"
+            lines.append(
+                f"| `{name}` | {float(check.get('expected_cost_usd', 0.0)):.8f} | "
+                f"{float(check.get('actual_cost_usd', 0.0)):.8f} | {pct_text} |")
+        lines.append("")
     lines.append("## 7. Rohdaten und Reproduktion")
     lines.append("")
     lines.append("- Vollständige Einzelaufzeichnungen: "

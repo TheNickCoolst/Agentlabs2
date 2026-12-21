@@ -73,14 +73,14 @@ Verifikation, keine Behauptung ohne Messung. Status: `[x]` umgesetzt und geteste
 
 - [x] **N-51 `benchmark --only <ids>`:** nur ausgewählte Aufgaben ausführen. Metrik: Teilbericht enthält genau diese IDs.
 - [x] **N-52 Kategorie-CI:** Bootstrap-Intervalle je Kategorie getrennt. Metrik: Überlappung im Bericht sichtbar.
-- [ ] **N-53 Permutationstest:** p-Wert für Systemunterschiede mit Hinweis auf Mehrfachtests. Metrik: gleiche Daten, deterministischer Seed.
-- [ ] **N-54 Multi-Seed mit Wiederholungen:** `--seeds` und `--repeats` kombiniert. Metrik: Varianzbericht zählt alle Läufe.
+- [x] **N-53 Permutationstest:** p-Wert für Systemunterschiede mit Hinweis auf Mehrfachtests. Metrik: gleiche Daten, deterministischer Seed.
+- [x] **N-54 Multi-Seed mit Wiederholungen:** `--seeds` und `--repeats` kombiniert. Metrik: Varianzbericht zählt alle Läufe.
 - [x] **N-55 Benchmark-Zeitlimit:** pro Task und gesamt abbrechen statt hängen. Metrik: Abbruch in unter 2 s im Test.
 - [x] **N-56 Teilbericht als JSONL:** eine Zeile pro Record. Metrik: gültige Zeilen, gleiche Anzahl.
 - [x] **N-57 Freitext-Leakage-Check:** Antwort nicht in Aufgabenstellung. Metrik: Test schlägt bei Leak fehl.
-- [ ] **N-58 Kostenabweichung Online:** konfigurierte Preise gegen echte Usage prüfen. Metrik: Abweichung in Prozent im Bericht.
-- [ ] **N-59 Reproduzierbarkeitsmanifest:** Hashes von Code, Korpus und Ergebnissen. Metrik: `reproduce_check.py` erkennt Abweichung.
-- [ ] **N-60 Experiment-Archiv:** jede Iteration als JSON mit Hypothese/Änderung/Messwert. Metrik: Schema-Validierung im Test.
+- [x] **N-58 Kostenabweichung Online:** konfigurierte Preise gegen echte Usage prüfen. Metrik: Abweichung in Prozent im Bericht.
+- [x] **N-59 Reproduzierbarkeitsmanifest:** Hashes von Code, Korpus und Ergebnissen. Metrik: `reproduce_check.py` erkennt Abweichung.
+- [x] **N-60 Experiment-Archiv:** jede Iteration als JSON mit Hypothese/Änderung/Messwert. Metrik: Schema-Validierung im Test.
 
 ## G — Sicherheit und Robustheit (N-61 bis N-70)
 

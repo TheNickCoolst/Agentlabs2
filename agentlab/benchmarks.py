@@ -110,8 +110,15 @@ def grade_task(task: BenchmarkTask, answer: str, status: str, error: str = "") -
 class SingleAgentRunner:
     """Conventional single-pass baseline: one prompt, one model call, no planner or tools."""
 
-    def __init__(self, backend: ModelBackend | None = None):
+    def __init__(self, backend: ModelBackend | None = None, *, prompt_cost_per_1k: float = 0.0,
+                 completion_cost_per_1k: float = 0.0):
         self.backend = backend or OfflineBackend()
+        self.prompt_cost_per_1k = max(0.0, float(prompt_cost_per_1k))
+        self.completion_cost_per_1k = max(0.0, float(completion_cost_per_1k))
+
+    def _cost(self, prompt_tokens: int, completion_tokens: int) -> float:
+        return (prompt_tokens * self.prompt_cost_per_1k
+                + completion_tokens * self.completion_cost_per_1k) / 1000.0
 
     def run(self, goal: str) -> dict[str, Any]:
         system_prompt = ROLE_PROMPTS["Single Agent"]
@@ -127,7 +134,9 @@ class SingleAgentRunner:
             response = self.backend.complete(request)
         except ModelError as exc:
             elapsed_ms = (time.perf_counter() - started) * 1000
-            usage = Usage(prompt_tokens=estimate_tokens(system_prompt + user_prompt),
+            prompt_tokens = estimate_tokens(system_prompt + user_prompt)
+            usage = Usage(prompt_tokens=prompt_tokens,
+                          cost_usd=self._cost(prompt_tokens, 0),
                           model_calls=1, agents=1, latency_ms=elapsed_ms)
             return {
                 "status": "failed", "answer": "", "error": str(exc), "usage": usage.to_dict(),
@@ -137,9 +146,11 @@ class SingleAgentRunner:
                 "completion_chars": 0,
             }
         elapsed_ms = (time.perf_counter() - started) * 1000
+        computed_cost = self._cost(int(response.prompt_tokens), int(response.completion_tokens))
         usage = Usage(
             prompt_tokens=response.prompt_tokens, completion_tokens=response.completion_tokens,
-            cost_usd=response.cost_usd, model_calls=1, tool_calls=0, agents=1,
+            cost_usd=max(float(response.cost_usd or 0.0), computed_cost),
+            model_calls=1, tool_calls=0, agents=1,
             latency_ms=response.latency_ms if response.latency_ms > 0 else elapsed_ms,
         )
         return {
@@ -171,7 +182,9 @@ class SystemSpec:
 def evaluate_system(system: SystemSpec, tasks: list[BenchmarkTask], *, seed: int,
                     repeats: int, env: dict[str, str] | None = None,
                     task_timeout_s: float | None = None,
-                    total_timeout_s: float | None = None) -> list[dict[str, Any]]:
+                    total_timeout_s: float | None = None,
+                    prompt_cost_per_1k: float = 0.0,
+                    completion_cost_per_1k: float = 0.0) -> list[dict[str, Any]]:
     """Run every task `repeats` times, with a fresh home directory per repeat.
 
     A task timeout or total timeout records the unfinished task as `timeout`
@@ -184,14 +197,19 @@ def evaluate_system(system: SystemSpec, tasks: list[BenchmarkTask], *, seed: int
     for repeat in range(repeats):
         if system.kind == "single":
             runner = SingleAgentRunner(
-                build_online_backend(run_env) if system.online else None)
+                build_online_backend(run_env) if system.online else None,
+                prompt_cost_per_1k=prompt_cost_per_1k,
+                completion_cost_per_1k=completion_cost_per_1k)
             app = None
             tmp_ctx = None
         else:
             tmp_ctx = tempfile.TemporaryDirectory(prefix=f"agentlab-bench-{system.name}-")
+            paid_online = (system.online
+                           and (prompt_cost_per_1k > 0 or completion_cost_per_1k > 0))
             budget = Budget(
                 max_parallel=system.parallel, max_tokens=30000,
                 max_seconds=300.0 if system.online else 120.0,
+                max_cost_usd=100.0 if paid_online else 0.0,
                 max_attempts=system.max_attempts,
             )
             app = AgentLab(
@@ -430,6 +448,70 @@ def intervals_overlap(first: list[float], second: list[float]) -> bool:
     return min(float(first[1]), float(second[1])) >= max(float(first[0]), float(second[0]))
 
 
+def permutation_test(first: list[float], second: list[float], *, resamples: int = 1000,
+                     seed: int = 12345, alpha: float = 0.05) -> dict[str, Any]:
+    """Deterministic paired sign-flip permutation test on task-level values."""
+    if len(first) != len(second) or not first:
+        return {"ok": False, "p_value": 1.0, "observed_diff": 0.0, "resamples": resamples,
+                "seed": seed, "alpha": alpha, "significant": False,
+                "reason": "paired samples must have the same non-zero length"}
+    diffs = [float(a) - float(b) for a, b in zip(first, second)]
+    observed = sum(diffs) / len(diffs)
+    rng = random.Random(seed)
+    extreme = 0
+    for _ in range(resamples):
+        flipped = 0.0
+        for value in diffs:
+            flipped += value if rng.random() < 0.5 else -value
+        if abs(flipped / len(diffs)) >= abs(observed) - 1e-12:
+            extreme += 1
+    p_value = (extreme + 1) / (resamples + 1)
+    return {"ok": True, "observed_diff": round(observed, 6),
+            "p_value": round(p_value, 6), "resamples": resamples, "seed": seed,
+            "alpha": alpha, "significant": p_value < alpha}
+
+
+def permutation_tests(records: list[dict[str, Any]], *, metric: str = "score",
+                      resamples: int = 1000, seed: int = 12345,
+                      alpha: float = 0.05) -> dict[str, Any]:
+    """Pairwise permutation tests across systems with a multiple-testing note."""
+    systems = sorted({str(r["system"]) for r in records})
+    per_system: dict[str, dict[str, float]] = {}
+    for name in systems:
+        groups: dict[str, list[float]] = {}
+        for record in records:
+            if str(record.get("system")) != name:
+                continue
+            value = record.get(metric)
+            if value is None:
+                value = record.get("success", 0.0)
+            groups.setdefault(str(record.get("task_id", "")), []).append(float(value))
+        per_system[name] = {task_id: sum(values) / len(values)
+                            for task_id, values in groups.items()}
+    pairs: list[dict[str, Any]] = []
+    for index, first in enumerate(systems):
+        for second in systems[index + 1:]:
+            common = sorted(set(per_system[first]) & set(per_system[second]))
+            result = permutation_test(
+                [per_system[first][task_id] for task_id in common],
+                [per_system[second][task_id] for task_id in common],
+                resamples=resamples, seed=seed, alpha=alpha)
+            result.update({"first": first, "second": second, "tasks": len(common)})
+            pairs.append(result)
+    tests = len(pairs)
+    corrected_alpha = alpha / tests if tests else alpha
+    for pair in pairs:
+        pair["significant_bonferroni"] = bool(
+            pair.get("ok") and float(pair.get("p_value", 1.0)) < corrected_alpha)
+    return {
+        "metric": metric, "seed": seed, "resamples": resamples, "alpha": alpha,
+        "pairs": pairs, "tests": tests, "corrected_alpha": round(corrected_alpha, 6),
+        "multiple_testing_note": (
+            f"{tests} pairwise test(s); Bonferroni-adjusted alpha = {corrected_alpha:.6f}. "
+            "Reported p-values are unadjusted; do not treat single p-values as conclusive."),
+    }
+
+
 def write_records_jsonl(records: list[dict[str, Any]], path: str | Path) -> int:
     """Write one compact JSON object per record and return the line count."""
     dest = Path(path)
@@ -568,6 +650,7 @@ def run_full_benchmark(*, repeats: int = 3, seed: int = 20261218, split: str = "
         },
         "evolution": evolution,
         "summaries": summaries,
+        "permutation_tests": permutation_tests(all_records, seed=seed),
         "scalability": scalability,
         "records": all_records,
     }
@@ -598,7 +681,11 @@ def aggregate_seed_summaries(per_seed: list[dict[str, Any]]) -> dict[str, Any]:
     for name in systems:
         rows = [entry["summaries"][name] for entry in per_seed
                 if name in entry.get("summaries", {})]
-        system_result: dict[str, Any] = {"seed_count": len(rows), "metrics": {}}
+        system_result: dict[str, Any] = {
+            "seed_count": len(rows),
+            "runs": int(sum(int(row.get("runs", 0)) for row in rows)),
+            "metrics": {},
+        }
         for metric in metrics:
             values = [float(row.get(metric, 0.0)) for row in rows]
             if not values:
@@ -624,6 +711,7 @@ def render_multiseed_markdown(result: dict[str, Any]) -> str:
         "",
         f"- **Seeds:** {', '.join(str(s) for s in meta.get('seeds', []))}",
         f"- **Wiederholungen je Seed:** {meta.get('repeats', 1)}",
+        f"- **Läufe gesamt:** {meta.get('total_runs', 0)}",
         f"- **Split:** {meta.get('split', 'test')}",
         f"- **Systeme:** {', '.join(s.get('name', '') for s in meta.get('systems', []))}",
         "",
@@ -638,10 +726,11 @@ def render_multiseed_markdown(result: dict[str, Any]) -> str:
             lines.append(
                 f"| `{name}` | {metric} | {cell['mean']:.4f} | {cell['std']:.4f} | "
                 f"{cell['min']:.4f} | {cell['max']:.4f} | {lo:.4f} – {hi:.4f} |")
-    lines.extend(["", "## Seeds", "", "| Seed | Aktive Policy | Aufgaben |", "|---:|---|---:|"])
+    lines.extend(["", "## Seeds", "", "| Seed | Aktive Policy | Aufgaben | Läufe |",
+                  "|---:|---|---:|---:|"])
     for entry in result.get("per_seed", []):
         lines.append(f"| {entry.get('seed')} | `{entry.get('evolution_active_policy')}` | "
-                     f"{entry.get('task_count', '')} |")
+                     f"{entry.get('task_count', '')} | {entry.get('runs', '')} |")
     lines.append("")
     return "\n".join(lines)
 
@@ -669,6 +758,8 @@ def run_multi_seed_benchmark(*, seeds: list[int], repeats: int = 1, split: str =
         per_seed.append({
             "seed": int(seed),
             "task_count": result["meta"]["task_count"],
+            "runs": int(sum(int(item.get("runs", 0))
+                            for item in result["summaries"].values())),
             "evolution_active_policy": result["evolution"]["active_policy"],
             "summaries": result["summaries"],
         })
@@ -677,8 +768,10 @@ def run_multi_seed_benchmark(*, seeds: list[int], repeats: int = 1, split: str =
         "benchmark": "AgentLab multi-seed benchmark",
         "split": split, "repeats": repeats, "seeds": [int(s) for s in seeds],
         "task_count": per_seed[0]["task_count"],
+        "total_runs": int(sum(entry["runs"] for entry in per_seed)),
         "systems": systems_meta,
-        "note": "Variance over model seeds; normal 95% CI uses mean +/- 1.96*std/sqrt(n).",
+        "note": ("Variance over model seeds with per-seed repeats; "
+                 "normal 95% CI uses mean +/- 1.96*std/sqrt(n)."),
     }
     result = {"meta": first_meta, "per_seed": per_seed, "variance": variance}
     if md_path:

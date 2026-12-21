@@ -70,6 +70,30 @@ def online_env(base_url: str, model: str, *, timeout_s: float = 120.0,
     return env
 
 
+def cost_deviation(summary: dict[str, Any], *, prompt_cost_per_1k: float,
+                   completion_cost_per_1k: float) -> dict[str, Any]:
+    """Compare configured-price expected cost with the measured usage cost."""
+    prompt_tokens = int(summary.get("total_prompt_tokens", 0))
+    completion_tokens = int(summary.get("total_completion_tokens", 0))
+    expected = (prompt_tokens * float(prompt_cost_per_1k)
+                + completion_tokens * float(completion_cost_per_1k)) / 1000.0
+    actual = float(summary.get("total_cost_usd", 0.0))
+    if expected > 0:
+        deviation: float | None = (actual - expected) / expected * 100.0
+    elif abs(actual) < 1e-12:
+        deviation = 0.0
+    else:
+        deviation = None
+    return {
+        "prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens,
+        "prompt_cost_per_1k": float(prompt_cost_per_1k),
+        "completion_cost_per_1k": float(completion_cost_per_1k),
+        "expected_cost_usd": round(expected, 8),
+        "actual_cost_usd": round(actual, 8),
+        "deviation_pct": None if deviation is None else round(deviation, 4),
+    }
+
+
 def probe_openai_server(base_url: str, timeout_s: float = 5.0) -> dict[str, Any]:
     """Read non-sensitive server metadata from llama.cpp-compatible endpoints if available."""
     base = base_url.rstrip("/")
@@ -132,7 +156,11 @@ def run_online_benchmark(
             progress(f"online benchmark: start {system.name} on {len(task_list)} tasks "
                      f"({repeats} repeat(s))")
         started = time.perf_counter()
-        records = evaluate_system(system, task_list, seed=seed, repeats=repeats, env=run_env)
+        records = evaluate_system(
+            system, task_list, seed=seed, repeats=repeats, env=run_env,
+            prompt_cost_per_1k=prompt_cost_per_1k,
+            completion_cost_per_1k=completion_cost_per_1k,
+        )
         all_records.extend(records)
         summaries[system.name] = summarize_records(records)
         corpus_records = [r for r in records if r.get("category") != "freetext"]
@@ -149,6 +177,11 @@ def run_online_benchmark(
                 f"tokens/task={row['mean_tokens_per_task']:.1f}"
             )
     server_info = probe_openai_server(base_url)
+    cost_checks = {
+        name: cost_deviation(summary, prompt_cost_per_1k=prompt_cost_per_1k,
+                             completion_cost_per_1k=completion_cost_per_1k)
+        for name, summary in summaries.items()
+    }
     generated_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     meta: dict[str, Any] = {
         "benchmark": "AgentLab real-LLM evaluation (R-01)",
@@ -186,6 +219,7 @@ def run_online_benchmark(
         },
         "tokens": ONLINE_TOKENS_NOTE,
         "costs": ONLINE_COSTS_NOTE,
+        "cost_checks": cost_checks,
         "limitations": list(ONLINE_LIMITATIONS),
         "leakage": leakage_report(task_list),
     }

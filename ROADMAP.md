@@ -65,7 +65,7 @@ Priorisierung nach erwartetem Nutzen und Risiko. Jede Änderung braucht eine vor
 - **Offen:** AppArmor-Profil, cgroups-Limits und Container-Isolation fehlen weiterhin; keine Härtung gegen Kernel-Lücken in Seccomp/User-Namespaces; alle Dateien bleiben lesbar; kein Lauf auf aarch64.
 
 ### R-04: Größerer, leakage-geprüfter Korpus und Statistik (Teil 1 erledigt)
-- Erledigt: 95-%-Bootstrap-Konfidenzintervalle (Cluster = Aufgabe, 1000 Resamples) in `summarize_records`, `BENCHMARKS.md` und Tests; zeigt die Breite der Tokens (±20 %) und die gesättigte Erfolgsquote. Iteration 25 ergänzt getrennte Kategorie-CIs mit sichtbarer Überlappung, `benchmark --only`, Task-/Gesamt-Zeitlimits, JSONL-Teilberichte und den Freitext-Leakage-Check.
+- Erledigt: 95-%-Bootstrap-Konfidenzintervalle (Cluster = Aufgabe, 1000 Resamples) in `summarize_records`, `BENCHMARKS.md` und Tests; zeigt die Breite der Tokens (±20 %) und die gesättigte Erfolgsquote. Iteration 25 ergänzt getrennte Kategorie-CIs mit sichtbarer Überlappung, `benchmark --only`, Task-/Gesamt-Zeitlimits, JSONL-Teilberichte und den Freitext-Leakage-Check. Iteration 26 ergänzt Permutationstests mit Bonferroni-Hinweis, Multi-Seed mit Wiederholungs-Laufzählung, Online-Kostenabweichung in Prozent, Reproduzierbarkeitsmanifest (`scripts/reproduce_check.py`) und das validierte Experiment-Archiv (`agentlab/experiments.py`).
 - Offen: Mindestens 100 Aufgaben, davon ein signifikanter Anteil unbeobachteter Testfälle; Varianz über ≥ 5 Seeds; externe Aufgaben nur mit sauberer Lizenz und reproduzierbarer Umgebung.
 - **Metriken:** Konfidenzintervalle, Varianz über ≥ 5 Seeds; Fehleranalyse nach Kategorien.
 - **Akzeptanz:** vorab festgelegter Auswertungsplan; keine nachträgliche Testauswahl.

@@ -750,13 +750,16 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
         if args.json:
             _print_json(result)
         else:
-            print(f"Multi-seed benchmark split={args.split} seeds={seeds} repeats={args.repeats}")
-            print(f"{'system':<18} {'metric':<22} {'mean':>10} {'std':>10} {'ci95':>22}")
+            print(f"Multi-seed benchmark split={args.split} seeds={seeds} "
+                  f"repeats={args.repeats} total_runs={result['meta'].get('total_runs', 0)}")
+            print(f"{'system':<18} {'metric':<22} {'mean':>10} {'std':>10} "
+                  f"{'ci95':>22} {'runs':>6}")
             for name, data in result["variance"]["systems"].items():
                 for metric, cell in data["metrics"].items():
                     lo, hi = cell["ci95"]
                     print(f"{name:<18} {metric:<22} {cell['mean']:>10.4f} "
-                          f"{cell['std']:>10.4f} {f'[{lo:.4f}, {hi:.4f}]':>22}")
+                          f"{cell['std']:>10.4f} {f'[{lo:.4f}, {hi:.4f}]':>22} "
+                          f"{data.get('runs', 0):>6}")
             if out_path:
                 print(f"JSON written: {out_path}")
             if args.md:
@@ -784,7 +787,8 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
         comparison = compare_summaries(result["summaries"], previous)
     if args.json:
         payload = {"summaries": result["summaries"], "evolution": result["evolution"],
-                   "meta": result["meta"]}
+                   "meta": result["meta"],
+                   "permutation_tests": result.get("permutation_tests")}
         if comparison is not None:
             payload["comparison"] = comparison
         _print_json(payload)
@@ -795,6 +799,14 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
         for name, s in result["summaries"].items():
             print(f"{name:<18} {s['success_rate']:>8.3f} {s['mean_quality']:>8.3f} "
                   f"{s['mean_tokens_per_task']:>9.1f} {s['error_rate']:>7.3f} {s['mean_wall_ms']:>9.2f}")
+        permutation = result.get("permutation_tests")
+        if permutation:
+            for pair in permutation.get("pairs", []):
+                print(f"permutation {pair.get('first')}/{pair.get('second')}: "
+                      f"diff={float(pair.get('observed_diff', 0.0)):+.4f} "
+                      f"p={float(pair.get('p_value', 1.0)):.4f} "
+                      f"bonferroni={'sig' if pair.get('significant_bonferroni') else 'ns'}")
+            print(permutation.get("multiple_testing_note", ""))
         if comparison is not None:
             for row in comparison["rows"]:
                 print(f"compare {row['system']}: success {row['success_delta']:+.3f} "
