@@ -8,6 +8,7 @@ of an external adapter fails) callers fall back to the existing lexical search.
 from __future__ import annotations
 
 import hashlib
+import importlib
 import math
 from typing import Any, Iterable, Protocol, Sequence
 
@@ -73,7 +74,7 @@ def try_external_adapter(name: str) -> EmbeddingAdapter | None:
     back to :class:`LocalHashEmbedding`.
     """
     try:
-        module = __import__(name, fromlist=["EmbeddingAdapter"])  # slop-ignore: optional adapter import
+        module = importlib.import_module(name)
     except Exception:
         return None
     factory = getattr(module, "create_adapter", None)

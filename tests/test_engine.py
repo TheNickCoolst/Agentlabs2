@@ -301,6 +301,22 @@ class RecordingStructuredBackend:
         return self.offline.complete(request)
 
 
+class PlanRepairBackend:
+    def __init__(self):
+        self.plan_calls = 0
+        self.offline = OfflineBackend()
+
+    def complete(self, request):
+        if request.kind == "plan":
+            self.plan_calls += 1
+            if self.plan_calls == 1:
+                return ModelResponse("not json", prompt_tokens=5, completion_tokens=2)
+            return ModelResponse(json.dumps({"subtasks": [
+                {"id": "only", "kind": "general", "instruction": "solve it"}
+            ]}), prompt_tokens=5, completion_tokens=5)
+        return self.offline.complete(request)
+
+
 class ScopedPromptTests(unittest.TestCase):
     def test_structured_multipart_workers_get_scoped_prompt_but_full_goal_for_solving(self):
         backend = RecordingStructuredBackend()
@@ -972,6 +988,23 @@ class SeedProvenanceTests(unittest.TestCase):
         self.assertEqual(attempt_c["seed"], seed_for(43, "seed-fixed", "step_1"))
         self.assertNotEqual(answer_a, other_answer)
         self.assertNotEqual(attempt_a["seed"], attempt_c["seed"])
+
+
+class PlanRepairTests(unittest.TestCase):
+    def test_planner_retries_invalid_json_and_succeeds(self):
+        backend = PlanRepairBackend()
+        h = EngineHarness(backend=backend,
+                          profile=ModelProfile("repair-model", quality=0.8, general_purpose=True),
+                          planner="llm")
+        try:
+            plan, usage, pause = h.engine._make_plan("repair-task", "Write a poem about verification.",
+                                                     Budget())
+            self.assertIsNone(pause)
+            self.assertEqual(plan.planner, "llm")
+            self.assertEqual([s.id for s in plan.subtasks], ["only"])
+            self.assertEqual(backend.plan_calls, 2)
+        finally:
+            h.close()
 
 
 if __name__ == "__main__":

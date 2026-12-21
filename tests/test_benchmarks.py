@@ -413,6 +413,14 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(len(result["records"]), 4)
         self.assertEqual(result["summary"]["4"]["by_parts"]["4"]["mean_tokens"] > 0, True)
 
+    def test_cost_calibration_reports_deviation(self):
+        from agentlab.benchmarks import cost_calibration
+        records = [{"cost_usd": 0.1, "prompt_tokens": 100, "completion_tokens": 0}]
+        result = cost_calibration(records, prompt_cost_per_1k=1.0)
+        self.assertEqual(result["records"], 1)
+        self.assertAlmostEqual(result["estimated_cost_usd"], 0.1)
+        self.assertAlmostEqual(result["deviation_usd"], 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()

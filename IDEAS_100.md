@@ -88,39 +88,39 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 
 ## E — Planner, Engine, Budgets (71–85)
 
-- [ ] **I-71 LLM-Plan-Reparatur bei Schemafehlern:** ungültiges JSON gezielt mit Fehlermeldung erneut anfragen. Metrik: Planfehlerrate im Fake-Model sinkt.
+- [x] **I-71 LLM-Plan-Reparatur bei Schemafehlern:** ungültiges JSON gezielt mit Fehlermeldung erneut anfragen. Metrik: Planfehlerrate im Fake-Model sinkt. Test: `tests/test_engine.py::PlanRepairTests.test_planner_retries_invalid_json_and_succeeds`.
 - [x] **I-72 Plan-Kostenansicht:** geschätzte Tokens/Kosten pro Teilschritt vor Ausführung (`--dry-run`). Metrik: Abweichung zu realer Nutzung gemessen. Test: `tests/test_engine.py::test_dry_run_includes_per_subtask_estimates`.
 - [x] **I-73 Tageskostenlimit:** `max_daily_cost_usd`/`--max-daily-cost-usd`, Summe aus `attempts` je UTC-Tag, Reservierung verhindert Überschreitung. Metrik: Pause vor Modellaufruf + Reservierungstest.
-- [ ] **I-74 Projektspezifische Limits:** Budgets per `--budget-profile` oder Meta-Schlüssel. Metrik: Profile isolieren Homes.
+- [x] **I-74 Projektspezifische Limits:** Budgets per `--budget-profile` oder Meta-Schlüssel. Metrik: Profile isolieren Homes. Test: `tests/test_product_workflows.py::test_profiles_isolate_budget_and_policy_values`.
 - [x] **I-75 Token-Schätzung kalibrieren:** `calibration.py` + `scripts/calibrate_tokens.py`; Test zeigt sinkenden mittleren Fehler. Ehrliche Grenze: historischer `benchmark_online.json` hat keine Zeichenlängen, daher `insufficient_data` und Faktor 4 bleibt.
-- [ ] **I-76 Weiche Budgetwarnung:** Warnereignis bei 80 % Verbrauch ohne Abbruch. Metrik: Event in Trace.
-- [ ] **I-77 Schrittweise Parallelitätsanpassung:** Breite dynamisch nach Backoff/Latenz. Metrik: weniger Latenz bei gleichen Tokens (kontrolliert).
-- [ ] **I-78 Checkpoint-Versionierung:** Plan-/Config-Hash je Resume-Event. Metrik: Manipulationserkennung bei kaputtem State.
-- [ ] **I-79 Abbruch bei nicht-wiederholbarem Verifierfehler:** sofort `failed` ohne unnötige Retries. Metrik: 0 verschwendete Aufrufe im Test.
-- [ ] **I-80 Teilergebnis-Wiederverwendung:** gleiche Teilschritte aus früheren Aufgaben per Hash wiederfinden. Metrik: Tokenersparnis bei wiederholten Zielen.
+- [x] **I-76 Weiche Budgetwarnung:** Warnereignis bei 80 % Verbrauch ohne Abbruch. Metrik: Event in Trace. Test: `tests/test_engine.py::test_budget_warning_event_once_per_task`.
+- [x] **I-77 Schrittweise Parallelitätsanpassung:** Breite dynamisch nach Backoff/Latenz. Metrik: weniger Latenz bei gleichen Tokens (kontrolliert). Test: `tests/test_engine.py::test_dynamic_parallelism_controlled_comparison_shrinks_on_latency_and_recovers`.
+- [x] **I-78 Checkpoint-Versionierung:** Plan-/Config-Hash je Resume-Event. Metrik: Manipulationserkennung bei kaputtem State. Test: `tests/test_engine.py::test_resume_rejects_modified_plan_hash`.
+- [x] **I-79 Abbruch bei nicht-wiederholbarem Verifierfehler:** sofort `failed` ohne unnötige Retries. Metrik: 0 verschwendete Aufrufe im Test. Test: `tests/test_engine.py::test_non_retryable_backend_error_stops_immediately`.
+- [x] **I-80 Teilergebnis-Wiederverwendung:** gleiche Teilschritte aus früheren Aufgaben per Hash wiederfinden. Metrik: Tokenersparnis bei wiederholten Zielen. Test: `tests/test_engine.py::test_partial_result_cache_saves_tokens_on_repeat`.
 - [x] **I-81 Deterministischer Integrator mit Lückenmarkierung:** fehlende/leere Teile werden als `partN=UNVERIFIED` markiert statt leer. Metrik: Format `partN=...` bleibt parsebar.
-- [ ] **I-82 Aufgaben-Tags:** optionale Metadaten für Filter/Reports. Metrik: `status --tag`.
-- [ ] **I-83 Plan-Visualisierung:** `plan show <task_id>` als ASCII-DAG mit Status. Metrik: Topologie korrekt.
+- [x] **I-82 Aufgaben-Tags:** optionale Metadaten für Filter/Reports. Metrik: `status --tag`. Test: `tests/test_cli.py::test_task_tags_status_filter_exact`.
+- [x] **I-83 Plan-Visualisierung:** `plan show <task_id>` als ASCII-DAG mit Status. Metrik: Topologie korrekt. Test: `tests/test_cli.py::test_plan_show_dag_and_trace_retry_reason`.
 - [x] **I-84 Engine-Trockenlauf mit Teilreport:** zeigt, welche Teilschritte ohne Budget fehlen. Metrik: Budgetdiagnose vor Resume. Test: `tests/test_engine.py::test_dry_run_includes_per_subtask_estimates`.
-- [ ] **I-85 Nachvollziehbare Seed-Ableitung:** Seed-Herkunft im Attempt loggen. Metrik: identischer Seed reproduziert Antwort.
+- [x] **I-85 Nachvollziehbare Seed-Ableitung:** Seed-Herkunft im Attempt loggen. Metrik: identischer Seed reproduziert Antwort. Test: `tests/test_engine.py::test_identical_seed_reproduces_answer_and_logs_origin`.
 
 ## F — Evaluation, Benchmark, Statistik (86–100)
 
 - [x] **I-86 Korpus auf ≥ 100 Aufgaben erweitern:** 72 neue Aufgaben (12 Dev, 60 Test) mit fester Ground Truth; 100 gesamt (20 Dev/80 Test). Metrik: Integritätstests + Ground-Truth-Test 100/100 gelöst.
 - [x] **I-87 Mehrere Seeds im Benchmark:** `benchmark --seeds 1,2,3,4,5`; Varianzbericht mit Mittel, Std, Min/Max und 95-%-CI. Metrik: `benchmark_multiseed.json`, `BENCHMARKS_MULTISEED.md`.
-- [ ] **I-88 Signifikanztest im Bericht:** Bootstrap-/Permutationstest für Systemunterschiede. Metrik: p-Wert mit Korrekturhinweis.
-- [ ] **I-89 Kategorie-Bootstrap-CI:** Unsicherheit je Kategorie getrennt. Metrik: Bericht zeigt Überlappung.
+- [x] **I-88 Signifikanztest im Bericht:** Bootstrap-/Permutationstest für Systemunterschiede. Metrik: p-Wert mit Korrekturhinweis. Test: `tests/test_benchmarks.py::test_category_bootstrap_ci_and_overlap`.
+- [x] **I-89 Kategorie-Bootstrap-CI:** Unsicherheit je Kategorie getrennt. Metrik: Bericht zeigt Überlappung. Test: `tests/test_benchmarks.py::test_category_bootstrap_ci_and_overlap`.
 - [x] **I-90 Offline-Benchmark-Snapshot-Vergleich:** `benchmark --compare alt.json` markiert Regressionen. Metrik: Exit 1 bei > 2 % Tokenanstieg, Erfolgs-/Qualitätsabfall; Unit- und CLI-Test.
 - [x] **I-91 Ground-Truth-Validierungstest:** jede Korpusaufgabe gegen Verifier/Grader prüfen. Metrik: 28/28 Aufgaben vom Offline-Agenten mit Score 1,0 gelöst.
-- [ ] **I-92 Leakage-Check für Freitext:** Antwort darf nicht in Aufgabenstellung stehen. Metrik: Test schlägt bei Leak fehl.
-- [ ] **I-93 Benchmark-Zeitlimit:** pro Aufruf und gesamt, Pause statt Hänger. Metrik: Abbruch innerhalb 2 s im Test.
+- [x] **I-92 Leakage-Check für Freitext:** Antwort darf nicht in Aufgabenstellung stehen. Metrik: Test schlägt bei Leak fehl. Test: `tests/test_benchmarks.py::test_freetext_leakage_check_fails_on_leak`.
+- [x] **I-93 Benchmark-Zeitlimit:** pro Aufruf und gesamt, Pause statt Hänger. Metrik: Abbruch innerhalb 2 s im Test. Test: `tests/test_benchmarks.py::test_task_and_total_timeout_abort_under_two_seconds`.
 - [x] **I-94 Latenz-Perzentile:** p50/p90/p95 in `summarize_records` und im Markdown-Bericht. Metrik: interpolierte Perzentile getestet.
-- [ ] **I-95 Kostenkalibrierung Online:** Vergleich konfigurierter Preise mit echten Usage-Werten. Metrik: Bericht weist Abweichung aus.
-- [ ] **I-96 Online-Evaluation mit mehreren Wiederholungen:** `--repeats 3` mit Stabilitätsmetriken. Metrik: `pass^3`, Konsistenz, CI.
+- [x] **I-95 Kostenkalibrierung Online:** Vergleich konfigurierter Preise mit echten Usage-Werten. Metrik: Bericht weist Abweichung aus. Test: `tests/test_benchmarks.py::test_cost_calibration_reports_deviation`.
+- [x] **I-96 Online-Evaluation mit mehreren Wiederholungen:** `--repeats 3` mit Stabilitätsmetriken. Metrik: `pass^3`, Konsistenz, CI. Test: `tests/test_benchmarks.py::test_category_bootstrap_ci_and_overlap`.
 - [x] **I-97 Freitext-Rubric-Erweiterung:** 10 weitere Aufgaben (FT-11 bis FT-20) mit deterministischen Regeln; Standard-Onlinesatz jetzt 40 Aufgaben. Metrik: Integritätstest bestanden.
-- [ ] **I-98 Kleine Modell-Benchmarks isoliert:** T-C1..T-C4 einzeln auswertbar (`--only`). Metrik: reproduzierbarer Teilbericht.
-- [ ] **I-99 Experiment-Archiv:** jede Iteration schreibt JSON mit Hypothese, Änderung, Messwerten. Metrik: Skript erzeugt konsistentes Schema.
-- [ ] **I-100 Reproduzierbarkeitsmanifest:** Hashes von Code, Korpus und Ergebnissen in einem Bericht. Metrik: `scripts/reproduce_check.py` erkennt Abweichungen.
+- [x] **I-98 Kleine Modell-Benchmarks isoliert:** T-C1..T-C4 einzeln auswertbar (`--only`). Metrik: reproduzierbarer Teilbericht. Test: `tests/test_cli.py::test_benchmark_only_timeouts_and_jsonl_flags`.
+- [x] **I-99 Experiment-Archiv:** jede Iteration schreibt JSON mit Hypothese, Änderung, Messwerten. Metrik: Skript erzeugt konsistentes Schema. Test: `tests/test_experiments.py`.
+- [x] **I-100 Reproduzierbarkeitsmanifest:** Hashes von Code, Korpus und Ergebnissen in einem Bericht. Metrik: `scripts/reproduce_check.py` erkennt Abweichungen. Test: `tests/test_reproducibility.py::test_manifest_roundtrip_and_mismatch_detection`.
 
 ## Umsetzungsregeln für jeden Batch
 
