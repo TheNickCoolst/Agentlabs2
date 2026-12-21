@@ -509,6 +509,110 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("min_confidence", err)
 
+    def test_memory_lessons_sort_decayed_vs_raw(self):
+        from datetime import datetime, timezone
+        from agentlab.memory import Memory, error_signature
+        from agentlab.store import Store
+        db = Store(Path(self.home) / "agentlab.db")
+        memory = Memory(db)
+        try:
+            sig_old = error_signature("calculate", "verification", "old error")
+            memory.record_failure("t-old", "calculate", "verification", "old error")
+            memory.record_recovery("t-old", "calculate", sig_old, "Old proven fix")
+            sig_fresh = error_signature("calculate", "verification", "fresh error")
+            memory.record_failure("t-fresh", "calculate", "verification", "fresh error")
+            memory.record_recovery("t-fresh", "calculate", sig_fresh, "Fresh moderate fix")
+            now = datetime(2026, 12, 20, tzinfo=timezone.utc)
+            old_key = next(k for k, text in db.lessons_with_keys(
+                "calculate", limit=5, half_life_days=0, now=now) if "Old proven fix" in text)
+            fresh_key = next(k for k, text in db.lessons_with_keys(
+                "calculate", limit=5, half_life_days=0, now=now) if "Fresh moderate fix" in text)
+            for _ in range(10):
+                db.record_lesson_outcomes([old_key], "calculate", True)
+            for _ in range(3):
+                db.record_lesson_outcomes([fresh_key], "calculate", True)
+                db.record_lesson_outcomes([fresh_key], "calculate", False)
+            old_id = int(old_key.split(":", 1)[1])
+            fresh_id = int(fresh_key.split(":", 1)[1])
+            db._conn.execute("UPDATE lesson_stats SET last_used=? WHERE lesson_key=?",
+                             ("2026-10-21T00:00:00+00:00", old_key))
+            db._conn.execute("UPDATE reflections SET created_at=? WHERE id=?",
+                             ("2026-10-21T00:00:00+00:00", old_id))
+            db._conn.execute("UPDATE lesson_stats SET last_used=? WHERE lesson_key=?",
+                             ("2026-12-19T00:00:00+00:00", fresh_key))
+            db._conn.execute("UPDATE reflections SET created_at=? WHERE id=?",
+                             ("2026-12-19T00:00:00+00:00", fresh_id))
+            db._conn.commit()
+        finally:
+            db.close()
+        code, out, err = invoke(["--home", self.home, "memory", "lessons", "calculate",
+                                 "--sort", "raw", "--json"])
+        self.assertEqual(code, 0, err)
+        raw = json.loads(out)
+        self.assertIn("Old proven fix", raw[0])
+        code, out, err = invoke(["--home", self.home, "memory", "lessons", "calculate",
+                                 "--sort", "decayed", "--json"])
+        self.assertEqual(code, 0, err)
+        decayed = json.loads(out)
+        self.assertIn("Fresh moderate fix", decayed[0])
+        self.assertNotEqual(raw, decayed)
+        code, out, err = invoke(["--home", self.home, "memory", "lessons", "calculate",
+                                 "--json"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out), decayed)
+
+    def test_memory_export_import_idempotent_and_validated(self):
+        from agentlab.memory import Memory, error_signature
+        from agentlab.store import Store
+        db = Store(Path(self.home) / "agentlab.db")
+        memory = Memory(db)
+        try:
+            sig = error_signature("calculate", "verification", "expected 16, got 0")
+            memory.record_failure("t1", "calculate", "verification", "expected 16, got 0")
+            memory.record_recovery("t1", "calculate", sig, "retry with verifier feedback")
+        finally:
+            db.close()
+        snapshot = Path(self.home) / "snapshots" / "memory.json"
+        code, out, err = invoke(["--home", self.home, "memory", "export", str(snapshot)])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Exported 1 error patterns and 2 lessons", out)
+        data = json.loads(snapshot.read_text(encoding="utf-8"))
+        self.assertEqual(data["version"], 1)
+        self.assertEqual(len(data["error_patterns"]), 1)
+        self.assertEqual(len(data["reflections"]), 2)
+
+        other = self.tmp.name + "/home2"
+        code, out, err = invoke(["--home", other, "memory", "import", str(snapshot)])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Imported 1 error patterns and 2 lessons", out)
+        code, out, err = invoke(["--home", other, "memory", "import", str(snapshot)])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Imported 0 error patterns and 0 lessons", out)
+        self.assertIn("3 duplicates skipped", out)
+        code, out, err = invoke(["--home", other, "memory", "errors", "calculate", "--json"])
+        self.assertEqual(code, 0, err)
+        patterns = json.loads(out)
+        self.assertEqual(len(patterns), 1)
+        self.assertEqual(patterns[0]["occurrences"], 1)
+        self.assertEqual(patterns[0]["fix_hint"], "retry with verifier feedback")
+        code, out, err = invoke(["--home", other, "memory", "reflections", "calculate", "--json"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(len(json.loads(out)), 2)
+
+        bad = Path(self.home) / "bad.json"
+        bad.write_text('{"version": 2}', encoding="utf-8")
+        code, _, err = invoke(["--home", other, "memory", "import", str(bad)])
+        self.assertEqual(code, 1)
+        self.assertIn("version 1", err)
+        bad.write_text("not json", encoding="utf-8")
+        code, _, err = invoke(["--home", other, "memory", "import", str(bad)])
+        self.assertEqual(code, 1)
+        self.assertIn("valid JSON", err)
+        bad.write_text('{"version": 1, "error_patterns": {}, "reflections": []}', encoding="utf-8")
+        code, _, err = invoke(["--home", other, "memory", "import", str(bad)])
+        self.assertEqual(code, 1)
+        self.assertIn("lists", err)
+
     def test_memory_models_role_and_queue_label_error_batch_verbose(self):
         code, _, err = invoke(["--home", self.home, "run", "What is 6 * 7?"])
         self.assertEqual(code, 0, err)

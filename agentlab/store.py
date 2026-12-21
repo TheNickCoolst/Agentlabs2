@@ -723,6 +723,100 @@ class Store:
         return [text for _, text in self.lessons_with_keys(
             kind, limit=limit, half_life_days=half_life_days, now=now)]
 
+    def export_memory(self) -> dict[str, Any]:
+        """Return error patterns and reflection lessons as one JSON-safe snapshot."""
+        with self._lock:
+            patterns = [dict(row) for row in self._conn.execute(
+                "SELECT signature,kind,occurrences,first_seen,last_seen,example,fix_hint "
+                "FROM error_patterns ORDER BY signature")]
+            reflections = [dict(row) for row in self._conn.execute(
+                "SELECT task_id,subtask_kind,error_signature,lesson,resolution,created_at "
+                "FROM reflections ORDER BY id")]
+        return {"version": 1, "error_patterns": patterns, "reflections": reflections}
+
+    def import_memory(self, data: dict[str, Any]) -> dict[str, int]:
+        """Merge a version-1 memory snapshot atomically without duplicating entries."""
+        if not isinstance(data, dict) or data.get("version") != 1:
+            raise ValueError("memory export must be a JSON object with version 1")
+        patterns = data.get("error_patterns", [])
+        reflections = data.get("reflections", [])
+        if not isinstance(patterns, list) or not isinstance(reflections, list):
+            raise ValueError("memory export needs 'error_patterns' and 'reflections' lists")
+        added_patterns = added_reflections = 0
+        skipped_patterns = skipped_reflections = 0
+        with self._lock, self._conn:
+            for index, item in enumerate(patterns):
+                if not isinstance(item, dict):
+                    raise ValueError(f"error_patterns[{index}] must be an object")
+                signature = str(item.get("signature", "")).strip()
+                kind = str(item.get("kind", "")).strip()
+                example = str(item.get("example", "")).strip()[:500]
+                if not signature or not kind or not example:
+                    raise ValueError(
+                        f"error_patterns[{index}] needs signature, kind and example")
+                try:
+                    occurrences = int(item.get("occurrences", 1))
+                except (TypeError, ValueError) as exc:
+                    raise ValueError(
+                        f"error_patterns[{index}] occurrences must be an integer") from exc
+                if occurrences < 1:
+                    raise ValueError(f"error_patterns[{index}] occurrences must be >= 1")
+                first_seen = str(item.get("first_seen", "")).strip()
+                if not first_seen:
+                    raise ValueError(f"error_patterns[{index}] needs first_seen")
+                last_seen = str(item.get("last_seen", "")).strip() or first_seen
+                fix_hint = item.get("fix_hint")
+                if fix_hint is not None:
+                    if not isinstance(fix_hint, str):
+                        raise ValueError(f"error_patterns[{index}] fix_hint must be a string")
+                    fix_hint = fix_hint.strip()[:500] or None
+                exists = self._conn.execute(
+                    "SELECT 1 FROM error_patterns WHERE signature=?", (signature,)).fetchone()
+                if exists:
+                    skipped_patterns += 1
+                    continue
+                self._conn.execute(
+                    "INSERT INTO error_patterns(signature,kind,occurrences,first_seen,"
+                    "last_seen,example,fix_hint) VALUES(?,?,?,?,?,?,?)",
+                    (signature, kind, occurrences, first_seen, last_seen, example, fix_hint))
+                added_patterns += 1
+            for index, item in enumerate(reflections):
+                if not isinstance(item, dict):
+                    raise ValueError(f"reflections[{index}] must be an object")
+                kind = str(item.get("subtask_kind", "")).strip()
+                signature = str(item.get("error_signature", "")).strip()
+                lesson = str(item.get("lesson", "")).strip()[:1000]
+                if not kind or not signature or not lesson:
+                    raise ValueError(
+                        f"reflections[{index}] needs subtask_kind, error_signature and lesson")
+                task_id = item.get("task_id")
+                if task_id is not None and not isinstance(task_id, str):
+                    raise ValueError(f"reflections[{index}] task_id must be a string or null")
+                resolution = item.get("resolution")
+                if resolution is not None:
+                    if not isinstance(resolution, str):
+                        raise ValueError(
+                            f"reflections[{index}] resolution must be a string or null")
+                    resolution = resolution.strip()[:1000] or None
+                created_at = str(item.get("created_at", "")).strip()
+                if not created_at:
+                    raise ValueError(f"reflections[{index}] needs created_at")
+                exists = self._conn.execute(
+                    "SELECT 1 FROM reflections WHERE task_id IS ? AND subtask_kind=? "
+                    "AND error_signature=? AND lesson=? AND resolution IS ? AND created_at=?",
+                    (task_id, kind, signature, lesson, resolution, created_at)).fetchone()
+                if exists:
+                    skipped_reflections += 1
+                    continue
+                self._conn.execute(
+                    "INSERT INTO reflections(task_id,subtask_kind,error_signature,lesson,"
+                    "resolution,created_at) VALUES(?,?,?,?,?,?)",
+                    (task_id, kind, signature, lesson, resolution, created_at))
+                added_reflections += 1
+        return {"error_patterns": added_patterns, "reflections": added_reflections,
+                "skipped_error_patterns": skipped_patterns,
+                "skipped_reflections": skipped_reflections}
+
     # ------------------------------------------------------------- knowledge
     def remember_knowledge(self, kind: str, key: str, content: str, source: str = "agentlab",
                            confidence: float = 0.5) -> None:

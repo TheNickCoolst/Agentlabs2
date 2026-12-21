@@ -45,12 +45,12 @@ Verifikation, keine Behauptung ohne Messung. Status: `[x]` umgesetzt und geteste
 
 ## D — Gedächtnis und Lernen (N-31 bis N-40)
 
-- [ ] **N-31 `memory lessons --sort decayed|raw`:** wählt sichtbare Sortierung. Metrik: gleiche Reihenfolge wie Store.
-- [ ] **N-32 `memory export <json>`:** exportiert Lehren und Fehlermuster. Metrik: Import validiert Format.
-- [ ] **N-33 `memory import <json>`:** fügt Lehren ohne Duplikate hinzu. Metrik: doppelter Import ist idempotent.
+- [x] **N-31 `memory lessons --sort decayed|raw`:** wählt sichtbare Sortierung. Metrik: gleiche Reihenfolge wie Store.
+- [x] **N-32 `memory export <json>`:** exportiert Lehren und Fehlermuster. Metrik: Import validiert Format.
+- [x] **N-33 `memory import <json>`:** fügt Lehren ohne Duplikate hinzu. Metrik: doppelter Import ist idempotent.
 - [ ] **N-34 Wissens-Tags:** `knowledge list --tag` filtert nach Tags. Metrik: Tags überleben Export/Import.
 - [ ] **N-35 Wissens-Konflikte:** gleiche Keys mit abweichendem Inhalt markieren. Metrik: Konfliktliste im CLI.
-- [ ] **N-36 Lehren-Budget:** hartes Zeichenlimit für injizierte Lehren. Metrik: Prompt überschreitet Limit nie.
+- [x] **N-36 Lehren-Budget:** hartes Zeichenlimit für injizierte Lehren. Metrik: Prompt überschreitet Limit nie.
 - [ ] **N-37 Lexikalische Lehrensuche:** Fehlerbegriffe im Text suchen statt nur nach Art. Metrik: relevante Lehre in Top 3.
 - [ ] **N-38 Episoden kürzen:** gespeicherte Episoden auf 300 Zeichen begrenzen. Metrik: Knowledge-Größe sinkt.
 - [ ] **N-39 Reparaturmuster-Statistik:** Erfolge je Reparaturstrategie zählen. Metrik: CLI zeigt Häufigkeit.

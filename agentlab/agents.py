@@ -12,7 +12,9 @@ from .budget import RunGuard
 from .memory import Memory
 from .models import estimate_tokens
 from .planner import compose_answer
-from .prompts import PromptRegistry, build_user_prompt, compose_system_prompt
+from .prompts import (
+    PromptRegistry, bound_lesson_records, build_user_prompt, compose_system_prompt,
+)
 from .router import ModelRouter
 from .store import Store
 from .types import (
@@ -90,9 +92,10 @@ class Worker:
         rng = random.Random(self.seed)
         base_k = max(1, int(self.policy.explore.get(self.subtask.kind, 1)))
         max_attempts = self.guard.budget.max_attempts
-        lessons_with_keys = self.memory.lessons_with_keys(self.subtask.kind, limit=3)
-        lesson_keys = [key for key, _ in lessons_with_keys]
-        lessons = [text for _, text in lessons_with_keys]
+        bounded_lessons = bound_lesson_records(
+            self.memory.lessons_with_keys(self.subtask.kind, limit=3))
+        lesson_keys = [key for key, _ in bounded_lessons]
+        lessons = [text for _, text in bounded_lessons]
         feedback = ""
         last_signature = ""
         last_error_type = ""
@@ -141,9 +144,10 @@ class Worker:
             last_signature = self.memory.record_failure(
                 self.task_id, self.subtask.kind, last_error_type, last_detail)
             feedback = compact_feedback(last_error_type, last_detail)
-            lessons_with_keys = self.memory.lessons_with_keys(self.subtask.kind, limit=3)
-            lesson_keys = [key for key, _ in lessons_with_keys]
-            lessons = [text for _, text in lessons_with_keys]
+            bounded_lessons = bound_lesson_records(
+                self.memory.lessons_with_keys(self.subtask.kind, limit=3))
+            lesson_keys = [key for key, _ in bounded_lessons]
+            lessons = [text for _, text in bounded_lessons]
             if all(not outcome.get("retryable", False) for outcome in outcomes):
                 break
         return SubtaskResult(
