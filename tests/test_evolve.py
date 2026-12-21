@@ -170,5 +170,29 @@ class IsolatedEvolutionTests(unittest.TestCase):
             self.assertTrue(item["name"])
 
 
+class CompactMetricsTests(unittest.TestCase):
+    def test_compact_metrics_fills_defaults(self):
+        compact = compact_metrics({"tasks": 2, "runs": 2, "mean_tokens_per_task": 10.0,
+                                  "mean_wall_ms": 5.0})
+        self.assertEqual(compact["tasks"], 2)
+        self.assertEqual(compact["median_tokens_per_task"], 10.0)
+        self.assertEqual(compact["median_wall_ms"], 5.0)
+        self.assertEqual(compact["error_rate"], 1.0)
+
+
+class AdoptionEdgeTests(unittest.TestCase):
+    def test_no_comparable_candidate(self):
+        adopted, reason = adoption_decision(metrics(), {})
+        self.assertFalse(adopted)
+        self.assertIn("no comparable", reason)
+
+    def test_no_token_baseline(self):
+        base = metrics(tokens=0)
+        candidate = metrics(tokens=0, wall=10)
+        adopted, reason = adoption_decision(base, candidate)
+        self.assertFalse(adopted)
+        self.assertIn("no token baseline", reason)
+
+
 if __name__ == "__main__":
     unittest.main()
