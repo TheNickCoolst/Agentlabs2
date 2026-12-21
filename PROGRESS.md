@@ -3,7 +3,7 @@
 ## Aktueller Stand
 
 - **Datum:** 2026-12-21 (UTC)
-- **Version:** 0.1.0, Iteration 17; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
+- **Version:** 0.1.0, Iteration 18; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
 - **Branch:** `main`
 - **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4, `1773473` Iteration 5 (Plan-Reparatur, Lehren-Nützlichkeit, Planerbudget, Bootstrap-Intervalle), `5a5744b` Iteration 6 (R-01 Online-Evaluation mit echtem lokalen LLM), `3f7a518` Iteration 7 (R-02 Namespace-Sandbox), `3ae6c2c` Iteration 8 (`print`-Abfang, E-23), `bad77b2` Iteration 9 (R-02 Seccomp-BPF), `90d0934` Iteration 10 (Review Seccomp, Offline-Benchmark mit Sandbox), `1371156` Iteration 11 (R-08 Multi-Prozess-Queue mit Leases und Idempotenz), `7c86dda` Iteration 12 (Ideenliste `IDEAS_100.md` + Batch 1: `doctor`, `backup`, Queue-Statistik/Retry/Cancel, Wissens-Export/Import), `03bab64` Iteration 13 (Batch 2: `version`, Lease-Jitter, Queue-Filter, Schema-Version, Korpus-Ground-Truth-Test, Latenz-Perzentile), `c95a785` Iteration 14 (Batch 3: Benchmark-Vergleich, 20 Freitextaufgaben, Queue-Purge, kooperativer Abbruch, Lückenmarkierung), `e8a976d` Iteration 15 (Batch 4: Einheiten-/Datums-/Prozent-Verifier, Tageskostenlimit, Token-Kalibrierung, Korpus 100 Aufgaben, Multi-Seed-Benchmark, Lehren-Abwertung und Transfertest), `c9db053` Iteration 16 (neue Ideenliste `IDEAS_100_NEXT.md` + Batch 1: Status-/Trace-/Wissensfilter, `usage`, Queue-Sortierung, `--goal-file`).
 - **Tests:** 178/178 Projekttests bestanden (lokal inkl. nicht versionierter Harness-Tests: 214/214, 3 übersprungen; `python3 -m unittest discover -s tests`)
@@ -225,11 +225,23 @@
 - **Tests:** 3 neue Testmethoden (Store + CLI); **178/178 Projekttests bestanden** (214/214 lokal inkl. Harness-Tests, 3 übersprungen; 11,3 s).
 - **Offen:** 84 Ideen aus `IDEAS_100_NEXT.md` (N-10, N-18 bis N-100) und 72 aus `IDEAS_100.md`.
 
+### Iteration 18 — Batch 7: Bestätigung, Purge-JSON, DB-Werkzeuge und kompaktes Retry-Feedback (N-10, N-18 bis N-20, N-30)
+
+- **Umgesetzt:**
+  - Globales `--yes` überspringt Bestätigungen; ohne Flag fragen `queue purge`, `queue retry --all-failed`, `queue cancel --all-queued` und `db vacuum` per `y/N` nach (nicht-interaktiv bricht mit Exit 1 ab).
+  - `queue purge --dry-run --json` liefert `status`, `older_than_days`, `dry_run` und `count` mit denselben Zahlen wie der Textmodus.
+  - `agentlab db vacuum [--json]`: kompaktiert SQLite nach Bestätigung, gibt Dateigröße vor/nach und `integrity` aus.
+  - `agentlab db export <json>` / `db import <json>`: JSON-Snapshot (Version 1) für Tasks, Subtasks, Attempts, Events und Jobs; atomarer Import, Roundtrip in ein frisches Home getestet.
+  - Kompaktes Retry-Feedback (`compact_feedback`): einzeilige Fehlermeldung auf 160 Zeichen begrenzt statt bis 500 Zeichen mit Zeilenumbrüchen; Prompt-Tokens sinken im Test.
+- **Tests:** 2 neue Testmethoden (CLI + Verifier); **180/180 Projekttests bestanden** (216/216 lokal inkl. Harness-Tests, 3 übersprungen; 11,9 s).
+- **Offen:** 79 Ideen aus `IDEAS_100_NEXT.md` (N-21 bis N-29, N-31 bis N-100) und 72 aus `IDEAS_100.md`.
+- **Doku:** bewusst klein gehalten; `SOURCE_CODE.md` wurde in diesem Batch nicht neu erzeugt.
+
 ## Was verifiziert wurde
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m unittest discover -s tests` | 178 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 214) |
+| `python3 -m unittest discover -s tests` | 180 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 216) |
 | Online-Evaluation mit echtem lokalen LLM (Qwen2.5-1.5B-Instruct, 30 Aufgaben, 1 Wiederholung) | abgeschlossen, 60 Records, echte Usage-Tokens, JSON + `BENCHMARKS_ONLINE.md`, 0 USD API-Kosten |
 | vollständiger Offline-Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI; Iteration 10 mit aktiver Namespace+Seccomp-Sandbox: Erfolg/Qualität/Tokens für `single`, `agentlab`, `agentlab_serial` unverändert (95,25 / 301,90 / 301,90), `agentlab_v0` 393,52 (UCB-Schwankung); Latenz `agentlab` 18,31 / 3,65 ms, Code 79,83 ms |
 | Namespace-Sandbox (Escape-Suite, Fallback, Strict-Modus, Timeout) | Tests bestanden: Namespace-Schicht allein (`seccomp=False`) mit read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), 8-MiB-tmpfs `/tmp`, UID 0 / PID 1, Prozessgruppen-Kill, Fallback und `strict`-Verweigerung |
