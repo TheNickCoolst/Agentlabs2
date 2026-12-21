@@ -9,7 +9,7 @@
     "agentlab/benchmarks.py": "7fb3caaf1e43d2c3ef15ccfd7625e7830cc3416b421da759945997feab00f2cf",
     "agentlab/budget.py": "4f81824820a21c54a1c8f9c81979592f89124fdf8cd7c361082b835ebd1cef99",
     "agentlab/calibration.py": "df4420caa7b2f44af463b29a507305f193fdbd35a5db852ab06f93712025514b",
-    "agentlab/cli.py": "7a8f2b0874fd435c24ddfec54a773c060d6b96b7e60d1578131081b181c5ecb2",
+    "agentlab/cli.py": "20b246b4949cb3e1ee49df2b9b62c83044a20543d74dbebfd04545720cd1862f",
     "agentlab/config.py": "346cdc8dab8db76c63f7175f5e47554cfba1a947da0291d5697ae3397472e3a4",
     "agentlab/corpus.py": "53ba777570201cc87f5d277141ed28b16327fb27b3be3397042afc482698a55a",
     "agentlab/corpus_extra.py": "fec4699d5502297c5be28c66bea831d31d6c59e400e605bf82d4db9dba22bea8",

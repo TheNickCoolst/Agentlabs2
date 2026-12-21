@@ -12,7 +12,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from agentlab.cli import AgentLab, main
+from agentlab.cli import AgentLab, build_parser, main
 from agentlab.planner import plan_hash, plan_structured, validate_plan
 from agentlab.store import Store
 from agentlab.types import Plan
@@ -695,6 +695,154 @@ class ProductWorkflowTests(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertIn("Router profiles:", out)
         self.assertIn("offline-v1", out)
+
+    def test_cli_exit_codes_for_success_pause_budget_error_and_lease(self):
+        code, out, err = invoke(["--home", self.home, "run", "What is 6 * 7?", "--json"])
+        self.assertEqual(code, 0, err)
+        goal = ("Complete all parts. Report as part1=<answer> | part2=<answer>.\n"
+                "(1) Calculate: 6 * 7.\n(2) Calculate: 2 + 2.")
+        code, out, err = invoke(["--home", self.home, "run", "--max-steps", "1",
+                                 "--max-parallel", "1", goal])
+        self.assertEqual(code, 2, err)
+        self.assertIn("Status: paused", out)
+        code, out, err = invoke(["--home", self.home, "run", "--max-tokens", "1",
+                                 "What is 12 * 12?"])
+        self.assertEqual(code, 3, err)
+        self.assertIn("budget", out.lower())
+        self.assertIn("Next: agentlab resume", out)
+        budget_home = str(self.root / "budget-home")
+        invoke(["--home", budget_home, "queue", "add", "--goal", "What is 6 * 7?"])
+        with patch.object(Store, "update_job", return_value=False):
+            code, out, err = invoke(["--home", budget_home, "queue", "work", "--limit", "1"])
+        self.assertEqual(code, 4, err)
+        self.assertIn("lease lost", err)
+        self.assertIn("Next: agentlab queue list", err)
+        code, _, err = invoke(["--home", self.home, "status", "missing"])
+        self.assertEqual(code, 1)
+        self.assertIn("Next: agentlab status", err)
+
+    def test_global_quiet_verbose_keep_json_byte_identical(self):
+        argv = ["--home", self.home, "run", "--dry-run", "What is 6 * 7?", "--json"]
+        code, normal_json, err = invoke(argv)
+        self.assertEqual(code, 0, err)
+        code, quiet_json, err = invoke(["--home", self.home, "--quiet"] + argv[2:])
+        self.assertEqual(code, 0, err)
+        code, verbose_json, err = invoke(["--home", self.home, "--verbose"] + argv[2:])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(normal_json, quiet_json)
+        self.assertEqual(normal_json, verbose_json)
+        text_argv = ["--home", self.home, "run", "--dry-run", "What is 6 * 7?"]
+        code, normal_text, err = invoke(text_argv)
+        self.assertEqual(code, 0, err)
+        code, quiet_text, err = invoke(["--home", self.home, "--quiet"] + text_argv[2:])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(quiet_text, "")
+        code, verbose_text, err = invoke(["--home", self.home, "--verbose"] + text_argv[2:])
+        self.assertEqual(code, 0, err)
+        self.assertIn("[verbose]", verbose_text)
+        self.assertGreater(len(verbose_text.splitlines()), len(normal_text.splitlines()))
+        code, _, err = invoke(["--home", self.home, "--quiet", "--verbose", "status"])
+        self.assertEqual(code, 1)
+        self.assertIn("not allowed with argument", err)
+        self.assertIn("Next: ", err)
+
+    def test_completion_bash_and_zsh_include_all_parser_commands_and_options(self):
+        parser = build_parser()
+        commands: list[str] = []
+        options: set[str] = set()
+
+        def walk(current, prefix=""):
+            for action in current._actions:
+                for opt in action.option_strings:
+                    options.add(opt)
+                if hasattr(action, "choices") and isinstance(action.choices, dict):
+                    for name, child in action.choices.items():
+                        path = f"{prefix} {name}".strip()
+                        commands.append(path)
+                        walk(child, path)
+
+        walk(parser)
+        for shell, marker in (("bash", "complete -F _agentlab_completion agentlab"),
+                              ("zsh", "#compdef agentlab")):
+            code, out, err = invoke(["completion", shell])
+            self.assertEqual(code, 0, err)
+            self.assertIn(marker, out)
+            for path in commands:
+                self.assertIn(f"# command: {path}", out)
+                for word in path.split():
+                    self.assertIn(word, out)
+            for option in options:
+                self.assertIn(option, out)
+
+    def test_status_follow_polls_and_stops_cleanly_on_interrupt(self):
+        code, out, err = invoke(["--home", self.home, "run", "What is 6 * 7?", "--json"])
+        self.assertEqual(code, 0, err)
+        task_id = json.loads(out)["id"]
+        store = Store(Path(self.home) / "agentlab.db")
+        try:
+            store.update_task(task_id, status="running")
+        finally:
+            store.close()
+        polls = {"count": 0}
+
+        def finish_on_sleep(_seconds):
+            polls["count"] += 1
+            store = Store(Path(self.home) / "agentlab.db")
+            try:
+                store.update_task(task_id, status="completed")
+            finally:
+                store.close()
+
+        with patch("agentlab.cli.time.sleep", side_effect=finish_on_sleep):
+            code, out, err = invoke(["--home", self.home, "status", task_id,
+                                     "--follow", "--poll-interval", "0.01"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(polls["count"], 1)
+        self.assertIn(f"{task_id} status=running", out)
+        self.assertIn(f"{task_id} status=completed", out)
+        self.assertIn("Status: completed", out)
+        store = Store(Path(self.home) / "agentlab.db")
+        try:
+            store.update_task(task_id, status="running")
+        finally:
+            store.close()
+        with patch("agentlab.cli.time.sleep", side_effect=KeyboardInterrupt):
+            code, out, err = invoke(["--home", self.home, "status", task_id,
+                                     "--follow", "--poll-interval", "0.01"])
+        self.assertEqual(code, 130)
+        self.assertIn("Interrupted while following", err)
+        self.assertIn("Next: agentlab status", err)
+        self.assertNotIn("Traceback", err)
+        code, _, err = invoke(["--home", self.home, "status", "--follow"])
+        self.assertEqual(code, 1)
+        self.assertIn("status --follow needs a task_id", err)
+        self.assertIn("Next: agentlab", err)
+
+    def test_cli_errors_include_next_step_hints_for_pause_budget_and_lease(self):
+        goal = ("Complete all parts. Report as part1=<answer> | part2=<answer>.\n"
+                "(1) Calculate: 6 * 7.\n(2) Calculate: 2 + 2.")
+        code, out, err = invoke(["--home", self.home, "run", "--max-steps", "1",
+                                 "--max-parallel", "1", goal])
+        self.assertEqual(code, 2, err)
+        self.assertIn("Next: agentlab resume", out)
+        code, out, err = invoke(["--home", self.home, "run", "--max-tokens", "1",
+                                 "What is 13 * 13?"])
+        self.assertEqual(code, 3, err)
+        self.assertIn("--max-tokens", out)
+        self.assertIn("Next: agentlab resume", out)
+        lease_home = str(self.root / "lease-home")
+        invoke(["--home", lease_home, "queue", "add", "--goal", "What is 6 * 7?"])
+        with patch.object(Store, "update_job", return_value=False):
+            code, out, err = invoke(["--home", lease_home, "queue", "work", "--limit", "1"])
+        self.assertEqual(code, 4, err)
+        self.assertIn("Next: agentlab queue list --verbose", err)
+        code, out, err = invoke(["--home", self.home, "run", "--template", "missing"])
+        self.assertEqual(code, 1)
+        self.assertIn("Next: agentlab template list", err)
+        code, out, err = invoke(["--home", self.home, "--profile", "missing",
+                                 "run", "What is 6 * 7?"])
+        self.assertEqual(code, 1)
+        self.assertIn("Next: agentlab profile list", err)
 
     def test_doctor_fix_repairs_home_old_jobs_columns_and_wal_idempotently(self):
         code, out, err = invoke(["--home", self.home, "doctor", "--fix", "--json"])
