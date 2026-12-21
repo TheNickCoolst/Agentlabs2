@@ -7,6 +7,7 @@ registered function, not an edit to the dispatch logic.
 from __future__ import annotations
 
 import ast
+import json
 import re
 from typing import Any, Callable
 
@@ -320,6 +321,78 @@ def _verify_general(subtask: Subtask, text: str, plan: Plan | None = None,
                     dep_results: dict[str, dict[str, Any]] | None = None
                     ) -> VerificationResult:
     return VerificationResult(True, 1.0, "non-empty general answer; no deterministic oracle")
+
+
+def _validate_json_schema(value: Any, schema: Any, path: str = "$") -> tuple[bool, str]:
+    if not isinstance(schema, dict):
+        return False, f"invalid schema at {path}"
+    if isinstance(schema.get("enum"), list) and value not in schema["enum"]:
+        return False, f"{path}: value not in enum"
+    stype = schema.get("type")
+    if stype == "object":
+        if not isinstance(value, dict):
+            return False, f"{path}: expected object, got {type(value).__name__}"
+        for key in schema.get("required", []) or []:
+            if key not in value:
+                return False, f"{path}: missing required property {key!r}"
+        for key, subschema in (schema.get("properties") or {}).items():
+            if key in value:
+                ok, msg = _validate_json_schema(value[key], subschema, f"{path}.{key}")
+                if not ok:
+                    return False, msg
+    elif stype == "array":
+        if not isinstance(value, list):
+            return False, f"{path}: expected array, got {type(value).__name__}"
+        if "minItems" in schema and len(value) < int(schema["minItems"]):
+            return False, f"{path}: expected at least {schema['minItems']} items"
+        if "maxItems" in schema and len(value) > int(schema["maxItems"]):
+            return False, f"{path}: expected at most {schema['maxItems']} items"
+        items_schema = schema.get("items")
+        if items_schema is not None:
+            for index, item in enumerate(value):
+                ok, msg = _validate_json_schema(item, items_schema, f"{path}[{index}]")
+                if not ok:
+                    return False, msg
+    elif stype == "string":
+        if not isinstance(value, str):
+            return False, f"{path}: expected string, got {type(value).__name__}"
+        if "minLength" in schema and len(value) < int(schema["minLength"]):
+            return False, f"{path}: string too short"
+        if "maxLength" in schema and len(value) > int(schema["maxLength"]):
+            return False, f"{path}: string too long"
+    elif stype == "integer":
+        if isinstance(value, bool) or not isinstance(value, int):
+            return False, f"{path}: expected integer, got {type(value).__name__}"
+    elif stype == "number":
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return False, f"{path}: expected number, got {type(value).__name__}"
+    elif stype == "boolean":
+        if not isinstance(value, bool):
+            return False, f"{path}: expected boolean, got {type(value).__name__}"
+    elif stype == "null":
+        if value is not None:
+            return False, f"{path}: expected null, got {type(value).__name__}"
+    elif stype is not None:
+        return False, f"{path}: unsupported schema type {stype!r}"
+    return True, "output schema matched"
+
+
+@register_verifier("schema")
+@register_verifier("json_schema")
+def _verify_schema(subtask: Subtask, text: str, plan: Plan | None = None,
+                   dep_results: dict[str, dict[str, Any]] | None = None
+                   ) -> VerificationResult:
+    schema = subtask.inputs.get("schema")
+    if schema is None and isinstance(subtask.verifier, dict):
+        schema = subtask.verifier.get("schema")
+    if not isinstance(schema, dict):
+        return VerificationResult(False, 0.0, "missing output schema")
+    try:
+        value = json.loads(text)
+    except (json.JSONDecodeError, ValueError) as exc:
+        return VerificationResult(False, 0.0, f"invalid JSON output: {exc}")
+    ok, msg = _validate_json_schema(value, schema)
+    return VerificationResult(ok, 1.0 if ok else 0.0, msg)
 
 
 def verify_subtask(subtask: Subtask, answer: str, plan: Plan | None = None,
