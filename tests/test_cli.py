@@ -272,6 +272,38 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("not found", err)
 
+    def test_memory_conflicts_forget_and_prompts_ucb(self):
+        code, _, err = invoke(["--home", self.home, "knowledge", "add", "rule", "verify",
+                               "Use two independent checks.", "--confidence", "0.9"])
+        self.assertEqual(code, 0, err)
+        invoke(["--home", self.home, "knowledge", "add", "rule", "verify",
+                "Use three independent checks.", "--confidence", "0.9"])
+        code, out, err = invoke(["--home", self.home, "memory", "conflicts", "--json"])
+        self.assertEqual(code, 0, err)
+        conflicts = json.loads(out)
+        self.assertEqual(len(conflicts), 1)
+        code, out, err = invoke(["--home", self.home, "memory", "forget", "rule", "verify",
+                                 "--reason", "outdated"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Forgot", out)
+        code, out, err = invoke(["--home", self.home, "memory", "conflicts", "--json"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(len(json.loads(out)), 1)
+        code, out, err = invoke(["--home", self.home, "knowledge", "audit", "--json"])
+        self.assertEqual(code, 0, err)
+        audit = json.loads(out)
+        self.assertEqual(audit[0]["reason"], "outdated")
+
+        code, _, _ = invoke(["--home", self.home, "run", "What is 2 + 2?"])
+        self.assertEqual(code, 0)
+        code, out, err = invoke(["--home", self.home, "memory", "prompts", "--json"])
+        self.assertEqual(code, 0, err)
+        rows = json.loads(out)
+        self.assertTrue(rows)
+        self.assertIn("ucb", rows[0])
+        self.assertIn("rank", rows[0])
+        self.assertEqual(rows[0]["rank"], 1)
+
     def test_memory_lessons_query_and_repairs_cli(self):
         from agentlab.memory import Memory, error_signature
         from agentlab.planner import plan_structured

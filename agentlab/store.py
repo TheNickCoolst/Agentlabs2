@@ -887,7 +887,34 @@ class Store:
             else:
                 rows = self._conn.execute(
                     "SELECT * FROM prompt_stats WHERE role=? ORDER BY variant", (role,)).fetchall()
-        return [dict(row) for row in rows]
+        items = [dict(row) for row in rows]
+        totals: dict[str, int] = {}
+        for item in items:
+            totals[item["role"]] = totals.get(item["role"], 0) + int(item.get("trials", 0) or 0)
+        for item in items:
+            trials = int(item.get("trials", 0) or 0)
+            reward_sum = float(item.get("reward_sum", 0.0) or 0.0)
+            mean = reward_sum / trials if trials > 0 else 0.0
+            total = max(1, totals.get(item["role"], 0))
+            if trials <= 0:
+                ucb = mean
+            else:
+                ucb = mean + math.sqrt(2.0 * math.log(max(2, total)) / max(1, trials))
+            item["mean_reward"] = round(mean, 6)
+            item["success_rate"] = round(
+                int(item.get("successes", 0) or 0) / trials, 6) if trials > 0 else 0.0
+            item["ucb"] = ucb
+            item["ucb_score"] = ucb
+            item["ucb_value"] = ucb
+        grouped: dict[str, list[dict[str, Any]]] = {}
+        for item in items:
+            grouped.setdefault(item["role"], []).append(item)
+        for role_items in grouped.values():
+            ordered = sorted(role_items, key=lambda x: (x["ucb"], x["variant"]),
+                             reverse=True)
+            for rank, item in enumerate(ordered, 1):
+                item["rank"] = rank
+        return items
 
     def record_model_trial(self, model: str, role: str, success: bool, cost_usd: float,
                            latency_ms: float) -> None:

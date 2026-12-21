@@ -86,8 +86,13 @@ class Memory:
                                  ensure_ascii=False)
         if len(content) > 300:
             content = json.dumps({"goal": goal[:200]}, ensure_ascii=False)
+        content = content[:300]
+        # Deduplicate identical compressed episode summaries.
+        for existing in self.store.list_knowledge("episode", limit=100000):
+            if existing.get("content") == content:
+                return
         self.store.remember_knowledge(
-            "episode", task_id, content[:300],
+            "episode", task_id, content,
             source="verified task run", confidence=1.0,
         )
 
@@ -107,6 +112,10 @@ class Memory:
                                          min_confidence=min_confidence, tag=tag)
 
     def delete_knowledge(self, kind: str, key: str, reason: str) -> bool:
+        return self.store.delete_knowledge(kind, key, reason)
+
+    def forget(self, kind: str, key: str, reason: str) -> bool:
+        """Alias for knowledge deletion with an audited reason."""
         return self.store.delete_knowledge(kind, key, reason)
 
     def knowledge_conflicts(self, kind: str | None = None,
