@@ -43,6 +43,12 @@ class CalibrationTests(unittest.TestCase):
             self.assertEqual(result["status"], "insufficient_data")
             self.assertEqual(result["default_chars_per_token"], 4.0)
 
+    def test_samples_from_samples_list(self):
+        data = {"samples": [{"chars": 10, "tokens": 2}, {"prompt_chars": 20, "prompt_tokens": 4},
+                            {"chars": 0, "tokens": 1}]}
+        samples = samples_from_online_data(data)
+        self.assertEqual(samples, [(10.0, 2.0), (20.0, 4.0), (0.0, 1.0)])
+
 
 if __name__ == "__main__":
     unittest.main()
