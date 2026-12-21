@@ -1,6 +1,7 @@
 import unittest
 
-from agentlab.embeddings import LocalHashEmbedding, cosine_similarity, semantic_rank
+from agentlab.embeddings import (LocalHashEmbedding, cosine_similarity,
+                                 semantic_rank, try_external_adapter)
 
 
 class EmbeddingTests(unittest.TestCase):
@@ -16,6 +17,13 @@ class EmbeddingTests(unittest.TestCase):
         ranked = semantic_rank(items, "add numbers")
         self.assertEqual(len(ranked), 2)
         self.assertIn(ranked[0][1]["key"], {"a", "b"})
+
+    def test_local_embedding_rejects_bad_dimensions(self):
+        with self.assertRaises(ValueError):
+            LocalHashEmbedding(dimensions=0)
+
+    def test_try_external_adapter_returns_none_for_missing_module(self):
+        self.assertIsNone(try_external_adapter("definitely_missing_module_xyz"))
 
 
 if __name__ == "__main__":

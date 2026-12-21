@@ -7,6 +7,7 @@ from agentlab.types import Budget, BudgetPaused, Subtask, ToolError, Usage, Veri
 from agentlab.budget import RunGuard
 from agentlab.verification import (
     VERIFIER_REGISTRY, register_verifier, registered_verifiers, verify_subtask,
+    metrics_equal,
 )
 
 
@@ -209,6 +210,27 @@ class NewVerifierTests(unittest.TestCase):
         with self.assertRaises(BudgetPaused):
             guard.ensure_model_call()
         self.assertAlmostEqual(guard.snapshot().cost_usd, 0.04)
+
+    def test_register_verifier_rejects_empty_kind(self):
+        with self.assertRaises(ValueError):
+            register_verifier("")
+
+    def test_metrics_equal_reports_malformed(self):
+        ok, msg = metrics_equal("a=1", "not a pair")
+        self.assertFalse(ok)
+        self.assertIn("malformed", msg)
+
+    def test_code_verifier_syntax_error(self):
+        subtask = Subtask("code", "code", "code", "", inputs={"function_name": "solve"})
+        result = verify_subtask(subtask, "def solve(:\n    return 1")
+        self.assertFalse(result.passed)
+        self.assertIn("syntax error", result.message.lower())
+
+    def test_code_verifier_checks_must_be_list(self):
+        subtask = Subtask("code", "code", "code", "", inputs={"function_name": "solve", "tests": "bad"})
+        result = verify_subtask(subtask, "def solve(x):\n    return x")
+        self.assertFalse(result.passed)
+        self.assertEqual(result.message, "code checks must be a list")
 
 
 if __name__ == "__main__":
