@@ -1452,6 +1452,25 @@ class ProductWorkflowTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("version 1", err)
 
+    def test_verify_positional_example_interactive_and_exit_codes(self):
+        code, out, err = invoke(["--home", self.home, "verify", "What is 2 + 2?"],
+                                stdin_text="4\n")
+        self.assertEqual(code, 0, err)
+        self.assertIn("Answer:", out)
+        self.assertIn("PASS", out)
+        code, out, err = invoke(["--home", self.home, "verify", "What is 2 + 2?"],
+                                stdin_text="5\n")
+        self.assertEqual(code, 1)
+        self.assertIn("FAIL", out)
+        code, out, err = invoke(["--home", self.home, "verify", "What is 2 + 2?",
+                                 "--answer", "4"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("PASS", out)
+        code, _, err = invoke(["--home", self.home, "verify", "What is 2 + 2?"],
+                              stdin_text="")
+        self.assertEqual(code, 1)
+        self.assertIn("answer is required", err)
+
 
 if __name__ == "__main__":
     unittest.main()

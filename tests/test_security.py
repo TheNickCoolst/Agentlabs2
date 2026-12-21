@@ -1,6 +1,7 @@
 import json
 import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -132,6 +133,105 @@ class SandboxSecurityTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertNotIn("/Users/alice", result.error)
         self.assertIn("<home>", result.error)
+
+    def test_timeout_errors_include_elapsed_and_limit(self):
+        from agentlab.tools import regex_solve
+        from agentlab.types import OperationTimeout
+        with self.assertRaises(OperationTimeout) as ctx:
+            regex_solve("count", "a*" * 8 + "b", "a" * 80 + "!", timeout_s=0.05)
+        self.assertIsInstance(ctx.exception, TimeoutError)
+        self.assertIn("timed out after", str(ctx.exception))
+        self.assertIn("(limit 0.050s)", str(ctx.exception))
+        started = time.perf_counter()
+        result = run_code_tests("def f():\n    while True:\n        pass", ["f() == 1"],
+                                timeout_s=0.3)
+        self.assertFalse(result.ok)
+        self.assertIn("timeout", result.error.lower())
+        self.assertIn("timed out after", result.error)
+        self.assertIn("(limit 0.300s)", result.error)
+        self.assertLess(time.perf_counter() - started, 5.0)
+
+    def test_host_path_masking_regex_placeholders(self):
+        cwd = os.getcwd()
+        repo = str(Path(__file__).resolve().parents[1])
+        home = str(Path.home())
+        temp = tempfile.gettempdir()
+        masked = mask_host_paths(
+            f"cwd={cwd} repo={repo} home={home} tmp={temp}")
+        for raw in (cwd, repo, home, temp):
+            self.assertNotIn(raw, masked)
+        labels = {"<repo>", "<home>", "<tmp>"}
+        if cwd != repo:
+            labels.add("<cwd>")
+        for label in labels:
+            self.assertIn(label, masked)
+        generic = mask_host_paths(
+            "at /Users/alice/private/key.txt and /home/bob/.ssh/id_rsa")
+        self.assertNotIn("/Users/alice", generic)
+        self.assertNotIn("/home/bob", generic)
+        self.assertEqual(generic.count("<home>"), 2)
+        code = f"def f():\n    raise ValueError({repo!r})\n\nf()\n"
+        result = run_code_tests(code, ["f() == 1"])
+        self.assertFalse(result.ok)
+        self.assertNotIn(repo, result.error)
+        self.assertIn("<repo>", result.error)
+
+    def test_match_comprehensions_and_walrus_allowlist(self):
+        code = (
+            "def classify(value):\n"
+            "    match value:\n"
+            "        case 0:\n"
+            "            return 'zero'\n"
+            "        case [a, b] if a < b:\n"
+            "            return f'{a}-{b}'\n"
+            "        case {'key': item}:\n"
+            "            return item\n"
+            "        case _:\n"
+            "            return 'other'\n\n"
+            "def evens(nums):\n"
+            "    return [x * x for x in nums if x % 2 == 0]\n\n"
+            "def bump(x):\n"
+            "    if (y := x + 1) > 0:\n"
+            "        return y\n"
+            "    return 0\n"
+        )
+        validate_python_code(code)
+        result = run_code_tests(code, [
+            "classify(0) == 'zero'",
+            "classify([1, 2]) == '1-2'",
+            "classify({'key': 'v'}) == 'v'",
+            "classify(9) == 'other'",
+            "evens([1, 2, 3, 4]) == [4, 16]",
+            "bump(1) == 2",
+        ])
+        self.assertTrue(result.ok, result.error)
+        self.assertTrue(result.all_passed)
+        exploits = (
+            "def f(x):\n    match x:\n        case int():\n            return 1\n"
+            "        case _:\n            return 0\n",
+            "def f(x):\n    match x:\n        case __import__:\n            return 1\n"
+            "        case _:\n            return 0\n",
+            "def f(x):\n    match x:\n        case (1).__class__:\n            return 1\n"
+            "        case _:\n            return 0\n",
+            "def f():\n    return [y for x in [1] if (y := x)]\n",
+        )
+        for hostile in exploits:
+            with self.subTest(code=hostile):
+                with self.assertRaises(ToolError):
+                    validate_python_code(hostile)
+
+    def test_seeded_random_is_isolated_from_parent_process(self):
+        import random
+        random.seed(12345)
+        expected_parent = random.random()
+        random.seed(12345)
+        code = "import random\n\ndef f():\n    return random.random()\n"
+        expected = random.Random(0).random()
+        first = run_code_tests(code, [f"f() == {expected!r}"])
+        second = run_code_tests(code, [f"f() == {expected!r}"])
+        self.assertTrue(first.all_passed, first.error)
+        self.assertTrue(second.all_passed, second.error)
+        self.assertEqual(random.random(), expected_parent)
 
     def test_print_file_argument_rejected_and_output_bounded(self):
         rejected = run_code_tests("print('x', file=1)\ndef f():\n    return 1", ["f() == 1"])

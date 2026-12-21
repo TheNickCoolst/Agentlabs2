@@ -3,9 +3,11 @@ import unittest
 from agentlab.agents import compact_feedback
 from agentlab.planner import plan_structured
 from agentlab.tools import convert_units, date_solve, percent_solve, regex_solve
-from agentlab.types import Budget, BudgetPaused, ToolError, Usage
+from agentlab.types import Budget, BudgetPaused, Subtask, ToolError, Usage, VerificationResult
 from agentlab.budget import RunGuard
-from agentlab.verification import verify_subtask
+from agentlab.verification import (
+    VERIFIER_REGISTRY, register_verifier, registered_verifiers, verify_subtask,
+)
 
 
 class NewVerifierTests(unittest.TestCase):
@@ -114,6 +116,37 @@ class NewVerifierTests(unittest.TestCase):
         with self.assertRaises(ToolError) as ctx:
             regex_solve("count", "".join(["(a+", ")+$"]), "a" * 80 + "!")
         self.assertIn("unsafe regex rejected", str(ctx.exception))
+
+    def test_verifier_registry_allows_new_kind_without_editing_dispatch(self):
+        builtin = ("calculate", "text_stats", "text_transform", "dataset", "logic",
+                   "units", "datetime", "percent", "statistics", "csv", "regex",
+                   "hash", "sort", "code", "synthesize", "general")
+        for kind in builtin:
+            self.assertIn(kind, registered_verifiers())
+        kind = "echo_registry_test"
+        self.assertNotIn(kind, registered_verifiers())
+
+        @register_verifier(kind)
+        def _echo(subtask, text, plan, dep_results):
+            expected = str(subtask.inputs.get("expected", ""))
+            ok = text == expected
+            return VerificationResult(ok, 1.0 if ok else 0.0,
+                                      "echo matched" if ok else f"expected {expected!r}")
+
+        def _other(subtask, text, plan, dep_results):
+            return VerificationResult(False, 0.0, "unused")
+
+        try:
+            self.assertIn(kind, registered_verifiers())
+            subtask = Subtask(id="check", title="check", kind=kind, instruction="echo",
+                              inputs={"expected": "hello"})
+            self.assertTrue(verify_subtask(subtask, "hello").passed)
+            self.assertFalse(verify_subtask(subtask, "nope").passed)
+            with self.assertRaises(ValueError):
+                register_verifier(kind)(_other)
+        finally:
+            VERIFIER_REGISTRY.pop(kind, None)
+        self.assertNotIn(kind, registered_verifiers())
 
     def test_units_timezone_percent_hash_sort_verifiers(self):
         units = plan_structured("Convert: 2 GB to MB.").subtasks[0]
