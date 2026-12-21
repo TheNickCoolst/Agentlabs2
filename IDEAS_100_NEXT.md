@@ -123,11 +123,11 @@ Verifikation, keine Behauptung ohne Messung. Status: `[x]` umgesetzt und geteste
 
 ## J — Produkt und Workflows (N-91 bis N-100)
 
-- [ ] **N-91 Batch-Datei für Aufgaben:** mehrere Ziele aus JSONL in die Queue. Metrik: ein Job pro Zeile, Duplikate dedupliziert.
-- [ ] **N-92 Aufgaben-Vorlagen:** gespeicherte Prompt-Vorlagen mit Platzhaltern. Metrik: `run --template` ersetzt Variablen.
-- [ ] **N-93 Export als Markdown-Bericht:** Task mit Trace und Antwort als Datei. Metrik: Bericht enthält Antwort und Status.
-- [ ] **N-94 Vergleich zweier Tasks:** Diff von Antworten, Tokens und Verifikation. Metrik: Ausgabe zeigt Unterschiede.
-- [ ] **N-95 Watch-Modus für Ziele:** beobachtet Datei und reiht Änderungen ein. Metrik: eine Änderung erzeugt einen Job.
+- [x] **N-91 Batch-Datei für Aufgaben:** mehrere Ziele aus JSONL in die Queue. Metrik: ein Job pro Zeile, Duplikate dedupliziert.
+- [x] **N-92 Aufgaben-Vorlagen:** gespeicherte Prompt-Vorlagen mit Platzhaltern. Metrik: `run --template` ersetzt Variablen.
+- [x] **N-93 Export als Markdown-Bericht:** Task mit Trace und Antwort als Datei. Metrik: Bericht enthält Antwort und Status.
+- [x] **N-94 Vergleich zweier Tasks:** Diff von Antworten, Tokens und Verifikation. Metrik: Ausgabe zeigt Unterschiede.
+- [x] **N-95 Watch-Modus für Ziele:** beobachtet Datei und reiht Änderungen ein. Metrik: eine Änderung erzeugt einen Job.
 - [ ] **N-96 Zeitplaner:** `queue schedule --at` verschiebt Ausführung. Metrik: Job bleibt bis zur Zeit `queued`.
 - [ ] **N-97 Webhook-Benachrichtigung:** optionaler POST bei Job-Ende. Metrik: Fake-Server erhält ein Ereignis, Fehler blockieren nicht.
 - [ ] **N-98 Aufgaben-Archiv-Export:** alte Tasks als JSONL archivieren. Metrik: Roundtrip-Import erhält IDs.

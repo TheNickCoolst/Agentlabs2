@@ -405,11 +405,23 @@
 - **Offen:** 10 Ideen aus `IDEAS_100_NEXT.md` (Block J) und 72 aus `IDEAS_100.md`. Block I (N-81 bis N-90) ist damit vollständig.
 - **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
 
+### Iteration 33 — Batch 22: Block J Teil 1 (N-91, N-92, N-93, N-94, N-95)
+
+- **Umgesetzt:**
+  - N-91: `agentlab queue add --batch <jsonl|-> [--json]` liest ein JSON-Objekt `{goal, label?}` je Zeile; leere Zeilen werden übersprungen, ungültige Zeilen mit Zeilennummer abgelehnt; `Store.enqueue_batch` legt einen Job je eindeutigem Ziel an und dedupliziert aktive Duplikate (Ausgabe nennt `created`, `deduped` und `job_ids`).
+  - N-92: Vorlagen-Tabelle in SQLite (Schema-Version 6, Export/Import-Snapshot); `agentlab template add <name> --text|--file`, `list`, `show`, `delete`; `agentlab run --template NAME --var KEY=VALUE` rendert `{platzhalter}` mit escaped `{{`/`}}` und bricht bei fehlenden Variablen ab.
+  - N-93: `agentlab export <task_id> <datei.md>` schreibt Markdown mit Status, Goal, Antwort, Verifikationstabelle, Trace-Events und Attempts; nutzt den sicheren `validate_io_path`-Pfad.
+  - N-94: `agentlab compare <task_id_a> <task_id_b> [--json]` zeigt Antwort-Diff (unified diff), Token-/Aufruf-Deltas und Verifikationsänderungen je Teilschritt.
+  - N-95: `agentlab watch <datei>` beobachtet Inhalt (SHA-256-Baseline), reiht bei Änderung einen deduplizierten Run-Job ein und bietet mit `--max-jobs`, `--max-polls`, `--timeout` einen begrenzten Durchlauf; injizierbare `sleep`/`monotonic`-Hooks machen den Test deterministisch.
+- **Tests:** 5 neue Testmethoden in `tests/test_product_workflows.py`, Schema-Version-Erwartung in `tests/test_store.py` auf 6 aktualisiert; **266/266 Projekttests bestanden** (302/302 lokal inkl. Harness-Tests, 3 übersprungen, 20,9 s). Slop-Guard: 0 Fehler, 0 Warnungen. Reproduzierbarkeitsmanifest erneuert und geprüft (31 Code-Dateien, 100 Korpus-Aufgaben, 2 Ergebnisdateien; `doc links: ok`, 64 relative Links in 16 Dateien).
+- **Offen:** 5 Ideen aus `IDEAS_100_NEXT.md` (Rest Block J: N-96 bis N-100) und 72 aus `IDEAS_100.md`.
+- **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
+
 ## Was verifiziert wurde
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m unittest discover -s tests` | 261 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 297) |
+| `python3 -m unittest discover -s tests` | 266 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 302) |
 | Online-Evaluation mit echtem lokalen LLM (Qwen2.5-1.5B-Instruct, 30 Aufgaben, 1 Wiederholung) | abgeschlossen, 60 Records, echte Usage-Tokens, JSON + `BENCHMARKS_ONLINE.md`, 0 USD API-Kosten |
 | vollständiger Offline-Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI; Iteration 10 mit aktiver Namespace+Seccomp-Sandbox: Erfolg/Qualität/Tokens für `single`, `agentlab`, `agentlab_serial` unverändert (95,25 / 301,90 / 301,90), `agentlab_v0` 393,52 (UCB-Schwankung); Latenz `agentlab` 18,31 / 3,65 ms, Code 79,83 ms |
 | Namespace-Sandbox (Escape-Suite, Fallback, Strict-Modus, Timeout) | Tests bestanden: Namespace-Schicht allein (`seccomp=False`) mit read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), 8-MiB-tmpfs `/tmp`, UID 0 / PID 1, Prozessgruppen-Kill, Fallback und `strict`-Verweigerung |

@@ -23,10 +23,16 @@ from .online_eval import run_online_benchmark
 from .paths import read_json_file, validate_io_path
 from .planner import plan_structured, plan_topology, render_plan_dag
 from .redact import redact_text
+from .reporting import (
+    build_task_comparison, render_task_comparison, render_task_markdown,
+)
 from .router import check_models
 from .store import MAX_KNOWLEDGE_CONTENT_CHARS, Store
+from .templates import parse_variables as parse_template_variables
+from .templates import render_template
 from .types import KINDS, AgentLabError, Budget, Plan, Policy, Subtask
 from .verification import verify_subtask
+from .watch import watch_goal_file
 
 
 def _print_json(data: Any) -> None:
@@ -110,6 +116,19 @@ def cmd_run(args: argparse.Namespace) -> int:
                    offline_only=args.offline_only,
                    dynamic_parallel=getattr(args, "dynamic_parallel", False))
     try:
+        template_name = getattr(args, "template", None)
+        if template_name:
+            if goal:
+                raise ValueError("run accepts goal text or --template, not both")
+            template = app.store.get_template(template_name)
+            if template is None:
+                raise ValueError(f"unknown template: {template_name}")
+            variables = parse_template_variables(getattr(args, "var", None))
+            goal = render_template(template["template"], variables).strip()
+            if not goal:
+                raise ValueError("template rendered an empty goal")
+        elif not goal:
+            raise ValueError("run needs goal text or --template")
         if getattr(args, "dry_run", False):
             preview = app.dry_run(goal, budget=_budget_from_args(args))
             if args.json:
@@ -554,6 +573,41 @@ def cmd_queue(args: argparse.Namespace) -> int:
     if args.queue_command == "add":
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
         try:
+            if args.batch is not None:
+                try:
+                    if args.batch == "-":
+                        raw = sys.stdin.read()
+                    else:
+                        raw = Path(args.batch).expanduser().read_text(encoding="utf-8")
+                except OSError as exc:
+                    raise ValueError(f"cannot read batch file: {exc}") from exc
+                items: list[dict[str, Any]] = []
+                for lineno, line in enumerate(raw.splitlines(), start=1):
+                    if not line.strip():
+                        continue
+                    try:
+                        item = json.loads(line)
+                    except json.JSONDecodeError as exc:
+                        raise ValueError(f"batch line {lineno}: invalid JSON: {exc.msg}") from exc
+                    if not isinstance(item, dict):
+                        raise ValueError(f"batch line {lineno}: expected a JSON object")
+                    item_goal = item.get("goal")
+                    if not isinstance(item_goal, str) or not item_goal.strip():
+                        raise ValueError(
+                            f"batch line {lineno}: missing non-empty string 'goal'")
+                    item_label = item.get("label", args.label)
+                    if item_label is not None and not isinstance(item_label, str):
+                        raise ValueError(f"batch line {lineno}: label must be a string")
+                    items.append({"goal": item_goal.strip(), "label": item_label})
+                if not items:
+                    raise ValueError("batch file is empty")
+                result = store.enqueue_batch(items)
+                if args.json:
+                    _print_json(result)
+                else:
+                    print(f"Queued {result['created']} job(s), deduplicated "
+                          f"{result['deduped']} duplicate(s)")
+                return 0
             if args.goal is not None or args.goal_file is not None:
                 if args.goal_file is not None:
                     if args.goal_file == "-":
@@ -1177,6 +1231,114 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+def cmd_template(args: argparse.Namespace) -> int:
+    app = AgentLab(args.home, offline_only=True)
+    try:
+        if args.template_command == "add":
+            if args.file is not None:
+                source = validate_io_path(args.file)
+                try:
+                    text = source.read_text(encoding="utf-8")
+                except OSError as exc:
+                    raise ValueError(f"cannot read template file: {exc}") from exc
+            else:
+                text = args.text or ""
+            row = app.store.save_template(args.name, text)
+            if args.json:
+                _print_json(row)
+            else:
+                print(f"Stored template {row['name']}")
+        elif args.template_command == "list":
+            rows = app.store.list_templates()
+            if args.json:
+                _print_json(rows)
+            else:
+                for row in rows:
+                    preview = " ".join(row["template"].split())[:100]
+                    print(f"{row['name']}: {preview}")
+        elif args.template_command == "show":
+            row = app.store.get_template(args.name)
+            if row is None:
+                print(f"Unknown template: {args.name}", file=sys.stderr)
+                return 1
+            if args.json:
+                _print_json(row)
+            else:
+                sys.stdout.write(row["template"] + ("" if row["template"].endswith("\n") else "\n"))
+        elif args.template_command == "delete":
+            if not app.store.delete_template(args.name):
+                print(f"Unknown template: {args.name}", file=sys.stderr)
+                return 1
+            print(f"Deleted template {args.name}")
+    finally:
+        app.close()
+    return 0
+
+
+def cmd_export(args: argparse.Namespace) -> int:
+    app = AgentLab(args.home, offline_only=True)
+    try:
+        task = app.store.get_task(args.task_id)
+        if task is None:
+            print(f"Unknown task: {args.task_id}", file=sys.stderr)
+            return 1
+        subtasks = app.store.list_subtasks(args.task_id)
+        attempts = app.store.list_attempts(args.task_id)
+        events = app.store.list_events(args.task_id, limit=10000)
+        report = render_task_markdown(task, subtasks, attempts, events)
+        destination = validate_io_path(args.path)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            destination.write_text(report, encoding="utf-8")
+        except OSError as exc:
+            raise ValueError(f"cannot write export file: {exc}") from exc
+        print(f"Exported task {args.task_id} to {destination}")
+    finally:
+        app.close()
+    return 0
+
+
+def cmd_compare(args: argparse.Namespace) -> int:
+    app = AgentLab(args.home, offline_only=True)
+    try:
+        first = app.store.get_task(args.first_task)
+        second = app.store.get_task(args.second_task)
+        if first is None:
+            print(f"Unknown task: {args.first_task}", file=sys.stderr)
+            return 1
+        if second is None:
+            print(f"Unknown task: {args.second_task}", file=sys.stderr)
+            return 1
+        comparison = build_task_comparison(
+            args.first_task, args.second_task, first, second,
+            app.store.list_subtasks(args.first_task),
+            app.store.list_subtasks(args.second_task))
+        if args.json:
+            _print_json(comparison)
+        else:
+            print(render_task_comparison(comparison))
+    finally:
+        app.close()
+    return 0
+
+
+def cmd_watch(args: argparse.Namespace) -> int:
+    store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
+    try:
+        result = watch_goal_file(
+            store, args.path, interval=args.interval, max_jobs=args.max_jobs,
+            max_polls=args.max_polls, timeout=args.timeout, label=args.label)
+    finally:
+        store.close()
+    if args.json:
+        _print_json(result)
+    else:
+        print(f"Watch: {result['path']} polls={result['polls']} jobs={len(result['jobs'])}")
+        for item in result["jobs"]:
+            print(f"  queued job {item['job_id']} (poll {item['poll']}): {item['goal']}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="agentlab", description="AgentLab: reliable, resumable multi-agent orchestration")
@@ -1187,7 +1349,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("run", help="run a task")
-    p.add_argument("goal", nargs="+")
+    p.add_argument("goal", nargs="*")
+    p.add_argument("--template", default=None,
+                   help="render a stored prompt template as the goal")
+    p.add_argument("--var", action="append", default=[],
+                   help="template placeholder value KEY=VALUE (repeatable)")
     p.add_argument("--planner", choices=("auto", "structured", "llm"), default="auto")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--offline-only", action="store_true")
@@ -1312,8 +1478,11 @@ def build_parser() -> argparse.ArgumentParser:
     group = q.add_mutually_exclusive_group(required=True)
     group.add_argument("--goal")
     group.add_argument("--goal-file", help="read goal from file, or '-' for stdin")
+    group.add_argument("--batch",
+                       help="JSONL file with one {goal,label?} object per line, or '-' for stdin")
     group.add_argument("--resume-task")
     q.add_argument("--label", default=None, help="optional job label for grouping/filtering")
+    q.add_argument("--json", action="store_true")
     q = qsub.add_parser("list")
     q.add_argument("--limit", type=int, default=50)
     q.add_argument("--status", default=None,
@@ -1461,6 +1630,48 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("version", help="show AgentLab, Python and SQLite versions")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_version)
+
+    p = sub.add_parser("template", aliases=["templates"],
+                       help="store and render reusable prompt templates")
+    tsub = p.add_subparsers(dest="template_command", required=True)
+    q = tsub.add_parser("add", help="store or replace a prompt template")
+    q.add_argument("name")
+    group = q.add_mutually_exclusive_group(required=True)
+    group.add_argument("--text", help="template text with {placeholder} fields")
+    group.add_argument("--file", help="read template text from a file")
+    q.add_argument("--json", action="store_true")
+    q = tsub.add_parser("list", help="list stored templates")
+    q.add_argument("--json", action="store_true")
+    q = tsub.add_parser("show", help="print one template")
+    q.add_argument("name")
+    q.add_argument("--json", action="store_true")
+    q = tsub.add_parser("delete", help="delete a stored template")
+    q.add_argument("name")
+    p.set_defaults(func=cmd_template)
+
+    p = sub.add_parser("export", help="export one task as a Markdown report")
+    p.add_argument("task_id")
+    p.add_argument("path")
+    p.set_defaults(func=cmd_export)
+
+    p = sub.add_parser("compare", help="compare two tasks: answer, tokens and verification")
+    p.add_argument("first_task")
+    p.add_argument("second_task")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_compare)
+
+    p = sub.add_parser("watch", help="watch a goal file and enqueue a job when it changes")
+    p.add_argument("path")
+    p.add_argument("--interval", type=float, default=1.0)
+    p.add_argument("--max-jobs", type=int, default=0,
+                   help="stop after this many new jobs (0=unlimited)")
+    p.add_argument("--max-polls", type=int, default=0,
+                   help="stop after this many polls (0=unlimited)")
+    p.add_argument("--timeout", type=float, default=0.0,
+                   help="stop after this many seconds (0=unlimited)")
+    p.add_argument("--label", default="watch")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_watch)
     return parser
 
 
