@@ -74,17 +74,17 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 - [x] **I-57 `knowledge import <pfad>`:** importiert mit Validierung und Upsert; ungültige Dateien scheitern mit Exit 1. Metrik: keine stillen Teilimporte bei Formatfehlern.
 - [x] **I-58 Zeitliche Abwertung von Lehren:** Nutzen wird mit Halbwertszeit (Standard 7 Tage) abgewertet. Metrik: Test und Experiment: alte perfekte Lehre verliert gegen frische moderate Lehre.
 - [x] **I-59 Lehren-Transfertest:** kontrolliertes Experiment mit simuliertem Modell (kein echtes LLM): 0 % → 100 % Erfolg, 229 → 129 Tokens (−43,67 %). Metrik: JSON `iteration15_lessons_transfer.json`.
-- [ ] **I-60 Lexikalische Lehrensuche:** Suchbegriffe aus aktuellem Fehler statt nur `kind`. Metrik: relevantere Lehre in Top-3.
+- [x] **I-60 Lexikalische Lehrensuche:** Suchbegriffe aus aktuellem Fehler statt nur `kind`. Metrik: relevantere Lehre in Top-3.
 - [ ] **I-61 Embedding-Suche optional:** lokale, kostenlose Erweiterung hinter Adapter, Offline-Fallback. Metrik: kein Pflichtimport, deterministischer Fallback.
-- [ ] **I-62 Wissens-Konflikterkennung:** gleiche Keys mit abweichendem Inhalt markieren und Version behalten. Metrik: Konfliktliste in `memory`-Ausgabe.
-- [ ] **I-63 Episoden komprimieren:** kurze, deduplizierte Episodenzusammenfassungen statt Volltext. Metrik: Token-Ersparnis bei Knowledge-Abruf.
+- [x] **I-62 Wissens-Konflikterkennung:** gleiche Keys mit abweichendem Inhalt markieren und Version behalten. Metrik: Konfliktliste in `memory`-Ausgabe.
+- [x] **I-63 Episoden komprimieren:** kurze, deduplizierte Episodenzusammenfassungen statt Volltext. Metrik: Token-Ersparnis bei Knowledge-Abruf.
 - [ ] **I-64 Erfolgreiche Reparaturmuster lernen:** `reclassify`/`split`/`escalate`-Erfolge je Fehlersignatur zählen. Metrik: Reparaturwahl nutzt Historie.
 - [ ] **I-65 Modell-Statistiken mit Bootstrap-CI:** Konfidenzintervalle pro Modell/Rolle. Metrik: Bericht zeigt Unsicherheit.
-- [ ] **I-66 Prompt-Statistiken exportieren:** `memory prompts --json` inkl. UCB-Werte und Rang. Metrik: nachvollziehbare Auswahl.
-- [ ] **I-67 Lehren-Prompt-Budget:** hartes Zeichen-/Tokenlimit für injizierte Lehren. Metrik: keine Prompt-Überschreitung.
+- [x] **I-66 Prompt-Statistiken exportieren:** `memory prompts --json` inkl. UCB-Werte und Rang. Metrik: nachvollziehbare Auswahl.
+- [x] **I-67 Lehren-Prompt-Budget:** hartes Zeichen-/Tokenlimit für injizierte Lehren. Metrik: keine Prompt-Überschreitung.
 - [ ] **I-68 Fehlermuster zusammenführen:** ähnliche Signaturen über Normalisierung hinaus clustern. Metrik: doppelte Muster sinken kontrolliert.
-- [ ] **I-69 Wissens-Tags:** optionale Tags für Filter und Suche. Metrik: `knowledge list --tag`.
-- [ ] **I-70 Löschfunktion mit Audit:** `knowledge delete`/`memory forget` mit Grundprotokoll. Metrik: Löschung im Eventlog nachvollziehbar.
+- [x] **I-69 Wissens-Tags:** optionale Tags für Filter und Suche. Metrik: `knowledge list --tag`.
+- [x] **I-70 Löschfunktion mit Audit:** `knowledge delete`/`memory forget` mit Grundprotokoll. Metrik: Löschung im Eventlog nachvollziehbar.
 
 ## E — Planner, Engine, Budgets (71–85)
 

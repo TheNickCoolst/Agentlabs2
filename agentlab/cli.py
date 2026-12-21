@@ -741,7 +741,18 @@ def cmd_memory(args: argparse.Namespace) -> int:
             rows = app.store.get_prompt_stats(args.role)
             _print_json(rows) if args.json else [print(
                 f"{r['role']:<24} {r['variant']:<9} trials={r['trials']:<4} "
-                f"successes={r['successes']:<4} reward_sum={r['reward_sum']:.2f}") for r in rows]
+                f"successes={r['successes']:<4} reward_sum={r['reward_sum']:.2f} "
+                f"ucb={r.get('ucb', 0.0):.4f} rank={r.get('rank', '-')}") for r in rows]
+        elif args.memory_command == "conflicts":
+            rows = app.memory.knowledge_conflicts(kind=args.kind, limit=args.limit)
+            _print_json(rows) if args.json else [print(
+                f"[{r['kind']}:{r['key']}] old={str(r.get('old_content', ''))[:80]!r} "
+                f"new={str(r.get('new_content', ''))[:80]!r} at={r.get('created_at')}")
+                for r in rows] if rows else print("No knowledge conflicts")
+        elif args.memory_command == "forget":
+            if not app.memory.forget(args.kind, args.key, args.reason):
+                raise ValueError(f"knowledge not found: {args.kind}:{args.key}")
+            print(f"Forgot knowledge {args.kind}:{args.key} (reason: {args.reason})")
         elif args.memory_command == "models":
             rows = app.store.get_model_stats(args.role)
             _print_json(rows) if args.json else [print(
@@ -2347,6 +2358,14 @@ def build_parser() -> argparse.ArgumentParser:
     m = msub.add_parser("prompts")
     m.add_argument("--role")
     m.add_argument("--json", action="store_true")
+    m = msub.add_parser("conflicts")
+    m.add_argument("--kind")
+    m.add_argument("--limit", type=int, default=100)
+    m.add_argument("--json", action="store_true")
+    m = msub.add_parser("forget")
+    m.add_argument("kind")
+    m.add_argument("key")
+    m.add_argument("--reason", required=True, help="reason stored in the audit event")
     m = msub.add_parser("models")
     m.add_argument("--role", default=None, help="filter model stats by role")
     m.add_argument("--json", action="store_true")
