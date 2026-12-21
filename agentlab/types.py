@@ -50,6 +50,16 @@ class ToolError(AgentLabError):
     """Raised when a bounded tool rejects invalid input."""
 
 
+def timeout_message(limit_s: float, elapsed_s: float, what: str = "operation") -> str:
+    """Describe a timeout with both its configured limit and the time that passed."""
+    return (f"{what} timed out after {max(0.0, float(elapsed_s)):.3f}s "
+            f"(limit {max(0.0, float(limit_s)):.3f}s)")
+
+
+class OperationTimeout(ToolError, TimeoutError):
+    """A timeout that can be caught as either ToolError or TimeoutError."""
+
+
 class PlanValidationError(AgentLabError):
     """Raised when a plan violates schema or DAG constraints."""
 

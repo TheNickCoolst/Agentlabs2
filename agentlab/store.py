@@ -532,6 +532,15 @@ class Store:
                 (task_id, event_type, json.dumps(data or {}), utcnow()),
             )
 
+    def has_event(self, task_id: str, event_type: str) -> bool:
+        """Return True when the task already has at least one event of this type."""
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT 1 FROM events WHERE task_id=? AND type=? LIMIT 1",
+                (task_id, event_type),
+            ).fetchone()
+        return row is not None
+
     def list_events(self, task_id: str, limit: int = 500) -> list[dict[str, Any]]:
         with self._lock:
             rows = self._conn.execute(

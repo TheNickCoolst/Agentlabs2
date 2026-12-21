@@ -10,7 +10,7 @@ from agentlab.models import ModelResponse, OpenAICompatibleBackend
 from agentlab.prompts import (
     MAX_LESSON_CHARS, PromptRegistry, build_user_prompt, compose_system_prompt,
 )
-from agentlab.router import ModelRouter
+from agentlab.router import ModelRouter, RetryBackoff
 from agentlab.store import Store
 from agentlab.types import (
     AgentSpec, BudgetPaused, ModelError, ModelProfile, ModelRequest, Subtask, UnsupportedError,
@@ -201,6 +201,40 @@ class RouterTests(unittest.TestCase):
         self.assertEqual(ctx.exception.model, "first")
         self.assertEqual(len(second2.calls), 0)
 
+    def test_retry_backoff_uses_injected_clock(self):
+        class FakeClock:
+            def __init__(self):
+                self.now = 0.0
+                self.sleeps = []
+
+            def clock(self):
+                return self.now
+
+            def sleep(self, seconds):
+                self.sleeps.append(seconds)
+                self.now += seconds
+
+        fake = FakeClock()
+        backoff = RetryBackoff(base_s=0.1, factor=2.0, max_s=0.15,
+                               clock=fake.clock, sleep=fake.sleep)
+        self.assertEqual([backoff.delay_for(i) for i in range(4)], [0.1, 0.15, 0.15, 0.15])
+        self.assertEqual(backoff.wait(0), 0.1)
+        self.assertEqual(fake.sleeps, [0.1])
+        self.assertAlmostEqual(fake.now, 0.1)
+        error = ModelError("temporary outage", retryable=True)
+        first, second = FakeBackend(error=error), FakeBackend("fallback")
+        router = ModelRouter(self.store, lambda_cost=10.0, lambda_latency=0.0001,
+                             backoff=backoff)
+        router.add(ModelProfile("first", quality=0.9, general_purpose=True, est_latency_ms=1),
+                   first)
+        router.add(ModelProfile("second", quality=0.6, general_purpose=True, est_latency_ms=10),
+                   second)
+        request = make_request(kind="general", requires_general=True, role="Generalist")
+        response = router.complete(request)
+        self.assertEqual(response.text, "fallback")
+        self.assertEqual(fake.sleeps, [0.1, 0.1])
+        self.assertAlmostEqual(fake.now, 0.2)
+
     def test_empty_router(self):
         router = ModelRouter(self.store)
         with self.assertRaises(UnsupportedError):
@@ -266,6 +300,19 @@ class OpenAICompatibleBackendTests(unittest.TestCase):
             server.shutdown()
             server.server_close()
             thread.join(timeout=2)
+
+    def test_model_timeout_reports_limit_and_elapsed(self):
+        from unittest.mock import patch
+        backend = OpenAICompatibleBackend("http://127.0.0.1:9/v1", "m", timeout_s=0.25)
+        request = ModelRequest(role="r", kind="general", instruction="i",
+                               system_prompt="sys", user_prompt="hello", goal="g")
+        with patch("agentlab.models.urllib.request.urlopen",
+                   side_effect=TimeoutError("timed out")):
+            with self.assertRaises(ModelError) as ctx:
+                backend.complete(request)
+        self.assertTrue(ctx.exception.retryable)
+        self.assertIn("model request timed out after", str(ctx.exception))
+        self.assertIn("(limit 0.250s)", str(ctx.exception))
 
 
 if __name__ == "__main__":

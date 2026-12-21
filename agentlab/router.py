@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
+from typing import Callable
 
 from .models import ModelBackend
 from .store import Store
@@ -17,15 +18,41 @@ class ModelEntry:
     backend: ModelBackend
 
 
+@dataclass
+class RetryBackoff:
+    """Deterministic exponential wait between retryable model failures."""
+
+    base_s: float = 0.02
+    factor: float = 2.0
+    max_s: float = 0.5
+    clock: Callable[[], float] = time.monotonic
+    sleep: Callable[[float], None] = time.sleep
+
+    def delay_for(self, attempt: int) -> float:
+        if self.base_s <= 0:
+            return 0.0
+        return min(self.max_s, self.base_s * (self.factor ** max(0, int(attempt))))
+
+    def wait(self, attempt: int) -> float:
+        delay = self.delay_for(attempt)
+        if delay > 0:
+            started = self.clock()
+            self.sleep(delay)
+            _ = self.clock() - started
+        return delay
+
+
 class ModelRouter:
     """Selects the best model per call using quality, observed success, cost and latency."""
 
     def __init__(self, store: Store, entries: list[ModelEntry] | None = None,
-                 lambda_cost: float = 50.0, lambda_latency: float = 0.0005):
+                 lambda_cost: float = 50.0, lambda_latency: float = 0.0005,
+                 backoff: RetryBackoff | None = None):
         self.store = store
         self.entries: list[ModelEntry] = list(entries or [])
         self.lambda_cost = float(lambda_cost)
         self.lambda_latency = float(lambda_latency)
+        self.backoff = backoff or RetryBackoff()
 
     def add(self, profile: ModelProfile, backend: ModelBackend) -> None:
         self.entries = [e for e in self.entries if e.profile.name != profile.name]
@@ -112,7 +139,7 @@ class ModelRouter:
     def complete(self, request: ModelRequest, remaining_cost_usd: float = 0.0) -> ModelResponse:
         ordered = self._ordered_entries(request, remaining_cost_usd, request.role)
         last_error: ModelError | None = None
-        for entry in ordered:
+        for index, entry in enumerate(ordered):
             started = time.perf_counter()
             try:
                 raw = entry.backend.complete(request)
@@ -122,6 +149,8 @@ class ModelRouter:
                 last_error = exc
                 if not exc.retryable:
                     raise
+                if index < len(ordered) - 1:
+                    self.backoff.wait(index)
                 continue
             except Exception as exc:  # backend bugs must not silently look like success
                 raise ModelError(f"backend {entry.profile.name} failed: {exc}", retryable=False,

@@ -236,7 +236,8 @@ class Engine:
         usage = self.store.merge_attempt_usage(task_id, old_usage)
         deadline = time.monotonic() + budget.max_seconds if budget.max_seconds > 0 else None
         guard = RunGuard(usage, budget, deadline=deadline,
-                         daily_cost_usd=self.store.daily_cost_usd())
+                         daily_cost_usd=self.store.daily_cost_usd(),
+                         warned=self.store.has_event(task_id, "budget_warning"))
         self.store.update_task(task_id, status=TaskStatus.RUNNING.value, error=None)
         self.store.save_task_usage(task_id, guard.snapshot())
         self.store.add_event(task_id, "run_started", {"usage": guard.snapshot().to_dict()})
@@ -299,6 +300,7 @@ class Engine:
                                    guard)
             batch = ready[:min(len(ready), remaining_steps, agent_slots)]
             guard.add_agents(len(batch))
+            self._emit_budget_warning(task_id, guard)
             self.store.save_task_usage(task_id, guard.snapshot())
             completed_results = {
                 sid: row["result"] for sid, row in states.items()
@@ -349,6 +351,11 @@ class Engine:
                 return self._pause(task_id, paused_reason, guard)
             # A failed subtask is handled at the top of the loop: either repaired by the
             # deterministic replanner or reported as a task failure.
+
+    def _emit_budget_warning(self, task_id: str, guard: RunGuard) -> None:
+        warning = guard.budget_warning()
+        if warning:
+            self.store.add_event(task_id, "budget_warning", warning)
 
     def _run_subtask(self, task_id: str, goal: str, plan: Plan, spec_dict: dict[str, Any],
                      completed_results: dict[str, dict[str, Any]], guard: RunGuard,

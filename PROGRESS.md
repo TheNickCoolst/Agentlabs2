@@ -3,10 +3,10 @@
 ## Aktueller Stand
 
 - **Datum:** 2026-12-21 (UTC)
-- **Version:** 0.1.0, Iteration 22; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
+- **Version:** 0.1.0, Iteration 23; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
 - **Branch:** `main`
 - **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4, `1773473` Iteration 5 (Plan-Reparatur, Lehren-Nützlichkeit, Planerbudget, Bootstrap-Intervalle), `5a5744b` Iteration 6 (R-01 Online-Evaluation mit echtem lokalen LLM), `3f7a518` Iteration 7 (R-02 Namespace-Sandbox), `3ae6c2c` Iteration 8 (`print`-Abfang, E-23), `bad77b2` Iteration 9 (R-02 Seccomp-BPF), `90d0934` Iteration 10 (Review Seccomp, Offline-Benchmark mit Sandbox), `1371156` Iteration 11 (R-08 Multi-Prozess-Queue mit Leases und Idempotenz), `7c86dda` Iteration 12 (Ideenliste `IDEAS_100.md` + Batch 1: `doctor`, `backup`, Queue-Statistik/Retry/Cancel, Wissens-Export/Import), `03bab64` Iteration 13 (Batch 2: `version`, Lease-Jitter, Queue-Filter, Schema-Version, Korpus-Ground-Truth-Test, Latenz-Perzentile), `c95a785` Iteration 14 (Batch 3: Benchmark-Vergleich, 20 Freitextaufgaben, Queue-Purge, kooperativer Abbruch, Lückenmarkierung), `e8a976d` Iteration 15 (Batch 4: Einheiten-/Datums-/Prozent-Verifier, Tageskostenlimit, Token-Kalibrierung, Korpus 100 Aufgaben, Multi-Seed-Benchmark, Lehren-Abwertung und Transfertest), `c9db053` Iteration 16 (neue Ideenliste `IDEAS_100_NEXT.md` + Batch 1: Status-/Trace-/Wissensfilter, `usage`, Queue-Sortierung, `--goal-file`).
-- **Tests:** 201/201 Projekttests bestanden (lokal inkl. nicht versionierter Harness-Tests: 237/237, 3 übersprungen; `python3 -m unittest discover -s tests`)
+- **Tests:** 208/208 Projekttests bestanden (lokal inkl. nicht versionierter Harness-Tests: 244/244, 3 übersprungen; `python3 -m unittest discover -s tests`)
 - **Benchmark:** Offline-Referenz `benchmarks/results/benchmark.json` / `BENCHMARKS.md` (Iteration 15, 80 Testaufgaben, 3 Wiederholungen: `single` 65,0 % / 76,47 Tokens, `agentlab_v0` 100 % / 306,03, `agentlab` 100 % / 226,06; Latenz VM-abhängig); Multi-Seed `benchmarks/results/benchmark_multiseed.json` / `BENCHMARKS_MULTISEED.md` (5 Seeds, `agentlab` 226,06 ± 0,00, 95-%-CI [226,06; 226,06]; `agentlab_v0` 305,99 ± 0,37); echte lokale LLM-Evaluation `benchmarks/results/benchmark_online.json` / `BENCHMARKS_ONLINE.md` (historisch Iteration 6, 30 Aufgaben, 60 Records); Lehren-Experiment `benchmarks/results/iteration15_lessons_transfer.json`; Token-Kalibrierung `benchmarks/results/token_calibration.json`; T-C3-Recheck `benchmarks/results/t_c3_recheck.json`; Sandbox-Messungen `sandbox_overhead.json`, `sandbox_overhead_iteration9.json`, `sandbox_overhead_iteration7.json`; `iteration11_multiprocess.json`.
 - **Resumierbarkeit:** keine laufenden Hintergrundprozesse, keine offenen Jobs im Projekt-Home; alle Benchmarks liefen in temporären Verzeichnissen. Lokaler Modellserver und Modell liegen ignoriert unter `.llm/` und sind nach einem Neustart manuell zu starten.
 
@@ -286,11 +286,22 @@
 - **Offen:** 60 Ideen aus `IDEAS_100_NEXT.md` (Block E bis weitere Blöcke) und 72 aus `IDEAS_100.md`. Block D (N-31 bis N-40) ist damit vollständig.
 - **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
 
+### Iteration 23 — Batch 12: Block E Teil 1 (N-41, N-42, N-48, N-49)
+
+- **Umgesetzt:**
+  - N-41: `usage --cost-per-day` gibt den Tagesverlauf als ASCII-Tabelle (`day`, `attempts`, `tokens`, `cost_usd`) über den gemeinsamen Helfer `format_ascii_table` aus; die Werte stammen aus derselben `usage_summary` wie `usage --json`.
+  - N-42: `RunGuard.budget_warning()` meldet einmalig, wenn Tokens, Kosten, Tageskosten, Agenten oder Zeit 80 % eines Limits erreichen; der Worker und die Engine schreiben das Event `budget_warning` mit erreichten Anteilen, ohne den Lauf abzubrechen. Ein bereits vorhandenes Event (`Store.has_event`) verhindert Duplikate auch über Resume hinweg.
+  - N-48: `timeout_message(limit_s, elapsed_s, ...)` nennt Limit und vergangene Zeit; Regex-Timeouts werfen `OperationTimeout` (Fangbar als `ToolError` und `TimeoutError`) mit beiden Angaben, Modell-Timeouts nennen sie im `ModelError` (weiterhin `retryable=True`).
+  - N-49: `RetryBackoff` wartet deterministisch exponentiell zwischen wiederholbaren Backend-Fehlern (Basis 0,02 s, Faktor 2, Deckel 0,5 s) und akzeptiert injizierbare Uhr und Schlaffunktion; der Router nutzt ihn beim Fallback und der Worker bei wiederholbaren Backend-Fehlern.
+- **Tests:** 7 neue Testmethoden (CLI-Tabelle gegen JSON, Budgetwarnung im Lauf/in der Engine/mit Uhr, Modell-Timeout, Backoff mit injizierter Uhr, Regex-Timeout als `TimeoutError`); **208/208 Projekttests bestanden** (244/244 lokal inkl. Harness-Tests, 3 übersprungen; 11,5 s). Slop-Guard: 0 Fehler, 0 Warnungen.
+- **Offen:** 56 Ideen aus `IDEAS_100_NEXT.md` (Rest Block E: N-43 bis N-47, N-50, danach weitere Blöcke) und 72 aus `IDEAS_100.md`.
+- **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
+
 ## Was verifiziert wurde
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m unittest discover -s tests` | 201 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 237) |
+| `python3 -m unittest discover -s tests` | 208 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 244) |
 | Online-Evaluation mit echtem lokalen LLM (Qwen2.5-1.5B-Instruct, 30 Aufgaben, 1 Wiederholung) | abgeschlossen, 60 Records, echte Usage-Tokens, JSON + `BENCHMARKS_ONLINE.md`, 0 USD API-Kosten |
 | vollständiger Offline-Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI; Iteration 10 mit aktiver Namespace+Seccomp-Sandbox: Erfolg/Qualität/Tokens für `single`, `agentlab`, `agentlab_serial` unverändert (95,25 / 301,90 / 301,90), `agentlab_v0` 393,52 (UCB-Schwankung); Latenz `agentlab` 18,31 / 3,65 ms, Code 79,83 ms |
 | Namespace-Sandbox (Escape-Suite, Fallback, Strict-Modus, Timeout) | Tests bestanden: Namespace-Schicht allein (`seccomp=False`) mit read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), 8-MiB-tmpfs `/tmp`, UID 0 / PID 1, Prozessgruppen-Kill, Fallback und `strict`-Verweigerung |

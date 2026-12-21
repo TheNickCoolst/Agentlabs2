@@ -71,6 +71,32 @@ class OfflineEngineTests(unittest.TestCase):
         self.assertIn("daily cost limit", task["error"])
         self.assertEqual(task["usage"]["model_calls"], 0)
 
+    def test_budget_warning_event_once_per_task(self):
+        task = self.h.engine.run("What is 6 * 7?", budget=Budget(max_agents=1))
+        self.assertEqual(task["status"], "completed", task.get("error"))
+        warnings = [e for e in self.h.store.list_events(task["id"])
+                    if e["type"] == "budget_warning"]
+        self.assertEqual(len(warnings), 1)
+        self.assertEqual(warnings[0]["data"]["fraction"], 0.8)
+        self.assertIn("agents", warnings[0]["data"]["reached"])
+        self.h.engine.resume(task["id"])
+        warnings = [e for e in self.h.store.list_events(task["id"])
+                    if e["type"] == "budget_warning"]
+        self.assertEqual(len(warnings), 1)
+
+    def test_budget_warning_from_token_usage_emitted_once(self):
+        h = EngineHarness(backend=TokenHeavyBackend(),
+                          profile=ModelProfile("heavy", quality=0.8, general_purpose=True))
+        try:
+            task = h.engine.run("Calculate: 6 * 7.", budget=Budget(max_tokens=1000))
+            self.assertEqual(task["status"], "completed", task.get("error"))
+            warnings = [e for e in h.store.list_events(task["id"])
+                        if e["type"] == "budget_warning"]
+            self.assertEqual(len(warnings), 1)
+            self.assertIn("tokens", warnings[0]["data"]["reached"])
+        finally:
+            h.close()
+
     def test_cancel_check_pauses_before_work_and_can_resume(self):
         cancelled = self.h.engine.run(THREE_PART_GOAL, cancel_check=lambda: True)
         self.assertEqual(cancelled["status"], "paused")
@@ -144,6 +170,37 @@ class OfflineEngineTests(unittest.TestCase):
         plan = Plan.from_dict(self.h.engine.store.get_task(
             self.h.engine.run("What is 2 + 2?")["id"])["plan"])
         validate_plan(plan)
+
+
+class TokenHeavyBackend:
+    def complete(self, request):
+        return ModelResponse("42", prompt_tokens=400, completion_tokens=400)
+
+
+class BudgetGuardWarningTests(unittest.TestCase):
+    def test_budget_warning_returns_at_most_once(self):
+        guard = RunGuard(Usage(agents=3), Budget(max_agents=5))
+        self.assertIsNone(guard.budget_warning())
+        guard.usage.agents = 5
+        warning = guard.budget_warning()
+        self.assertIsNotNone(warning)
+        self.assertIn("agents", warning["reached"])
+        self.assertIsNone(guard.budget_warning())
+        guard.usage.agents = 9
+        self.assertIsNone(guard.budget_warning())
+        with self.assertRaises(ValueError):
+            RunGuard(Usage(), Budget()).budget_warning(1.5)
+
+    def test_budget_warning_uses_injected_clock_for_time(self):
+        now = [0.0]
+        guard = RunGuard(Usage(), Budget(max_seconds=10.0), deadline=10.0,
+                         clock=lambda: now[0])
+        self.assertIsNone(guard.budget_warning())
+        now[0] = 8.5
+        warning = guard.budget_warning()
+        self.assertIsNotNone(warning)
+        self.assertIn("time", warning["reached"])
+        self.assertAlmostEqual(warning["reached"]["time"], 0.85)
 
 
 class RecordingStructuredBackend:

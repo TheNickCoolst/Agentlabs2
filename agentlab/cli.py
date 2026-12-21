@@ -296,12 +296,36 @@ def cmd_knowledge(args: argparse.Namespace) -> int:
     return 0
 
 
+def format_ascii_table(headers: list[str], rows: list[list[str]]) -> str:
+    """Render a simple deterministic ASCII table without extra dependencies."""
+    widths = [len(str(header)) for header in headers]
+    for row in rows:
+        for index, cell in enumerate(row):
+            widths[index] = max(widths[index], len(str(cell)))
+
+    def render(values: list[str]) -> str:
+        return "| " + " | ".join(
+            str(value).ljust(widths[index]) for index, value in enumerate(values)) + " |"
+
+    border = "+-" + "-+-".join("-" * width for width in widths) + "-+"
+    lines = [border, render(headers), border]
+    lines.extend(render(row) for row in rows)
+    lines.append(border)
+    return "\n".join(lines)
+
+
 def cmd_usage(args: argparse.Namespace) -> int:
     store = Store((Path(args.home).expanduser() if args.home else default_home()) / "agentlab.db")
     try:
         summary = store.usage_summary(days=args.days)
         if args.json:
             _print_json(summary)
+        elif args.cost_per_day:
+            scope = f"last {args.days} day(s)" if args.days is not None else "all time"
+            rows = [[row["day"], str(row["attempts"]), str(row["total_tokens"]),
+                     f"{row['cost_usd']:.6f}"] for row in summary["by_day"]]
+            print(f"Cost per day ({scope}):")
+            print(format_ascii_table(["day", "attempts", "tokens", "cost_usd"], rows))
         else:
             scope = f"last {args.days} day(s)" if args.days is not None else "all time"
             print(f"Usage ({scope}): attempts={summary['attempts']} "
@@ -1061,6 +1085,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("usage", help="aggregate recorded attempts, tokens and costs")
     p.add_argument("--days", type=int, default=None, help="limit to the last N UTC days")
+    p.add_argument("--cost-per-day", action="store_true",
+                   help="show the daily cost history as an ASCII table")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_usage)
 

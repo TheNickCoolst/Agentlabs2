@@ -532,6 +532,26 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("cannot be combined", err)
 
+    def test_usage_cost_per_day_table_matches_json(self):
+        for goal in ("What is 2 + 2?", "What is 6 * 7?"):
+            code, _, err = invoke(["--home", self.home, "run", goal])
+            self.assertEqual(code, 0, err)
+        code, out, err = invoke(["--home", self.home, "usage", "--json"])
+        self.assertEqual(code, 0, err)
+        summary = json.loads(out)
+        code, out, err = invoke(["--home", self.home, "usage", "--cost-per-day"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Cost per day (all time):", out)
+        rows = [line for line in out.splitlines() if line.startswith("| ") and "day" not in line]
+        parsed = [[cell.strip() for cell in line.strip("| ").split("|")] for line in rows]
+        expected = [[row["day"], str(row["attempts"]), str(row["total_tokens"]),
+                     f"{row['cost_usd']:.6f}"] for row in summary["by_day"]]
+        self.assertEqual(parsed, expected)
+        code, out, err = invoke(["--home", self.home, "usage", "--days", "1",
+                                 "--cost-per-day"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Cost per day (last 1 day(s)):", out)
+
     def test_new_cli_filters_trace_usage_goal_file_and_sort(self):
         code, _, err = invoke(["--home", self.home, "run", "What is 2 + 2?"])
         self.assertEqual(code, 0, err)
