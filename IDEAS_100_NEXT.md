@@ -15,7 +15,7 @@ Verifikation, keine Behauptung ohne Messung. Status: `[x]` umgesetzt und geteste
 - [x] **N-07 `queue add --goal-file <datei|->`:** liest das Ziel aus Datei oder stdin. Metrik: identischer Job wie mit `--goal`.
 - [x] **N-08 `knowledge list --min-confidence X`:** filtert Wissenseinträge nach Mindestkonfidenz. Metrik: Einträge unter X fehlen, Bereich 0..1 validiert.
 - [x] **N-09 `memory models --role <rolle>`:** filtert Modellstatistiken nach Rolle. Metrik: nur passende Rollen.
-- [ ] **N-10 Globale Option `--yes`:** überspringt Bestätigungen in Skripten. Metrik: ohne Flag bleibt Bestätigung aktiv.
+- [x] **N-10 Globale Option `--yes`:** überspringt Bestätigungen in Skripten. Metrik: ohne Flag bleibt Bestätigung aktiv.
 
 ## B — Queue und Betrieb (N-11 bis N-20)
 
@@ -26,31 +26,31 @@ Verifikation, keine Behauptung ohne Messung. Status: `[x]` umgesetzt und geteste
 - [x] **N-15 `queue stats --by-day`:** Jobs je Erstellungstag. Metrik: Summe entspricht Gesamtzahl.
 - [x] **N-16 Lease-Verlauf in `queue list --verbose`:** letzter Owner und Ablaufzeit sichtbar. Metrik: abgelaufene Lease klar markiert.
 - [x] **N-17 `queue cancel --all-queued`:** bricht alle wartenden Jobs ab. Metrik: laufende/done Jobs unberührt.
-- [ ] **N-18 `queue purge --dry-run --json`:** maschinenlesbare Purge-Vorschau. Metrik: gleiche Zahlen wie Textmodus.
-- [ ] **N-19 `agentlab db vacuum`:** kompaktiert SQLite nach Bestätigung. Metrik: Dateigröße sinkt oder bleibt gleich, Integrität ok.
-- [ ] **N-20 `agentlab db export <json>`:** exportiert Aufgaben/Jobs als JSON-Snapshot. Metrik: Roundtrip-Import möglich.
+- [x] **N-18 `queue purge --dry-run --json`:** maschinenlesbare Purge-Vorschau. Metrik: gleiche Zahlen wie Textmodus.
+- [x] **N-19 `agentlab db vacuum`:** kompaktiert SQLite nach Bestätigung. Metrik: Dateigröße sinkt oder bleibt gleich, Integrität ok.
+- [x] **N-20 `agentlab db export <json>`:** exportiert Aufgaben/Jobs als JSON-Snapshot. Metrik: Roundtrip-Import möglich.
 
 ## C — Verifier und Tools (N-21 bis N-30)
 
-- [ ] **N-21 Statistik-Verifier:** Varianz, Standardabweichung und Perzentile. Metrik: Toleranzvergleich exakt.
-- [ ] **N-22 CSV-Tabellen-Verifier:** Zeilen, Spalten, Summen und Filter auf CSV-Text. Metrik: Parser ohne Abhängigkeiten.
-- [ ] **N-23 Regex-Such-Verifier:** Muster finden, zählen, ersetzen mit Längenlimit. Metrik: ReDoS-Schutztest.
-- [ ] **N-24 Einheiten mit Präfixen:** µs, ms, MB, GB und Zeitumrechnung. Metrik: neue Testfälle 100 %.
-- [ ] **N-25 Datum mit Zeitzonen:** UTC-Offset-Differenz in Stunden. Metrik: ISO-Parsing testet Sommer/Winter.
-- [ ] **N-26 Prozent mit Zinseszins:** Jahreszins mit Zinseszins. Metrik: Formel gegen Handrechnung.
-- [ ] **N-27 Hash-Verifier:** SHA-256/CRC32 eines Textes prüfen. Metrik: bekannte Testvektoren.
-- [ ] **N-28 Sortier-Verifier:** sortierte Liste und Median-Bestimmung. Metrik: Duplikate und negative Werte.
-- [ ] **N-29 Verifier-Diagnose `verify`:** führt einen Einzelcheck per CLI aus. Metrik: Exit-Code wie Test.
-- [ ] **N-30 Verifier-Fehlertext kompakt:** nur erwartete/erhaltene Zeile für Retry. Metrik: Prompt-Tokens sinken im Test.
+- [x] **N-21 Statistik-Verifier:** Varianz, Standardabweichung und Perzentile. Metrik: Toleranzvergleich exakt.
+- [x] **N-22 CSV-Tabellen-Verifier:** Zeilen, Spalten, Summen und Filter auf CSV-Text. Metrik: Parser ohne Abhängigkeiten.
+- [x] **N-23 Regex-Such-Verifier:** Muster finden, zählen, ersetzen mit Längenlimit. Metrik: ReDoS-Schutztest.
+- [x] **N-24 Einheiten mit Präfixen:** µs, ms, MB, GB und Zeitumrechnung. Metrik: neue Testfälle 100 %.
+- [x] **N-25 Datum mit Zeitzonen:** UTC-Offset-Differenz in Stunden. Metrik: ISO-Parsing testet Sommer/Winter.
+- [x] **N-26 Prozent mit Zinseszins:** Jahreszins mit Zinseszins. Metrik: Formel gegen Handrechnung.
+- [x] **N-27 Hash-Verifier:** SHA-256/CRC32 eines Textes prüfen. Metrik: bekannte Testvektoren.
+- [x] **N-28 Sortier-Verifier:** sortierte Liste und Median-Bestimmung. Metrik: Duplikate und negative Werte.
+- [x] **N-29 Verifier-Diagnose `verify`:** führt einen Einzelcheck per CLI aus. Metrik: Exit-Code wie Test.
+- [x] **N-30 Verifier-Fehlertext kompakt:** nur erwartete/erhaltene Zeile für Retry. Metrik: Prompt-Tokens sinken im Test.
 
 ## D — Gedächtnis und Lernen (N-31 bis N-40)
 
-- [ ] **N-31 `memory lessons --sort decayed|raw`:** wählt sichtbare Sortierung. Metrik: gleiche Reihenfolge wie Store.
-- [ ] **N-32 `memory export <json>`:** exportiert Lehren und Fehlermuster. Metrik: Import validiert Format.
-- [ ] **N-33 `memory import <json>`:** fügt Lehren ohne Duplikate hinzu. Metrik: doppelter Import ist idempotent.
+- [x] **N-31 `memory lessons --sort decayed|raw`:** wählt sichtbare Sortierung. Metrik: gleiche Reihenfolge wie Store.
+- [x] **N-32 `memory export <json>`:** exportiert Lehren und Fehlermuster. Metrik: Import validiert Format.
+- [x] **N-33 `memory import <json>`:** fügt Lehren ohne Duplikate hinzu. Metrik: doppelter Import ist idempotent.
 - [ ] **N-34 Wissens-Tags:** `knowledge list --tag` filtert nach Tags. Metrik: Tags überleben Export/Import.
 - [ ] **N-35 Wissens-Konflikte:** gleiche Keys mit abweichendem Inhalt markieren. Metrik: Konfliktliste im CLI.
-- [ ] **N-36 Lehren-Budget:** hartes Zeichenlimit für injizierte Lehren. Metrik: Prompt überschreitet Limit nie.
+- [x] **N-36 Lehren-Budget:** hartes Zeichenlimit für injizierte Lehren. Metrik: Prompt überschreitet Limit nie.
 - [ ] **N-37 Lexikalische Lehrensuche:** Fehlerbegriffe im Text suchen statt nur nach Art. Metrik: relevante Lehre in Top 3.
 - [ ] **N-38 Episoden kürzen:** gespeicherte Episoden auf 300 Zeichen begrenzen. Metrik: Knowledge-Größe sinkt.
 - [ ] **N-39 Reparaturmuster-Statistik:** Erfolge je Reparaturstrategie zählen. Metrik: CLI zeigt Häufigkeit.

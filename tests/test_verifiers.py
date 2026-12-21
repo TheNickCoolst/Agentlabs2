@@ -1,5 +1,6 @@
 import unittest
 
+from agentlab.agents import compact_feedback
 from agentlab.planner import plan_structured
 from agentlab.tools import convert_units, date_solve, percent_solve
 from agentlab.types import Budget, BudgetPaused, ToolError, Usage
@@ -53,6 +54,87 @@ class NewVerifierTests(unittest.TestCase):
         subtask = plan_structured("Discount: price 80 with discount 10%.").subtasks[0]
         self.assertTrue(verify_subtask(subtask, "72").passed)
         self.assertFalse(verify_subtask(subtask, "8").passed)
+
+    def test_statistics_csv_and_regex_verifiers(self):
+        stats = plan_structured("Stats: 1, 2, 3, 4. Compute: variance, stddev, p50, p90.").subtasks[0]
+        self.assertEqual(stats.kind, "statistics")
+        self.assertTrue(verify_subtask(
+            stats, "variance=1.25; stddev=1.118034; p50=2.5; p90=3.7").passed)
+        wrong = verify_subtask(stats, "variance=1.25; stddev=1.118034; p50=2.6; p90=3.7")
+        self.assertFalse(wrong.passed)
+        self.assertIn("metric p50", wrong.message)
+
+        csv_goal = (
+            "CSV: name,score\nAnn,10\nBob,20\nCid,30\n"
+            "Compute: rows, columns, sum(score), count(score>15)."
+        )
+        csv_sub = plan_structured(csv_goal).subtasks[0]
+        self.assertEqual(csv_sub.kind, "csv")
+        self.assertTrue(verify_subtask(
+            csv_sub, "rows=3; columns=2; sum_score=60; count_score_gt_15=2").passed)
+        bad_csv = verify_subtask(csv_sub, "rows=2; columns=2; sum_score=60; count_score_gt_15=2")
+        self.assertFalse(bad_csv.passed)
+        self.assertIn("metric rows", bad_csv.message)
+
+        regex_sub = plan_structured('Regex: Count "\\d+" in "Order 12 and 345".').subtasks[0]
+        self.assertEqual(regex_sub.kind, "regex")
+        self.assertTrue(verify_subtask(regex_sub, "2").passed)
+        bad_regex = verify_subtask(regex_sub, "3")
+        self.assertFalse(bad_regex.passed)
+        self.assertIn("expected '2', got '3'", bad_regex.message)
+        replace_sub = plan_structured(
+            'Regex: Replace "\\d+" with "#" in "Order 12 and 345".').subtasks[0]
+        self.assertEqual(replace_sub.inputs["mode"], "replace")
+        self.assertTrue(verify_subtask(replace_sub, "Order # and #").passed)
+
+    def test_units_timezone_percent_hash_sort_verifiers(self):
+        units = plan_structured("Convert: 2 GB to MB.").subtasks[0]
+        self.assertEqual(units.kind, "units")
+        self.assertTrue(verify_subtask(units, "2000 MB").passed)
+        self.assertFalse(verify_subtask(units, "2000 KB").passed)
+        micro = plan_structured("Convert: 2 ms to µs.").subtasks[0]
+        self.assertEqual(micro.inputs["to_unit"], "µs")
+        self.assertTrue(verify_subtask(micro, "2000 us").passed)
+        self.assertFalse(verify_subtask(micro, "2 us").passed)
+
+        tz = plan_structured(
+            "Timezone: Offset difference between 2026-01-01T12:00:00+01:00 and "
+            "2026-07-01T12:00:00+02:00.").subtasks[0]
+        self.assertEqual(tz.inputs["mode"], "tz_offset_difference")
+        self.assertTrue(verify_subtask(tz, "1").passed)
+        self.assertFalse(verify_subtask(tz, "0").passed)
+
+        compound = plan_structured(
+            "Interest: principal 1000 at 5% for 3 years (compound).").subtasks[0]
+        self.assertEqual(compound.inputs["mode"], "compound_interest")
+        self.assertTrue(verify_subtask(compound, "1157.625").passed)
+        self.assertFalse(verify_subtask(compound, "1150").passed)
+
+        sha = plan_structured('Hash: SHA-256 of "abc".').subtasks[0]
+        self.assertEqual(sha.kind, "hash")
+        self.assertTrue(verify_subtask(
+            sha, "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD").passed)
+        self.assertFalse(verify_subtask(sha, "00").passed)
+        crc = plan_structured('Hash: crc32 of "123456789".').subtasks[0]
+        self.assertTrue(verify_subtask(crc, "cbf43926").passed)
+
+        sort_sub = plan_structured("Sort: 3, -1, 2, 2. Compute: sorted, median.").subtasks[0]
+        self.assertEqual(sort_sub.kind, "sort")
+        self.assertTrue(verify_subtask(sort_sub, "sorted=-1, 2, 2, 3; median=2").passed)
+        bad = verify_subtask(sort_sub, "sorted=-1, 2, 3, 3; median=2")
+        self.assertFalse(bad.passed)
+        self.assertIn("metric sorted", bad.message)
+
+    def test_compact_feedback_shrinks_retry_text(self):
+        detail = "passed 1/3 code checks; failed check numbers 2, 3\n" + "expected 16, got 15 " * 60
+        legacy = (f"Previous attempt failed (verification): {detail[:500]}\n"
+                  "Correct the specific issue and satisfy verification before answering.")
+        compact = compact_feedback("verification", detail)
+        self.assertLess(len(compact), len(legacy))
+        self.assertIn("Previous attempt failed (verification):", compact)
+        self.assertIn("expected 16, got 15", compact)
+        self.assertNotIn("\n", compact.splitlines()[0])
+        self.assertLessEqual(len(compact.splitlines()[0]), 200)
 
     def test_daily_cost_reservation_blocks_parallel_overshoot(self):
         guard = RunGuard(Usage(), Budget(max_cost_usd=1.0, max_daily_cost_usd=0.10),

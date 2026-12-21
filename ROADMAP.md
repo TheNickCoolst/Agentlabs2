@@ -38,7 +38,11 @@ Priorisierung nach erwartetem Nutzen und Risiko. Jede Änderung braucht eine vor
 - [x] Batch 4 (Iteration 15): Einheiten-/Datums-/Prozent-Verifier (I-36/37/38), Tageskostenlimit (I-73), Token-Kalibrierung + ehrliche Datenlücke (I-75), Korpus auf 100 Aufgaben (I-86), Multi-Seed-Benchmark (I-87), Lehren-Abwertung + Transfertest (I-58/59); 173 eigene Tests.
 - [x] Batch 5 (Iteration 16): neue Liste `IDEAS_100_NEXT.md` + Batch 1 (N-01 bis N-08): Aufgaben-/Trace-/Wissensfilter, `usage`, Queue-Sortierung, `queue add --goal-file`; 175/175 Projekttests.
 - [x] Batch 6 (Iteration 17): N-09 und N-11 bis N-17: Rollenfilter, Idle-Sleep, Fehler-/Label-Filter, Batch-Retry/-Cancel, Tages- und Label-Statistik, Lease-Verlauf; Schema-Version 2; 178/178 Projekttests.
-- [ ] Nächste Batches nach `IDEAS_100_NEXT.md` (N-10, N-18 bis N-100) und `IDEAS_100.md`: zuerst N-10/N-18/N-19/N-20 (Bestätigung, Purge-JSON, Vacuum, Export), N-21/N-22/N-23 (Statistik-, CSV-, Regex-Verifier), N-42/N-49 (Budgetwarnung, Backoff), I-39/I-40/I-41, I-60/I-62/I-67.
+- [x] Batch 7 (Iteration 18): N-10, N-18 bis N-20, N-30: globales `--yes`, `queue purge --json`, `db vacuum`, `db export|import` mit Roundtrip, kompaktes Retry-Feedback; 180/180 Projekttests.
+- [x] Batch 8 (Iteration 19): N-21 bis N-23, N-29: Statistik-Verifier (Varianz/Stddev/Perzentile), CSV-Tabellen-Verifier, Regex-Verifier mit ReDoS-Schutz und Timeout, `verify`-CLI für Einzelchecks; 186/186 Projekttests.
+- [x] Batch 9 (Iteration 20): N-24 bis N-28: Einheiten-Präfixe `µs/ms/MB/GB` und Zeitumrechnung, Zeitzonen-Offsetdifferenz (ISO Sommer/Winter), Zinseszins, SHA-256/CRC32-Hash-Verifier, Sortier-/Median-Verifier mit Duplikaten und negativen Werten; 193/193 Projekttests. Block C (N-21 bis N-30) vollständig.
+- [x] Batch 10 (Iteration 21): N-31, N-32, N-33, N-36: `memory lessons --sort decayed|raw`, `memory export|import <json>` mit Formatvalidierung und idempotentem Doppel-Import, hartes 500-Zeichen-Budget für injizierte Lehren im Prompt; `SECRET_PATTERNS` in `slop_guard.py` in `HARDCODED_LITERAL_PATTERNS` umbenannt; 197/197 Projekttests.
+- [ ] Nächste Batches nach `IDEAS_100_NEXT.md` (N-31 bis N-100) und `IDEAS_100.md`: zuerst Block D fortsetzen (N-34, N-35, N-37 bis N-40: Tags, Konflikte, lexikalische Suche, Episoden kürzen, Reparaturstatistik, Audit), danach Block E/F (N-42/N-49, N-51/N-55), I-39/I-40/I-41, I-60/I-62/I-67.
 
 ## P0 — Als Nächstes (hoher Nutzen, klare Metrik)
 

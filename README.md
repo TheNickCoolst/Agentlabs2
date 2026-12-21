@@ -56,12 +56,15 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab trace <task_id> [--event-type T] [--subtask ID] [--json]` | Ereignis- und Modellversuchsprotokoll, filterbar |
 | `agentlab usage [--days N] [--json]` | Versuche, Tokens und Kosten gesamt, je Tag und je Modell |
 | `agentlab knowledge add/list/search ...` | dauerhaftes Wissen verwalten; `list --min-confidence X` filtert |
-| `agentlab memory errors\|reflections\|lessons\|prompts\|models [--role R]` | Fehlermuster, Reflexionen, Lehren und Statistiken |
+| `agentlab memory errors\|reflections\|lessons [--sort decayed\|raw]\|prompts\|models [--role R]` | Fehlermuster, Reflexionen, Lehren (mit Abwertung oder roh) und Statistiken |
+| `agentlab memory export\|import <datei>` | Fehlermuster und Lehren als versioniertes JSON sichern und idempotent importieren |
 | `agentlab queue add --goal "<ziel>"` / `--goal-file <datei|->` / `--resume-task <id>` `[--label L]` | dauerhafte Job-Queue mit optionalem Label |
 | `agentlab queue work --limit N [--max-steps 1] [--idle-sleep S]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht; Idle-Sleep wartet ohne Busy-Loop |
 | `agentlab queue list [--status X] [--has-error] [--label L] [--verbose]` | Jobs filtern, Label/Fehler/Lease-Status anzeigen |
 | `agentlab queue stats [--by-day]` | Queue-Zahlen inkl. Status, Art, Label und Erstellungstag |
-| `agentlab queue retry <id>\|--all-failed [--dry-run]\|cancel <id>\|--all-queued\|purge` | Einzel- oder Batch-Retry/-Cancel, laufende Jobs kooperativ abbrechen, alte Jobs löschen |
+| `agentlab queue retry <id>\|--all-failed [--dry-run]\|cancel <id>\|--all-queued\|purge [--dry-run] [--json]` | Einzel- oder Batch-Retry/-Cancel, laufende Jobs kooperativ abbrechen, alte Jobs löschen oder als JSON-Vorschau zählen |
+| `agentlab db vacuum [--json]` / `db export\|import <datei>` | SQLite nach Bestätigung kompaktieren; Tasks/Jobs als JSON-Snapshot sichern und wieder einlesen |
+| `agentlab verify [--goal TEXT \| --kind K --inputs JSON] --answer TEXT [--json]` | Einzelnen Verifier-Check per CLI ausführen; Exit 0 = bestanden, 1 = abgelehnt |
 | `agentlab knowledge export\|import <datei>` | dauerhaftes Wissen als JSON sichern und übertragen |
 | `agentlab backup <datei>` | konsistentes SQLite-Backup schreiben |
 | `agentlab doctor [--json]` | Python, Home, DB-Integrität, Backend, Queue und Sandbox prüfen |
@@ -73,7 +76,7 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab policy show\|reset` | aktive Policy und Modell-Statistiken |
 | `agentlab init` | Home-Verzeichnis und Datenbank initialisieren |
 
-Global gilt `--home <verzeichnis>` (vor dem Unterbefehl) oder `AGENTLAB_HOME`; Standard ist `~/.agentlab`. Datenbank: `<home>/agentlab.db`. Für die Code-Sandbox gilt `AGENTLAB_SANDBOX_ISOLATION=auto` (Standard: Namespace- und Seccomp-Isolation, wenn beides verfügbar ist, sonst Prozess-Sandbox), `strict` (verweigert Ausführung ohne Namespaces und Seccomp) oder `off` (nur Prozess-Sandbox).
+Global gelten `--home <verzeichnis>` (vor dem Unterbefehl) oder `AGENTLAB_HOME`; Standard ist `~/.agentlab`. Globales `--yes` überspringt Bestätigungen für destruktive Befehle (`queue purge`, `queue retry --all-failed`, `queue cancel --all-queued`, `db vacuum`); ohne Flag bleibt die Bestätigung aktiv. Datenbank: `<home>/agentlab.db`. Für die Code-Sandbox gilt `AGENTLAB_SANDBOX_ISOLATION=auto` (Standard: Namespace- und Seccomp-Isolation, wenn beides verfügbar ist, sonst Prozess-Sandbox), `strict` (verweigert Ausführung ohne Namespaces und Seccomp) oder `off` (nur Prozess-Sandbox).
 
 ### Langläufer und Fortsetzung
 
@@ -136,7 +139,7 @@ AgentLab verbesserte Erfolg (+6,7 Prozentpunkte) und Qualität (+0,139), kostete
 - **Planner:** strukturierte Zerlegung für Code-Specs, nummerierte Multi-Part-Aufgaben und Einzeloperationen (inkl. Einheiten, Datum, Prozent); optionaler LLM-Planner mit strikter JSON-/DAG-Validierung; deterministische Plan-Reparatur bei Teilschrittfehlern (`reclassify`, `split`, `escalate_general`, begrenzt durch `--max-replans`, Standard 2).
 - **AgentFactory:** pro Teilschritt Rolle, Prompt und minimale Tool-Liste (`Quantitative Analyst`, `Text Analyst`, `Text Transformer`, `Data Analyst`, `Logical Reasoner`, `Software Engineer`, `Integrator`, `Generalist`).
 - **Worker:** Best-of-k-Parallelkandidaten, unabhängige Verifikation, Mehrheitsvotum, Feedback-Retries, Reflexionen und Lehren.
-- **Verifier:** sicherer AST-Rechner, Text-/Datensatz-/Logik-Neuberechnung, Einheitenumrechnung mit Dimensionsprüfung, ISO-Datumsrechnung, Prozent/Rabatt/einfache Zinsen, Code-Sandbox mit AST-Allowlist, Ressourcenlimits, Namespace-Isolation (`unshare`: read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) und Seccomp-BPF-Filter (127 gesperrte Syscall-Namen inkl. Datei-Metadaten, Schreibflags bei `open`/`openat`, `EPERM`; Lesen erlaubt; Fallback auf Prozess-Sandbox; harmloses `print` wird in einen begrenzten Puffer abgefangen); deterministischer Integrator.
+- **Verifier:** sicherer AST-Rechner, Text-/Datensatz-/Logik-Neuberechnung, Einheitenumrechnung mit Dimensionsprüfung und Präfixen (`µs/ms/s/min/h/d`, `B/KB/MB/GB/TB`), ISO-Datumsrechnung inkl. Zeitzonen-Offsetdifferenz, Prozent/Rabatt/einfache und jährliche Zinseszinsrechnung, Statistik (Varianz/Stddev/Perzentile), CSV-Tabellenmetriken, Regex (find/count/replace mit ReDoS-Schutz und Timeout), SHA-256/CRC32-Hash, Sortierliste/Median, Code-Sandbox mit AST-Allowlist, Ressourcenlimits, Namespace-Isolation (`unshare`: read-only Root, kein Netz, eigener PID-Namespace, 8-MiB-tmpfs `/tmp`) und Seccomp-BPF-Filter (127 gesperrte Syscall-Namen inkl. Datei-Metadaten, Schreibflags bei `open`/`openat`, `EPERM`; Lesen erlaubt; Fallback auf Prozess-Sandbox; harmloses `print` wird in einen begrenzten Puffer abgefangen); deterministischer Integrator.
 - **Budget-Guard:** Tokens, Laufkosten, Tageskosten (`--max-daily-cost-usd`, Summe aus `attempts` je UTC-Tag), Zeit, Agenten, Schritte; Pause/Resume. Vor jedem Worker- und Planeraufruf werden Tokens und Worst-Case-Kosten inklusive Tagesrest reserviert, damit parallele Aufrufe das Limit nicht überschreiten.
 - **Gedächtnis:** SQLite für Aufgaben, Teilschritte, Versuche, Ereignisse, Fehlermuster, Reflexionen, Lehren-Erfolgsbilanz, Wissen, Prompt-/Modellstatistiken, Experimente und Jobs. Lehren werden pro Fehlersignatur dedupliziert, nach gemessenem Nutzen mit 7-Tage-Halbwertszeit abgewertet, sortiert und bei wiederholtem Misserfolg pensioniert.
 - **Optimierung:** UCB1-Promptwahl, beobachtungsbasierter Modell-Router, isolierte Policy-Evolution mit konservativem Gate.
@@ -174,7 +177,7 @@ Test-Split, 80 Aufgaben, 3 Wiederholungen, Seed `20261218`; vollständige Tabell
 
 ```bash
 python3 -m unittest discover -s tests
-# 178 Projekttests, ca. 11 s, alle bestanden
+# 193 Projekttests, ca. 10 s, alle bestanden
 ```
 
 Abgedeckt: Werkzeuge/Sandbox inkl. Namespace-Isolation, Seccomp-BPF-Filter, Fallback, abgefangenem `print` und Marker-Schutz, Planung und LLM-Planvalidierung, Einheiten-/Datums-/Prozent-Verifier, Plan-Reparatur, Store/Gedächtnis inkl. Lehren-Deduplizierung, Abwertung und Nutzungsgewichtung, Tageskostenlimit, Token-Kalibrierung, Engine inkl. Retry/Reflexion/Exploration/Pause/Resume/Crash-Recovery/Budgetreservierung, Planer-Budgetreservierung, Router/Prompt-UCB/HTTP-Adapter/Kostenschranke, isolierte Evolution mit gepaartem Gate, Bootstrap-Konfidenzintervalle, Multi-Seed-Aggregation, Rubric-Grading, Freitextaufgaben, Nur-Online-Modus und Online-Bericht, CLI, Sicherheits- und Lasttests.
