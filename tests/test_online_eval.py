@@ -11,7 +11,9 @@ from agentlab.budget import RunGuard
 from agentlab.corpus import BenchmarkTask
 from agentlab.freetext import FREETEXT_TASKS, online_tasks
 from agentlab.models import OpenAICompatibleBackend
-from agentlab.online_eval import online_env, run_online_benchmark
+from agentlab.online_eval import (
+    cost_deviation, online_env, probe_openai_server, run_online_benchmark,
+)
 from agentlab.store import Store
 from agentlab.tools import extract_python_code
 from agentlab.types import Budget, BudgetPaused, ModelRequest, Subtask, Usage
@@ -291,6 +293,23 @@ class OnlineEvaluationTests(unittest.TestCase):
         self.assertEqual(summary["total_completion_tokens"], 3)
         self.assertEqual(summary["mean_backend_latency_ms"], 2.5)
         self.assertEqual(summary["total_plan_repairs"], 0)
+
+
+class OnlineEvalHelperTests(unittest.TestCase):
+    def test_cost_deviation_none(self):
+        summary = {"total_prompt_tokens": 10, "total_completion_tokens": 5,
+                    "total_cost_usd": 1.0}
+        result = cost_deviation(summary, prompt_cost_per_1k=0.0,
+                                completion_cost_per_1k=0.0)
+        self.assertIsNone(result["deviation_pct"])
+
+    def test_probe_openai_server_failure(self):
+        info = probe_openai_server("http://127.0.0.1:1/", timeout_s=0.1)
+        self.assertIsInstance(info, dict)
+
+    def test_run_online_benchmark_repeats_validation(self):
+        with self.assertRaises(ValueError):
+            run_online_benchmark(base_url="http://x", model="m", repeats=0)
 
 
 if __name__ == "__main__":
