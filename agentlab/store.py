@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import sqlite3
 import threading
@@ -12,8 +13,9 @@ from pathlib import Path
 from typing import Any
 
 from .planner import plan_hash
+from .profiles import validate_profile_name
 from .templates import MAX_TEMPLATE_CHARS, validate_template_name
-from .types import Plan, Policy, Usage
+from .types import Budget, Plan, Policy, Usage
 
 MAX_KNOWLEDGE_CONTENT_CHARS = 6000
 DEFAULT_BUSY_TIMEOUT_MS = 30000
@@ -200,7 +202,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     lease_owner TEXT,
     lease_expires_at REAL,
     attempts INTEGER NOT NULL DEFAULT 0,
-    cancel_requested INTEGER NOT NULL DEFAULT 0
+    cancel_requested INTEGER NOT NULL DEFAULT 0,
+    scheduled_at REAL
 );
 CREATE TABLE IF NOT EXISTS templates (
     name TEXT PRIMARY KEY,
@@ -210,7 +213,7 @@ CREATE TABLE IF NOT EXISTS templates (
 );
 """
 DEFAULT_JOB_LEASE_SECONDS = 120.0
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 EXPORT_TABLES = ("tasks", "subtasks", "attempts", "events", "jobs", "result_cache", "templates")
 
 
@@ -269,6 +272,7 @@ class Store:
             ("attempts", "INTEGER NOT NULL DEFAULT 0"),
             ("cancel_requested", "INTEGER NOT NULL DEFAULT 0"),
             ("label", "TEXT"),
+            ("scheduled_at", "REAL"),
         )
         for name, ddl in additions:
             if name not in columns:
@@ -355,6 +359,65 @@ class Store:
 
     def set_active_policy(self, policy: Policy) -> None:
         self.set_meta("active_policy", policy.to_dict())
+
+    # -------------------------------------------------------------- profiles
+    def save_profile(self, name: str, *, budget: dict[str, Any] | Budget,
+                     policy: Policy | dict[str, Any] | None = None) -> dict[str, Any]:
+        """Create or replace a named budget/policy profile inside this home."""
+        clean = validate_profile_name(name)
+        budget_data = (budget.to_dict() if isinstance(budget, Budget)
+                       else Budget.from_dict(budget).to_dict())
+        if policy is None:
+            policy_data = Policy().to_dict()
+        elif isinstance(policy, Policy):
+            policy_data = policy.validate().to_dict()
+        else:
+            policy_data = Policy.from_dict(policy).to_dict()
+        existing = self.get_profile(clean)
+        now = utcnow()
+        row = {
+            "name": clean,
+            "budget": budget_data,
+            "policy": policy_data,
+            "created_at": existing["created_at"] if existing else now,
+            "updated_at": now,
+        }
+        self.set_meta(f"profile:{clean}", row)
+        return row
+
+    def get_profile(self, name: str) -> dict[str, Any] | None:
+        clean = validate_profile_name(name)
+        raw = self.get_meta(f"profile:{clean}")
+        if not isinstance(raw, dict):
+            return None
+        try:
+            return {
+                "name": clean,
+                "budget": Budget.from_dict(raw.get("budget")).to_dict(),
+                "policy": Policy.from_dict(raw.get("policy")).to_dict(),
+                "created_at": raw.get("created_at"),
+                "updated_at": raw.get("updated_at"),
+            }
+        except (TypeError, ValueError):
+            return None
+
+    def list_profiles(self) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT key FROM meta WHERE key LIKE 'profile:%' ORDER BY key").fetchall()
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            item = self.get_profile(str(row["key"]).split(":", 1)[1])
+            if item is not None:
+                out.append(item)
+        return out
+
+    def delete_profile(self, name: str) -> bool:
+        clean = validate_profile_name(name)
+        with self._lock, self._conn:
+            cur = self._conn.execute(
+                "DELETE FROM meta WHERE key=?", (f"profile:{clean}",))
+            return cur.rowcount == 1
 
     # ----------------------------------------------------------------- tasks
     def create_task(self, task_id: str, goal: str, plan: Plan, config: dict[str, Any],
@@ -1245,9 +1308,10 @@ class Store:
 
     # ------------------------------------------------------------ job queue
     def enqueue_job(self, kind: str, payload: dict[str, Any], *, dedupe: bool = False,
-                    label: str | None = None) -> int:
+                    label: str | None = None, scheduled_at: float | None = None) -> int:
         if kind not in ("run", "resume"):
             raise ValueError("job kind must be 'run' or 'resume'")
+        clean_schedule = self._clean_schedule(scheduled_at)
         now = utcnow()
         payload_json = json.dumps(payload, sort_keys=True)
         clean_label = (str(label).strip()[:100] or None) if label is not None else None
@@ -1255,8 +1319,9 @@ class Store:
             if not dedupe:
                 with self._conn:
                     cur = self._conn.execute(
-                        "INSERT INTO jobs(kind,payload_json,status,label,created_at,updated_at) "
-                        "VALUES(?,?,'queued',?,?,?)", (kind, payload_json, clean_label, now, now))
+                        "INSERT INTO jobs(kind,payload_json,status,label,created_at,updated_at,"
+                        "scheduled_at) VALUES(?,?,'queued',?,?,?,?)",
+                        (kind, payload_json, clean_label, now, now, clean_schedule))
                     return int(cur.lastrowid)
             self._conn.execute("BEGIN IMMEDIATE")
             try:
@@ -1268,16 +1333,28 @@ class Store:
                     self._conn.commit()
                     return int(row["id"])
                 cur = self._conn.execute(
-                    "INSERT INTO jobs(kind,payload_json,status,label,created_at,updated_at) "
-                    "VALUES(?,?,'queued',?,?,?)", (kind, payload_json, clean_label, now, now))
+                    "INSERT INTO jobs(kind,payload_json,status,label,created_at,updated_at,"
+                    "scheduled_at) VALUES(?,?,'queued',?,?,?,?)",
+                    (kind, payload_json, clean_label, now, now, clean_schedule))
                 self._conn.commit()
                 return int(cur.lastrowid)
             except BaseException:
                 self._conn.rollback()
                 raise
 
-    def enqueue_batch(self, items: list[dict[str, Any]]) -> dict[str, Any]:
+    @staticmethod
+    def _clean_schedule(scheduled_at: float | None) -> float | None:
+        if scheduled_at is None:
+            return None
+        value = float(scheduled_at)
+        if not math.isfinite(value) or value < 0:
+            raise ValueError("scheduled_at must be a finite non-negative epoch")
+        return value
+
+    def enqueue_batch(self, items: list[dict[str, Any]], *,
+                      scheduled_at: float | None = None) -> dict[str, Any]:
         """Enqueue run jobs with active-duplicate deduplication; one result id per item."""
+        clean_schedule = self._clean_schedule(scheduled_at)
         job_ids: list[int] = []
         created = 0
         deduped = 0
@@ -1302,9 +1379,9 @@ class Store:
                         deduped += 1
                     else:
                         cur = self._conn.execute(
-                            "INSERT INTO jobs(kind,payload_json,status,label,created_at,updated_at) "
-                            "VALUES('run',?,'queued',?,?,?)",
-                            (payload_json, clean_label, now, now))
+                            "INSERT INTO jobs(kind,payload_json,status,label,created_at,updated_at,"
+                            "scheduled_at) VALUES('run',?,'queued',?,?,?,?)",
+                            (payload_json, clean_label, now, now, clean_schedule))
                         job_id = int(cur.lastrowid)
                         created += 1
                     self._conn.commit()
@@ -1313,6 +1390,23 @@ class Store:
                     raise
             job_ids.append(job_id)
         return {"job_ids": job_ids, "created": created, "deduped": deduped}
+
+    def schedule_job(self, job_id: int, at_epoch: float) -> dict[str, Any]:
+        """Move a queued job's earliest claim time; the job stays queued until then."""
+        clean_schedule = self._clean_schedule(at_epoch)
+        if clean_schedule is None:
+            raise ValueError("scheduled time is required")
+        job = self.get_job(job_id)
+        if job is None:
+            raise ValueError(f"unknown job: {job_id}")
+        if job["status"] != "queued":
+            raise ValueError(
+                f"job {job_id} has status {job['status']!r}; only queued jobs can be scheduled")
+        with self._lock, self._conn:
+            self._conn.execute(
+                "UPDATE jobs SET scheduled_at=?, updated_at=? WHERE id=? AND status='queued'",
+                (clean_schedule, utcnow(), int(job_id)))
+        return self.get_job(job_id) or job
 
     def save_template(self, name: str, template: str) -> dict[str, Any]:
         """Create or replace a named prompt template and return the stored row."""
@@ -1357,10 +1451,13 @@ class Store:
         item["payload"] = json.loads(item.pop("payload_json"))
         return item
 
-    def next_queued_job(self) -> dict[str, Any] | None:
+    def next_queued_job(self, now: float | None = None) -> dict[str, Any] | None:
+        now_epoch = time.time() if now is None else float(now)
         with self._lock:
             row = self._conn.execute(
-                "SELECT * FROM jobs WHERE status='queued' ORDER BY id LIMIT 1").fetchone()
+                "SELECT * FROM jobs WHERE status='queued' "
+                "AND (scheduled_at IS NULL OR scheduled_at <= ?) ORDER BY id LIMIT 1",
+                (now_epoch,)).fetchone()
         return self._job_row(row) if row else None
 
     def claim_next_job(self, owner: str, lease_seconds: float = DEFAULT_JOB_LEASE_SECONDS,
@@ -1391,7 +1488,9 @@ class Store:
                     "updated_at=? WHERE status='running' AND (lease_expires_at IS NULL "
                     "OR lease_expires_at < ?)", (stamp, now_epoch))
                 row = self._conn.execute(
-                    "SELECT * FROM jobs WHERE status='queued' ORDER BY id LIMIT 1").fetchone()
+                    "SELECT * FROM jobs WHERE status='queued' "
+                    "AND (scheduled_at IS NULL OR scheduled_at <= ?) ORDER BY id LIMIT 1",
+                    (now_epoch,)).fetchone()
                 if row is None:
                     self._conn.commit()
                     return None
@@ -1617,6 +1716,94 @@ class Store:
             integrity = str(row[0]) if row else "unknown"
             after = self.path.stat().st_size if self.path.exists() else 0
         return {"size_before": before, "size_after": after, "integrity": integrity}
+
+    def export_task_archive(self, *, older_than_days: float = 0.0,
+                            status: str | None = None, now: datetime | None = None,
+                            ) -> list[dict[str, Any]]:
+        """Return task records with subtasks, attempts and events for JSONL export."""
+        days = float(older_than_days)
+        if days < 0:
+            raise ValueError("older_than_days must not be negative")
+        allowed = ("pending", "running", "paused", "completed", "failed")
+        if status is not None and status not in allowed:
+            raise ValueError("archive status must be pending, running, paused, completed or failed")
+        clauses: list[str] = []
+        params: list[Any] = []
+        if status is not None:
+            clauses.append("status=?")
+            params.append(status)
+        if days > 0:
+            reference = now or datetime.now(timezone.utc)
+            cutoff = (reference - timedelta(days=days)).isoformat(timespec="seconds")
+            clauses.append("created_at<=?")
+            params.append(cutoff)
+        sql = "SELECT * FROM tasks"
+        if clauses:
+            sql += " WHERE " + " AND ".join(clauses)
+        sql += " ORDER BY created_at, id"
+        records: list[dict[str, Any]] = []
+        with self._lock:
+            rows = self._conn.execute(sql, params).fetchall()
+            for row in rows:
+                task = dict(row)
+                task_id = task["id"]
+                subtasks = [dict(item) for item in self._conn.execute(
+                    "SELECT * FROM subtasks WHERE task_id=? ORDER BY ordinal, subtask_id",
+                    (task_id,)).fetchall()]
+                attempts = [dict(item) for item in self._conn.execute(
+                    "SELECT * FROM attempts WHERE task_id=? ORDER BY id", (task_id,)).fetchall()]
+                events = [dict(item) for item in self._conn.execute(
+                    "SELECT * FROM events WHERE task_id=? ORDER BY id", (task_id,)).fetchall()]
+                records.append({
+                    "version": 1, "task": task, "subtasks": subtasks,
+                    "attempts": attempts, "events": events,
+                })
+        return records
+
+    def import_task_archive(self, records: list[dict[str, Any]]) -> dict[str, int]:
+        """Insert archive records atomically with their original task/row IDs."""
+        if not isinstance(records, list):
+            raise ValueError("archive must be a list of records")
+        counts = {"tasks": 0, "subtasks": 0, "attempts": 0, "events": 0}
+        with self._lock, self._conn:
+            for index, record in enumerate(records, start=1):
+                if not isinstance(record, dict) or record.get("version") != 1:
+                    raise ValueError(f"archive record {index}: expected a version 1 object")
+                task = record.get("task")
+                if not isinstance(task, dict):
+                    raise ValueError(f"archive record {index}: missing task object")
+                task_id = task.get("id")
+                if not isinstance(task_id, str) or not task_id.strip():
+                    raise ValueError(f"archive record {index}: task id must be a non-empty string")
+                self._insert_archive_row_locked("tasks", task, index)
+                counts["tasks"] += 1
+                for key, table in (("subtasks", "subtasks"), ("attempts", "attempts"),
+                                   ("events", "events")):
+                    rows = record.get(key, [])
+                    if not isinstance(rows, list):
+                        raise ValueError(f"archive record {index}: {key} must be a list")
+                    for row in rows:
+                        if not isinstance(row, dict):
+                            raise ValueError(
+                                f"archive record {index}: {key} rows must be objects")
+                        if row.get("task_id") != task_id:
+                            raise ValueError(
+                                f"archive record {index}: {key} row task_id does not match task")
+                        self._insert_archive_row_locked(table, row, index)
+                        counts[key] += 1
+        return counts
+
+    def _insert_archive_row_locked(self, table: str, row: dict[str, Any],
+                                   index: int) -> None:
+        columns = [item["name"] for item in
+                   self._conn.execute(f"PRAGMA table_info({table})").fetchall()]
+        missing = [name for name in columns if name not in row]
+        if missing:
+            raise ValueError(
+                f"archive record {index}: {table} row is missing columns: {missing}")
+        sql = (f"INSERT OR REPLACE INTO {table} ({','.join(columns)}) "
+               f"VALUES ({','.join('?' for _ in columns)})")
+        self._conn.execute(sql, [row[name] for name in columns])
 
     def export_snapshot(self) -> dict[str, Any]:
         """Return tasks, subtasks, attempts, events and jobs as one JSON-safe dict."""

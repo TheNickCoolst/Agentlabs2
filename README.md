@@ -65,16 +65,20 @@ python3 -m pip wheel . --no-build-isolation --no-deps -w dist/
 | `agentlab memory errors\|reflections\|lessons [--sort decayed\|raw] [--query TEXT]\|prompts\|models [--role R]\|repairs [--by-signature]` | Fehlermuster, Reflexionen, Lehren (mit Abwertung, roh oder lexikalischer Suche), Statistiken inkl. Bootstrap-CI je Modell/Rolle und Reparaturstrategie-Häufigkeiten inkl. Quote je Fehler-Signatur |
 | `agentlab models check [--json]` | kurzer Healthcheck pro Modellprofil mit Latenz; Fehler werden gemeldet statt abzubrechen |
 | `agentlab memory export\|import <datei>` | Fehlermuster und Lehren als versioniertes JSON sichern und idempotent importieren |
-| `agentlab queue add --goal "<ziel>"` / `--goal-file <datei|->` / `--batch <jsonl|->` / `--resume-task <id>` `[--label L] [--json]` | dauerhafte Job-Queue mit optionalem Label; `--batch` liest ein JSON-Objekt `{goal, label?}` je Zeile und dedupliziert aktive Jobs |
-| `agentlab queue work --limit N [--max-steps 1] [--idle-sleep S]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht; Idle-Sleep wartet ohne Busy-Loop |
+| `agentlab queue add --goal "<ziel>"` / `--goal-file <datei|->` / `--batch <jsonl|->` / `--resume-task <id>` `[--label L] [--at ZEIT] [--json]` | dauerhafte Job-Queue mit optionalem Label; `--batch` liest ein JSON-Objekt `{goal, label?}` je Zeile und dedupliziert aktive Jobs; `--at` (ISO-8601 UTC oder Epoch-Sekunden) verhindert den Abruf vor dieser Zeit |
+| `agentlab queue schedule <job_id> --at ZEIT [--json]` | Ausführung eines queued Jobs verschieben; er bleibt bis zum Zeitpunkt `queued` |
+| `agentlab queue work --limit N [--max-steps 1] [--idle-sleep S] [--webhook-url URL]` | Jobs abarbeiten; Step-/Zeitpausen werden automatisch erneut eingereiht; Idle-Sleep wartet ohne Busy-Loop; nach Job-Ende sendet ein optionaler Webhook (auch `AGENTLAB_WEBHOOK_URL`) ein `job_finished`-JSON per POST, Fehler blockieren nicht |
 | `agentlab watch <datei> [--interval S --max-jobs N --max-polls N --timeout S --label L]` | Zieldatei beobachten und bei inhaltlicher Änderung einen deduplizierten Run-Job einreihen; Grenzen für den testbaren Durchlauf |
 | `agentlab queue list [--status X] [--has-error] [--label L] [--verbose]` | Jobs filtern, Label/Fehler/Lease-Status anzeigen |
 | `agentlab queue stats [--by-day]` | Queue-Zahlen inkl. Status, Art, Label und Erstellungstag |
 | `agentlab queue retry <id>\|--all-failed [--dry-run]\|cancel <id>\|--all-queued\|purge [--dry-run] [--json]` | Einzel- oder Batch-Retry/-Cancel, laufende Jobs kooperativ abbrechen, alte Jobs löschen oder als JSON-Vorschau zählen |
 | `agentlab db vacuum [--json]` / `db export\|import <datei>` | SQLite nach Bestätigung kompaktieren; Tasks/Jobs als JSON-Snapshot sichern und wieder einlesen |
+| `agentlab archive export <datei.jsonl> [--older-than-days N] [--status S]` / `archive import <datei.jsonl>` | Tasks mit Teilschritten, Attempts und Events als JSONL archivieren und mit erhaltenen IDs wieder importieren |
+| `agentlab --profile NAME ...` / `agentlab profile set NAME [--max-tokens N ... --policy-json JSON]` / `list\|show\|delete` | benannte Budget-/Policy-Profile pro Home; `--profile` (oder `AGENTLAB_PROFILE`) liefert Vorgaben für `run` und `queue work` |
 | `agentlab verify [--goal TEXT \| --kind K --inputs JSON] --answer TEXT [--json]` | Einzelnen Verifier-Check per CLI ausführen; Exit 0 = bestanden, 1 = abgelehnt |
 | `agentlab knowledge export\|import <datei>` | dauerhaftes Wissen als JSON sichern und übertragen |
 | `agentlab backup <datei>` | konsistentes SQLite-Backup schreiben |
+| `agentlab quickstart [--json]` | Home offline einrichten und einen ersten Lauf (`quickstart_demo`) zeigen; wiederholbar ohne Duplikate |
 | `agentlab doctor [--json]` | Python, Home, DB-Integrität, Backend, Queue und Sandbox prüfen |
 | `agentlab version [--json]` / `agentlab --version` | AgentLab-, Python- und SQLite-Version anzeigen |
 | `agentlab evolve [--candidates N --repeats 3]` | Policy in isolierten Subprozessen gegen Dev-Split verbessern (gepaarte Baseline/Kandidat-Blöcke) |

@@ -15,6 +15,7 @@ from typing import Any
 
 from . import __version__
 from .app import AgentLab, default_home
+from .archive import export_task_archive, import_task_archive
 from .benchmarks import (
     compare_summaries, run_full_benchmark, run_multi_seed_benchmark, run_scalability,
 )
@@ -27,12 +28,14 @@ from .reporting import (
     build_task_comparison, render_task_comparison, render_task_markdown,
 )
 from .router import check_models
+from .scheduling import format_schedule_time, parse_schedule_time
 from .store import MAX_KNOWLEDGE_CONTENT_CHARS, Store
 from .templates import parse_variables as parse_template_variables
 from .templates import render_template
 from .types import KINDS, AgentLabError, Budget, Plan, Policy, Subtask
 from .verification import verify_subtask
 from .watch import watch_goal_file
+from .webhook import post_job_event
 
 
 def _print_json(data: Any) -> None:
@@ -51,23 +54,44 @@ def _confirm(args: argparse.Namespace, question: str) -> None:
         raise ValueError("aborted; pass --yes to confirm non-interactive")
 
 
+_BUDGET_KEYS = ("max_tokens", "max_cost_usd", "max_daily_cost_usd", "max_seconds",
+                "max_agents", "max_parallel", "max_attempts", "max_steps", "max_replans")
+
+
 def _budget_kwargs(args: argparse.Namespace, *, resume: bool = False) -> dict[str, Any]:
-    keys = ("max_tokens", "max_cost_usd", "max_daily_cost_usd", "max_seconds", "max_agents",
-            "max_parallel", "max_attempts", "max_steps", "max_replans")
     out: dict[str, Any] = {}
-    for key in keys:
+    for key in _BUDGET_KEYS:
         value = getattr(args, key, None)
         if value is not None:
             out[key] = value
     if not resume:
         defaults = Budget()
-        for key in keys:
+        for key in _BUDGET_KEYS:
             out.setdefault(key, getattr(defaults, key))
     return out
 
 
-def _budget_from_args(args: argparse.Namespace, *, resume: bool = False) -> Budget:
-    return Budget(**_budget_kwargs(args, resume=resume))
+def _budget_from_args(args: argparse.Namespace, *, resume: bool = False,
+                      profile_budget: dict[str, Any] | None = None) -> Budget:
+    if profile_budget is None:
+        return Budget(**_budget_kwargs(args, resume=resume))
+    base = Budget.from_dict(profile_budget).to_dict()
+    for key in _BUDGET_KEYS:
+        value = getattr(args, key, None)
+        if value is not None:
+            base[key] = value
+    return Budget(**base)
+
+
+def _selected_profile(args: argparse.Namespace, store: Store) -> dict[str, Any] | None:
+    """Resolve --profile or AGENTLAB_PROFILE from the selected home's store."""
+    name = getattr(args, "profile", None) or os.environ.get("AGENTLAB_PROFILE", "").strip()
+    if not name:
+        return None
+    row = store.get_profile(name)
+    if row is None:
+        raise ValueError(f"unknown profile: {name}")
+    return row
 
 
 def _add_budget_args(parser: argparse.ArgumentParser) -> None:
@@ -116,6 +140,8 @@ def cmd_run(args: argparse.Namespace) -> int:
                    offline_only=args.offline_only,
                    dynamic_parallel=getattr(args, "dynamic_parallel", False))
     try:
+        profile = _selected_profile(args, app.store)
+        profile_budget = profile["budget"] if profile else None
         template_name = getattr(args, "template", None)
         if template_name:
             if goal:
@@ -130,7 +156,8 @@ def cmd_run(args: argparse.Namespace) -> int:
         elif not goal:
             raise ValueError("run needs goal text or --template")
         if getattr(args, "dry_run", False):
-            preview = app.dry_run(goal, budget=_budget_from_args(args))
+            preview = app.dry_run(
+                goal, budget=_budget_from_args(args, profile_budget=profile_budget))
             if args.json:
                 _print_json(preview)
             else:
@@ -148,7 +175,10 @@ def cmd_run(args: argparse.Namespace) -> int:
                       f"budget {preview['budget_max_tokens']} "
                       f"(fits={preview['fits_token_budget']})")
             return 0
-        task = app.run(goal, budget=_budget_from_args(args), tags=getattr(args, "tag", None))
+        task = app.run(
+            goal, budget=_budget_from_args(args, profile_budget=profile_budget),
+            policy=Policy.from_dict(profile["policy"]) if profile else None,
+            tags=getattr(args, "tag", None))
     finally:
         app.close()
     return _print_task(task, args.json)
@@ -573,6 +603,7 @@ def cmd_queue(args: argparse.Namespace) -> int:
     if args.queue_command == "add":
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
         try:
+            scheduled_at = parse_schedule_time(args.at) if getattr(args, "at", None) else None
             if args.batch is not None:
                 try:
                     if args.batch == "-":
@@ -601,7 +632,7 @@ def cmd_queue(args: argparse.Namespace) -> int:
                     items.append({"goal": item_goal.strip(), "label": item_label})
                 if not items:
                     raise ValueError("batch file is empty")
-                result = store.enqueue_batch(items)
+                result = store.enqueue_batch(items, scheduled_at=scheduled_at)
                 if args.json:
                     _print_json(result)
                 else:
@@ -619,16 +650,29 @@ def cmd_queue(args: argparse.Namespace) -> int:
                 else:
                     goal = args.goal
                 job_id = store.enqueue_job("run", {"goal": goal}, dedupe=True,
-                                           label=args.label)
+                                           label=args.label, scheduled_at=scheduled_at)
             else:
                 if store.get_task(args.resume_task) is None:
                     print(f"Unknown task: {args.resume_task}", file=sys.stderr)
                     return 1
                 job_id = store.enqueue_job("resume", {"task_id": args.resume_task},
-                                           dedupe=True, label=args.label)
+                                           dedupe=True, label=args.label,
+                                           scheduled_at=scheduled_at)
             print(f"Queued job {job_id}")
         finally:
             store.close()
+        return 0
+    if args.queue_command == "schedule":
+        store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
+        try:
+            at_epoch = parse_schedule_time(args.at)
+            job = store.schedule_job(args.job_id, at_epoch)
+        finally:
+            store.close()
+        if args.json:
+            _print_json(job)
+        else:
+            print(f"Scheduled job {job['id']} at {format_schedule_time(job['scheduled_at'])}")
         return 0
     if args.queue_command == "list":
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
@@ -655,6 +699,8 @@ def cmd_queue(args: argparse.Namespace) -> int:
                             lease_state = "expired" if expired else "active"
                         print(f"    lease_owner={owner} lease_expires_at={expires_text} "
                               f"lease_state={lease_state}")
+                        if job.get("scheduled_at") is not None:
+                            print(f"    scheduled_at={format_schedule_time(job['scheduled_at'])}")
         finally:
             store.close()
         return 0
@@ -739,9 +785,12 @@ def cmd_queue(args: argparse.Namespace) -> int:
         raise ValueError("idle_sleep must not be negative")
     if idle_timeout < 0:
         raise ValueError("idle_timeout must not be negative")
+    webhook_url = (getattr(args, "webhook_url", None)
+                   or os.environ.get("AGENTLAB_WEBHOOK_URL", "").strip() or None)
     processed = 0
     any_failed = False
     try:
+        profile = _selected_profile(args, app.store)
         while processed < args.limit:
             job = app.store.claim_next_job(owner, lease_seconds=lease_seconds)
             if job is None:
@@ -761,6 +810,14 @@ def cmd_queue(args: argparse.Namespace) -> int:
                     ok = app.store.update_job(job_id, status, owner=owner, **extra)
                     if not ok:
                         print(f"job {job_id}: lease lost, result not recorded", file=sys.stderr)
+                    elif webhook_url:
+                        current = app.store.get_job(job_id) or job
+                        delivery = post_job_event(
+                            webhook_url, current, status=status,
+                            task_id=extra.get("result_task_id"), error=extra.get("error"))
+                        if not delivery["ok"]:
+                            print(f"job {job_id}: webhook failed: {delivery['error']}",
+                                  file=sys.stderr)
                     return ok
 
                 try:
@@ -770,8 +827,11 @@ def cmd_queue(args: argparse.Namespace) -> int:
                         task_id = job.get("result_task_id") or f"job_{job_id}"
                         existing = app.store.get_task(task_id)
                         if existing is None:
-                            budget = _budget_from_args(args)
-                            row = app.run(job["payload"]["goal"], budget=budget, task_id=task_id,
+                            budget = _budget_from_args(
+                                args, profile_budget=profile["budget"] if profile else None)
+                            run_policy = Policy.from_dict(profile["policy"]) if profile else None
+                            row = app.run(job["payload"]["goal"], budget=budget,
+                                          policy=run_policy, task_id=task_id,
                                           cancel_check=cancel_check)
                         elif existing["status"] == "completed":
                             if finish("done", result_task_id=task_id):
@@ -1147,6 +1207,133 @@ def cmd_db(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_profile(args: argparse.Namespace) -> int:
+    home = Path(args.home).expanduser() if args.home else default_home()
+    store = Store(home / "agentlab.db")
+    try:
+        if args.profile_command == "set":
+            existing = store.get_profile(args.name)
+            base = existing["budget"] if existing else Budget().to_dict()
+            overrides = {key: getattr(args, key) for key in _BUDGET_KEYS
+                         if getattr(args, key, None) is not None}
+            budget = Budget.from_dict({**base, **overrides})
+            if args.policy_json is not None:
+                try:
+                    raw_policy = json.loads(args.policy_json)
+                except json.JSONDecodeError as exc:
+                    raise ValueError(f"--policy-json is not valid JSON: {exc.msg}") from exc
+                try:
+                    policy = Policy.from_dict(raw_policy)
+                except ValueError as exc:
+                    raise ValueError(f"invalid policy: {exc}") from exc
+            elif existing:
+                policy = Policy.from_dict(existing["policy"])
+            else:
+                policy = Policy()
+            row = store.save_profile(args.name, budget=budget, policy=policy)
+            if args.json:
+                _print_json(row)
+            else:
+                print(f"Stored profile {row['name']}")
+        elif args.profile_command == "list":
+            rows = store.list_profiles()
+            if args.json:
+                _print_json(rows)
+            elif not rows:
+                print("No profiles stored.")
+            else:
+                for row in rows:
+                    budget = row["budget"]
+                    print(f"{row['name']}: max_tokens={budget['max_tokens']} "
+                          f"max_parallel={budget['max_parallel']} "
+                          f"prompt_strategy={row['policy']['prompt_strategy']}")
+        elif args.profile_command == "show":
+            row = store.get_profile(args.name)
+            if row is None:
+                print(f"Unknown profile: {args.name}", file=sys.stderr)
+                return 1
+            if args.json:
+                _print_json(row)
+            else:
+                print(f"Profile: {row['name']}")
+                print(f"Budget: {row['budget']}")
+                print(f"Policy: {row['policy']}")
+        elif args.profile_command == "delete":
+            if not store.delete_profile(args.name):
+                print(f"Unknown profile: {args.name}", file=sys.stderr)
+                return 1
+            print(f"Deleted profile {args.name}")
+    finally:
+        store.close()
+    return 0
+
+
+def cmd_archive(args: argparse.Namespace) -> int:
+    home = Path(args.home).expanduser() if args.home else default_home()
+    store = Store(home / "agentlab.db")
+    try:
+        if args.archive_command == "export":
+            result = export_task_archive(
+                store, args.path, older_than_days=args.older_than_days,
+                status=args.status)
+            if args.json:
+                _print_json(result)
+            else:
+                print(f"Exported {result['tasks']} task(s) to {result['path']}")
+        else:
+            result = import_task_archive(store, args.path)
+            if args.json:
+                _print_json(result)
+            else:
+                print(f"Imported {result['tasks']} task(s), {result['subtasks']} subtask(s), "
+                      f"{result['attempts']} attempt(s), {result['events']} event(s) "
+                      f"from {result['path']}")
+    finally:
+        store.close()
+    return 0
+
+
+QUICKSTART_GOAL = "What is 6 * 7?"
+QUICKSTART_TASK_ID = "quickstart_demo"
+
+
+def cmd_quickstart(args: argparse.Namespace) -> int:
+    app = AgentLab(args.home, offline_only=True)
+    try:
+        existing = app.store.get_task(QUICKSTART_TASK_ID)
+        if existing is None:
+            task = app.run(QUICKSTART_GOAL, task_id=QUICKSTART_TASK_ID)
+        elif existing["status"] == "completed":
+            task = existing
+        else:
+            task = app.resume(QUICKSTART_TASK_ID)
+        data = {
+            "home": str(app.home),
+            "database": str(app.store.path),
+            "task_id": task["id"],
+            "status": task["status"],
+            "answer": task.get("answer"),
+            "next_steps": [
+                'agentlab run "What is 6 * 7?"',
+                "agentlab status",
+                'agentlab queue add --goal "What is 6 * 7?"',
+            ],
+        }
+        if args.json:
+            _print_json(data)
+        else:
+            print("Quickstart complete (offline).")
+            print(f"Home: {data['home']}")
+            print(f"Database: {data['database']}")
+            print(f"First run: {data['task_id']} status={data['status']} answer={data['answer']}")
+            print("Next steps:")
+            for step in data["next_steps"]:
+                print(f"  {step}")
+        return 0 if task["status"] == "completed" else 1
+    finally:
+        app.close()
+
+
 def cmd_version(args: argparse.Namespace) -> int:
     import sqlite3
     data = {
@@ -1343,6 +1530,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="agentlab", description="AgentLab: reliable, resumable multi-agent orchestration")
     parser.add_argument("--home", default=None, help="AgentLab data directory (default ~/.agentlab)")
+    parser.add_argument("--profile", default=None,
+                        help="named budget/policy profile in this home (default AGENTLAB_PROFILE)")
     parser.add_argument("--version", action="version", version=f"agentlab {__version__}")
     parser.add_argument("--yes", action="store_true",
                         help="skip confirmation prompts for destructive commands")
@@ -1482,6 +1671,13 @@ def build_parser() -> argparse.ArgumentParser:
                        help="JSONL file with one {goal,label?} object per line, or '-' for stdin")
     group.add_argument("--resume-task")
     q.add_argument("--label", default=None, help="optional job label for grouping/filtering")
+    q.add_argument("--at", default=None,
+                   help="do not claim before this ISO-8601 UTC time or epoch seconds")
+    q.add_argument("--json", action="store_true")
+    q = qsub.add_parser("schedule", help="schedule a queued job for a later time")
+    q.add_argument("job_id", type=int)
+    q.add_argument("--at", required=True,
+                   help="ISO-8601 UTC time or epoch seconds for the earliest claim")
     q.add_argument("--json", action="store_true")
     q = qsub.add_parser("list")
     q.add_argument("--limit", type=int, default=50)
@@ -1518,6 +1714,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="seconds to wait when the queue is empty (0=exit immediately)")
     q.add_argument("--idle-timeout", type=float, default=60.0,
                    help="maximum total idle wait with --idle-sleep")
+    q.add_argument("--webhook-url", default=None,
+                   help="POST a job_finished JSON event here (default AGENTLAB_WEBHOOK_URL)")
     q.add_argument("--offline-only", action="store_true")
     _add_budget_args(q)
     p.set_defaults(func=cmd_queue)
@@ -1672,6 +1870,40 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--label", default="watch")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_watch)
+
+    p = sub.add_parser("profile", help="manage named budget/policy profiles in this home")
+    psub = p.add_subparsers(dest="profile_command", required=True)
+    q = psub.add_parser("set", help="store or update a profile")
+    q.add_argument("name")
+    _add_budget_args(q)
+    q.add_argument("--policy-json", default=None, help="policy as a JSON object")
+    q.add_argument("--json", action="store_true")
+    q = psub.add_parser("list", help="list stored profiles")
+    q.add_argument("--json", action="store_true")
+    q = psub.add_parser("show", help="show one stored profile")
+    q.add_argument("name")
+    q.add_argument("--json", action="store_true")
+    q = psub.add_parser("delete", help="delete a stored profile")
+    q.add_argument("name")
+    p.set_defaults(func=cmd_profile)
+
+    p = sub.add_parser("archive", help="export and import tasks as JSONL archives")
+    asub = p.add_subparsers(dest="archive_command", required=True)
+    q = asub.add_parser("export", help="write tasks as JSONL with IDs")
+    q.add_argument("path")
+    q.add_argument("--older-than-days", type=float, default=0.0,
+                   help="only tasks older than this many days (0=all)")
+    q.add_argument("--status", choices=("pending", "running", "paused", "completed", "failed"),
+                   default=None)
+    q.add_argument("--json", action="store_true")
+    q = asub.add_parser("import", help="restore tasks from a JSONL archive")
+    q.add_argument("path")
+    q.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_archive)
+
+    p = sub.add_parser("quickstart", help="set up the home and show a first offline run")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_quickstart)
     return parser
 
 
