@@ -339,5 +339,23 @@ class SandboxTests(unittest.TestCase):
             validate_python_code("value = 3")
 
 
+class CoverageBehaviorTests(unittest.TestCase):
+    def test_transform_text_requires_operation(self):
+        with self.assertRaises(ToolError):
+            transform_text("abc", "")
+
+    def test_logic_empty_boolean_raises(self):
+        with self.assertRaises(ToolError):
+            logic_solve("boolean", "")
+
+    def test_convert_units_unknown_target_raises(self):
+        with self.assertRaises(ToolError):
+            convert_units(1, "m", "lightyear")
+
+    def test_safe_calc_deep_nesting_raises(self):
+        with self.assertRaises(ToolError):
+            safe_calc("1+" * 26 + "2")
+
+
 if __name__ == "__main__":
     unittest.main()
