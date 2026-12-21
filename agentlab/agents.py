@@ -152,6 +152,8 @@ class Worker:
             lessons = [text for _, text in bounded_lessons]
             if all(not outcome.get("retryable", False) for outcome in outcomes):
                 break
+            if any(outcome.get("error") and outcome.get("retryable") for outcome in outcomes):
+                self.router.backoff.wait(retry_round)
         return SubtaskResult(
             subtask_id=self.subtask.id, answer="", verified=False, detail=last_detail[:500],
             agent=self.spec.role, model=last_model, prompt_variant=last_variant,
@@ -247,6 +249,9 @@ class Worker:
             completion_tokens=response.completion_tokens, cost_usd=response.cost_usd,
             latency_ms=response.latency_ms,
         )
+        warning = self.guard.budget_warning()
+        if warning:
+            self.store.add_event(self.task_id, "budget_warning", warning)
         self.guard.add_tool_calls(1)
         try:
             verification = verify_subtask(self.subtask, response.text, self.plan, self.dep_results)

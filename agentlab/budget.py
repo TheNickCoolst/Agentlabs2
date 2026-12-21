@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import threading
 import time
-from typing import Callable
+from typing import Any, Callable
 
 from .types import Budget, BudgetPaused, Usage
 
@@ -12,7 +12,8 @@ class RunGuard:
     """Tracks usage and checks limits before every model call."""
 
     def __init__(self, usage: Usage, budget: Budget, deadline: float | None = None,
-                 clock: Callable[[], float] = time.monotonic, daily_cost_usd: float = 0.0):
+                 clock: Callable[[], float] = time.monotonic, daily_cost_usd: float = 0.0,
+                 warned: bool = False):
         self.usage = usage
         self.budget = budget
         self.deadline = deadline
@@ -21,6 +22,37 @@ class RunGuard:
         self._reserved_tokens = 0
         self._reserved_cost_usd = 0.0
         self._daily_cost_usd = max(0.0, float(daily_cost_usd))
+        self._warned = bool(warned)
+
+    def budget_warning(self, fraction: float = 0.8) -> dict[str, Any] | None:
+        """Return one warning payload when usage reaches ``fraction`` of a limit.
+
+        The warning never changes enforcement and is returned at most once per guard.
+        """
+        if not 0.0 < fraction < 1.0:
+            raise ValueError("fraction must be between 0 and 1")
+        with self._lock:
+            if self._warned:
+                return None
+            ratios: dict[str, float] = {}
+            if self.budget.max_tokens > 0:
+                ratios["tokens"] = self.usage.total_tokens / self.budget.max_tokens
+            if self.budget.max_cost_usd > 0:
+                ratios["cost_usd"] = self.usage.cost_usd / self.budget.max_cost_usd
+            if self.budget.max_daily_cost_usd > 0:
+                ratios["daily_cost_usd"] = self._daily_cost_usd / self.budget.max_daily_cost_usd
+            if self.budget.max_agents > 0:
+                ratios["agents"] = self.usage.agents / self.budget.max_agents
+            if self.deadline is not None and self.budget.max_seconds > 0:
+                elapsed = self._clock() - (self.deadline - self.budget.max_seconds)
+                ratios["time"] = elapsed / self.budget.max_seconds
+            reached = {name: round(ratio, 4) for name, ratio in ratios.items()
+                       if ratio >= fraction}
+            if not reached:
+                return None
+            self._warned = True
+            return {"fraction": fraction, "reached": reached,
+                    "usage": self.usage.to_dict(), "budget": self.budget.to_dict()}
 
     def remaining_cost(self) -> float:
         with self._lock:

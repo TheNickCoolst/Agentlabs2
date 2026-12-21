@@ -255,11 +255,15 @@ class BlockCToolsTests(unittest.TestCase):
                 self.assertIn(message, str(ctx.exception))
             self.assertLess(time.perf_counter() - started, 1.0)
         started = time.perf_counter()
-        with self.assertRaises(ToolError) as ctx:
+        with self.assertRaises(TimeoutError) as ctx:
             regex_solve("count", "a*" * 8 + "b", "a" * 80 + "!", timeout_s=0.05)
-        self.assertIn("timed out", str(ctx.exception))
+        self.assertIsInstance(ctx.exception, ToolError)
+        self.assertIn("regex timed out after", str(ctx.exception))
+        self.assertIn("(limit 0.050s)", str(ctx.exception))
         self.assertIn("backtracking", str(ctx.exception))
         self.assertLess(time.perf_counter() - started, 2.0)
+        with self.assertRaises(TimeoutError):
+            regex_solve("count", "a*" * 8 + "b", "a" * 80 + "!", timeout_s=0.05)
 
 
 class SandboxTests(unittest.TestCase):

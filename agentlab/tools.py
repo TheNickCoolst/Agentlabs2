@@ -24,7 +24,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from .types import ToolError
+from .types import OperationTimeout, ToolError, timeout_message
 
 # ---------------------------------------------------------------- numbers
 _CALC_FUNCS = {
@@ -947,6 +947,7 @@ def regex_solve(mode: str, pattern: str, text: str, replacement: str = "",
     payload = {"mode": mode, "pattern": pattern, "text": text,
                "replacement": replacement if mode == "replace" else "",
                "limit": _REGEX_MAX_MATCHES, "result_limit": _REGEX_RESULT_LIMIT}
+    started = time.monotonic()
     try:
         proc = subprocess.run(
             [sys.executable, "-I", "-S", "-c", _REGEX_CHILD],
@@ -955,8 +956,10 @@ def regex_solve(mode: str, pattern: str, text: str, replacement: str = "",
             env={"PATH": "/usr/bin:/bin", "PYTHONIOENCODING": "utf-8"},
         )
     except subprocess.TimeoutExpired as exc:
-        raise ToolError(
-            f"regex timed out after {float(timeout_s):g}s (possible catastrophic backtracking)") from exc
+        elapsed = time.monotonic() - started
+        raise OperationTimeout(
+            timeout_message(timeout_s, elapsed, "regex")
+            + " (possible catastrophic backtracking)") from exc
     except OSError as exc:
         raise ToolError(f"regex check failed to start: {exc}") from exc
     try:

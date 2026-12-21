@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import time
 import urllib.error
 import urllib.request
 from typing import Any, Protocol
@@ -12,7 +13,9 @@ from .tools import (
     offline_synthesize_code, percent_solve, regex_solve, safe_calc, sort_median,
     statistics_metrics, text_stats, transform_text,
 )
-from .types import ModelError, ModelRequest, ModelResponse, ToolError, UnsupportedError
+from .types import (
+    ModelError, ModelRequest, ModelResponse, ToolError, UnsupportedError, timeout_message,
+)
 
 
 def estimate_tokens(text: str) -> int:
@@ -233,6 +236,7 @@ class OpenAICompatibleBackend:
         http_request = urllib.request.Request(
             self.endpoint, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST"
         )
+        started = time.monotonic()
         try:
             with urllib.request.urlopen(http_request, timeout=self.timeout_s) as response:
                 raw = response.read(2_000_000).decode("utf-8", errors="replace")
@@ -244,7 +248,12 @@ class OpenAICompatibleBackend:
             retryable = exc.code in (408, 409, 425, 429, 500, 502, 503, 504)
             raise ModelError(f"model endpoint HTTP {exc.code}: {body[:200]}", retryable=retryable) from exc
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            raise ModelError(f"model endpoint unavailable: {exc}", retryable=True) from exc
+            elapsed = time.monotonic() - started
+            if isinstance(exc, TimeoutError) or isinstance(getattr(exc, "reason", None), TimeoutError):
+                detail = timeout_message(self.timeout_s, elapsed, "model request")
+            else:
+                detail = str(exc)
+            raise ModelError(f"model endpoint unavailable: {detail}", retryable=True) from exc
         try:
             data = json.loads(raw)
             content = data["choices"][0]["message"]["content"]
