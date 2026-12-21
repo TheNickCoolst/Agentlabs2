@@ -597,6 +597,32 @@ class Store:
                 "SELECT changes() AS n").fetchone()["n"]
         return counts
 
+    def delete_tasks(self, task_ids: list[str]) -> dict[str, int]:
+        """Delete several tasks and their child rows atomically (used after archiving)."""
+        counts = {"tasks": 0, "subtasks": 0, "attempts": 0, "events": 0,
+                  "reflections": 0, "jobs_unlinked": 0}
+        unique: list[str] = []
+        for task_id in task_ids:
+            text = str(task_id)
+            if text and text not in unique:
+                unique.append(text)
+        with self._lock, self._conn:
+            for task_id in unique:
+                row = self._conn.execute(
+                    "SELECT id FROM tasks WHERE id=?", (task_id,)).fetchone()
+                if row is None:
+                    continue
+                for table in ("subtasks", "attempts", "events", "reflections"):
+                    cur = self._conn.execute(
+                        f"DELETE FROM {table} WHERE task_id=?", (task_id,))
+                    counts[table] += cur.rowcount
+                cur = self._conn.execute(
+                    "UPDATE jobs SET result_task_id=NULL WHERE result_task_id=?", (task_id,))
+                counts["jobs_unlinked"] += cur.rowcount
+                cur = self._conn.execute("DELETE FROM tasks WHERE id=?", (task_id,))
+                counts["tasks"] += cur.rowcount
+        return counts
+
     def update_subtask(self, task_id: str, subtask_id: str, status: str,
                        result: dict[str, Any] | None = None,
                        error: str | None = None) -> None:
@@ -1972,6 +1998,83 @@ class Store:
             after = self.path.stat().st_size if self.path.exists() else 0
         return {"size_before": before, "size_after": after, "integrity": integrity}
 
+    @staticmethod
+    def _retention_cutoff(days: float, now: datetime | None = None) -> tuple[str, float]:
+        if isinstance(days, bool) or not isinstance(days, (int, float)):
+            raise ValueError("retention days must be a number")
+        value = float(days)
+        if not math.isfinite(value) or value <= 0:
+            raise ValueError("retention days must be positive")
+        reference = now or datetime.now(timezone.utc)
+        cutoff_dt = reference - timedelta(days=value)
+        return cutoff_dt.isoformat(timespec="seconds"), cutoff_dt.timestamp()
+
+    def prune_retention(self, *, attempts_days: float = 0.0, events_days: float = 0.0,
+                        job_events_days: float = 0.0, knowledge_days: float = 0.0,
+                        dry_run: bool = False, now: datetime | None = None
+                        ) -> dict[str, Any]:
+        """Delete old rows by age while protecting running/open jobs and active tasks.
+
+        Days <= 0 disables that table's retention. Attempts/events for pending, running
+        or paused tasks (and tasks referenced by open jobs) are never deleted. Job events
+        of queued/running/paused jobs are protected. Knowledge with uses > 0 is kept.
+        """
+        config = {
+            "attempts": attempts_days,
+            "events": events_days,
+            "job_events": job_events_days,
+            "knowledge": knowledge_days,
+        }
+        statements: list[tuple[str, str, tuple[Any, ...]]] = []
+        for table, days in config.items():
+            if days is None:
+                continue
+            if isinstance(days, bool) or not isinstance(days, (int, float)):
+                raise ValueError("retention days must be a number")
+            value = float(days)
+            if not math.isfinite(value) or value < 0:
+                raise ValueError("retention days must not be negative")
+            if value == 0:
+                continue
+            cutoff, _epoch = self._retention_cutoff(value, now)
+            if table == "attempts":
+                where = ("created_at < ? AND task_id NOT IN (SELECT id FROM tasks "
+                         "WHERE status IN ('pending','running','paused')) "
+                         "AND task_id NOT IN (SELECT result_task_id FROM jobs "
+                         "WHERE status IN ('queued','running','paused') "
+                         "AND result_task_id IS NOT NULL)")
+                statements.append((table, where, (cutoff,)))
+            elif table == "events":
+                where = ("created_at < ? AND task_id NOT IN (SELECT id FROM tasks "
+                         "WHERE status IN ('pending','running','paused')) "
+                         "AND task_id NOT IN (SELECT result_task_id FROM jobs "
+                         "WHERE status IN ('queued','running','paused') "
+                         "AND result_task_id IS NOT NULL)")
+                statements.append((table, where, (cutoff,)))
+            elif table == "job_events":
+                where = ("created_at < ? AND job_id NOT IN (SELECT id FROM jobs "
+                         "WHERE status IN ('queued','running','paused'))")
+                statements.append((table, where, (cutoff,)))
+            else:
+                where = "updated_at < ? AND uses=0"
+                statements.append((table, where, (cutoff,)))
+        counts = {"attempts": 0, "events": 0, "job_events": 0, "knowledge": 0}
+        with self._lock:
+            if dry_run:
+                for table, where, params in statements:
+                    row = self._conn.execute(
+                        f"SELECT COUNT(*) AS count FROM {table} WHERE {where}",
+                        params).fetchone()
+                    counts[table] = int(row["count"])
+            else:
+                with self._conn:
+                    for table, where, params in statements:
+                        cur = self._conn.execute(
+                            f"DELETE FROM {table} WHERE {where}", params)
+                        counts[table] = int(cur.rowcount)
+        return {"dry_run": bool(dry_run), "deleted": counts,
+                "total": sum(counts.values())}
+
     def export_task_archive(self, *, older_than_days: float = 0.0,
                             status: str | None = None, now: datetime | None = None,
                             ) -> list[dict[str, Any]]:
@@ -2091,6 +2194,108 @@ class Store:
                             f"snapshot row in {table} is missing columns: {missing}")
                     self._conn.execute(sql, [row[name] for name in columns])
                 counts[table] = len(rows)
+        return counts
+
+    def export_open_jobs(self) -> dict[str, Any]:
+        """Export queued/running/paused jobs with IDs, payloads and priorities."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM jobs WHERE status IN ('queued','running','paused') "
+                "ORDER BY id").fetchall()
+        jobs: list[dict[str, Any]] = []
+        for row in rows:
+            jobs.append({
+                "id": int(row["id"]),
+                "kind": row["kind"],
+                "payload": json.loads(row["payload_json"]),
+                "status": row["status"],
+                "label": row["label"],
+                "priority": int(row["priority"]),
+                "scheduled_at": row["scheduled_at"],
+                "created_at": row["created_at"],
+            })
+        return {"version": 1, "jobs": jobs}
+
+    def import_open_jobs(self, data: dict[str, Any]) -> dict[str, int]:
+        """Import open jobs idempotently; running/paused become queued fresh jobs."""
+        if not isinstance(data, dict) or data.get("version") != 1:
+            raise ValueError("queue export must be a JSON object with version 1")
+        jobs = data.get("jobs")
+        if not isinstance(jobs, list):
+            raise ValueError("queue export table jobs must be a list")
+        counts = {"imported": 0, "skipped": 0, "remapped": 0}
+        with self._lock, self._conn:
+            for index, item in enumerate(jobs, start=1):
+                if not isinstance(item, dict):
+                    raise ValueError(f"job {index}: expected an object")
+                kind = item.get("kind")
+                if kind not in ("run", "resume"):
+                    raise ValueError(f"job {index}: kind must be 'run' or 'resume'")
+                payload = item.get("payload")
+                if not isinstance(payload, dict):
+                    raise ValueError(f"job {index}: payload must be an object")
+                payload_json = json.dumps(payload, sort_keys=True)
+                try:
+                    priority = self._clean_priority(item.get("priority", 0))
+                except ValueError as exc:
+                    raise ValueError(f"job {index}: {exc}") from exc
+                label = item.get("label")
+                if label is not None and not isinstance(label, str):
+                    raise ValueError(f"job {index}: label must be a string")
+                clean_label = (label.strip()[:100] or None) if label is not None else None
+                try:
+                    scheduled_at = self._clean_schedule(item.get("scheduled_at"))
+                except (TypeError, ValueError) as exc:
+                    raise ValueError(f"job {index}: scheduled_at is invalid: {exc}") from exc
+                created_at = item.get("created_at")
+                clean_created = (str(created_at).strip()[:64]
+                                 if isinstance(created_at, str) and created_at.strip()
+                                 else utcnow())
+                source_id = item.get("id")
+                if source_id is not None and (
+                        isinstance(source_id, bool) or not isinstance(source_id, int)
+                        or source_id <= 0):
+                    raise ValueError(f"job {index}: id must be a positive integer")
+                if source_id is not None:
+                    same_source = self._conn.execute(
+                        "SELECT id FROM jobs WHERE id=? AND kind=? AND payload_json=?",
+                        (int(source_id), kind, payload_json)).fetchone()
+                    if same_source is not None:
+                        counts["skipped"] += 1
+                        continue
+                duplicate = self._conn.execute(
+                    "SELECT id FROM jobs WHERE kind=? AND payload_json=? "
+                    "AND status IN ('queued','running','paused') ORDER BY id LIMIT 1",
+                    (kind, payload_json)).fetchone()
+                if duplicate is not None:
+                    counts["skipped"] += 1
+                    continue
+                target_id: int | None = None
+                if source_id is not None:
+                    existing = self._conn.execute(
+                        "SELECT id FROM jobs WHERE id=?", (int(source_id),)).fetchone()
+                    if existing is None:
+                        target_id = int(source_id)
+                    else:
+                        row = self._conn.execute(
+                            "SELECT COALESCE(MAX(id), 0) + 1 AS next_id FROM jobs").fetchone()
+                        target_id = int(row["next_id"])
+                        counts["remapped"] += 1
+                if target_id is None:
+                    row = self._conn.execute(
+                        "SELECT COALESCE(MAX(id), 0) + 1 AS next_id FROM jobs").fetchone()
+                    target_id = int(row["next_id"])
+                now = utcnow()
+                self._conn.execute(
+                    "INSERT INTO jobs(id,kind,payload_json,status,label,created_at,updated_at,"
+                    "scheduled_at,priority) VALUES(?,?,?,'queued',?,?,?,?,?)",
+                    (target_id, kind, payload_json, clean_label, clean_created, now,
+                     scheduled_at, priority))
+                self._add_job_event_locked(target_id, "enqueued", {
+                    "kind": kind, "priority": priority, "scheduled_at": scheduled_at,
+                    "label": clean_label, "imported": True,
+                })
+                counts["imported"] += 1
         return counts
 
     def list_jobs(self, limit: int = 50, *, status: str | None = None,

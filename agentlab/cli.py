@@ -22,7 +22,7 @@ from typing import Any
 
 from . import __version__
 from .app import AgentLab, default_home
-from .archive import export_task_archive, import_task_archive
+from .archive import export_task_archive, import_task_archive, move_task_archive
 from .config import backend_env, load_config
 from .benchmarks import (
     compare_summaries, run_full_benchmark, run_multi_seed_benchmark, run_scalability,
@@ -957,6 +957,43 @@ def cmd_queue(args: argparse.Namespace) -> int:
         finally:
             store.close()
         return 0
+    if args.queue_command == "export":
+        store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
+        try:
+            snapshot = store.export_open_jobs()
+        finally:
+            store.close()
+        dest = validate_io_path(args.path)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            dest.write_text(json.dumps(snapshot, indent=2, ensure_ascii=False),
+                            encoding="utf-8")
+        except OSError as exc:
+            raise ValueError(f"cannot write queue export: {exc}") from exc
+        result = {"path": str(dest), "jobs": len(snapshot["jobs"]),
+                  "bytes": dest.stat().st_size}
+        if args.json:
+            _print_json(result)
+        else:
+            print(f"Exported {result['jobs']} open job(s) to {result['path']}")
+        return 0
+    if args.queue_command == "import":
+        src = validate_io_path(args.path)
+        raw = read_json_file(src, max_bytes=20_000_000, label="queue import")
+        if not isinstance(raw, dict):
+            raise ValueError("queue import must be a JSON object")
+        store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
+        try:
+            result = store.import_open_jobs(raw)
+        finally:
+            store.close()
+        result["path"] = str(src)
+        if args.json:
+            _print_json(result)
+        else:
+            print(f"Imported {result['imported']} open job(s), skipped {result['skipped']} "
+                  f"duplicate(s), remapped {result['remapped']} id(s) from {result['path']}")
+        return 0
     if args.queue_command == "schedule":
         store = Store((Path(args.home) if args.home else default_home()) / "agentlab.db")
         try:
@@ -1551,6 +1588,36 @@ def cmd_db(args: argparse.Namespace) -> int:
             print(f"Vacuumed database: {result['size_before']} -> {result['size_after']} bytes "
                   f"(integrity={result['integrity']})")
         return 0 if result["integrity"] == "ok" else 1
+    if args.db_command == "retain":
+        values = (args.attempts_days, args.events_days, args.job_events_days,
+                  args.knowledge_days)
+        if all(float(value) <= 0 for value in values):
+            raise ValueError("retain needs at least one positive --*-days value")
+        if not args.dry_run:
+            _confirm(args, "Prune records older than the configured retention?")
+        store = Store(home / "agentlab.db")
+        try:
+            result = store.prune_retention(
+                attempts_days=args.attempts_days, events_days=args.events_days,
+                job_events_days=args.job_events_days,
+                knowledge_days=args.knowledge_days, dry_run=args.dry_run)
+            if args.vacuum and not args.dry_run:
+                result["vacuum"] = store.vacuum()
+        finally:
+            store.close()
+        if args.json:
+            _print_json(result)
+        else:
+            verb = "Would prune" if args.dry_run else "Pruned"
+            deleted = result["deleted"]
+            print(f"{verb} {result['total']} row(s): attempts={deleted['attempts']} "
+                  f"events={deleted['events']} job_events={deleted['job_events']} "
+                  f"knowledge={deleted['knowledge']}")
+            if "vacuum" in result:
+                print(f"Vacuumed database: {result['vacuum']['size_before']} -> "
+                      f"{result['vacuum']['size_after']} bytes "
+                      f"(integrity={result['vacuum']['integrity']})")
+        return 0
     if args.db_command == "export":
         store = Store(home / "agentlab.db")
         try:
@@ -1638,7 +1705,19 @@ def cmd_archive(args: argparse.Namespace) -> int:
     home = Path(args.home).expanduser() if args.home else default_home()
     store = Store(home / "agentlab.db")
     try:
-        if args.archive_command == "export":
+        if args.archive_command == "move":
+            if not args.dry_run:
+                _confirm(args, "Move old completed tasks to archive and compact the database?")
+            result = move_task_archive(
+                store, args.path, older_than_days=args.older_than_days,
+                status="completed", dry_run=args.dry_run, vacuum=not args.no_vacuum)
+            if args.json:
+                _print_json(result)
+            else:
+                verb = "Would move" if args.dry_run else "Moved"
+                print(f"{verb} {result['tasks']} completed task(s) to {result['path']} "
+                      f"(size {result['size_before']} -> {result['size_after']} bytes)")
+        elif args.archive_command == "export":
             result = export_task_archive(
                 store, args.path, older_than_days=args.older_than_days,
                 status=args.status)
@@ -2295,6 +2374,12 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--label", default=None, help="filter by exact job label")
     q.add_argument("--verbose", action="store_true", help="show lease owner/expiry details")
     q.add_argument("--json", action="store_true")
+    q = qsub.add_parser("export", help="export open jobs (queued/running/paused) as JSON")
+    q.add_argument("path")
+    q.add_argument("--json", action="store_true")
+    q = qsub.add_parser("import", help="import open jobs from a queue export without duplicates")
+    q.add_argument("path")
+    q.add_argument("--json", action="store_true")
     q = qsub.add_parser("stats")
     q.add_argument("--by-day", action="store_true", help="print jobs grouped by creation day")
     q.add_argument("--json", action="store_true")
@@ -2419,6 +2504,14 @@ def build_parser() -> argparse.ArgumentParser:
     dsub = p.add_subparsers(dest="db_command", required=True)
     q = dsub.add_parser("vacuum", help="compact the SQLite database after confirmation")
     q.add_argument("--json", action="store_true")
+    q = dsub.add_parser("retain", help="prune old attempts/events/job events/knowledge by age")
+    q.add_argument("--attempts-days", type=float, default=0.0)
+    q.add_argument("--events-days", type=float, default=0.0)
+    q.add_argument("--job-events-days", type=float, default=0.0)
+    q.add_argument("--knowledge-days", type=float, default=0.0)
+    q.add_argument("--dry-run", action="store_true")
+    q.add_argument("--vacuum", action="store_true", help="VACUUM after pruning")
+    q.add_argument("--json", action="store_true")
     q = dsub.add_parser("export", help="export tasks and jobs as a JSON snapshot")
     q.add_argument("path")
     q = dsub.add_parser("import", help="import tasks and jobs from a JSON snapshot")
@@ -2517,6 +2610,13 @@ def build_parser() -> argparse.ArgumentParser:
                    help="only tasks older than this many days (0=all)")
     q.add_argument("--status", choices=("pending", "running", "paused", "completed", "failed"),
                    default=None)
+    q.add_argument("--json", action="store_true")
+    q = asub.add_parser("move", help="move old completed tasks to JSONL and compact the DB")
+    q.add_argument("path")
+    q.add_argument("--older-than-days", type=float, default=0.0,
+                   help="only completed tasks older than this many days (0=all)")
+    q.add_argument("--dry-run", action="store_true")
+    q.add_argument("--no-vacuum", action="store_true", help="skip VACUUM after deleting")
     q.add_argument("--json", action="store_true")
     q = asub.add_parser("import", help="restore tasks from a JSONL archive")
     q.add_argument("path")

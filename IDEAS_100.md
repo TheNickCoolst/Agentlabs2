@@ -40,19 +40,19 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 - [x] **I-29 Dead-Letter-Queue:** Jobs nach N Fehlschlägen in `failed` mit Grund und manuellem Retry archivieren. Metrik: kein automatisches Endlos-Replay.
 - [x] **I-30 Job-Ereignisse:** `job_events`-Tabelle für Claim, Heartbeat, Reclaim, Abschluss. Metrik: Forensik eines SIGKILL-Falls vollständig.
 - [x] **I-31 `queue list --status/--kind`:** Filter für Betrieb und Tests. Metrik: SQL-`WHERE`, Tests prüfen gefilterte IDs.
-- [ ] **I-32 Aufgaben-Archiv:** alte `completed`-Aufgaben in separate Tabelle/Datei verschieben, Suche bleibt. Metrik: DB-Größe sinkt, Liste konsistent.
-- [ ] **I-33 DB-Wachstum begrenzen:** Retention für `attempts`, `events`, `knowledge` mit konfigurierbaren Grenzen. Metrik: VACUUM-freundlich, keine laufenden Daten gelöscht.
+- [x] **I-32 Aufgaben-Archiv:** alte `completed`-Aufgaben in separate Tabelle/Datei verschieben, Suche bleibt. Metrik: DB-Größe sinkt, Liste konsistent.
+- [x] **I-33 DB-Wachstum begrenzen:** Retention für `attempts`, `events`, `knowledge` mit konfigurierbaren Grenzen. Metrik: VACUUM-freundlich, keine laufenden Daten gelöscht.
 - [x] **I-34 Schema-Version in `meta`:** Migrationen versioniert; neueres Schema wird abgelehnt, alte DB ohne Lease-Spalten wird migriert. Metrik: `schema_version()==1`, Upgrade-Test bestanden.
-- [ ] **I-35 Export/Import der Queue:** offene Jobs zwischen Homes übertragen, ohne Duplikate. Metrik: Roundtrip gleiche Job-IDs/Payloads.
+- [x] **I-35 Export/Import der Queue:** offene Jobs zwischen Homes übertragen, ohne Duplikate. Metrik: Roundtrip gleiche Job-IDs/Payloads.
 
 ## C — Verifikation, Tools, Sandbox (36–55)
 
 - [x] **I-36 Verifier für Einheitenrechnung:** `Convert: <wert> <einheit> to <einheit>` für Länge, Masse, Zeit, Volumen; Dimensionsfehler werden abgelehnt. Metrik: Tests mit falscher Einheit/Dimension scheitern.
 - [x] **I-37 Datum-/Zeit-Verifier:** ISO-Differenz, Tagesverschiebung und Wochentag; neue Aufgabenkategorie `datetime` mit Ground Truth. Metrik: 6 Testaufgaben + Planner-/Verifier-Tests.
 - [x] **I-38 Prozent-/Zins-Verifier:** Prozent von Wert, Rabatt und einfache Zinsen; neue Aufgabenkategorie `percent`. Metrik: 100 % auf neuen Testaufgaben (Ground-Truth-Test 80/80 Testaufgaben).
-- [ ] **I-39 Statistik-Verifier:** Varianz, Standardabweichung, Perzentile zusätzlich unterstützen. Metrik: exakte Ausgabe mit Toleranz.
-- [ ] **I-40 CSV-Tabellen-Verifier:** Zeilen/Spalten, Summen und Filter auf kleine CSV-Texte. Metrik: deterministischer Parser ohne Abhängigkeiten.
-- [ ] **I-41 Regex-/Such-Verifier:** Muster finden, zählen, ersetzen mit begrenzter Länge. Metrik: ReDoS-Schutz durch Längenlimit.
+- [x] **I-39 Statistik-Verifier:** Varianz, Standardabweichung, Perzentile zusätzlich unterstützen. Metrik: exakte Ausgabe mit Toleranz.
+- [x] **I-40 CSV-Tabellen-Verifier:** Zeilen/Spalten, Summen und Filter auf kleine CSV-Texte. Metrik: deterministischer Parser ohne Abhängigkeiten.
+- [x] **I-41 Regex-/Such-Verifier:** Muster finden, zählen, ersetzen mit begrenzter Länge. Metrik: ReDoS-Schutz durch Längenlimit.
 - [ ] **I-42 Sortier-/Suchalgorithmen als Code-Recipes:** `bisect`, Merge, Top-k im Offline-Backend. Metrik: neue Code-Tests 100 %.
 - [ ] **I-43 Sandbox-Test für `openat2`-Pfadflags:** zusätzliche Escape-Muster und `O_TMPFILE`. Metrik: `EPERM` in Filtertests.
 - [ ] **I-44 Sandbox-Statistik:** `doctor --sandbox-probe` gibt aktiven Modus und Fehlergrund aus. Metrik: klar unterscheidbar `process`/`namespace`/`strict`.
