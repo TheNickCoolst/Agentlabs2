@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 import os
 import sqlite3
 import threading
@@ -1008,6 +1009,27 @@ class Store:
                     "SELECT * FROM error_patterns ORDER BY occurrences DESC, last_seen DESC"
                 ).fetchall()
         return [dict(row) for row in rows]
+
+    def cluster_error_patterns(self, kind: str | None = None) -> list[dict[str, Any]]:
+        """Group similar error signatures by a normalised cluster key.
+
+        Signatures that normalise to the same key (case, digits and punctuation
+        collapsed) are merged so duplicate failure patterns can be reviewed together.
+        """
+        rows = self.list_error_patterns(kind=kind)
+        clusters: dict[str, list[str]] = {}
+        for row in rows:
+            signature = str(row.get("signature") or "")
+            example = str(row.get("example") or "")
+            normalised = re.sub(r"\b\d+(?:\.\d+)?\b", "N", (signature + " " + example).lower())
+            normalised = re.sub(r"[^a-z0-9: ]", " ", normalised)
+            normalised = re.sub(r"\s+", " ", normalised).strip()
+            key = " ".join(normalised.split()[:6]) or signature
+            clusters.setdefault(key, []).append(signature)
+        return [
+            {"cluster": key, "signatures": sorted(set(value)), "count": len(set(value))}
+            for key, value in sorted(clusters.items())
+        ]
 
     def record_lesson_outcomes(self, keys: list[str], kind: str, success: bool) -> None:
         """Track whether injected lessons were followed by a verified attempt."""

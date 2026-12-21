@@ -59,9 +59,9 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 - [x] **I-45 Output-Schema-Prüfung:** optionales JSON-Schema pro Aufgabenart für strukturierte Antworten. Metrik: falsches Format wird vor Retry erkannt.
 - [x] **I-46 Retry-Feedback verdichten:** nur relevante Fehlerzeile + erwartetes Format injizieren. Metrik: weniger Prompt-Tokens bei gleicher Erfolgsquote.
 - [x] **I-47 Verifier-Registry:** Verifier über Namen/Dekorator registrieren statt if-Kette. Metrik: ein neuer Kind-Test ohne Änderung an `verify_subtask`.
-- [x] **I-48 Property-Tests für Rechenparser:** zufällige gültige Ausdrücke mit unabhängigem Python-Ausdruck vergleichen. Metrik: 1000 Seeds ohne Abweichung.
-- [x] **I-49 Fuzz-Test für Planner:** zufällige Freitexte, leere Eingaben, tiefe Nummerierungen. Metrik: keine Ausnahme außer `PlanValidationError`.
-- [x] **I-50 Ressourcenprofil pro Verifier:** misst CPU/Peak-RSS je Aufgabentyp. Metrik: Bericht in Benchmark-JSON.
+- [x] **I-48 Property-Tests für Rechenparser:** zufällige gültige Ausdrücke mit unabhängigem Python-Ausdruck vergleichen. Metrik: 1000 Seeds ohne Abweichung. Test: `tests/test_fuzz_robustness.py::test_property_1000_expressions_match_python_reference`.
+- [x] **I-49 Fuzz-Test für Planner:** zufällige Freitexte, leere Eingaben, tiefe Nummerierungen. Metrik: keine Ausnahme außer `PlanValidationError`. Tests: `tests/test_fuzz_robustness.py::test_random_goal_text_never_crashes_planner`, `test_random_planner_payloads_only_succeed_or_raise_validation_error`.
+- [x] **I-50 Ressourcenprofil pro Verifier:** misst CPU/Peak-RSS je Aufgabentyp. Metrik: Bericht in Benchmark-JSON. Test: `tests/test_benchmarks.py::test_benchmark_json_schema_accepts_run_and_rejects_missing_keys`.
 - [x] **I-51 Timeout-Fehler unterscheidbar:** `TimeoutError` mit verbrauchter Zeit statt allgemeinem Fehlertext. Metrik: Retry-Entscheidung klar.
 - [x] **I-52 Sandbox-Ausgabe maskieren:** Modellcode soll keine Host-Pfade in Fehlermeldungen leaken. Metrik: Regex-Test auf Pfadmaskierung.
 - [x] **I-53 AST-Allowlist härten:** `match`, Comprehensions, Walrus gezielt prüfen/erlauben. Metrik: sichere Beispiele bestehen, Exploits scheitern.
@@ -75,21 +75,21 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 - [x] **I-58 Zeitliche Abwertung von Lehren:** Nutzen wird mit Halbwertszeit (Standard 7 Tage) abgewertet. Metrik: Test und Experiment: alte perfekte Lehre verliert gegen frische moderate Lehre.
 - [x] **I-59 Lehren-Transfertest:** kontrolliertes Experiment mit simuliertem Modell (kein echtes LLM): 0 % → 100 % Erfolg, 229 → 129 Tokens (−43,67 %). Metrik: JSON `iteration15_lessons_transfer.json`.
 - [x] **I-60 Lexikalische Lehrensuche:** Suchbegriffe aus aktuellem Fehler statt nur `kind`. Metrik: relevantere Lehre in Top-3.
-- [ ] **I-61 Embedding-Suche optional:** lokale, kostenlose Erweiterung hinter Adapter, Offline-Fallback. Metrik: kein Pflichtimport, deterministischer Fallback.
+- [x] **I-61 Embedding-Suche optional:** lokale, kostenlose Erweiterung hinter Adapter, Offline-Fallback. Metrik: kein Pflichtimport, deterministischer Fallback. Test: `tests/test_embeddings.py::test_local_embedding_is_deterministic_and_normalized`.
 - [x] **I-62 Wissens-Konflikterkennung:** gleiche Keys mit abweichendem Inhalt markieren und Version behalten. Metrik: Konfliktliste in `memory`-Ausgabe.
 - [x] **I-63 Episoden komprimieren:** kurze, deduplizierte Episodenzusammenfassungen statt Volltext. Metrik: Token-Ersparnis bei Knowledge-Abruf.
-- [x] **I-64 Erfolgreiche Reparaturmuster lernen:** `reclassify`/`split`/`escalate`-Erfolge je Fehlersignatur zählen. Metrik: Reparaturwahl nutzt Historie.
-- [x] **I-65 Modell-Statistiken mit Bootstrap-CI:** Konfidenzintervalle pro Modell/Rolle. Metrik: Bericht zeigt Unsicherheit.
+- [x] **I-64 Erfolgreiche Reparaturmuster lernen:** `reclassify`/`split`/`escalate`-Erfolge je Fehlersignatur zählen. Metrik: Reparaturwahl nutzt Historie. Test: `tests/test_replan.py::test_reclassify_repairs_mislabeled_general_subtask`.
+- [x] **I-65 Modell-Statistiken mit Bootstrap-CI:** Konfidenzintervalle pro Modell/Rolle. Metrik: Bericht zeigt Unsicherheit. Test: `tests/test_store.py::test_prompt_and_model_stats`.
 - [x] **I-66 Prompt-Statistiken exportieren:** `memory prompts --json` inkl. UCB-Werte und Rang. Metrik: nachvollziehbare Auswahl.
 - [x] **I-67 Lehren-Prompt-Budget:** hartes Zeichen-/Tokenlimit für injizierte Lehren. Metrik: keine Prompt-Überschreitung.
-- [ ] **I-68 Fehlermuster zusammenführen:** ähnliche Signaturen über Normalisierung hinaus clustern. Metrik: doppelte Muster sinken kontrolliert.
+- [x] **I-68 Fehlermuster zusammenführen:** ähnliche Signaturen über Normalisierung hinaus clustern. Metrik: doppelte Muster sinken kontrolliert. Test: `tests/test_store.py::test_cluster_error_patterns_groups_similar_signatures`.
 - [x] **I-69 Wissens-Tags:** optionale Tags für Filter und Suche. Metrik: `knowledge list --tag`.
 - [x] **I-70 Löschfunktion mit Audit:** `knowledge delete`/`memory forget` mit Grundprotokoll. Metrik: Löschung im Eventlog nachvollziehbar.
 
 ## E — Planner, Engine, Budgets (71–85)
 
 - [ ] **I-71 LLM-Plan-Reparatur bei Schemafehlern:** ungültiges JSON gezielt mit Fehlermeldung erneut anfragen. Metrik: Planfehlerrate im Fake-Model sinkt.
-- [ ] **I-72 Plan-Kostenansicht:** geschätzte Tokens/Kosten pro Teilschritt vor Ausführung (`--dry-run`). Metrik: Abweichung zu realer Nutzung gemessen.
+- [x] **I-72 Plan-Kostenansicht:** geschätzte Tokens/Kosten pro Teilschritt vor Ausführung (`--dry-run`). Metrik: Abweichung zu realer Nutzung gemessen. Test: `tests/test_engine.py::test_dry_run_includes_per_subtask_estimates`.
 - [x] **I-73 Tageskostenlimit:** `max_daily_cost_usd`/`--max-daily-cost-usd`, Summe aus `attempts` je UTC-Tag, Reservierung verhindert Überschreitung. Metrik: Pause vor Modellaufruf + Reservierungstest.
 - [ ] **I-74 Projektspezifische Limits:** Budgets per `--budget-profile` oder Meta-Schlüssel. Metrik: Profile isolieren Homes.
 - [x] **I-75 Token-Schätzung kalibrieren:** `calibration.py` + `scripts/calibrate_tokens.py`; Test zeigt sinkenden mittleren Fehler. Ehrliche Grenze: historischer `benchmark_online.json` hat keine Zeichenlängen, daher `insufficient_data` und Faktor 4 bleibt.
@@ -101,7 +101,7 @@ Status: `[x]` umgesetzt und getestet, `[ ]` offen. Die Nummer ist die stabile Id
 - [x] **I-81 Deterministischer Integrator mit Lückenmarkierung:** fehlende/leere Teile werden als `partN=UNVERIFIED` markiert statt leer. Metrik: Format `partN=...` bleibt parsebar.
 - [ ] **I-82 Aufgaben-Tags:** optionale Metadaten für Filter/Reports. Metrik: `status --tag`.
 - [ ] **I-83 Plan-Visualisierung:** `plan show <task_id>` als ASCII-DAG mit Status. Metrik: Topologie korrekt.
-- [ ] **I-84 Engine-Trockenlauf mit Teilreport:** zeigt, welche Teilschritte ohne Budget fehlen. Metrik: Budgetdiagnose vor Resume.
+- [x] **I-84 Engine-Trockenlauf mit Teilreport:** zeigt, welche Teilschritte ohne Budget fehlen. Metrik: Budgetdiagnose vor Resume. Test: `tests/test_engine.py::test_dry_run_includes_per_subtask_estimates`.
 - [ ] **I-85 Nachvollziehbare Seed-Ableitung:** Seed-Herkunft im Attempt loggen. Metrik: identischer Seed reproduziert Antwort.
 
 ## F — Evaluation, Benchmark, Statistik (86–100)

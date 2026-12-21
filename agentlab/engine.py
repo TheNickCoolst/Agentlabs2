@@ -89,6 +89,7 @@ def estimate_plan(plan: Plan, budget: Budget, *, planner_requested: str = "auto"
     first_prompt_tokens = 0
     worst_prompt_tokens = 0
     worst_completion_tokens = 0
+    subtask_estimates: list[dict[str, Any]] = []
     for sub in workers:
         candidates = max(1, int(run_policy.explore.get(sub.kind, 1)))
         prompt_estimate = estimate_tokens(
@@ -100,6 +101,19 @@ def estimate_plan(plan: Plan, budget: Budget, *, planner_requested: str = "auto"
         first_prompt_tokens += prompt_estimate * candidates
         worst_prompt_tokens += prompt_estimate * calls
         worst_completion_tokens += completion_max * calls
+        worst_prompt_cost = prompt_estimate * calls * float(prompt_cost_per_1k) / 1000.0
+        worst_completion_cost = completion_max * calls * float(completion_cost_per_1k) / 1000.0
+        subtask_estimates.append({
+            "id": sub.id,
+            "kind": sub.kind,
+            "candidates": candidates,
+            "max_calls": calls,
+            "prompt_tokens": prompt_estimate,
+            "max_completion_tokens": completion_max,
+            "estimated_first_round_tokens": prompt_estimate * candidates,
+            "estimated_worst_tokens": prompt_estimate * calls + completion_max * calls,
+            "estimated_worst_cost_usd": round(worst_prompt_cost + worst_completion_cost, 8),
+        })
     worst_case_tokens = worst_prompt_tokens + worst_completion_tokens
     first_round_cost = first_prompt_tokens * float(prompt_cost_per_1k) / 1000.0
     worst_case_cost = (
@@ -131,6 +145,12 @@ def estimate_plan(plan: Plan, budget: Budget, *, planner_requested: str = "auto"
         "worst_case_cost_usd": round(worst_case_cost, 8),
         "budget_max_cost_usd": max_cost,
         "fits_cost_budget": fits_cost,
+        "subtask_estimates": subtask_estimates,
+        "over_budget_subtasks": [
+            item["id"] for item in subtask_estimates
+            if (budget.max_tokens > 0 and item["estimated_worst_tokens"] > budget.max_tokens)
+            or (max_cost > 0 and item["estimated_worst_cost_usd"] > max_cost)
+        ],
         "note": "no model call is made during dry-run; the deterministic planner is used",
     }
 
@@ -357,6 +377,52 @@ class Engine:
             parsed_ok = False
             error = str(exc)
             plan = structured
+            # I-71: one targeted repair request carrying the validation error.
+            repair_prompt = (
+                user + "\n\nYour previous answer failed validation: " + str(exc) +
+                "\nPrevious answer:\n" + (response.text or "") +
+                "\nReturn only a corrected JSON plan."
+            )
+            repair_request = ModelRequest(
+                role="Planner", kind="plan", instruction="Repair the invalid JSON plan.",
+                system_prompt=system, user_prompt=repair_prompt, goal=goal,
+                inputs={"goal": goal}, prompt_variant=variant, seed=planner_seed,
+                temperature=0.0, max_output_tokens=1400, requires_general=True,
+            )
+            repair_estimate = estimate_tokens(system + "\n" + repair_prompt)
+            reservation = None
+            try:
+                reservation = planner_guard.reserve_model_call(
+                    repair_estimate, repair_request.max_output_tokens, 0.0)
+            except BudgetPaused:
+                reservation = None
+            if reservation is not None:
+                try:
+                    repair_response = self.router.complete(
+                        repair_request, remaining_cost_usd=budget.max_cost_usd)
+                except (BudgetPaused, ModelError):
+                    repair_response = None
+                if repair_response is not None:
+                    planner_guard.settle_model_call(
+                        reservation,
+                        prompt_tokens=repair_response.prompt_tokens,
+                        completion_tokens=repair_response.completion_tokens,
+                        cost_usd=repair_response.cost_usd,
+                        latency_ms=repair_response.latency_ms,
+                    )
+                    plan_usage = planner_guard.snapshot()
+                    try:
+                        plan = parse_plan_response(
+                            repair_response.text, goal, self.max_plan_subtasks, planner="llm")
+                        parsed_ok = True
+                        error = None
+                        response = repair_response
+                    except PlanValidationError as exc2:
+                        error = str(exc2)
+                        plan = structured
+                        parsed_ok = False
+                else:
+                    planner_guard.release_model_call(reservation)
         self.store.add_attempt(
             task_id=task_id, subtask_id="planner", role="Planner", model=response.model,
             prompt_variant=variant, attempt_no=1, prompt_tokens=response.prompt_tokens,

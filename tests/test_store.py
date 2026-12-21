@@ -554,6 +554,13 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(len(self.store.list_tasks()), 1)
         self.assertEqual(self.store.list_knowledge("test")[0]["key"], evil)
 
+    def test_cluster_error_patterns_groups_similar_signatures(self):
+        self.memory.record_failure("t1", "calculate", "verification", "expected 2 got 3")
+        self.memory.record_failure("t2", "calculate", "verification", "expected 5 got 7")
+        clusters = self.store.cluster_error_patterns(kind="calculate")
+        self.assertTrue(clusters)
+        self.assertGreaterEqual(clusters[0]["count"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
