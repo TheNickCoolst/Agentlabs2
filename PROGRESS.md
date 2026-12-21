@@ -3,7 +3,7 @@
 ## Aktueller Stand
 
 - **Datum:** 2026-12-21 (UTC)
-- **Version:** 0.1.0, Iteration 45; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
+- **Version:** 0.1.0, Iteration 46; Python-Standardbibliothek, keine externen Laufzeitabhängigkeiten
 - **Branch:** `main`
 - **Commits:** `f250ac3` Initial commit, `8a9755e` Kern + 96 Tests, `7e6417b` Iteration 2, `4dd0a81` Doku-Fix, `c897967` Iteration 3 + 4, `1773473` Iteration 5 (Plan-Reparatur, Lehren-Nützlichkeit, Planerbudget, Bootstrap-Intervalle), `5a5744b` Iteration 6 (R-01 Online-Evaluation mit echtem lokalen LLM), `3f7a518` Iteration 7 (R-02 Namespace-Sandbox), `3ae6c2c` Iteration 8 (`print`-Abfang, E-23), `bad77b2` Iteration 9 (R-02 Seccomp-BPF), `90d0934` Iteration 10 (Review Seccomp, Offline-Benchmark mit Sandbox), `1371156` Iteration 11 (R-08 Multi-Prozess-Queue mit Leases und Idempotenz), `7c86dda` Iteration 12 (Ideenliste `IDEAS_100.md` + Batch 1: `doctor`, `backup`, Queue-Statistik/Retry/Cancel, Wissens-Export/Import), `03bab64` Iteration 13 (Batch 2: `version`, Lease-Jitter, Queue-Filter, Schema-Version, Korpus-Ground-Truth-Test, Latenz-Perzentile), `c95a785` Iteration 14 (Batch 3: Benchmark-Vergleich, 20 Freitextaufgaben, Queue-Purge, kooperativer Abbruch, Lückenmarkierung), `e8a976d` Iteration 15 (Batch 4: Einheiten-/Datums-/Prozent-Verifier, Tageskostenlimit, Token-Kalibrierung, Korpus 100 Aufgaben, Multi-Seed-Benchmark, Lehren-Abwertung und Transfertest), `c9db053` Iteration 16 (neue Ideenliste `IDEAS_100_NEXT.md` + Batch 1: Status-/Trace-/Wissensfilter, `usage`, Queue-Sortierung, `--goal-file`).
 - **Tests:** 303/303 Projekttests bestanden (lokal inkl. nicht versionierter Harness-Tests: 339/339, 3 übersprungen; `python3 -m unittest discover -s tests`)
@@ -526,6 +526,15 @@
   - I-45: neuer Verifier `schema`/`json_schema` prüft strukturierte JSON-Ausgaben gegen ein einfaches Schema.
   - I-46: `compact_feedback` verdichtet Retry-Hinweise auf relevante Fehlerzeile und erwartetes Format.
 - **Tests:** 1 neuer Subprozess-Test in `tests/test_cli_subprocess.py`; **303/303 Projekttests bestanden** (lokal inkl. Harness-Tests 339/339, 3 übersprungen, 19,5 s). Slop-Guard: 0 Fehler, 0 Warnungen. Reproduzierbarkeitsmanifest erneuert und geprüft (`doc links: ok`).
+- **Offen:** 0 Ideen aus `IDEAS_100.md` und 0 aus `IDEAS_100_NEXT.md`.
+- **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
+
+### Iteration 46 — Batch 35: Stichprobe und Härtungsrunde (Spot-Check + Mutation/Flaky)
+
+- **Stichprobe:** 10 zufällig gewählte Einträge mit Testreferenz geprüft (I-48, I-49, I-65, I-77, I-78, I-79, I-83, I-85, I-92); alle zitierten Tests existieren und prüfen die zugehörige Funktion. Keine Haken zurückgenommen.
+- **Flaky-Check:** Testsuite zweimal in zufälliger Reihenfolge (Seeds 1 und 2) gelaufen; 345/345 bestanden, 0 Failures, 0 Errors, keine Flaky-Tests.
+- **Mutationsprobe:** 3 kritische Module (engine.py: Worker-Filter; store.py: Fehlerzähler; verification.py: Calculate-Erwartung) mutiert; jeweils relevante Tests liefen rot und fingen die Mutation; alle Änderungen zurückgesetzt.
+- **Tests:** 345/345 bestanden (3 übersprungen); Slop-Guard 0/0.
 - **Offen:** 0 Ideen aus `IDEAS_100.md` und 0 aus `IDEAS_100_NEXT.md`.
 - **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
 
