@@ -321,11 +321,23 @@
 - **Offen:** 47 Ideen aus `IDEAS_100_NEXT.md` (Rest Block F bis J) und 72 aus `IDEAS_100.md`.
 - **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
 
+### Iteration 26 — Batch 15: Block F komplett (N-53, N-54, N-58, N-59, N-60)
+
+- **Umgesetzt:**
+  - N-53: `permutation_test` (paarweiser Sign-Flip-Test, deterministischer Seed) und `permutation_tests` (alle Systempaare, Bonferroni-Hinweis `corrected_alpha` und `multiple_testing_note`); der Benchmark schreibt `permutation_tests` ins Ergebnis und zeigt Paare, p-Werte und Korrektur in CLI und `BENCHMARKS.md`.
+  - N-54: `run_multi_seed_benchmark` kombiniert `--seeds` mit `--repeats`; `aggregate_seed_summaries` zählt je System alle Läufe (`runs`), Meta und Markdown zeigen `total_runs` und die Läufe je Seed. Online-Benchmarks mit konfigurierten Preisen erhalten ein ausreichendes Kostenbudget, damit bezahlte Profile nicht sofort pausieren.
+  - N-58: `cost_deviation` vergleicht erwartete Kosten aus `total_prompt_tokens`/`total_completion_tokens` und konfigurierten Preisen mit `total_cost_usd`; `meta.cost_checks` und der Online-Bericht zeigen Abweichung in Prozent. `SingleAgentRunner` berechnet Kosten aus Tokens und Preisen.
+  - N-59: `agentlab/reproducibility.py` hasht `agentlab/*.py`, den Korpus (kanonisches JSON) und Ergebnisdateien; `scripts/reproduce_check.py --write` schreibt das Manifest, der Check-Modus meldet Code-, Korpus- und Ergebnis-Abweichungen mit Exit 1. Manifest `benchmarks/results/reproducibility_manifest.json` erzeugt und geprüft.
+  - N-60: `agentlab/experiments.py` validiert und speichert ein JSON-Archiv mit `schema_version`, `entries` und Pflichtfeldern `iteration`, `hypothesis`, `change`, `metric`, `value`; doppelte Iterationen und falsche Typen werden abgelehnt.
+- **Tests:** 7 neue Testmethoden (`test_benchmarks`, `test_online_eval`, `test_reproducibility`, `test_experiments`) plus erweiterter CLI-Test; **224/224 Projekttests bestanden** (260/260 lokal inkl. Harness-Tests, 3 übersprungen; 12,7 s). Slop-Guard: 0 Fehler, 0 Warnungen.
+- **Offen:** 42 Ideen aus `IDEAS_100_NEXT.md` (Block G bis J) und 72 aus `IDEAS_100.md`. Block F (N-51 bis N-60) ist damit vollständig.
+- **Doku:** knapp ergänzt; `SOURCE_CODE.md` bewusst nicht neu erzeugt.
+
 ## Was verifiziert wurde
 
 | Prüfung | Ergebnis |
 |---|---|
-| `python3 -m unittest discover -s tests` | 217 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 253) |
+| `python3 -m unittest discover -s tests` | 224 Projekttests bestanden, 0 Fehler (lokal inkl. Harness-Tests 260) |
 | Online-Evaluation mit echtem lokalen LLM (Qwen2.5-1.5B-Instruct, 30 Aufgaben, 1 Wiederholung) | abgeschlossen, 60 Records, echte Usage-Tokens, JSON + `BENCHMARKS_ONLINE.md`, 0 USD API-Kosten |
 | vollständiger Offline-Benchmark (3 Wiederholungen, Test-Split) | abgeschlossen, 240 Records, JSON + `BENCHMARKS.md`, Bootstrap-CI; Iteration 10 mit aktiver Namespace+Seccomp-Sandbox: Erfolg/Qualität/Tokens für `single`, `agentlab`, `agentlab_serial` unverändert (95,25 / 301,90 / 301,90), `agentlab_v0` 393,52 (UCB-Schwankung); Latenz `agentlab` 18,31 / 3,65 ms, Code 79,83 ms |
 | Namespace-Sandbox (Escape-Suite, Fallback, Strict-Modus, Timeout) | Tests bestanden: Namespace-Schicht allein (`seccomp=False`) mit read-only Root (`EROFS`), kein Netz (`ENETUNREACH`), 8-MiB-tmpfs `/tmp`, UID 0 / PID 1, Prozessgruppen-Kill, Fallback und `strict`-Verweigerung |

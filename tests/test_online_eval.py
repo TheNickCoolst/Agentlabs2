@@ -253,6 +253,24 @@ class OnlineEvaluationTests(unittest.TestCase):
         self.assertTrue(any("final number" in sent["messages"][0]["content"].lower()
                             for sent in self.handler.requests))
 
+    def test_online_cost_deviation_percent(self):
+        task = BenchmarkTask("X-1", "single_part", "test", "What is 6 * 7?", "scalar", "42")
+        md_path = Path(self.tmp.name) / "cost.md"
+        result = run_online_benchmark(
+            base_url=self.base_url, model="fake-model", repeats=1, seed=7,
+            tasks=[task], timeout_s=5, prompt_cost_per_1k=0.01,
+            completion_cost_per_1k=0.02, md_path=md_path,
+        )
+        check = result["meta"]["cost_checks"]["agentlab"]
+        self.assertEqual(check["prompt_tokens"], 17)
+        self.assertEqual(check["completion_tokens"], 3)
+        self.assertAlmostEqual(check["expected_cost_usd"], 0.00023, places=8)
+        self.assertAlmostEqual(check["actual_cost_usd"], 0.00023, places=8)
+        self.assertAlmostEqual(check["deviation_pct"], 0.0, places=2)
+        markdown = md_path.read_text(encoding="utf-8")
+        self.assertIn("Kostenabweichung", markdown)
+        self.assertIn("0.00023000", markdown)
+
     def test_missing_online_config_raises(self):
         task = BenchmarkTask("X-1", "single_part", "test", "What is 6 * 7?", "scalar", "42")
         with self.assertRaises(ValueError):

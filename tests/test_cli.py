@@ -521,9 +521,10 @@ class CliTests(unittest.TestCase):
         out_path = Path(self.tmp.name) / "multi.json"
         with patch("agentlab.cli.run_multi_seed_benchmark", return_value=fake) as mocked:
             code, out, err = invoke(["--home", self.home, "benchmark", "--seeds", "1,2",
-                                     "--out", str(out_path), "--json"])
+                                     "--repeats", "2", "--out", str(out_path), "--json"])
         self.assertEqual(code, 0, err)
         self.assertEqual(mocked.call_args.kwargs["seeds"], [1, 2])
+        self.assertEqual(mocked.call_args.kwargs["repeats"], 2)
         data = json.loads(out)
         self.assertEqual(data["meta"]["seeds"], [1, 2])
         with patch("agentlab.cli.run_multi_seed_benchmark", return_value=fake):
