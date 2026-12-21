@@ -561,6 +561,17 @@ class StoreTests(unittest.TestCase):
         self.assertTrue(clusters)
         self.assertGreaterEqual(clusters[0]["count"], 1)
 
+    def test_rename_and_delete_unknown_task(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Store(Path(tmp) / "agentlab.db")
+            try:
+                self.assertIsNone(store.rename_task("missing", new_id="new"))
+                self.assertIsNone(store.delete_task("missing"))
+                with self.assertRaises(ValueError):
+                    store.rename_task("missing", new_id="   ")
+            finally:
+                store.close()
+
 
 if __name__ == "__main__":
     unittest.main()
