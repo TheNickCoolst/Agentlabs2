@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from agentlab.benchmarks import (
     SingleAgentRunner, SystemSpec, aggregate_seed_summaries, canonical_compare,
-    compare_summaries, evaluate_system, grade_task, intervals_overlap, percentile,
+    compare_summaries, evaluate_system, grade_rubric, grade_task, intervals_overlap, percentile,
     permutation_test, permutation_tests, render_multiseed_markdown,
     run_full_benchmark, run_multi_seed_benchmark, run_scalability, summarize_records,
     validate_benchmark_result,
@@ -420,6 +420,23 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(result["records"], 1)
         self.assertAlmostEqual(result["estimated_cost_usd"], 0.1)
         self.assertAlmostEqual(result["deviation_usd"], 0.0)
+
+
+class RubricAndValidationTests(unittest.TestCase):
+    def test_grade_rubric_contains_and_word_count(self):
+        checks = [{"type": "contains", "pattern": "plan"},
+                  {"type": "word_count", "min": 2, "max": 10}]
+        result = grade_rubric("Agents plan and verify", checks)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["score"], 1.0)
+        empty = grade_rubric("", checks)
+        self.assertFalse(empty["success"])
+        self.assertEqual(empty["score"], 0.0)
+
+    def test_validate_benchmark_result_root_and_missing_key(self):
+        self.assertEqual(validate_benchmark_result("bad"), ["root must be an object"])
+        result = validate_benchmark_result({})
+        self.assertTrue(any("missing top-level key" in msg for msg in result))
 
 
 if __name__ == "__main__":

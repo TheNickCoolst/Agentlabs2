@@ -44,6 +44,16 @@ class ExperimentArchiveTests(unittest.TestCase):
             saved = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(saved["entries"][0]["hypothesis"], "H")
 
+    def test_validate_entry_notes_must_be_string(self):
+        entry = {"iteration": 1, "hypothesis": "H", "change": "C",
+                 "metric": "m", "value": 1.0, "notes": 5}
+        self.assertTrue(any("notes must be a string" in msg for msg in validate_entry(entry)))
+
+    def test_load_archive_missing_returns_empty(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(load_archive(Path(tmp) / "missing.json"),
+                             {"schema_version": SCHEMA_VERSION, "entries": []})
+
 
 if __name__ == "__main__":
     unittest.main()
