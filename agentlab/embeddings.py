@@ -73,7 +73,7 @@ def try_external_adapter(name: str) -> EmbeddingAdapter | None:
     back to :class:`LocalHashEmbedding`.
     """
     try:
-        module = __import__(name, fromlist=["EmbeddingAdapter"])
+        module = __import__(name, fromlist=["EmbeddingAdapter"])  # slop-ignore: optional adapter import
     except Exception:
         return None
     factory = getattr(module, "create_adapter", None)
