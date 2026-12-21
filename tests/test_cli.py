@@ -1024,6 +1024,28 @@ class CliTests(unittest.TestCase):
         code, _, _ = invoke(["--home", self.home, "status", "missing"])
         self.assertEqual(code, 1)
 
+    def test_empty_knowledge_branches(self):
+        code, out, err = invoke(["--home", self.home, "knowledge", "list"])
+        self.assertEqual(code, 0, err)
+        code, out, err = invoke(["--home", self.home, "knowledge", "search", "nothing"])
+        self.assertEqual(code, 0, err)
+
+    def test_empty_memory_repairs_branches(self):
+        code, out, err = invoke(["--home", self.home, "memory", "repairs", "--by-signature"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("No plan repairs recorded", out)
+
+    def test_resume_completed_task_branch(self):
+        code, out, err = invoke(["--home", self.home, "run", "What is 6 * 7?"])
+        self.assertEqual(code, 0, err)
+        code, out, _ = invoke(["--home", self.home, "status", "--json"])
+        task_id = json.loads(out)[0]["id"]
+        code, out, err = invoke(["--home", self.home, "queue", "add", "--resume-task", task_id])
+        self.assertEqual(code, 0, err)
+        code, out, err = invoke(["--home", self.home, "queue", "work", "--limit", "20"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("already completed", out)
+
 
 if __name__ == "__main__":
     unittest.main()
