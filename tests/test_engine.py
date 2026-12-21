@@ -1007,5 +1007,47 @@ class PlanRepairTests(unittest.TestCase):
             h.close()
 
 
+class EngineValidationTests(unittest.TestCase):
+    def test_constructor_validates_planner(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Store(Path(tmp) / "agentlab.db")
+            try:
+                memory = Memory(store)
+                prompts = PromptRegistry(store, "ucb")
+                router = ModelRouter(store)
+                router.add(offline_profile(), OfflineBackend())
+                with self.assertRaises(ValueError):
+                    Engine(router, store, memory, prompts, Policy(), planner="bad")
+            finally:
+                store.close()
+
+    def test_run_rejects_empty_goal_and_duplicate_task(self):
+        h = EngineHarness()
+        try:
+            with self.assertRaises(ValueError):
+                h.engine.run("")
+            h.engine.run("What is 2 + 2?", task_id="task-1")
+            with self.assertRaises(ValueError):
+                h.engine.run("What is 3 + 3?", task_id="task-1")
+        finally:
+            h.close()
+
+    def test_dry_run_rejects_empty_goal(self):
+        h = EngineHarness()
+        try:
+            with self.assertRaises(ValueError):
+                h.engine.dry_run("")
+        finally:
+            h.close()
+
+    def test_resume_unknown_task(self):
+        h = EngineHarness()
+        try:
+            with self.assertRaises(ValueError):
+                h.engine.resume("missing-task")
+        finally:
+            h.close()
+
+
 if __name__ == "__main__":
     unittest.main()
